@@ -16,6 +16,10 @@ export function createDecisionSession(){
    if(current&&!lastSaveSucceeded)return current;
    try{return reload(storage,validCities);}catch{lastSaveSucceeded=false;current??=emptyDecisionPlan();return current;}
   },
+  preflight(storage:DecisionStorage|undefined):DecisionSaveResult{
+   if(!storage)return'unavailable';
+   try{if(storage.getItem(DECISION_STORAGE_KEY)!==lastKnownRaw)return'conflict';return unreadable?'unreadable':'saved';}catch{return'unavailable';}
+  },
   save(plan:DecisionPlan,storage:DecisionStorage|undefined):DecisionSaveResult{
    current=plan;
    if(!storage){lastSaveSucceeded=false;return'unavailable';}

@@ -1,3 +1,5 @@
+import { availableDecisionStorage, type DecisionSaveResult } from '../lib/decisionSession';
+import { CITY_SHORTLIST_KEY, CITY_STEPS_KEY, createShortlistSession, createChecklistSession } from '../lib/citySessions';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, Clock3, Globe2, ListFilter, Minus, Moon, Pause, Play, Plus, RotateCcw, Search, Sun, X } from 'lucide-react';
 import GlobeScene, { type GlobeHandle } from './GlobeScene';
@@ -14,10 +16,11 @@ const CityMap = lazy(() => import('./CityMap'));
 const CityLaunchPaths = lazy(() => import('./CityLaunchPaths'));
 const hasLaunchResearch = (id: string) => id === 'singapore' || id === 'kuala-lumpur';
 const REGIONS = ['All', 'Asia', 'Europe', 'Americas', 'Middle East', 'Africa', 'Oceania'];
-export const CITY_SHORTLIST_KEY = 'flow-global-city-shortlist-v1';
-function loadSaved() {
-  try { const saved: unknown = JSON.parse(localStorage.getItem(CITY_SHORTLIST_KEY) || '[]'); return Array.isArray(saved) ? [...new Set(saved.filter((id): id is string => typeof id === 'string' && GLOBE_CITIES.some(city => city.id === id)))] : []; }
-  catch { return []; }
+export { CITY_SHORTLIST_KEY };
+const shortlistSession = createShortlistSession(GLOBE_CITIES.map(city=>city.id));
+const checklistSession = createChecklistSession();
+function downloadRecoveryCopy(label:string,kind:'draft'|'original',raw:string){
+ const url=URL.createObjectURL(new Blob([raw],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=`flow-${label.toLowerCase().replace(/ /g,'-')}-${kind}.txt`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function CityTime({ city }: { city: GlobeCity }) {
   const [now, setNow] = useState(new Date());
@@ -25,7 +28,7 @@ function CityTime({ city }: { city: GlobeCity }) {
   return <span><Clock3 size={12} />{now.toLocaleTimeString('en-GB', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hour12: false })} local</span>;
 }
 export function FlowNav({ active, savedCount = 0 }: { active: 'explore' | 'decide' | 'plans'; savedCount?: number }) {
-  return <>{import.meta.env.VITE_FLOW_REVIEW === 'true' && <div className="atlas-review-banner"><strong>FLOW WORKSHOP</strong><span>Development milestone · isolated local workspace</span><a href="/review.html">Review layouts</a><a href="https://rafa-flow-market-intelligence.rafaeitahirmy.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open current live Flow <ArrowUpRight size={11}/></a></div>}<header className="atlas-nav"><a href="#/" className="atlas-brand" aria-label="Flow home"><span className="atlas-brand-mark">f</span>flow<span className="atlas-beta">ATLAS</span></a><nav aria-label="Main navigation"><a href="#/" aria-current={active === 'explore' ? 'page' : undefined}>Explore</a><a href="#/decide" aria-current={active === 'decide' ? 'page' : undefined}>Decision workspace{savedCount > 0 && <span className="atlas-count">{savedCount}</span>}</a><a href="#/plans" aria-current={active === 'plans' ? 'page' : undefined}>Plans<span className="atlas-plan-preview">preview</span></a></nav><a href="#/research" className="atlas-research">SEA research <ArrowUpRight size={14} /></a></header></>;
+  return <>{import.meta.env.VITE_FLOW_REVIEW === 'true' && <div className="atlas-review-banner"><strong>FLOW WORKSHOP</strong><span>Development milestone · isolated local workspace</span><a href="/review.html">Review layouts</a><a href="/updates.html">What’s new</a><a href="https://rafa-flow-market-intelligence.rafaeitahirmy.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open current live Flow <ArrowUpRight size={11}/></a></div>}<header className="atlas-nav"><a href="#/" className="atlas-brand" aria-label="Flow home"><span className="atlas-brand-mark">f</span>flow<span className="atlas-beta">ATLAS</span></a><nav aria-label="Main navigation"><a href="#/" aria-current={active === 'explore' ? 'page' : undefined}>Explore</a><a href="#/decide" aria-current={active === 'decide' ? 'page' : undefined}>Decision workspace{savedCount > 0 && <span className="atlas-count">{savedCount}</span>}</a><a href="#/plans" aria-current={active === 'plans' ? 'page' : undefined}>Plans<span className="atlas-plan-preview">preview</span></a></nav><a href="#/research" className="atlas-research">SEA research <ArrowUpRight size={14} /></a></header></>;
 }
 interface Props { cityId?: string; workspace?: 'decide' | 'plans'; onAddMarket: (id: string) => void }
 export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
@@ -38,8 +41,10 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   useEffect(() => { if (reducedMotion) setSpinning(false); }, [reducedMotion]);
   const [cityMap, setCityMap] = useState(false);
   const [layer, setLayer] = useState<EarthLayer>('day');
-  const [saved, setSaved] = useState(loadSaved);
+  const [saved, setSaved] = useState(()=>shortlistSession.read(availableDecisionStorage()));
   const [status, setStatus] = useState('');
+  const [shortlistStatus,setShortlistStatus]=useState(shortlistSession.status);
+  const [checklistStatus,setChecklistStatus]=useState(checklistSession.status);
   const [directory, setDirectory] = useState(false);
   const [detailTab, setDetailTab] = useState('Overview');
   const controlsRef = useRef<GlobeHandle | null>(null);
@@ -48,7 +53,8 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   useEffect(() => { if (dossierBody.current) dossierBody.current.scrollTop = 0; }, [detailTab, selected?.id]);
   const openLaunchPath = () => { setDetailTab('Launch path'); document.getElementById('atlas-tab-2')?.focus({ preventScroll: true }); };
   const previousCity = useRef(cityId);
-  const [steps, setSteps] = useState<Record<string, boolean>>(() => { try { const value = JSON.parse(localStorage.getItem('flow-city-step-progress-v1') || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; } });
+  const [steps, setSteps] = useState(()=>checklistSession.read(availableDecisionStorage()));
+  useEffect(()=>{setChecklistStatus(checklistSession.status());const changed=(event:StorageEvent)=>{if(event.key===CITY_SHORTLIST_KEY||event.key===null){shortlistSession.preflight(availableDecisionStorage());setShortlistStatus(shortlistSession.status());}if(event.key===CITY_STEPS_KEY||event.key===null){checklistSession.preflight(availableDecisionStorage());setChecklistStatus(checklistSession.status());}};window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);},[]);
   useEffect(() => {
     setDetailTab('Overview'); setCityMap(false); setHovered(null); if (cityId) setSpinning(false);
     if (cityId && cityId !== previousCity.current) requestAnimationFrame(() => dossier.current?.focus({ preventScroll: true }));
@@ -59,10 +65,16 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   const saveCity = (city: GlobeCity) => {
     const next = saved.includes(city.id) ? saved.filter(id => id !== city.id) : [...saved, city.id];
     setSaved(next);
-    try { localStorage.setItem(CITY_SHORTLIST_KEY, JSON.stringify(next)); setStatus(next.includes(city.id) ? `${city.name} added to your shortlist.` : `${city.name} removed from your shortlist.`); }
-    catch { setStatus('Kept for this visit only. Browser storage is unavailable.'); }
+    const result=shortlistSession.save(next,availableDecisionStorage());setShortlistStatus(result);
+    setStatus(result==='saved'?(next.includes(city.id)?`${city.name} added to your shortlist.`:`${city.name} removed from your shortlist.`):'Shortlist changes remain in this tab. Review the storage warning.');
   };
-  const toggleStep = (key: string) => { const next = { ...steps, [key]: !steps[key] }; setSteps(next); try { localStorage.setItem('flow-city-step-progress-v1', JSON.stringify(next)); } catch { setStatus('Checklist changes are kept for this visit only.'); } };
+  const toggleStep = (key:string) => {const next={...steps,[key]:steps[key]!==true};setSteps(next);setChecklistStatus(checklistSession.save(next,availableDecisionStorage()));};
+  const preflightShortlist=()=>{const result=shortlistSession.preflight(availableDecisionStorage());setShortlistStatus(shortlistSession.status());return result;};
+  const restoreShortlist=(ids:string[],persist:boolean):DecisionSaveResult=>{setSaved(ids);if(!persist){shortlistSession.retain(ids);setShortlistStatus('unavailable');return 'unavailable';}const result=shortlistSession.save(ids,availableDecisionStorage());setShortlistStatus(shortlistSession.status());return result;};
+  const persistenceWarnings=<div className="flow-persistence-warnings">{([
+    {label:'Shortlist',session:shortlistSession,value:saved,setValue:setSaved,result:shortlistStatus,setResult:setShortlistStatus},
+    {label:'City-guide checklist',session:checklistSession,value:steps,setValue:setSteps,result:checklistStatus,setResult:setChecklistStatus},
+  ] as const).map(record=>record.result!=='saved'&&<section className="decision-storage-conflict" role="alert" key={record.label}><h2>{record.label}: {record.result==='conflict'?'changed in another tab':record.result==='unreadable'?'saved copy cannot be read':'session-only changes'}</h2><p>Your current changes remain in this tab across Flow routes, but will be lost if this tab closes. Saved data is not automatically merged or replaced.</p><div><button className="atlas-secondary" onClick={()=>downloadRecoveryCopy(record.label,'draft',JSON.stringify(record.value,null,2))}>Download current draft</button>{record.session.original()!==null&&<button className="atlas-secondary" onClick={()=>{const raw=record.session.original();if(raw!==null)downloadRecoveryCopy(record.label,'original',raw);}}>Download original saved text</button>}<button className="atlas-secondary" onClick={()=>{if(!window.confirm(`Replace this tab’s ${record.label.toLowerCase()} with the latest saved copy? Download your current draft first if needed.`))return;try{if(record.label==='Shortlist')setSaved(shortlistSession.reload(availableDecisionStorage()));else setSteps(checklistSession.reload(availableDecisionStorage()));}catch(error){setStatus(error instanceof Error?error.message:'Could not reload saved data.');}record.setResult(record.session.status());}}>Load latest saved copy</button><button className="atlas-secondary" onClick={()=>{if(record.result==='unreadable'&&!window.confirm(`Replace the unreadable ${record.label.toLowerCase()} with this tab’s version? Download the original first if needed.`))return;const storage=availableDecisionStorage();record.setResult(record.label==='Shortlist'?(record.result==='unreadable'?shortlistSession.replaceUnreadable(saved,storage):shortlistSession.save(saved,storage)):(record.result==='unreadable'?checklistSession.replaceUnreadable(steps,storage):checklistSession.save(steps,storage)));}}>{record.result==='unreadable'?'Replace unreadable saved copy':'Retry saving current draft'}</button></div></section>)}</div>;
   const downloadBrief = (city: GlobeCity) => {
     const data = CITY_BUSINESS[city.id];
     const text = [`FLOW / ${city.name.toUpperCase()} / BUSINESS RESEARCH BRIEF`, `Created ${new Date().toISOString().slice(0,10)}. Official sources checked 6 November 2026.`, '', data.summary, '', 'SETUP FACTS', ...data.facts.flatMap(f => [`${f.label}: ${f.value} [${f.scope} scope]`, f.detail, `Source: ${f.sourceLabel} | ${f.sourceUrl}`, `Read: ${f.checkedAt}`, '']), 'MARKET CONTEXT', ...(CITY_MARKET_CONTEXT[city.id]?.facts.flatMap(f=>[`${f.label}: ${f.value} (${f.scope}; ${f.observedPeriod})`,f.detail,`${f.sourceLabel}: ${f.sourceUrl} | read ${f.checkedAt}`]) || ['No quantitative context pack connected.']), ...(CITY_MARKET_CONTEXT[city.id]?.limitations || []), ...(MARKET_CONTEXT_CREDITS[city.id]?[MARKET_CONTEXT_CREDITS[city.id].notice,MARKET_CONTEXT_CREDITS[city.id].url]:[]), '', 'LAUNCH WORKSTREAMS', ...data.launchSteps.flatMap((s,i) => [`${i+1}. ${s.title}`, s.detail, s.sourceUrl, '']), 'OPEN RESEARCH QUESTIONS', ...city.launchChecklist.map(x=>`• ${x}`), '', 'Limits: selected official guidance, not an exhaustive legal/tax assessment. Filing fees are not total setup costs. Ownership, immigration, premises, permits and sector-specific rules need confirmation. No rent, demand or salary estimates are supplied.'].join('\n');
@@ -72,11 +84,12 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   const business = selected ? CITY_BUSINESS[selected.id] : null;
   const hoverCity = hovered && hovered.id !== selected?.id ? hovered : null;
   const goDirectory = () => { setDirectory(true); requestAnimationFrame(()=>{const section=document.getElementById('atlas-directory');section?.scrollIntoView({ behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth' });section?.focus({preventScroll:true});}); };
-  if (workspace) return <FlowDecisionWorkspace mode={workspace} saved={saved} onSaveCity={saveCity} onRestoreShortlist={(ids,persist)=>{setSaved(ids);if(!persist){setStatus('Restored for this visit only. Browser storage is unavailable.');return;}try{localStorage.setItem(CITY_SHORTLIST_KEY,JSON.stringify(ids));}catch{setStatus('Restored for this visit only. Browser storage is unavailable.');}}} status={status} />;
+  if (workspace) return <FlowDecisionWorkspace mode={workspace} saved={saved} onSaveCity={saveCity} onPreflightShortlist={preflightShortlist} onRestoreShortlist={restoreShortlist} persistenceWarnings={persistenceWarnings} status={status} />;
   return <div className="world-home atlas-shell">
     <a href="#atlas-directory" className="world-skip" onClick={event=>{event.preventDefault();goDirectory();}}>Skip globe and browse city guides</a>
     <FlowNav active="explore" savedCount={saved.length} />
     <main>
+      {persistenceWarnings}
       <section className={`atlas-explorer${selected ? ' has-city' : ''}${cityMap ? ' has-city-map' : ''}`} aria-label="Interactive world and city business guides">
         <div className="atlas-scene" tabIndex={0} aria-label="Interactive globe. Drag to rotate. Scroll or pinch to zoom. Arrow keys rotate; plus and minus zoom. Use Browse cities for the same guides." onKeyDown={event=>{ if(event.target!==event.currentTarget||event.ctrlKey||event.metaKey||event.altKey)return; if(['ArrowLeft','ArrowRight','+','=','-'].includes(event.key)){event.preventDefault();setSpinning(false);if(event.key.startsWith('Arrow'))controlsRef.current?.rotate(event.key==='ArrowRight'?1:-1);else controlsRef.current?.zoom(event.key==='-'?-1:1);} }}>
           <Suspense fallback={<div className="city-map-status">Opening city map…</div>}>{cityMap && selected?.id === 'singapore' ? <CityMap/> : <GlobeScene selected={selected} region={region} spinning={spinning} layer={layer} onSelect={openCity} onHover={setHovered} onInteract={()=>setSpinning(false)} controlsRef={controlsRef} />}</Suspense>
@@ -96,7 +109,7 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
         {!selected && <div className="atlas-region-nav" aria-label="Globe region">{REGIONS.map(name=><button key={name} aria-pressed={region===name} onClick={()=>{setRegion(name);setSpinning(false);}}>{name==='All'?'World':name}</button>)}</div>}
         {hoverCity && <div className="atlas-hover" role="status"><span>{hoverCity.country}</span><strong>{hoverCity.name}</strong><p>{CITY_BUSINESS[hoverCity.id]?.facts[0]?.label}</p><b>{CITY_BUSINESS[hoverCity.id]?.facts[0]?.value}</b><small>{CITY_BUSINESS[hoverCity.id]?.facts[0]?.scope} scope · select to explore <ChevronRight size={12}/></small></div>}
         <div className="atlas-layer-control" aria-label="Earth imagery layer"><button aria-pressed={layer==='day'} onClick={()=>setLayer('day')}><Sun size={14}/>Satellite</button><button aria-pressed={layer==='night'} onClick={()=>setLayer('night')}><Moon size={14}/>Night lights</button></div>
-        <div className="atlas-map-controls" aria-label="Globe controls"><button aria-label="Zoom in" title="Zoom in" onClick={()=>{setSpinning(false);controlsRef.current?.zoom(1);}}><Plus size={18}/></button><button aria-label="Zoom out" title="Zoom out" onClick={()=>{setSpinning(false);controlsRef.current?.zoom(-1);}}><Minus size={18}/></button><button aria-label="Reset globe" title="Reset globe" onClick={reset}><RotateCcw size={17}/></button><button aria-label={spinning?'Pause rotation':'Start rotation'} title={spinning?'Pause rotation':'Start rotation'} disabled={!!selected} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button></div>
+        <div className="atlas-map-controls" aria-label="Globe controls"><button aria-label="Zoom in" title="Zoom in" onClick={()=>{setSpinning(false);controlsRef.current?.zoom(1);}}><Plus size={18}/></button><button aria-label="Zoom out" title="Zoom out" onClick={()=>{setSpinning(false);controlsRef.current?.zoom(-1);}}><Minus size={18}/></button><button aria-label="Reset globe" title="Reset globe" onClick={reset}><RotateCcw size={17}/></button><button aria-label={reducedMotion?'Automatic rotation disabled by reduced motion':spinning?'Pause rotation':'Start rotation'} title={reducedMotion?'Automatic rotation disabled by reduced motion':spinning?'Pause rotation':'Start rotation'} disabled={!!selected||reducedMotion} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button></div>
         <div className="atlas-map-footer"><span><Globe2 size={13}/>{selected?`${selected.name} · regional context`:'Drag the globe. Find your next market.'}</span><a href="/globe/NASA-IMAGERY-CREDITS.txt" target="_blank" rel="noopener noreferrer">NASA {layer==='day'?'Blue Marble · July 2004':'Black Marble · 2016'} composite · not live</a></div>
         <button className="atlas-directory-toggle" aria-expanded={directory} aria-controls="atlas-directory" onClick={()=>directory?setDirectory(false):goDirectory()}><ListFilter size={16}/>{directory?'Hide city directory':'Browse all cities'}<span>{GLOBE_CITIES.length}</span></button>
       </section>
