@@ -1,5 +1,7 @@
+import { SEA_REGION, globeRegionView, seaFeature, seaMarket } from '../lib/seaFocus';
+import type { FeatureCollection } from 'geojson';
 import { useEffect, useRef, useState } from 'react';
-import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
+import { geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
 import type { GlobeHandle } from './GlobeScene';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -7,7 +9,6 @@ import { dragGlobeView, pinchGlobeView, interruptGlobeFlight, wheelPixelDelta, g
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 
 interface Props { layer?: EarthLayer; selected: GlobeCity | null; region: string; spinning: boolean; onSelect: (city: GlobeCity) => void; onHover: (city: GlobeCity | null) => void; onInteract: () => void; controlsRef: React.MutableRefObject<GlobeHandle | null> }
-const views: Record<string, [number, number]> = { All: [90, 20], Asia: [105, 22], Europe: [12, 47], Americas: [-85, 16], Africa: [20, -5], Oceania: [140, -25], 'Middle East': [48, 25] };
 const labels = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 export default function CanvasGlobe(props: Props) {
   const [textureState, setTextureState] = useState<Record<string, 'loading' | 'ready' | 'failed'>>({ day: 'loading', night: 'loading' });
@@ -23,8 +24,8 @@ export default function CanvasGlobe(props: Props) {
   useEffect(() => { if (reduceMotion) { generation.current++; view.current = interruptGlobeFlight(displayed.current); target.current = interruptGlobeFlight(displayed.current); } }, [reduceMotion]);
   useEffect(() => {
     generation.current++;
-    const [lng, lat] = views[props.region] || views.All;
-    target.current = props.selected ? { lng: props.selected.lng, lat: props.selected.lat, zoom: 2.6 } : { lng, lat, zoom: props.region === 'All' ? 1 : 1.25 };
+    const { lng, lat, zoom } = globeRegionView(props.region);
+    target.current = props.selected ? { lng: props.selected.lng, lat: props.selected.lat, zoom: 2.6 } : { lng, lat, zoom };
     if (reduced.current) view.current = { ...target.current };
   }, [props.selected, props.region]);
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function CanvasGlobe(props: Props) {
     const context = surface?.getContext('2d');
     if (!element || !surface || !context) return;
     let w = 1, h = 1, frame = 0, disposed = false, lastFrame = 0;
-    let geography: GeoPermissibleObjects | null = null;
+    let geography: FeatureCollection | null = null;
     let textureWorker: Worker | null = null, bitmap: ImageBitmap | null = null, busy = false;
     let bitmapPose: GlobeFramePose | null = null;
     let lastTextureRequest = '', lastRenderKey = '', textureVersion = 0;
@@ -77,7 +78,7 @@ export default function CanvasGlobe(props: Props) {
     const fly = (next: typeof target.current) => { generation.current++; target.current = next; if (reduced.current) view.current = { ...next }; };
     props.controlsRef.current = {
       zoom: direction => { fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * (direction > 0 ? 1.25 : .8))) }); },
-      reset: () => fly({ lng: 90, lat: 20, zoom: 1 }),
+      reset: () => { const { lng, lat, zoom } = globeRegionView(SEA_REGION); fly({ lng, lat, zoom }); },
       focus: city => fly({ lng: city.lng, lat: city.lat, zoom: 2.6 }),
       rotate: direction => fly({ ...target.current, lng: target.current.lng + direction * 25 }),
     };
@@ -128,7 +129,7 @@ export default function CanvasGlobe(props: Props) {
       displayed.current = { ...drawView };
       const radius = base * drawView.zoom;
       projection.translate([cx,cy]).scale(radius).rotate([-drawView.lng,-drawView.lat]);
-      const renderKey = `${w}:${h}:${drawView.lng.toFixed(2)}:${drawView.lat.toFixed(2)}:${drawView.zoom.toFixed(3)}:${layer}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}`;
+      const renderKey = `${w}:${h}:${drawView.lng.toFixed(2)}:${drawView.lat.toFixed(2)}:${drawView.zoom.toFixed(3)}:${layer}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}:${latest.current.region}`;
       if (renderKey === lastRenderKey) return;
       lastRenderKey = renderKey;
       context.clearRect(0,0,w,h);
@@ -145,6 +146,18 @@ export default function CanvasGlobe(props: Props) {
       }
       if(bitmap && useBitmap) context.drawImage(bitmap,0,0,w,h);
       const shade=context.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius*.65);shade.addColorStop(0,'#9ce8e514');shade.addColorStop(.35,'#0b1a2900');shade.addColorStop(.7,'#02091411');shade.addColorStop(1,'#01070e44');context.fillStyle=shade;context.fillRect(0,0,w,h);
+      // Shared public-domain country geometry. Singapore is below this dataset's
+      // resolution; its city marker is explicit rather than fabricated land.
+      if (geography) {
+        for (const feature of geography.features) {
+          if (!seaFeature(feature)) continue;
+          context.beginPath(); path(feature);
+          context.fillStyle = '#54dcac55'; context.fill();
+          context.strokeStyle = '#a6ffdd'; context.lineWidth = latest.current.region === SEA_REGION ? 1.6 : 1;
+          context.shadowColor = '#53edb8'; context.shadowBlur = latest.current.region === SEA_REGION ? 9 : 3;
+          context.stroke(); context.shadowBlur = 0;
+        }
+      }
       const rim=context.createRadialGradient(cx,cy,radius*.7,cx,cy,radius);rim.addColorStop(0,'#9ddeee00');rim.addColorStop(.86,'#63c9d800');rim.addColorStop(1,'#76e5ee44');context.fillStyle=rim;context.fillRect(0,0,w,h);context.restore();
       context.beginPath();context.arc(cx,cy,radius,0,Math.PI*2);context.strokeStyle='#77d1dd66';context.lineWidth=1;context.stroke();
       const rad=Math.PI/180, lat0=drawView.lat*rad;
@@ -163,5 +176,5 @@ export default function CanvasGlobe(props: Props) {
     frame=requestAnimationFrame(render);
     return()=>{disposed=true;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('lostpointercapture',pointerup);surface.removeEventListener('wheel',wheel);};
   }, [props.controlsRef]);
-  return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode"><canvas ref={canvas} aria-hidden="true" />{GLOBE_CITIES.map(city=><button key={city.id} type="button" className={`globe-pin${labels.has(city.id)?' has-label':''}${city.countryId?' is-sea':''}`} aria-label={`Explore ${city.name}, ${city.country}`} onClick={()=>props.onSelect(city)} onMouseEnter={()=>{props.onInteract();props.onHover(city);}} onMouseLeave={()=>props.onHover(null)} onFocus={()=>{props.onInteract();props.onHover(city);}} onBlur={()=>props.onHover(null)}><span className="globe-pin-dot" aria-hidden="true"/><span className="globe-pin-label">{city.name}</span></button>)}<span className="world-render-mode">{textureState[props.layer || 'day'] === 'loading' ? 'LOADING EARTH IMAGERY' : textureState[props.layer || 'day'] === 'failed' ? 'SOFTWARE SPHERE · IMAGERY UNAVAILABLE' : 'SOFTWARE SPHERE'}</span></div>;
+  return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode"><canvas ref={canvas} aria-hidden="true" />{GLOBE_CITIES.map(city=><button key={city.id} data-city={city.id} type="button" className={`globe-pin${labels.has(city.id)?' has-label':''}${seaMarket(city.id)?' is-sea':''}${seaMarket(city.id)?.depth==='pilot'?' is-pilot':''}`} aria-label={`Explore ${city.name}, ${city.country}`} onClick={()=>props.onSelect(city)} onMouseEnter={()=>{props.onInteract();props.onHover(city);}} onMouseLeave={()=>props.onHover(null)} onFocus={()=>{props.onInteract();props.onHover(city);}} onBlur={()=>props.onHover(null)}><span className="globe-pin-dot" aria-hidden="true"/><span className="globe-pin-label">{city.name}{seaMarket(city.id)&&<small>{city.country}</small>}</span></button>)}<span className="world-render-mode">{textureState[props.layer || 'day'] === 'loading' ? 'LOADING EARTH IMAGERY' : textureState[props.layer || 'day'] === 'failed' ? 'SOFTWARE SPHERE · IMAGERY UNAVAILABLE' : 'SOFTWARE SPHERE'}</span></div>;
 }

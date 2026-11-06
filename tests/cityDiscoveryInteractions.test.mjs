@@ -53,3 +53,25 @@ test('empty directory reset clears search and region without changing the shortl
  assert.ok(h.button('All regions',node=>node.props['aria-pressed']===true));
  assert.equal(h.all(node=>node.type==='button'&&node.props.className==='atlas-card-save'&&node.props['aria-pressed']).length,before);assert.equal(h.all(node=>node.props.active==='explore'&&typeof node.props.savedCount==='number')[0].props.savedCount,before);
 });
+
+test('landing opens a stationary Southeast Asia lens with six honest coverage cards',()=>{
+ const h=harness();
+ assert.ok(h.button('Southeast Asia',node=>node.props['aria-pressed']===true));
+ assert.ok(h.text(h.all(node=>node.type==='h1')[0]).includes('Southeast Asia.'));
+ const globe=h.all(node=>node.props.controlsRef&&node.props.region)[0];
+ assert.equal(globe.props.region,'Southeast Asia');assert.equal(globe.props.spinning,false);
+ const cards=h.all(node=>node.type==='button'&&node.props.className?.startsWith('atlas-sea-market '));
+ assert.equal(cards.length,6);assert.equal(cards.filter(node=>node.props.className.includes('pilot')).length,2);
+ assert.match(h.text(h.all(node=>node.props.className==='atlas-sea-coverage')[0]),/Other Southeast Asian markets are not yet profiled/);
+ cards.find(node=>h.text(node).includes('Malaysia')).props.onClick();assert.equal(h.location.hash,'/city/kuala-lumpur');
+});
+test('SEA browse has six cities and World recovers all guides without changing shortlist',()=>{
+ const h=harness();h.button('Explore the six markets').props.onClick();h.render();
+ assert.equal(h.all(node=>node.props.className==='atlas-city-card-open').length,6);
+ h.button('World').props.onClick();h.render();
+ assert.equal(h.all(node=>node.props.className==='atlas-city-card-open').length,24);
+ assert.ok(h.text(h.all(node=>node.type==='h1')[0]).includes('Where will your'));
+ h.all(node=>node.type==='button'&&node.props['aria-label']==='Reset globe')[0].props.onClick();h.render();
+ assert.equal(h.all(node=>node.props.className==='atlas-city-card-open').length,6);
+ assert.equal(h.all(node=>node.props.active==='explore')[0].props.savedCount,1);
+});

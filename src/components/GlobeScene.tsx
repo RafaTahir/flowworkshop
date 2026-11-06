@@ -1,3 +1,4 @@
+import { SEA_REGION, globeRegionView, seaFeature, seaMarket } from '../lib/seaFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { GlobeInstance } from 'globe.gl';
 import CanvasGlobe from './CanvasGlobe';
@@ -21,11 +22,6 @@ interface Props {
   onInteract: () => void;
   controlsRef: React.MutableRefObject<GlobeHandle | null>;
 }
-const REGION_VIEWS: Record<string, { lat: number; lng: number }> = {
-  All: { lat: 20, lng: 90 }, Asia: { lat: 22, lng: 105 }, Europe: { lat: 47, lng: 12 },
-  Americas: { lat: 16, lng: -85 }, Africa: { lat: -5, lng: 20 }, Oceania: { lat: -25, lng: 140 },
-  'Middle East': { lat: 25, lng: 48 },
-};
 const LABELS = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 
 export default function GlobeScene({ layer = 'day', selected, region, spinning, onSelect, onHover, onInteract, controlsRef }: Props) {
@@ -63,7 +59,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     };
     const duration = () => reducedMotion.current ? 0 : 1100;
     const fly = (city: GlobeCity | null, activeRegion: string) => {
-      const view = city ? { lat: city.lat, lng: city.lng, altitude: .68 } : { ...(REGION_VIEWS[activeRegion] || REGION_VIEWS.All), altitude: activeRegion === 'All' ? 2.1 : 1.65 };
+      const view = city ? { lat: city.lat, lng: city.lng, altitude: .68 } : globeRegionView(activeRegion);
       globe.current?.pointOfView(view, duration());
     };
     Promise.all([import('globe.gl'), fetch('/globe/countries.json', { signal: abort.signal }).then(response => {
@@ -75,18 +71,19 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       globe.current = world;
       world.width(element.clientWidth).height(element.clientHeight)
         .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
-        .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor('rgba(0,0,0,0)')
-        .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor('#8dbfc933').polygonsTransitionDuration(0)
+        .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor(feature => seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
+        .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
         .htmlElementsData([...GLOBE_CITIES]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
         .htmlTransitionDuration(0).htmlElement(data => {
           const city = data as GlobeCity;
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = `globe-pin${LABELS.has(city.id) ? ' has-label' : ''}${city.countryId ? ' is-sea' : ''}`;
+          button.className = `globe-pin${LABELS.has(city.id) ? ' has-label' : ''}${seaMarket(city.id) ? ' is-sea' : ''}${seaMarket(city.id)?.depth === 'pilot' ? ' is-pilot' : ''}`;
           button.dataset.city = city.id;
           button.setAttribute('aria-label', `Explore ${city.name}, ${city.country}`);
           const dot = document.createElement('span'); dot.className = 'globe-pin-dot'; dot.setAttribute('aria-hidden', 'true');
           const label = document.createElement('span'); label.className = 'globe-pin-label'; label.textContent = city.name;
+          if (seaMarket(city.id)) { const country = document.createElement('small'); country.textContent = city.country; label.append(country); }
           button.append(dot, label);
           button.addEventListener('pointerdown', event => event.stopPropagation());
           button.addEventListener('click', event => { event.stopPropagation(); latest.current.onSelect(city); });
@@ -126,7 +123,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       world.renderer().domElement.setAttribute('aria-hidden', 'true');
       controlsRef.current = {
         zoom: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, altitude: Math.max(.4, Math.min(3.6, pov.altitude * (direction > 0 ? .75 : 1.33))) }, reducedMotion.current ? 0 : 400); },
-        reset: () => fly(null, 'All'),
+        reset: () => fly(null, SEA_REGION),
         focus: city => fly(city, latest.current.region),
         rotate: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, lng: pov.lng + direction * 25 }, reducedMotion.current ? 0 : 400); },
       };
@@ -141,7 +138,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   useEffect(() => {
     const world = globe.current;
     if (!world || status !== 'ready') return;
-    const view = selected ? { lat: selected.lat, lng: selected.lng, altitude: .68 } : { ...(REGION_VIEWS[region] || REGION_VIEWS.All), altitude: region === 'All' ? 2.1 : 1.65 };
+    const view = selected ? { lat: selected.lat, lng: selected.lng, altitude: .68 } : globeRegionView(region);
     world.pointOfView(view, reducedMotion.current ? 0 : 1100);
     host.current?.querySelectorAll<HTMLElement>('.globe-pin').forEach(pin => {
       pin.classList.toggle('is-selected', pin.dataset.city === selected?.id);
@@ -158,7 +155,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
 
   useEffect(() => { if (status === 'ready') globe.current?.globeImageUrl(EARTH_TEXTURES[layer]); }, [layer, status]);
 
-  return <div className="flow-globe-scene">
+  return <div className={`flow-globe-scene${region === SEA_REGION && !selected ? ' is-sea-focus' : ''}`}>
     <div ref={host} className={`globe-canvas${status === 'failed' ? ' is-failed' : ''}`} />
     {status === 'loading' && <div className="globe-load" role="status"><span className="globe-load-orbit" /><span>Opening up your world…</span></div>}
     {status === 'failed' && <CanvasGlobe layer={layer} selected={selected} region={region} spinning={spinning} onSelect={onSelect} onHover={onHover} onInteract={onInteract} controlsRef={controlsRef} />}
