@@ -7,14 +7,16 @@ import MarketContextFacts from './MarketContextFacts';
 import { CITY_MARKET_CONTEXT, MARKET_CONTEXT_CREDITS } from '../data/cityMarketContext';
 import FlowDecisionWorkspace from './FlowDecisionWorkspace';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
+import { LAUNCH_COVERAGE } from '../data/launchCoverage';
 import { CITY_BUSINESS } from '../data/cityBusiness';
 import type { EarthLayer } from '../lib/globeProjection';
+import { cityGuideSection, cityGuideHref, type CityGuideSection } from '../lib/cityGuideRoute';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import './GlobeHome.css';
 
 const CityMap = lazy(() => import('./CityMap'));
 const CityLaunchPaths = lazy(() => import('./CityLaunchPaths'));
-const hasLaunchResearch = (id: string) => id === 'singapore' || id === 'kuala-lumpur';
+const hasLaunchResearch = (id: string) => Object.prototype.hasOwnProperty.call(LAUNCH_COVERAGE,id);
 const REGIONS = ['All', 'Asia', 'Europe', 'Americas', 'Middle East', 'Africa', 'Oceania'];
 export { CITY_SHORTLIST_KEY };
 const shortlistSession = createShortlistSession(GLOBE_CITIES.map(city=>city.id));
@@ -30,8 +32,8 @@ function CityTime({ city }: { city: GlobeCity }) {
 export function FlowNav({ active, savedCount = 0 }: { active: 'explore' | 'decide' | 'plans'; savedCount?: number }) {
   return <>{import.meta.env.VITE_FLOW_REVIEW === 'true' && <div className="atlas-review-banner"><strong>FLOW WORKSHOP</strong><span>Development milestone · isolated local workspace</span><a href="/review.html">Review layouts</a><a href="/updates.html">What’s new</a><a href="https://rafa-flow-market-intelligence.rafaeitahirmy.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open current live Flow <ArrowUpRight size={11}/></a></div>}<header className="atlas-nav"><a href="#/" className="atlas-brand" aria-label="Flow home"><span className="atlas-brand-mark">f</span>flow<span className="atlas-beta">ATLAS</span></a><nav aria-label="Main navigation"><a href="#/" aria-current={active === 'explore' ? 'page' : undefined}>Explore</a><a href="#/decide" aria-current={active === 'decide' ? 'page' : undefined}>Decision workspace{savedCount > 0 && <span className="atlas-count">{savedCount}</span>}</a><a href="#/plans" aria-current={active === 'plans' ? 'page' : undefined}>Plans<span className="atlas-plan-preview">preview</span></a></nav><a href="#/research" className="atlas-research">SEA research <ArrowUpRight size={14} /></a></header></>;
 }
-interface Props { cityId?: string; workspace?: 'decide' | 'plans'; onAddMarket: (id: string) => void }
-export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
+interface Props { cityId?: string; citySection?: string; workspace?: 'decide' | 'plans'; onAddMarket: (id: string) => void }
+export default function GlobeHome({ cityId, citySection, workspace, onAddMarket }: Props) {
   const selected = GLOBE_CITIES.find(city => city.id === cityId) || null;
   const reducedMotion = useReducedMotion();
   const [hovered, setHovered] = useState<GlobeCity | null>(null);
@@ -46,20 +48,21 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   const [shortlistStatus,setShortlistStatus]=useState(shortlistSession.status);
   const [checklistStatus,setChecklistStatus]=useState(checklistSession.status);
   const [directory, setDirectory] = useState(false);
-  const [detailTab, setDetailTab] = useState('Overview');
+  const [detailTab, setDetailTab] = useState<CityGuideSection>(()=>cityGuideSection(citySection));
   const controlsRef = useRef<GlobeHandle | null>(null);
   const dossier = useRef<HTMLHeadingElement>(null);
   const dossierBody = useRef<HTMLDivElement>(null);
   useEffect(() => { if (dossierBody.current) dossierBody.current.scrollTop = 0; }, [detailTab, selected?.id]);
-  const openLaunchPath = () => { setDetailTab('Launch path'); document.getElementById('atlas-tab-2')?.focus({ preventScroll: true }); };
+  const chooseDetailTab = (name: CityGuideSection) => { setDetailTab(name); if (cityId) window.history.replaceState(null, '', cityGuideHref(cityId,name)); };
+  const openLaunchPath = () => { chooseDetailTab('Launch path'); document.getElementById('atlas-tab-2')?.focus({ preventScroll: true }); };
   const previousCity = useRef(cityId);
   const [steps, setSteps] = useState(()=>checklistSession.read(availableDecisionStorage()));
   useEffect(()=>{setChecklistStatus(checklistSession.status());const changed=(event:StorageEvent)=>{if(event.key===CITY_SHORTLIST_KEY||event.key===null){shortlistSession.preflight(availableDecisionStorage());setShortlistStatus(shortlistSession.status());}if(event.key===CITY_STEPS_KEY||event.key===null){checklistSession.preflight(availableDecisionStorage());setChecklistStatus(checklistSession.status());}};window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);},[]);
   useEffect(() => {
-    setDetailTab('Overview'); setCityMap(false); setHovered(null); if (cityId) setSpinning(false);
+    setDetailTab(cityGuideSection(citySection)); setCityMap(false); setHovered(null); if (cityId) setSpinning(false);
     if (cityId && cityId !== previousCity.current) requestAnimationFrame(() => dossier.current?.focus({ preventScroll: true }));
     previousCity.current = cityId;
-  }, [cityId]);
+  }, [cityId,citySection]);
   const openCity = (city: GlobeCity) => { setSpinning(false); setHovered(null); setDirectory(false); setQuery(''); if(city.id===selected?.id) controlsRef.current?.focus(city); window.location.hash = `/city/${city.id}`; };
   const reset = () => { window.location.hash = '/'; setRegion('All'); setHovered(null); controlsRef.current?.reset(); };
   const saveCity = (city: GlobeCity) => {
@@ -78,7 +81,7 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
   const downloadBrief = (city: GlobeCity) => {
     const data = CITY_BUSINESS[city.id];
     const text = [`FLOW / ${city.name.toUpperCase()} / BUSINESS RESEARCH BRIEF`, `Created ${new Date().toISOString().slice(0,10)}. Official sources checked 6 November 2026.`, '', data.summary, '', 'SETUP FACTS', ...data.facts.flatMap(f => [`${f.label}: ${f.value} [${f.scope} scope]`, f.detail, `Source: ${f.sourceLabel} | ${f.sourceUrl}`, `Read: ${f.checkedAt}`, '']), 'MARKET CONTEXT', ...(CITY_MARKET_CONTEXT[city.id]?.facts.flatMap(f=>[`${f.label}: ${f.value} (${f.scope}; ${f.observedPeriod})`,f.detail,`${f.sourceLabel}: ${f.sourceUrl} | read ${f.checkedAt}`]) || ['No quantitative context pack connected.']), ...(CITY_MARKET_CONTEXT[city.id]?.limitations || []), ...(MARKET_CONTEXT_CREDITS[city.id]?[MARKET_CONTEXT_CREDITS[city.id].notice,MARKET_CONTEXT_CREDITS[city.id].url]:[]), '', 'LAUNCH WORKSTREAMS', ...data.launchSteps.flatMap((s,i) => [`${i+1}. ${s.title}`, s.detail, s.sourceUrl, '']), 'OPEN RESEARCH QUESTIONS', ...city.launchChecklist.map(x=>`• ${x}`), '', 'Limits: selected official guidance, not an exhaustive legal/tax assessment. Filing fees are not total setup costs. Ownership, immigration, premises, permits and sector-specific rules need confirmation. No rent, demand or salary estimates are supplied.'].join('\n');
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); const link = document.createElement('a'); link.href=url; link.download=`flow-${city.id}-business-brief.txt`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); setStatus(`${city.name} sourced brief downloaded.`);
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); const link = document.createElement('a'); link.href=url; link.download=`flow-${city.id}-business-brief.txt`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); setStatus(`${city.name} brief download requested. Check your browser’s downloads.`);
   };
   const matches = GLOBE_CITIES.filter(city => (region === 'All' || city.region === region) && `${city.name} ${city.country} ${city.industries.join(' ')}`.toLowerCase().includes(query.toLowerCase().trim()));
   const business = selected ? CITY_BUSINESS[selected.id] : null;
@@ -98,7 +101,7 @@ export default function GlobeHome({ cityId, workspace, onAddMarket }: Props) {
         {!selected && <div className="atlas-intro"><p className="atlas-eyebrow"><span/>A WORLD OF NEXT MOVES</p><h1>Where will your<br/> business <em>grow?</em></h1><p>Explore places. Understand the practicalities.<br/> Build a decision you can stand behind.</p><button className="atlas-button" onClick={goDirectory}>Explore city guides <ArrowRight size={17}/></button><div className="atlas-proof"><strong>24<span>city guides</span></strong><strong>{Object.values(CITY_BUSINESS).reduce((sum,city)=>sum+city.facts.length,0)+Object.values(CITY_MARKET_CONTEXT).reduce((sum,city)=>sum+city.facts.length,0)}<span>source-linked facts</span></strong><strong>1<span>next move</span></strong></div></div>}
         {selected && business && <aside className="atlas-dossier" aria-label={`${selected.name} business guide`}><button className="atlas-back" onClick={reset}><ArrowLeft size={14}/> Back to the world</button><div className="atlas-city-meta"><span>{selected.country} <i>·</i> {selected.region}</span><CityTime city={selected}/></div><div className="atlas-city-title"><h1 ref={dossier} tabIndex={-1}>{selected.name}</h1><button className={`atlas-save${saved.includes(selected.id)?' selected':''}`} onClick={()=>saveCity(selected)} aria-label={`${saved.includes(selected.id)?'Remove':'Add'} ${selected.name} ${saved.includes(selected.id)?'from':'to'} shortlist`} aria-pressed={saved.includes(selected.id)}>{saved.includes(selected.id)?<Check size={18}/>:<Bookmark size={18}/>}</button></div><p className="atlas-city-tagline">{selected.tagline}</p>
           {selected.id==='singapore' && <div className="atlas-city-map-toggle" aria-label="Geographic view"><button aria-pressed={!cityMap} onClick={()=>setCityMap(false)}>Globe</button><button aria-pressed={cityMap} onClick={()=>setCityMap(true)}>City map · Singapore pilot</button></div>}
-          <div className="atlas-dossier-tabs" role="tablist" aria-label="City guide sections">{['Overview','Market context','Launch path','Sources'].map((name,i,names)=><button key={name} role="tab" id={`atlas-tab-${i}`} aria-selected={detailTab===name} aria-controls="atlas-city-panel" tabIndex={detailTab===name?0:-1} onClick={()=>setDetailTab(name)} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+names.length)%names.length;setDetailTab(names[next]);document.getElementById(`atlas-tab-${next}`)?.focus();}}}>{name}</button>)}</div>
+          <div className="atlas-dossier-tabs" role="tablist" aria-label="City guide sections">{(['Overview','Market context','Launch path','Sources'] as const).map((name,i,names)=><button key={name} role="tab" id={`atlas-tab-${i}`} aria-selected={detailTab===name} aria-controls="atlas-city-panel" tabIndex={detailTab===name?0:-1} onClick={()=>chooseDetailTab(name)} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+names.length)%names.length;chooseDetailTab(names[next]);document.getElementById(`atlas-tab-${next}`)?.focus();}}}>{name}</button>)}</div>
           <div className="atlas-dossier-body" ref={dossierBody} id="atlas-city-panel" role="tabpanel" aria-labelledby={`atlas-tab-${['Overview','Market context','Launch path','Sources'].indexOf(detailTab)}`}>
             {detailTab==='Overview' && <><p className="atlas-summary">{business.summary}</p>{hasLaunchResearch(selected.id)&&<button className="atlas-launch-discover" onClick={openLaunchPath}><span>BEFORE YOU COMMIT</span><strong>{selected.id==='singapore'?'Explore three sector launch routes':'Explore the digital-services launch route'}</strong><small>Activity, founder, premises and operating requirements <ArrowRight size={14}/></small></button>}<div className="atlas-facts">{business.facts.map(fact=><article key={fact.label}><div><h2>{fact.label}</h2><span>{fact.scope} rule</span></div><strong>{fact.value}</strong><p>{fact.detail}</p><a href={fact.sourceUrl} target="_blank" rel="noopener noreferrer">{fact.sourceLabel}<ArrowUpRight size={12}/></a></article>)}</div><div className="atlas-caution"><strong>Know what still needs research</strong><p>Customer demand, operating costs, immigration and activity-specific licences are not scored here. Filing fees are not your total launch budget.</p></div></>}
             {detailTab==='Market context' && <MarketContextFacts cityId={selected.id}/>}

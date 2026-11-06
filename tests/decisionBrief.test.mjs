@@ -49,8 +49,9 @@ test('completed user inputs are not labeled approval or a recommendation', () =>
   assert.equal(result.preferenceStatus, 'Current brief');
   assert.equal(result.totals.yearOne, 142000);
   assert.equal(result.totals.runway, 10);
-  assert.equal(result.actions[0].key, 'validate');
-  assert.match(result.actions[0].detail, /not independently verified/);
+  assert.equal(result.fundingGap, 22000);
+  assert.equal(result.actions[0].key, 'funding');
+  assert.match(result.actions[0].detail, /neither is modeled/);
   assert.match(result.gates[0].nextStep, /Validate its accuracy/);
 });
 
@@ -62,7 +63,8 @@ test('brief changes invalidate feasibility and ratings, but preserve unscoped no
   assert.equal(result.review, 10);
   assert.equal(result.cities[0].preference, null);
   assert.equal(result.cities[0].preferenceStatus, 'Review required');
-  assert.equal(result.cities[0].actions[0].key, 'scope');
+  assert.equal(result.cities[0].actions[0].key, 'funding');
+  assert.ok(result.cities[0].actions.some(action=>action.key==='scope'));
   assert.equal(result.cities[0].totals.yearOne, 142000);
   assert.equal(result.cities[0].notes, plan.notes.singapore);
   const renamed = completePlan();
@@ -133,4 +135,20 @@ test('general notes retain original text without claiming scoped validation', ()
   const result = buildBriefCity(plan, singapore, today);
   assert.equal(result.notes, '');
   assert.ok(result.actions.some(action => action.key === 'notes'));
+});
+
+test('funding prompts distinguish setup, first-year and missing amounts without predicting revenue', () => {
+ const plan = completePlan();
+ plan.costs.singapore.cash = '150000';
+ let result = buildBriefCity(plan,singapore,today);
+ assert.equal(result.fundingGap,0);
+ assert.equal(result.actions[0].key,'validate');
+ plan.costs.singapore.cash = '9000';
+ result = buildBriefCity(plan,singapore,today);
+ assert.equal(result.actions[0].key,'cash');
+ assert.equal(result.actions.some(action=>action.key==='funding'),false);
+ plan.costs.singapore.cash = '';
+ result = buildBriefCity(plan,singapore,today);
+ assert.equal(result.fundingGap,null);
+ assert.equal(result.actions.some(action=>action.key==='funding'),false);
 });

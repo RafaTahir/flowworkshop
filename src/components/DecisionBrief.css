@@ -23,3 +23,5 @@
 .brief-print-recovery button{margin-top:10px;width:100%;background:#f6f5ef;color:#1e493c}
 .brief-print-recovery button:hover{background:#e2eadf}
 @media(max-width:760px){.brief-print-controls{flex-wrap:wrap}.brief-print-recovery{max-width:none;flex-basis:100%}}
+
+.brief-launch-bridge{display:flex;align-items:center;gap:24px;justify-content:space-between;border:1px solid #b6c8b3;background:#e8eee0;padding:20px;margin-top:20px;border-radius:7px}.brief-launch-bridge span{display:block;font-size:9px;letter-spacing:1px;color:#55745c;margin-bottom:8px}.brief-launch-bridge strong{font-size:16px;line-height:1.5;color:#244a38}.brief-launch-bridge p{font-size:11px;line-height:1.8;color:#5b7160;margin:8px 0 0;max-width:540px}.brief-launch-bridge a{display:flex;gap:10px;align-items:center;flex-shrink:0;color:#285d43;font-size:12px;font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:4px}.brief-launch-bridge a:focus-visible{outline:3px solid #31785b;outline-offset:4px}@media(max-width:650px){.brief-launch-bridge{align-items:start;flex-direction:column;gap:10px}}

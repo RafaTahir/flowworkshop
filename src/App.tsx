@@ -46,7 +46,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   if (!route || route === '#/' || route === '#city-directory' || route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
-    return <GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} />;
+    return <GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} />;
   }
   if (!route.startsWith('#/plan')) {
     const requested = route.split('/')[2] as ResearchView;

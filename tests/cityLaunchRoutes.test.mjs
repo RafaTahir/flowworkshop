@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LAUNCH_COVERAGE } from '../src/data/launchCoverage.ts';
 import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../src/data/cityLaunchRoutes.ts';
 
-test('launch research offers only the two explicitly researched cities and four bounded routes', () => {
-  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','singapore']);
+test('launch research offers only the three explicitly researched cities and five bounded routes', () => {
+  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','london','singapore']);
   assert.equal(CITY_LAUNCH_RESEARCH.singapore.routes.length, 3);
   assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes.length, 1);
   assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes[0].steps.length, 5);
   assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['kuala-lumpur'].sources).length, 16);
-  assert.equal(CITY_LAUNCH_RESEARCH.london, undefined);
+  assert.equal(CITY_LAUNCH_RESEARCH.london.routes.length, 1);
+  assert.equal(CITY_LAUNCH_RESEARCH.london.routes[0].steps.length, 5);
+  assert.equal(Object.keys(CITY_LAUNCH_RESEARCH.london.sources).length, 18);
 });
 test('every route action has unique identity, bounded scope, substantive evidence and resolved official sources', () => {
   const stepIds = new Set();
@@ -25,13 +28,13 @@ test('every route action has unique identity, bounded scope, substantive evidenc
           assert.ok(source, id); assert.equal(source.verification, 'official-page-content-read');
           const url = new URL(source.url);
           assert.equal(url.protocol, 'https:');
-          assert.match(url.hostname, /\.(gov\.sg|gov\.my|mdec\.my|ssm\.com\.my)$/);
+          assert.match(url.hostname, /\.(gov\.sg|gov\.my|gov\.uk|org\.uk|mdec\.my|ssm\.com\.my)$/);
           assert.equal(source.readAt, route.reviewedAt);
         }
       }
     }
   }
-  assert.equal(stepIds.size, 17);
+  assert.equal(stepIds.size, 22);
 });
 test('exported routes retain every source link, evidence prompt, caveat, research limit and explicit policy date', () => {
   for (const research of Object.values(CITY_LAUNCH_RESEARCH)) for (const route of research.routes) {
@@ -55,4 +58,19 @@ test('KL research preserves the boundaries that prevent false incorporation or w
   const output = launchRouteText(research, research.routes[0]);
   for (const marker of ['not a universal incorporation minimum', 'DBKL jurisdiction', 'Ownership is not permission to work', 'No activity-specific licence search has been completed', 'even if dormant', 'CRS/MyCoID', '2027-01-01', '2027-06-01']) assert.ok(output.includes(marker), marker);
   assert.ok(research.limits.some(limit => limit.includes('not readable') || limit.includes('rather than readable')));
+});
+
+ test('London route preserves work rights, exact-borough, ID and tax limits', () => {
+ const research = CITY_LAUNCH_RESEARCH.london;
+ const output = launchRouteText(research, research.routes[0]);
+ for (const marker of ['Directors need not live in the UK', 'Neither ownership nor registration grants UK work rights', 'Westminster guidance applies only there', 'not the default for an ordinary consultancy', 'not a universal exemption', 'HTTP 403', '2025-11-18']) assert.ok(output.includes(marker) || Object.values(research.sources).some(source => source.supports.includes(marker)),marker);
+});
+
+test('lightweight route navigation never overstates actual content coverage', () => {
+ assert.deepEqual(Object.keys(LAUNCH_COVERAGE).sort(),Object.keys(CITY_LAUNCH_RESEARCH).sort());
+ for (const [id,coverage] of Object.entries(LAUNCH_COVERAGE)) {
+  const research = CITY_LAUNCH_RESEARCH[id];
+  assert.equal(coverage.routes,research.routes.length);
+  assert.equal(coverage.workstreams,research.routes.reduce((total,route)=>total+route.steps.length,0));
+ }
 });
