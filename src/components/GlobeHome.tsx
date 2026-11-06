@@ -1,3 +1,4 @@
+import { registerWorkspaceRecovery } from '../lib/workspaceRecovery';
 import { availableDecisionStorage, type DecisionSaveResult } from '../lib/decisionSession';
 import { CITY_SHORTLIST_KEY, CITY_STEPS_KEY, createShortlistSession, createChecklistSession } from '../lib/citySessions';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -21,6 +22,8 @@ const REGIONS = ['All', 'Asia', 'Europe', 'Americas', 'Middle East', 'Africa', '
 export { CITY_SHORTLIST_KEY };
 const shortlistSession = createShortlistSession(GLOBE_CITIES.map(city=>city.id));
 const checklistSession = createChecklistSession();
+registerWorkspaceRecovery(CITY_SHORTLIST_KEY,()=>shortlistSession.snapshot());
+registerWorkspaceRecovery(CITY_STEPS_KEY,()=>checklistSession.snapshot());
 function downloadRecoveryCopy(label:string,kind:'draft'|'original',raw:string){
  const url=URL.createObjectURL(new Blob([raw],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=`flow-${label.toLowerCase().replace(/ /g,'-')}-${kind}.txt`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

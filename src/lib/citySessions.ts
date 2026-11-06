@@ -26,6 +26,7 @@ export function createLocalSession<T>(key:string, empty:()=>T, parse:(value:unkn
   replaceUnreadable:(value:T,storage:LocalStorageAccess|undefined)=>write(value,storage,true),
   retain(value:T){current=value;result='unavailable';initialized=true;},status:()=>result,
   original:()=>unreadable?baseline:null,
+  snapshot:()=>current,
  };
 }
 export function createShortlistSession(validCities:readonly string[]){return createLocalSession<string[]>(CITY_SHORTLIST_KEY,()=>[],value=>{

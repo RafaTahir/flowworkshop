@@ -1,3 +1,4 @@
+import { registerWorkspaceRecovery } from './workspaceRecovery.ts';
 import { DECISION_STORAGE_KEY, emptyDecisionPlan, parseDecisionPlan, type DecisionPlan } from './decisionPlan.ts';
 type DecisionStorage=Pick<Storage,'getItem'|'setItem'>;
 export type DecisionSaveResult='saved'|'unavailable'|'conflict'|'unreadable';
@@ -36,8 +37,10 @@ export function createDecisionSession(){
    current=plan;if(!storage){lastSaveSucceeded=false;return'unavailable';}
    try{const actual=storage.getItem(DECISION_STORAGE_KEY);if(!unreadable||actual!==lastKnownRaw){lastSaveSucceeded=false;return'conflict';}const next=JSON.stringify(plan);storage.setItem(DECISION_STORAGE_KEY,next);lastKnownRaw=next;lastSaveSucceeded=true;unreadable=false;return'saved';}catch{lastSaveSucceeded=false;return'unavailable';}
   },
+  snapshot:()=>current,
   reload,
  };
 }
 export const decisionSession=createDecisionSession();
+registerWorkspaceRecovery(DECISION_STORAGE_KEY,()=>decisionSession.snapshot());
 export function availableDecisionStorage():DecisionStorage|undefined{try{return typeof window==='undefined'?undefined:window.localStorage;}catch{return undefined;}}

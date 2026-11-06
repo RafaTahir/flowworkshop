@@ -1,124 +1,45 @@
-import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
-
-interface Props {
-  children: ReactNode;
-  fallback?: ReactNode;
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { AlertTriangle, ArrowDownToLine, ArrowLeft, RefreshCw } from 'lucide-react';
+import { buildWorkspaceRecovery, serializeWorkspaceRecovery } from '../lib/workspaceRecovery';
+import './ErrorBoundary.css';
+interface Props { children:ReactNode; fallback?:ReactNode }
+interface State { hasError:boolean; error:Error|null; errorInfo:ErrorInfo|null; notice:string; confirmReload:boolean }
+const cleanState = ():State => ({hasError:false,error:null,errorInfo:null,notice:'',confirmReload:false});
+class ErrorBoundary extends Component<Props,State> {
+ constructor(props:Props){super(props);this.state=cleanState();}
+ static getDerivedStateFromError(error:Error):State{return {...cleanState(),hasError:true,error};}
+ componentDidCatch(error:Error,errorInfo:ErrorInfo){
+  if(import.meta.env.DEV)console.error('Flow view failed:',error,errorInfo);
+  this.setState({error,errorInfo});
+ }
+ handleReset=()=>this.setState(cleanState());
+ goHome=()=>{window.location.hash='/';this.handleReset();};
+ keepRecovery=()=>{
+  try{
+   let storage:Storage|undefined;try{storage=window.localStorage;}catch{ /* Rescue the in-memory drafts without storage access. */ }
+   const copy=buildWorkspaceRecovery(storage,new Date().toISOString());
+   const text=serializeWorkspaceRecovery(copy);
+   const url=URL.createObjectURL(new Blob([text],{type:'application/json;charset=utf-8'}));
+   const link=document.createElement('a');link.href=url;link.download='flow-private-recovery.json';link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+   this.setState({notice:`Recovery download requested. Check your browser’s downloads and keep the file private.${copy.issues.length?' Some records were unavailable; the file lists those gaps.':''} This is a rescue copy, not a normal restore backup.`});
+  }catch{this.setState({notice:'The recovery download could not start. Leave this tab open and do not clear browser data. No saved records were deleted.'});}
+ };
+ render(){
+  if(!this.state.hasError)return this.props.children;
+  if(this.props.fallback)return this.props.fallback;
+  return <main className="flow-error-shell"><section className="flow-error-card" aria-labelledby="flow-error-heading">
+   <span className="flow-error-brand">f<span>flow</span></span><div className="flow-error-icon"><AlertTriangle size={25} aria-hidden="true"/></div>
+   <p className="flow-error-kicker">LET’S KEEP YOUR WORK SAFE</p><h1 id="flow-error-heading">This view could not open.</h1>
+   <p>The page may have encountered a loading or application error. Flow has not intentionally cleared your saved workspace. Keep a recovery copy before reloading if you have work to retain.</p>
+   <div className="flow-error-actions"><button className="primary" onClick={this.keepRecovery}><ArrowDownToLine size={16} aria-hidden="true"/>Download recovery copy</button><button onClick={this.handleReset}><RefreshCw size={16} aria-hidden="true"/>Try this view again</button><button onClick={this.goHome}><ArrowLeft size={16} aria-hidden="true"/>Return to the globe</button></div>
+   <div className="flow-error-recovery"><h2>Do not clear browser data.</h2><p>That can remove locally saved work. The private rescue file includes available global decision, shortlist and checklist records, plus retained session drafts. It excludes SEA projects, account credentials and server data. Saved and unsaved copies may differ; the normal backup importer cannot restore this rescue format.</p></div>
+   {this.state.notice&&<p className="flow-error-notice" role="status">{this.state.notice}</p>}
+   <details><summary>If retrying does not help</summary><p>Check your connection. A newer site version may need a full reload, but reloading closes unsaved session drafts. There is no automatic reload.</p><button onClick={()=>this.setState({confirmReload:true})}>Review reload options</button></details>
+   {this.state.confirmReload&&<section className="flow-error-confirm" aria-label="Confirm full reload"><h2>Reload and close this session?</h2><p>Unsaved drafts can be lost. Check that any recovery file you need downloaded before continuing. Reloading does not deliberately erase browser-saved records, but their availability cannot be guaranteed.</p><div><button onClick={()=>window.location.reload()}>Reload this page</button><button onClick={()=>this.setState({confirmReload:false})}>Keep this page open</button></div></section>}
+   {import.meta.env.DEV&&this.state.error&&<details><summary>Development diagnostics</summary><pre>{this.state.error.message}{'\n'}{this.state.errorInfo?.componentStack}</pre></details>}
+   <small>Local recovery only. Nothing in this copy is sent to a server.</small>
+  </section></main>;
+ }
 }
-
-interface State {
-  hasError: boolean;
-  error: Error | null;
-  errorInfo: ErrorInfo | null;
-}
-
-class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      hasError: false,
-      error: null,
-      errorInfo: null
-    };
-  }
-
-  static getDerivedStateFromError(error: Error): State {
-    return {
-      hasError: true,
-      error,
-      errorInfo: null
-    };
-  }
-
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo);
-    this.setState({
-      error,
-      errorInfo
-    });
-  }
-
-  handleReset = () => {
-    this.setState({
-      hasError: false,
-      error: null,
-      errorInfo: null
-    });
-  };
-
-  render() {
-    if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback;
-      }
-
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full bg-slate-800 border border-slate-700 rounded-xl p-8 shadow-2xl">
-            <div className="flex items-center space-x-4 mb-6">
-              <div className="bg-red-500/20 p-4 rounded-full">
-                <AlertTriangle className="h-8 w-8 text-red-500" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-white">Something went wrong</h1>
-                <p className="text-slate-400 mt-1">
-                  An unexpected error occurred in the application
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/50 border border-slate-700 rounded-lg p-4 mb-6">
-              <h2 className="text-sm font-semibold text-red-400 mb-2">Error Details:</h2>
-              <p className="text-sm text-slate-300 font-mono break-all">
-                {this.state.error?.message || 'Unknown error'}
-              </p>
-            </div>
-
-            {import.meta.env.DEV && this.state.errorInfo && (
-              <details className="bg-slate-900/50 border border-slate-700 rounded-lg p-4 mb-6">
-                <summary className="text-sm font-semibold text-slate-400 cursor-pointer hover:text-slate-300">
-                  Component Stack (Development Only)
-                </summary>
-                <pre className="text-xs text-slate-400 mt-2 overflow-auto max-h-40">
-                  {this.state.errorInfo.componentStack}
-                </pre>
-              </details>
-            )}
-
-            <div className="flex gap-4">
-              <button
-                onClick={this.handleReset}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Try Again
-              </button>
-              <button
-                onClick={() => window.location.href = '/'}
-                className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors"
-              >
-                Go to Home
-              </button>
-            </div>
-
-            <div className="mt-6 pt-6 border-t border-slate-700">
-              <p className="text-sm text-slate-400">
-                If this problem persists, please:
-              </p>
-              <ul className="text-sm text-slate-400 mt-2 space-y-1 list-disc list-inside">
-                <li>Check your internet connection</li>
-                <li>Clear your browser cache and reload</li>
-                <li>Check the browser console for more details</li>
-                <li>Ensure Supabase connection is configured correctly</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
 export default ErrorBoundary;
