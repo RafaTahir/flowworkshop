@@ -100,7 +100,7 @@ test('a decision survives route remounts even when browser storage is unavailabl
 });
 const { SINGAPORE_LAUNCH_ROUTES, SINGAPORE_LAUNCH_SOURCES, SINGAPORE_LAUNCH_RESEARCH_LIMITS }=await import('../src/data/singaporeLaunchRoutes.ts');
 test('Singapore sector pathways have scoped research actions and traceable official evidence',()=>{
- assert.equal(SINGAPORE_LAUNCH_ROUTES.length,3);assert.equal(Object.keys(SINGAPORE_LAUNCH_SOURCES).length,15);const ids=new Set();
+ assert.equal(SINGAPORE_LAUNCH_ROUTES.length,3);assert.equal(Object.keys(SINGAPORE_LAUNCH_SOURCES).length,24);const ids=new Set();
  for(const route of SINGAPORE_LAUNCH_ROUTES){assert.equal(route.steps.length,4);assert.ok(route.appliesTo&&route.outsideScope&&route.decisionGate);for(const step of route.steps){assert.ok(!ids.has(step.id));ids.add(step.id);for(const key of ['action','finding','appliesWhen','evidenceToCollect','caveat'])assert.ok(step[key].length>30,step.id+key);assert.ok(step.sourceIds.length);for(const id of step.sourceIds){const source=SINGAPORE_LAUNCH_SOURCES[id];assert.ok(source);assert.equal(source.readAt,'2026-11-06');assert.ok(new URL(source.url).hostname.endsWith('.gov.sg'));}}}
  assert.equal(ids.size,12);assert.ok(SINGAPORE_LAUNCH_RESEARCH_LIMITS.some(x=>x.includes('could not be retrieved')));assert.ok(SINGAPORE_LAUNCH_RESEARCH_LIMITS.some(x=>x.includes('differed')));
 });

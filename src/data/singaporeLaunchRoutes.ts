@@ -12,6 +12,9 @@ export interface SingaporeLaunchSource {
   readonly readAt: typeof SINGAPORE_LAUNCH_REVIEWED_AT;
   readonly verification: 'official-page-content-read';
   readonly supports: string;
+  readonly scope?: string;
+  readonly publishedAt?: string;
+  readonly policyDates?: readonly { readonly date: string; readonly meaning: string }[];
 }
 
 export const SINGAPORE_LAUNCH_SOURCES = {
@@ -45,7 +48,94 @@ export const SINGAPORE_LAUNCH_SOURCES = {
     url: 'https://www.mom.gov.sg/passes-and-permits/employment-pass/eligibility',
     readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
     verification: 'official-page-content-read',
-    supports: 'Salary, COMPASS, exemptions and employer requirements; the relevant application date matters.',
+    supports: 'Stage 1 age/sector salary requirements and separate COMPASS criteria/exemptions. New-application dates and existing-pass expiry dates have different roles.',
+    scope: 'Singapore EP; candidate age and employer sector matter',
+    policyDates: [{ date: '2027-01-01', meaning: 'Higher Stage 1 salary schedule for new applications from this date.' }, { date: '2028-01-01', meaning: 'Higher Stage 1 salary schedule for renewals of passes expiring from this date; not the renewal-submission date.' }],
+  },
+  momFixedSalary: {
+    title: "What is a fixed monthly salary?",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/faq/employment-pass/what-is-a-fixed-monthly-salary",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Singapore EP salary definition",
+    supports: "Basic salary plus fixed monthly allowances; excludes variable pay, dividends, benefits in kind and employer pension/provident contributions.",
+  },
+  momFinancialSector: {
+    title: "Financial-services sector classification",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/faq/employment-pass/how-do-i-know-if-my-company-is-considered-part-of-the-financial-services-sector",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Employer activity; not only the candidate job title",
+    supports: "Financial-sector classification includes listed finance and related services. A generic software label does not establish the applicable branch.",
+  },
+  momEp2026Announcement: {
+    title: "Partnering businesses and workers to thrive in a changed world",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/newsroom/press-releases/2026/0303-partnering-businesses-and-workers-to-thrive-in-a-changed-world",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "3 March 2026 announcement; paragraph 14",
+    supports: "Announces higher qualifying salary requirements, with separate new-application and renewal timing.",
+    publishedAt: '2026-03-03',
+  },
+  momEp2026Factsheet: {
+    title: "Foreign-workforce policy factsheet",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/-/media/mom/documents/press-releases/2026/factsheet-on-foreign-workforce-policies-03032026.pdf",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Annex B and FAQ 1; linked from the 3 March 2026 release",
+    supports: "Age and sector tables and the renewal-expiry-date trigger. No separate PDF publication timestamp is inferred.",
+  },
+  momCompassC1: {
+    title: "COMPASS C1 salary benchmarks",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/passes-and-permits/employment-pass/eligibility/compass-c1-salary-benchmarks",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "COMPASS salary points; distinct from Stage 1",
+    supports: "August 2026 benchmark release: new applications from January 2027 and renewals of EPs expiring from July 2027.",
+    policyDates: [{ date: '2027-01-01', meaning: 'August 2026 C1 benchmarks for new applications from this date.' }, { date: '2027-07-01', meaning: 'August 2026 C1 benchmarks for renewals of EPs expiring from this date.' }],
+  },
+  momCompassC2Institutions: {
+    title: "COMPASS C2 top-tier institution list",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/-/media/mom/documents/work-passes-and-permits/compass/compass-c2-list-of-top-tier-institutions-upcoming.pdf",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Released November 2026; no exact release day supplied",
+    supports: "List applies to new and renewal applications from January 2027. Individual institutions and qualifications were not exhaustively audited.",
+    policyDates: [{ date: '2027-01-01', meaning: 'November 2026 list applies to new and renewal applications from this date, not pass-expiry dates.' }],
+  },
+  momCompassC2Qualifications: {
+    title: "COMPASS C2 degree-equivalent qualification list",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/-/media/mom/documents/work-passes-and-permits/compass/compass-c2-list-of-degree-equivalent-qualifications-upcoming.pdf",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Released November 2026; no exact release day supplied",
+    supports: "List applies to new and renewal applications from January 2027. Individual qualifications were not assessed.",
+    policyDates: [{ date: '2027-01-01', meaning: 'November 2026 list applies to new and renewal applications from this date, not pass-expiry dates.' }],
+  },
+  momFairConsideration: {
+    title: "Consider all candidates fairly before applying for an Employment Pass",
+    agency: "MOM",
+    url: "https://www.mom.gov.sg/passes-and-permits/employment-pass/consider-all-candidates-fairly",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "New EP applications; FCF and stated advertising exemptions",
+    supports: "Ordinary 14-consecutive-day advertisement and fair consideration requirement; fewer than 10 employees is an advertising exemption, not a COMPASS exemption.",
+  },
+  malaysiaEpSalaryDefinition: {
+    title: "Malaysia revised expatriate salary policy FAQ",
+    agency: "Immigration Department of Malaysia, ESD",
+    url: "https://esd.imi.gov.my/portal/pdf/Revised_Expatriate_Salary_Policy_FAQ.pdf",
+    readAt: SINGAPORE_LAUNCH_REVIEWED_AT,
+    verification: 'official-page-content-read',
+    scope: "Malaysia basic-salary definition for comparison only",
+    supports: "Basic salary excludes allowances and other payments. This reference does not assess a Malaysian application or complete route eligibility.",
   },
   uraChangeOfUse: {
     title: 'Changing the use of your property',
@@ -202,7 +292,7 @@ export const SINGAPORE_LAUNCH_ROUTES: readonly SingaporeLaunchRoute[] = [
         finding: 'ACRA directs foreign founders to a corporate service provider and requires a work pass for relocation to run the business. EntrePass has specific venture/technology and founder criteria; EP has a separate assessment.',
         appliesWhen: 'A founder is foreign, already holds a Singapore pass, or intends to relocate and work for the venture.',
         evidenceToCollect: 'An entity/role outline plus a pass-specific assessment of the founder, proposed duties and business model.',
-        caveat: 'Neither incorporation nor calling the business a startup establishes work eligibility. Check MOM’s current requirements and the relevant application date.',
+        caveat: 'Neither incorporation nor calling the business a startup establishes work eligibility. Check MOM’s current requirements, exact age/sector salary table and the correct new-application or renewal-expiry date; Stage 1 and COMPASS do not share every date trigger.',
         sourceIds: ['acraForeigners', 'momEntrePass', 'momEmploymentPass'],
       },
       {
@@ -279,7 +369,7 @@ export const SINGAPORE_LAUNCH_ROUTES: readonly SingaporeLaunchRoute[] = [
         finding: 'Foreign-founder registration and working in Singapore are separate questions. EntrePass is a criteria-based route for qualifying venture/technology businesses, not a general retail-shop pass.',
         appliesWhen: 'A foreign owner plans to relocate, manage the premises or personally serve customers.',
         evidenceToCollect: 'A role-by-role staffing plan and a specific assessment of any founder work route.',
-        caveat: 'Do not assume an Employment Pass or EntrePass is available from ownership alone. EP assessment includes qualifying salary and normally COMPASS, with stated exemptions.',
+        caveat: 'Do not assume an Employment Pass or EntrePass is available from ownership alone. EP assessment includes age/sector-specific qualifying salary and normally COMPASS, with stated exemptions. Check the separate new-application, renewal-expiry and qualification-list date triggers.',
         sourceIds: ['acraForeigners', 'momEntrePass', 'momEmploymentPass'],
       },
     ],
