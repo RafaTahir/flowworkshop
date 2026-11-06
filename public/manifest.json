@@ -1,0 +1,40 @@
+{
+  "name": "Flow — Southeast Asia Market Entry",
+  "short_name": "Flow",
+  "description": "Professional market research platform for Southeast Asian markets",
+  "start_url": "/#/plan",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Entry planner",
+      "description": "Build a documented city-entry assessment",
+      "url": "/#/plan"
+    },
+    {
+      "name": "Market reference",
+      "description": "View stored financial observations and reference coverage",
+      "url": "/#/research/live-data"
+    },
+    {
+      "name": "Analytics",
+      "description": "Explore the reference analytics library",
+      "url": "/#/research/analytics"
+    }
+  ]
+}

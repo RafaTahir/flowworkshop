@@ -1,0 +1,62 @@
+Flow Singapore central map data credits
+Prepared: 2026-11-06
+
+File: singapore-centre.geojson
+Source: © OpenStreetMap contributors, via BBBike's existing public Singapore city extract.
+Licence: Open Data Commons Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://www.openstreetmap.org/copyright
+
+Source catalogue:
+https://download.bbbike.org/osm/bbbike/Singapore/
+Exact original download:
+https://download.bbbike.org/osm/bbbike/Singapore/Singapore.osm.geojson.xz
+Original compressed download: 47,027,056 bytes.
+HTTP Last-Modified: Sun, 01 Nov 2026 05:08:00 GMT.
+Retrieved: 2026-11-06. This is the extract publication date, not the date each object was surveyed.
+
+Geographic scope
+Longitude 103.805 to 103.885, latitude 1.255 to 1.335; approximately 8.9 km by 8.9 km of central Singapore. Coordinates are longitude, latitude (GeoJSON/WGS84). Suggested initial centre: [103.845, 1.295]. This is not a complete city-state basemap.
+Building footprints are limited to the smaller central core [103.83, 1.275, 103.875, 1.31], about 5 km by 3.9 km.
+
+Processing
+Selected roads, rail, waterways, coastlines, water areas, parks/green space, named places, station nodes and central building footprints from the source. Geometry was clipped to the stated extents, without generalisation. Land polygons were assembled from clipped OSM coastlines and their land-left orientation. Original source tags were reduced to relevant map-label/style fields. Feature IDs are locally assigned stable IDs for this extract, not OSM object IDs. No road, park, coastline, building height or market metric was fabricated.
+
+Schema
+A GeoJSON FeatureCollection with bbox, metadata and features. Style by properties.kind:
+land, water, park, building, road, rail, waterway, coastline, place, station.
+Additional fields, if present, include name, name:en, highway, railway, natural, leisure, landuse, waterway, water, building, building:levels, height, bridge, tunnel, layer, ref, station and public_transport. Height and level tags are unverified source values; missing values are not known heights. Names can be incomplete, duplicated or multilingual. The extract is not a complete list of transit stops, POIs or commercial premises.
+
+Licence and production handling
+Commercial display and self-hosting of OSM-derived map data are permitted subject to ODbL. Show a legible map credit such as “© OpenStreetMap contributors” linked to https://www.openstreetmap.org/copyright. Include a Data sources link that exposes this file and the ODbL licence link. Keep this derived geographic dataset under ODbL when distributing it; do not relicense it as proprietary or remove notices. Keep separately sourced business research and private user information in separate datasets. Whether a particular future merged database triggers additional share-alike obligations needs review for that implementation.
+
+Interactive map attribution guidance:
+https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
+
+This pilot needs no runtime OSM, Overpass, BBBike or map-tile requests. Serve the GeoJSON from the same application origin, compressed with Brotli or gzip, and lazy-load it when the Singapore city map opens. It is suitable for geographic orientation only, not routing, cadastral boundaries, zoning, active availability, accessibility promises, footfall, business demand or investment decisions. Do not interpret map completeness as relative city quality.
+
+Collection method note
+A bounded Overpass query was initially attempted but public endpoints were unavailable (HTTP 406 or timeout). No data was returned. The delivered file comes only from the verified BBBike download above. No OSM community tile service was used and no live dependency was introduced.
+
+Validation
+All delivered geometries passed Shapely validity checks. The land/water partition and central-city layout were visually reviewed against the source geometry. Coordinate coverage is clipped to the stated bounding box. Technical validity does not establish source completeness or accuracy.
+
+Feature counts
+{
+  "station": 7,
+  "place": 150,
+  "road": 16003,
+  "coastline": 43,
+  "rail": 152,
+  "waterway": 107,
+  "park": 284,
+  "water": 151,
+  "building": 7284,
+  "land": 5
+}
+
+Delivered bytes: 7320317
+Estimated gzip bytes: 1180042
+
+SHA-256 (source archive): 775ca01b3a009cb93c5230948c12ffc034d56b2ef7f60d3623a0ab45e6a77810
+SHA-256 (delivered GeoJSON): 75e898b78566f4fce2126741d20d0d65685e6488091d171420a651f5b469508a

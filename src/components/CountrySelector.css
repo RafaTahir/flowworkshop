@@ -1,0 +1,125 @@
+.market-selector {
+  --market-ink: #eaf2ff;
+  --market-muted: #96a8c3;
+  --market-panel: #101f35;
+  --market-line: #253953;
+  --market-soft: #142740;
+  color: var(--market-ink);
+  min-width: 0;
+}
+.light .market-selector {
+  --market-ink: #16304e;
+  --market-muted: #526982;
+  --market-panel: #ffffff;
+  --market-line: #d8e4f1;
+  --market-soft: #edf4fb;
+}
+.market-selector *, .market-selector *::before, .market-selector *::after { box-sizing: border-box; }
+.market-selector-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.market-selector-bar>div { display: flex; align-items: center; gap: 12px; }
+.market-selector-bar h2 { font-size: 15px; font-weight: 650; letter-spacing: -.025em; margin: 0; }
+.market-selector-bar>div>span { font-size: 12px; color: var(--market-muted); border: 1px solid var(--market-line); padding: 4px 8px; border-radius: 20px; }
+.market-swipe-hint { display: none; align-items: center; gap: 6px; color: var(--market-muted); font-size: 12px; }
+.market-country-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; align-items: start; min-width: 0; }
+.market-country-card { --country-accent: #69a9ff; position: relative; isolation: isolate; overflow: hidden; min-width: 0; border: 1px solid var(--market-line); background: var(--market-panel); border-radius: 18px; padding: 0 20px; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.market-country-card>.market-scene { width: calc(100% + 40px); height: 104px; margin: 0 -20px 17px; }
+.market-country-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--country-accent) 10%,transparent),transparent 70%); opacity: .65; }
+.market-country-card[data-market='singapore'] { --country-accent: #4ee0b9; }
+.market-country-card[data-market='malaysia'] { --country-accent: #a59aff; }
+.market-country-card[data-market='indonesia'] { --country-accent: #f3ac75; }
+.market-country-card[data-market='philippines'] { --country-accent: #64cfef; }
+.market-country-card[data-market='vietnam'] { --country-accent: #ed919f; }
+.market-country-card:hover { border-color: #4a688c; transform: translateY(-2px); box-shadow: 0 10px 28px #030d1d24; }
+.market-country-card.is-selected { border-color: #447ed2; box-shadow: inset 0 0 0 1px #447ed226; }
+.market-country-card.is-selected::before { opacity: 1; }
+.market-country-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.market-country-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.market-country-flag { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; background: var(--market-soft); border: 1px solid var(--market-line); font-size: 24px; line-height: 1; }
+.market-country-heading h3 { font-size: 20px; font-weight: 650; letter-spacing: -.03em; line-height: 1.3; margin: 0 0 3px; }
+.market-country-city { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--market-muted); white-space: nowrap; }
+.market-country-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; background: transparent; border: 1px solid var(--market-line); border-radius: 50%; color: var(--market-muted); cursor: pointer; }
+.market-country-toggle:hover { border-color: var(--country-accent); }
+.market-country-toggle[aria-pressed='true'] { border-color: #4f91ed; background: #3b82f6; color: #fff; box-shadow: 0 0 0 4px #3b82f613; }
+.market-country-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid var(--market-line); }
+.market-explore-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 44px; border: 0; background: transparent; color: var(--country-accent); font-size: 12px; font-weight: 600; padding: 0; text-align: left; cursor: pointer; }
+.market-explore-button svg { transition: transform .2s ease; }
+.market-explore-button:hover svg { transform: translateX(3px); }
+.market-source-button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; border: 0; background: transparent; color: var(--market-muted); font-size: 11px; padding: 0 0 0 10px; cursor: pointer; }
+.market-source-button:hover { color: var(--market-ink); }
+.market-source-panel { border-top: 1px solid var(--market-line); padding: 13px 0 17px; }
+.market-source-panel>p { font-size: 12px; color: var(--market-muted); line-height: 1.7; margin: 0 0 12px; }
+.market-source-panel>a { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--market-ink); text-decoration: none; padding: 9px 0; font-size: 12px; line-height: 1.5; }
+.market-source-panel>a:hover { color: var(--country-accent); }
+.market-source-panel>a small { display: block; font-size: 11px; color: var(--market-muted); margin-bottom: 2px; }
+.market-source-panel>a svg { flex-shrink: 0; }
+/* Historical statistics share one dated, pinned snapshot in both app modes. */
+.market-snapshot { margin-top: 15px; }
+.market-snapshot-label { display: flex; align-items: center; gap: 5px; color: var(--market-muted); font-size: 11px; line-height: 1.5; margin: 0 0 10px; }
+.market-snapshot-label>span { width: 4px; height: 4px; border-radius: 50%; background: var(--country-accent); }
+.market-snapshot-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.market-snapshot-metrics dt { color: var(--market-muted); font-size: 11px; line-height: 1.2; margin: 0 0 3px; }
+.market-snapshot-metrics dd { color: var(--market-ink); font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.045em; margin: 0; }
+.market-snapshot-metrics dd[data-unavailable] { font-size: 12px; line-height: 26.4px; letter-spacing: 0; }
+.market-gdp-trend { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 13px 0 12px; min-height: 30px; }
+.market-gdp-trend>span { color: var(--market-muted); font-size: 11px; line-height: 1.5; }
+.market-gdp-trend small { display: block; color: var(--market-muted); font-size: 11px; }
+.market-gdp-plot { width: 112px; flex-shrink: 0; }
+.market-gdp-sparkline { display: block; width: 100%; height: 28px; overflow: visible; }
+.market-gdp-plot .market-gdp-scale-note { margin-top: 3px; text-align: right; line-height: 1.4; }
+.market-gdp-line { fill: none; stroke: var(--country-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.market-gdp-baseline { fill: none; stroke: var(--market-line); stroke-width: 1; }
+.market-gdp-endpoint { fill: var(--country-accent); }
+.market-snapshot-provenance { border-bottom: 1px solid var(--market-line); padding-bottom: 5px; margin-bottom: 10px; }
+.market-snapshot-provenance>strong { color: var(--market-ink); font-size: 11px; font-weight: 600; }
+.market-snapshot-provenance>p { font-size: 12px; color: var(--market-muted); line-height: 1.7; margin: 9px 0; }
+.market-source-panel dl { margin: 9px 0; font-size: 11px; line-height: 1.7; }
+.market-source-panel dl>div { display: grid; grid-template-columns: 95px minmax(0,1fr); gap: 9px; margin: 5px 0; }
+.market-source-panel dt { color: var(--market-muted); }
+.market-source-panel dd { color: var(--market-ink); margin: 0; overflow-wrap: anywhere; }
+.market-dataset-source>a { display: flex; align-items: center; justify-content: space-between; gap: 9px; color: var(--country-accent); text-decoration: none; font-size: 12px; padding: 6px 0; }
+.market-dataset-source>a:hover { text-decoration: underline; }
+.market-dataset-source>a small { color: var(--market-muted); font-size: 11px; padding-left: 5px; }
+.market-dataset-details { border-bottom: 1px solid var(--market-line); margin-bottom: 8px; padding: 3px 0 9px; }
+.market-dataset-details>summary { display: flex; align-items: center; justify-content: space-between; gap: 9px; color: var(--market-ink); font-size: 12px; line-height: 1.6; cursor: pointer; list-style: none; }
+.market-dataset-details>summary::-webkit-details-marker { display: none; }
+.market-dataset-details>a { display: flex; align-items: center; justify-content: space-between; gap: 9px; color: var(--country-accent); text-decoration: none; font-size: 11px; padding: 8px 0 2px; }
+.market-dataset-details>a:hover { text-decoration: underline; }
+.market-source-panel .market-directory-label { color: var(--market-ink); font-size: 12px; font-weight: 600; margin: 15px 0 7px; }
+.market-no-results { display: grid; justify-items: center; gap: 9px; padding: 35px 20px; border: 1px dashed var(--market-line); border-radius: 13px; background: var(--market-panel); color: var(--market-muted); text-align: center; font-size: 11px; }
+.market-no-results strong { font-size: 14px; font-weight: 550; color: var(--market-ink); }
+.market-selector button:focus-visible, .market-selector a:focus-visible, .market-selector summary:focus-visible { outline: 2px solid #6faeff; outline-offset: 4px; }
+.light .market-country-card { --country-accent: #2361a8; }
+.light .market-country-card[data-market='singapore'] { --country-accent: #087b6b; }
+.light .market-country-card[data-market='malaysia'] { --country-accent: #6751ad; }
+.light .market-country-card[data-market='indonesia'] { --country-accent: #a9541a; }
+.light .market-country-card[data-market='philippines'] { --country-accent: #1e7290; }
+.light .market-country-card[data-market='vietnam'] { --country-accent: #aa465e; }
+.light .market-country-card.is-selected { border-color: #3b82cf; box-shadow: inset 0 0 0 1px #3b82cf26; }
+@media (max-width: 1000px) {
+  .market-country-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px; }
+}
+@media (max-width: 720px) {
+  .market-selector-bar { margin-bottom: 12px; }
+  .market-selector-bar h2 { font-size: 16px; }
+  .market-selector-bar>div { gap: 8px; }
+  .market-country-grid { display: flex; overflow-x: auto; gap: 14px; scroll-snap-type: x mandatory; padding: 2px 2px 14px; margin: -2px; scrollbar-width: thin; scrollbar-color: #395272 transparent; scroll-padding: 2px; }
+  .market-country-card { flex: 0 0 84%; scroll-snap-align: start; padding: 0 18px; }
+  .market-country-card>.market-scene { width: calc(100% + 36px); height: 96px; margin: 0 -18px 15px; }
+  .market-country-card:last-child { margin-right: 2px; }
+  .market-country-heading h3 { font-size: 19px; }
+  .market-country-flag { width: 40px; height: 40px; font-size: 25px; border-radius: 11px; }
+  .market-country-identity { gap: 9px; }
+  .market-country-city { font-size: 12px; }
+  .market-country-actions { min-height: 52px; }
+  .market-snapshot-metrics dd { font-size: 25px; }
+  .market-gdp-trend { gap: 10px; }
+  .market-gdp-plot { width: 105px; }
+  .market-source-panel dl>div { grid-template-columns: 86px minmax(0,1fr); gap: 8px; }
+}
+.market-rail-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.market-rail-controls .market-swipe-hint { display: inline-flex; font-size: 12px; }
+.market-rail-controls>div { display: flex; align-items: center; gap: 8px; }
+.market-rail-controls button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--market-line); border-radius: 50%; color: var(--market-ink); background: var(--market-panel); cursor: pointer; }
+.market-rail-controls button:hover:not(:disabled) { border-color: var(--market-muted); background: var(--market-soft); }
+.market-rail-controls button:disabled { opacity: .35; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .market-country-card, .market-explore-button svg { transition: none; } .market-country-card:hover { transform: none; } }

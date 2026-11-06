@@ -1,0 +1,11 @@
+import { useContext } from 'react';
+import { ThemeContext } from './themeContextValue';
+export type { Theme } from './themeContextValue';
+
+export const useTheme = () => {
+  const context = useContext(ThemeContext);
+  if (!context) {
+    throw new Error('useTheme must be used within ThemeProvider');
+  }
+  return context;
+};
