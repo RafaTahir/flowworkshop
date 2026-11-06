@@ -1,0 +1,8 @@
+.sea-shortlist-recovery{position:relative;z-index:10;padding:16px max(20px,calc((100% - 1240px)/2));border-bottom:1px solid #6a5832;background:#241f15;color:#f5e9ce;font:14px/1.5 system-ui,sans-serif}
+.sea-shortlist-recovery strong{font-size:15px}
+.sea-shortlist-recovery p{margin:6px 0 10px;max-width:850px}
+.sea-shortlist-recovery-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sea-shortlist-recovery-actions button{min-height:42px;padding:8px 12px;border:1px solid #827252;border-radius:7px;background:#342c1e;color:#fff6e6;font:inherit;cursor:pointer}
+.sea-shortlist-recovery-actions button:hover{background:#4a3d28}
+.sea-shortlist-recovery-actions button:focus-visible{outline:3px solid #f9d58a;outline-offset:3px}
+@media(max-width:600px){.sea-shortlist-recovery{padding:14px 16px}.sea-shortlist-recovery-actions button{flex:1 1 180px}}

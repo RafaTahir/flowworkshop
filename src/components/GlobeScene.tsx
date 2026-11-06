@@ -31,8 +31,8 @@ const LABELS = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'sa
 export default function GlobeScene({ layer = 'day', selected, region, spinning, onSelect, onHover, onInteract, controlsRef }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<GlobeInstance | null>(null);
-  const latest = useRef({ selected, region, spinning, onSelect, onHover, onInteract });
-  latest.current = { selected, region, spinning, onSelect, onHover, onInteract };
+  const latest = useRef({ layer, selected, region, spinning, onSelect, onHover, onInteract });
+  latest.current = { layer, selected, region, spinning, onSelect, onHover, onInteract };
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const reduceMotion = useReducedMotion();
   const reducedMotion = useRef(reduceMotion); reducedMotion.current = reduceMotion;
@@ -74,7 +74,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       const world = new Globe(element, { animateIn: !reducedMotion.current, rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' } });
       globe.current = world;
       world.width(element.clientWidth).height(element.clientHeight)
-        .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
+        .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
         .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor('rgba(0,0,0,0)')
         .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor('#8dbfc933').polygonsTransitionDuration(0)
         .htmlElementsData([...GLOBE_CITIES]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)

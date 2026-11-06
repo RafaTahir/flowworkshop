@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Activity } from 'lucide-react';
 import { EMPTY_COST, type CostScenario } from '../lib/decisionMath';
 import { costStressCase } from '../lib/costStress';
+import { describeRunway } from '../lib/runway';
 import type { GlobeCity } from '../data/globeCities';
 import './CostSensitivity.css';
 
@@ -18,7 +19,7 @@ export default function CostSensitivity({ cities, costs }: { cities: GlobeCity[]
       return <article key={city.id}><header><h3>{city.name}</h3><span>{cost.currency} · your inputs</span></header><div className="cost-stress-table" role="region" aria-label={`${city.name} cost sensitivity`} tabIndex={0}><table><caption>Base case compared with {increase}% higher monthly spend.</caption><thead><tr><th scope="col">Measure</th><th scope="col">Base</th><th scope="col">+{increase}%</th></tr></thead><tbody>
         <tr><th scope="row">Monthly spend</th><td>{amount(base.monthly,cost.currency)}</td><td>{amount(stress.monthly,cost.currency)}</td></tr>
         <tr><th scope="row">First-year cost</th><td>{amount(base.firstYear,cost.currency)}</td><td>{amount(stress.firstYear,cost.currency)}</td></tr>
-        <tr><th scope="row">Runway after setup</th><td>{base.runway===null?base.monthly===0?'No finite estimate':'Unknown':`${base.runway.toFixed(1)} months`}</td><td>{stress.runway===null?stress.monthly===0?'No finite estimate':'Unknown':`${stress.runway.toFixed(1)} months`}</td></tr>
+        <tr><th scope="row">Runway after setup</th>{[base,stress].map((scenario,index)=>{const runway=describeRunway(cost,scenario);return <td key={index}>{runway.label}<small className="runway-detail">{runway.detail}</small></td>;})}</tr>
         <tr><th scope="row">12-month cash gap</th><td>{amount(base.cashGap,cost.currency)}</td><td>{amount(stress.cashGap,cost.currency)}</td></tr>
       </tbody></table></div><p className="cost-sensitivity-interpretation">{stress.cashGap===null?'Complete setup, monthly costs and starting cash above to expose this scenario’s funding gap.':stress.cashGap>0?`Under this illustration, starting cash falls ${amount(stress.cashGap,cost.currency)} short of setup plus twelve months of spending.`:'The entered cash covers this illustration’s setup plus twelve months of spending. That does not establish commercial viability.'}</p></article>;
     })}</div>

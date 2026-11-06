@@ -3,6 +3,9 @@ import { EMPTY_COST, nonNegativeNumber } from './decisionMath.ts';
 import { decisionScopeKey } from './decisionScope.ts';
 import { isPublicSourceUrl } from './feasibility.ts';
 export interface BudgetReview { note: string; sourceUrl: string; reviewedOn: string; snapshotKey: string }
+// Includes JSON escaping of every bounded scope/evidence field, including the nested scope key.
+// A full match stays inspectable; truncating it can falsely invalidate an unchanged review.
+export const MAX_BUDGET_SNAPSHOT_CHARS = 65536;
 export const EMPTY_BUDGET_REVIEW: BudgetReview = { note: '', sourceUrl: '', reviewedOn: '', snapshotKey: '' };
 const fields = ['setup','rent','payroll','services','other','cash'] as const;
 export function validReviewDate(value:string,today:string):boolean {

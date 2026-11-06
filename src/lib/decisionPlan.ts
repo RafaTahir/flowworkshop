@@ -1,4 +1,4 @@
-import type { BudgetReview } from './budgetReview.ts';
+import { MAX_BUDGET_SNAPSHOT_CHARS, type BudgetReview } from './budgetReview.ts';
 import { FEASIBILITY_GATES, EMPTY_FEASIBILITY, isPublicSourceUrl, type FeasibilityRecord, type FeasibilityStatus } from './feasibility.ts';
 import { CRITERIA, EMPTY_COST, nonNegativeNumber, type CostScenario } from './decisionMath.ts';
 export interface DecisionPlan { version:1; business:string; model:string; sector:string; goal:string; timeframe:string; weights:Record<string,number>; scores:Record<string,Record<string,number>>; scoreScopes:Record<string,Record<string,string>>; notes:Record<string,string>; costs:Record<string,CostScenario>; feasibility:Record<string,Record<string,FeasibilityRecord>>; budgetReviews:Record<string,BudgetReview> }
@@ -21,12 +21,17 @@ export function parseDecisionPlan(raw:unknown,validCities:readonly string[]):Dec
  for(const criterion of CRITERIA){const weight=own(weights,criterion.id);if(typeof weight==='number'&&Number.isFinite(weight)&&weight>=0&&weight<=100)out.weights[criterion.id]=weight;}
  for(const id of validCities){
   if(['__proto__','prototype','constructor'].includes(id))continue;
-  const budget=record(own(budgetReviews,id));if(budget){const url=bounded(own(budget,'sourceUrl'),2000);out.budgetReviews[id]={note:bounded(own(budget,'note'),3000),sourceUrl:isPublicSourceUrl(url)?url:'',reviewedOn:bounded(own(budget,'reviewedOn'),10),snapshotKey:bounded(own(budget,'snapshotKey'),8192)};}
+  const budget=record(own(budgetReviews,id));if(budget){const url=bounded(own(budget,'sourceUrl'),2000);out.budgetReviews[id]={note:bounded(own(budget,'note'),3000),sourceUrl:isPublicSourceUrl(url)?url:'',reviewedOn:bounded(own(budget,'reviewedOn'),10),snapshotKey:bounded(own(budget,'snapshotKey'),MAX_BUDGET_SNAPSHOT_CHARS)};}
   const cityScopes=record(own(scoreScopes,id));if(cityScopes){const clean:Record<string,string>={};for(const c of CRITERIA){const v=own(cityScopes,c.id);if(typeof v==='string')clean[c.id]=v.slice(0,4096);}out.scoreScopes[id]=clean;}
   const cityScores=record(own(scores,id));if(cityScores){const clean:Record<string,number>={};for(const c of CRITERIA){const n=own(cityScores,c.id);if(typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=5)clean[c.id]=n;}out.scores[id]=clean;}
   const note=own(notes,id);if(typeof note==='string')out.notes[id]=note.slice(0,12000);
   const gates=record(own(feasibility,id));if(gates){const clean:Record<string,FeasibilityRecord>={};for(const gate of FEASIBILITY_GATES){const item=record(own(gates,gate.id));if(!item)continue;const value={...EMPTY_FEASIBILITY};const status=own(item,'status');if(typeof status==='string'&&['unknown','needs_advice','confirmed','not_applicable'].includes(status))value.status=status as FeasibilityStatus;value.note=bounded(own(item,'note'),3000);const scope=own(item,'scopeKey');if(typeof scope==='string')value.scopeKey=scope.slice(0,4096);const url=bounded(own(item,'sourceUrl'),2000);value.sourceUrl=isPublicSourceUrl(url)?url:'';const date=bounded(own(item,'reviewedOn'),10);if(/^\d{4}-\d{2}-\d{2}$/.test(date))value.reviewedOn=date;clean[gate.id]=value;}out.feasibility[id]=clean;}
-  const cost=record(own(costs,id));if(cost){const clean={...EMPTY_COST};const currency=own(cost,'currency');if(typeof currency==='string'&&(CURRENCIES as readonly string[]).includes(currency))clean.currency=currency;
+  const cost=record(own(costs,id));if(cost){const clean={...EMPTY_COST};const currency=own(cost,'currency');
+   const hasAmounts=['setup','rent','payroll','services','other','cash'].some(key=>{const value=own(cost,key);return value!==undefined&&value!=='';});
+   // Never relabel an existing financial assumption as the default currency.
+   // Empty legacy records can still open; unsupported records require recovery.
+   if((currency!==undefined&&(typeof currency!=='string'||!(CURRENCIES as readonly string[]).includes(currency)))||(currency===undefined&&hasAmounts))throw new Error('This workspace has a cost scenario with a missing or unsupported currency. No currency conversion was performed. Keep the original record; confirm its currency before restoring.');
+   if(typeof currency==='string')clean.currency=currency;
    for(const key of ['setup','rent','payroll','services','other','cash'] as const){const rawValue=own(cost,key);if(typeof rawValue==='string'&&(rawValue===''||nonNegativeNumber(rawValue)!==null))clean[key]=rawValue;}
    out.costs[id]=clean;
   }

@@ -10,7 +10,9 @@ export function createDecisionSession(){
   const raw=storage.getItem(DECISION_STORAGE_KEY);lastKnownRaw=raw;
   let value:unknown;try{value=JSON.parse(raw||'null');}catch{unreadable=true;lastSaveSucceeded=false;throw new Error('The saved workspace cannot be read. Keep its original copy before explicitly replacing it.');}
   if(value!==null&&(!value||typeof value!=='object'||Array.isArray(value)||!('version' in value)||value.version!==1)){unreadable=true;lastSaveSucceeded=false;throw new Error('This saved workspace format is unsupported. Keep the original before explicitly replacing it.');}
-  const parsed=parseDecisionPlan(value,validCities);current=parsed;unreadable=false;lastSaveSucceeded=true;return parsed;
+  let parsed:DecisionPlan;
+  try{parsed=parseDecisionPlan(value,validCities);}catch(error){unreadable=true;lastSaveSucceeded=false;throw error;}
+  current=parsed;unreadable=false;lastSaveSucceeded=true;return parsed;
  };
  return{
   read(storage:DecisionStorage|undefined,validCities:readonly string[]):DecisionPlan{

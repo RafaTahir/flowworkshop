@@ -11,3 +11,6 @@
 .decision-rating-review .atlas-secondary{font-size:11px!important;padding:10px 12px;min-height:42px;margin:10px 0}.decision-rating-review .decision-warning{font-size:11px}.decision-gate .decision-warning{font-size:11px}
 .decision-storage-conflict{border:1px solid #a9935e;background:#4b3d1d44;border-radius:7px;padding:20px;margin:0 0 25px}.decision-storage-conflict h2{font-size:17px;color:#e5d8ae;font-weight:500;margin-bottom:10px}.decision-storage-conflict p{font-size:12px;line-height:1.8;color:#bfb79f;max-width:850px}.decision-storage-conflict>div{display:flex;flex-wrap:wrap;gap:10px}.decision-storage-conflict button{font-size:12px!important;min-height:44px}.decision-external-confirm{border-top:1px solid #796d48;margin-top:18px;padding-top:17px}.decision-external-confirm p{width:100%}
 .flow-persistence-warnings:empty{display:none}.flow-persistence-warnings{max-width:1280px;margin:0 auto;padding:0 24px}.flow-persistence-warnings .decision-storage-conflict{margin:16px 0}.flow-persistence-warnings .decision-storage-conflict>div{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Runway meaning travels with the number, including printable and narrow views. */
+.runway-detail{display:block;max-width:28ch;margin-top:5px;margin-left:auto;font-size:10px;line-height:1.55;font-weight:400;white-space:normal;overflow-wrap:anywhere}

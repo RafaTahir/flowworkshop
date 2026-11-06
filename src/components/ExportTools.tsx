@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, FileText, BarChart3, Loader2, Sparkles, Presentation } from 'lucide-react';
 import { ExportService, ExportData } from '../services/exportService';
 
@@ -21,6 +21,9 @@ const ExportTools: React.FC<ExportToolsProps> = ({
 }) => {
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel' | 'ppt'>('pdf');
   const [isExporting, setIsExporting] = useState(false);
+  const [notice, setNotice] = useState<{ kind:'success'|'error'; message:string }|null>(null);
+  const mounted = useRef(true), busy = useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   
   const exportService = ExportService.getInstance();
 
@@ -46,7 +49,8 @@ const ExportTools: React.FC<ExportToolsProps> = ({
   ];
 
   const handleExport = async () => {
-    setIsExporting(true);
+    if (busy.current || selectedCountries.length === 0) return;
+    busy.current = true; setIsExporting(true); setNotice(null);
     
     try {
       const exportData: ExportData = {
@@ -70,61 +74,16 @@ const ExportTools: React.FC<ExportToolsProps> = ({
           break;
       }
       
-      // Show success message
-      // Create a beautiful success notification
-      const notification = document.createElement('div');
-      notification.className = 'fixed top-4 right-4 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white px-6 py-4 rounded-lg shadow-lg z-50 transform transition-all duration-300';
-      notification.innerHTML = `
-        <div class="flex items-center space-x-3">
-          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          <div>
-            <div class="font-semibold">Report Generated Successfully!</div>
-            <div class="text-sm opacity-90">Your ${exportFormat.toUpperCase()} report is ready for download</div>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(notification);
-      
-      // Remove notification after 5 seconds
-      setTimeout(() => {
-        notification.style.transform = 'translateX(100%)';
-        setTimeout(() => document.body.removeChild(notification), 300);
-      }, 5000);
+      if (mounted.current) setNotice({kind:'success',message:`${exportFormat.toUpperCase()} download requested. Check your browser’s downloads for the file. Source and example limitations remain part of the report.`});
     } catch (error) {
-      console.error('Error generating export:', error);
-      const errorNotification = document.createElement('div');
-      errorNotification.className = 'fixed top-4 right-4 bg-gradient-to-r from-red-600 to-red-500 text-white px-6 py-4 rounded-lg shadow-lg z-50 transform transition-all duration-300';
-
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      const detailedMessage = errorMessage.includes('Failed to generate')
-        ? errorMessage
-        : 'An unexpected error occurred. Please check your internet connection and try again.';
-
-      errorNotification.innerHTML = `
-        <div class="flex items-center space-x-3">
-          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          <div>
-            <div class="font-semibold">Generation Failed</div>
-            <div class="text-sm opacity-90">${detailedMessage}</div>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(errorNotification);
-
-      setTimeout(() => {
-        errorNotification.style.transform = 'translateX(100%)';
-        setTimeout(() => {
-          if (document.body.contains(errorNotification)) {
-            document.body.removeChild(errorNotification);
-          }
-        }, 300);
-      }, 7000);
+      const message = error instanceof Error && error.message.startsWith('Failed to generate')
+        ? error.message.slice(0,500)
+        : 'The report could not be generated. Check your connection and try again. No completed download is confirmed.';
+      // React renders this as text. Provider/library errors must never become executable HTML.
+      if (mounted.current) setNotice({kind:'error',message});
     } finally {
-      setIsExporting(false);
+      busy.current = false;
+      if (mounted.current) setIsExporting(false);
     }
   };
 
@@ -132,14 +91,15 @@ const ExportTools: React.FC<ExportToolsProps> = ({
     <div className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-slate-700/50">
       <div className="flex items-center space-x-2 mb-6">
         <Sparkles className="h-5 w-5 text-orange-400" />
-        <h2 className="text-lg font-semibold text-white">Professional Report Suite</h2>
+        <h2 className="text-lg font-semibold text-white">Reference report tools</h2>
         <div className="ml-auto">
           <span className="px-2 py-1 bg-gradient-to-r from-blue-600 to-emerald-600 text-white text-xs rounded-full font-medium">
-            Premium Analytics Reports
+            Illustrative templates
           </span>
         </div>
       </div>
       
+      {notice && <div role={notice.kind==='error'?'alert':'status'} className={`mb-5 rounded-lg border p-4 text-sm ${notice.kind==='error'?'border-red-400/60 bg-red-950/40 text-red-100':'border-emerald-400/50 bg-emerald-950/40 text-emerald-100'}`}><strong>{notice.kind==='error'?'Report could not be generated':'Download requested'}</strong><p className="mt-2 break-words">{notice.message}</p><button type="button" className="mt-3 min-h-10 underline underline-offset-4" onClick={()=>setNotice(null)}>Dismiss export notice</button></div>}
       <div className="space-y-6">
         {/* Export Format Selection */}
         <div>
@@ -149,6 +109,8 @@ const ExportTools: React.FC<ExportToolsProps> = ({
               <button
                 key={option.id}
                 onClick={() => setExportFormat(option.id as 'pdf' | 'excel' | 'ppt')}
+                aria-pressed={exportFormat === option.id}
+                disabled={isExporting}
                 className={`p-3 rounded-lg border text-left transition-all duration-200 ${
                   exportFormat === option.id
                     ? 'border-orange-500 bg-orange-900/20 text-white'
@@ -234,12 +196,12 @@ const ExportTools: React.FC<ExportToolsProps> = ({
           {isExporting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Crafting Professional {exportFormat.toUpperCase()} Report...</span>
+              <span>Preparing {exportFormat.toUpperCase()} report…</span>
             </>
           ) : (
             <>
               <Download className="h-4 w-4" />
-              <span>Generate Premium {exportFormat.toUpperCase()} Report</span>
+              <span>Generate {exportFormat.toUpperCase()} report</span>
             </>
           )}
         </button>

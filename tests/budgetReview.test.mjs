@@ -14,3 +14,19 @@ test('zero is a deliberate valid input and private quote references need no publ
 test('old version-one plans and backups retain costs without manufacturing provenance',()=>{const old=plan();delete old.budgetReviews;const parsed=parseDecisionPlan(old,['london']);assert.deepEqual(parsed.costs,old.costs);assert.deepEqual(parsed.budgetReviews,{});assert.equal(budgetReviewStatus(parsed,'london',today).state,'incomplete');});
 test('backup round trip retains bounded budget evidence and its exact match',()=>{const reviewed=recordBudgetReview(plan(),'london',today);const restored=readDecisionBackup(JSON.stringify(createDecisionBackup(reviewed,['london'],['london'],today)),['london']);assert.deepEqual(restored.plan.budgetReviews,reviewed.budgetReviews);assert.equal(budgetReviewStatus(restored.plan,'london',today).state,'recorded');const raw=plan();raw.budgetReviews.london.note='x'.repeat(9000);raw.budgetReviews.london.sourceUrl='javascript:alert(1)';const parsed=parseDecisionPlan(raw,['london']);assert.equal(parsed.budgetReviews.london.note.length,3000);assert.equal(parsed.budgetReviews.london.sourceUrl,'');});
 test('memo records provenance with its limits and never certifies quotes',()=>{const reviewed=recordBudgetReview(plan(),'london',today);let text=budgetReviewMemoLines(reviewed,'london',today).join('\n');assert.match(text,/Review recorded by user/);assert.ok(text.includes(reviewed.budgetReviews.london.note));assert.match(text,/not per-line quote verification/);reviewed.costs.london.rent='5000';text=budgetReviewMemoLines(reviewed,'london',today).join('\n');assert.match(text,/Review needed/);});
+
+test('maximum escaped scope and evidence retain their exact review through reload and backup',()=>{
+ for(const character of ['\\','"','\u0000','\\"\n']){
+  const p=plan();p.sector=character.repeat(100).slice(0,100);p.goal=character.repeat(400).slice(0,400);p.timeframe=character.repeat(100).slice(0,100);
+  p.budgetReviews.london.note=character.repeat(3000).slice(0,3000);
+  p.budgetReviews.london.sourceUrl='https://example.org/'+character.repeat(2000).slice(0,1980);
+  const reviewed=recordBudgetReview(p,'london',today);
+  assert.equal(budgetReviewStatus(reviewed,'london',today).state,'recorded');
+  assert.ok(reviewed.budgetReviews.london.snapshotKey.length>8192);
+  const reloaded=parseDecisionPlan(JSON.parse(JSON.stringify(reviewed)),['london']);
+  assert.equal(reloaded.budgetReviews.london.snapshotKey,reviewed.budgetReviews.london.snapshotKey);
+  assert.equal(budgetReviewStatus(reloaded,'london',today).state,'recorded');
+  const restored=readDecisionBackup(JSON.stringify(createDecisionBackup(reviewed,['london'],['london'],today)),['london']);
+  assert.equal(budgetReviewStatus(restored.plan,'london',today).state,'recorded');
+ }
+});

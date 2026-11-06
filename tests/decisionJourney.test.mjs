@@ -7,3 +7,10 @@ test('source or scope changes invalidate the relevant progress without deleting 
 test('advice and unsupported funding get attention before a high preference score',()=>{const p=complete();p.feasibility.london.work.status='needs_advice';assert.equal(buildDecisionJourney(p,[city],today).next.target,'Feasibility');p.feasibility.london.work.status='confirmed';p.costs.london.cash='2000';const r=buildDecisionJourney(p,[city],today);assert.equal(r.next.target,'Cost scenarios');assert.match(r.next.title,/cash gap/);});
 test('completed amounts still require provenance and current ratings before the brief',()=>{const p=complete();p.budgetReviews.london.note='';assert.match(buildDecisionJourney(p,[city],today).next.title,/budgets came from/);const q=complete();q.weights=Object.fromEntries(CRITERIA.map(c=>[c.id,0]));assert.equal(buildDecisionJourney(q,[city],today).next.target,'Priorities');});
 test('notes are a distinct research step and all inputs still do not imply launch approval',()=>{const p=complete();p.notes.london='';assert.equal(buildDecisionJourney(p,[city],today).next.target,'Evidence');p.notes.london='Evidence remains conditional.';const r=buildDecisionJourney(p,[city],today);assert.equal(r.next.target,'Brief');assert.match(r.next.detail,/not independent validation/);assert.ok(!('recommendedCity' in r));assert.deepEqual(r.steps.map(s=>s.value),['4 / 4','5 / 5','1 / 1','5 / 5']);});
+
+test('an exactly funded decimal scenario does not create a false next-action funding warning',()=>{
+ let p=complete();p.costs.london={currency:'GBP',setup:'1000',rent:'1000.10',payroll:'2000.20',services:'0',other:'0',cash:'37003.60'};
+ p=recordBudgetReview(p,'london',today);
+ assert.equal(buildDecisionJourney(p,[city],today).next.target,'Brief');
+ p.costs.london.cash='37003.59';assert.match(buildDecisionJourney(p,[city],today).next.title,/cash gap/);
+});

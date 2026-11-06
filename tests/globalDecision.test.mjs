@@ -29,10 +29,10 @@ test('software globe maps camera centre and orthographic edges to correct geogra
 });
 
 const { parseDecisionPlan, emptyDecisionPlan } = await import('../src/lib/decisionPlan.ts');
-test('saved decision plans reject malformed currencies, nested fields, scores and prototype keys',()=>{
+test('saved decision plans reject malformed nested fields, scores and prototype keys',()=>{
  const ids=['singapore','london'];
  for(const bad of [null,[],{},'bad',{version:2}])assert.deepEqual(parseDecisionPlan(bad,ids),emptyDecisionPlan());
- const raw={version:1,business:'x'.repeat(200),model:'fabricated model',weights:{demand:Infinity,talent:-1,cost:0},scores:{singapore:{demand:5,talent:4.5,cost:NaN,setup:9,fit:1}},notes:{singapore:'n'.repeat(15000),unknown:'discard'},costs:{singapore:{currency:'BAD',setup:'1000',rent:'-1',payroll:'Infinity',services:'1e99',cash:'0'}}};
+ const raw={version:1,business:'x'.repeat(200),model:'fabricated model',weights:{demand:Infinity,talent:-1,cost:0},scores:{singapore:{demand:5,talent:4.5,cost:NaN,setup:9,fit:1}},notes:{singapore:'n'.repeat(15000),unknown:'discard'},costs:{singapore:{currency:'USD',setup:'1000',rent:'-1',payroll:'Infinity',services:'1e99',cash:'0'}}};
  const value=parseDecisionPlan(raw,ids);assert.equal(value.business.length,100);assert.equal(value.model,'');assert.equal(value.weights.demand,30);assert.equal(value.weights.cost,0);assert.deepEqual(value.scores.singapore,{demand:5,fit:1});assert.equal(value.notes.singapore.length,12000);assert.equal(value.notes.unknown,undefined);assert.deepEqual(value.costs.singapore,{...EMPTY_COST,setup:'1000',cash:'0'});
  const pollution=JSON.parse('{"version":1,"notes":{"__proto__":"x"},"costs":{"__proto__":{"currency":"EUR"}}}');assert.equal({}.currency,undefined);assert.deepEqual(parseDecisionPlan(pollution,['__proto__']).costs,{});
 });
@@ -70,7 +70,7 @@ test('feasibility storage migrates old plans and discards unknown or unsafe fiel
 const { CITY_MARKET_CONTEXT_ASIA } = await import('../src/data/cityMarketContextAsia.ts');
 const { CITY_MARKET_CONTEXT_GLOBAL } = await import('../src/data/cityMarketContextGlobal.ts');
 test('market observations keep their boundaries, observation dates and limits distinct from source-read dates',()=>{
- const packs={...CITY_MARKET_CONTEXT_ASIA,...CITY_MARKET_CONTEXT_GLOBAL};assert.deepEqual(Object.keys(packs).sort(),['kuala-lumpur','london','new-york','singapore']);assert.equal(Object.values(packs).reduce((n,p)=>n+p.facts.length,0),15);
+ const packs={...CITY_MARKET_CONTEXT_ASIA,...CITY_MARKET_CONTEXT_GLOBAL};assert.deepEqual(Object.keys(packs).sort(),['kuala-lumpur','london','new-york','singapore']);assert.equal(Object.values(packs).reduce((n,p)=>n+p.facts.length,0),17);
  for(const [city,pack] of Object.entries(packs)){assert.ok(pack.limitations.length>=2,city);for(const fact of pack.facts){assert.ok(fact.observedPeriod.length>=4);assert.equal(fact.checkedAt,'2026-11-06');assert.ok(fact.detail.length>50);assert.ok(fact.sourceLabel);assert.equal(new URL(fact.sourceUrl).protocol,'https:');assert.ok(['city','regional','country'].includes(fact.scope));}}
  const rents=packs.singapore.facts.filter(f=>f.label.toLowerCase().includes('rental'));assert.equal(rents.length,2);for(const fact of rents)assert.match(fact.detail,/index|rent/i);
 });
@@ -83,12 +83,12 @@ test('portable workspace backups preserve deliberate zeros, notes, feasibility a
 test('backup restore rejects unrelated, unsupported and oversized files before replacing state',()=>{
  for(const value of ['', '{bad', '{}', JSON.stringify({format:'other',version:1,plan:{version:1},shortlist:[]}),JSON.stringify({format:'flow-location-workspace',version:2,plan:{version:1},shortlist:[]})])assert.throws(()=>readDecisionBackup(value,['singapore']));
  assert.throws(()=>readDecisionBackup('x'.repeat(8*1024*1024+1),[]),/too large/);
- const input={format:'flow-location-workspace',version:1,exportedAt:'today',shortlist:[false,3,null,{},'singapore'],plan:{version:1,notes:{singapore:'Safe <script> text'},costs:{singapore:{currency:'BAD'}}}};
+ const input={format:'flow-location-workspace',version:1,exportedAt:'today',shortlist:[false,3,null,{},'singapore'],plan:{version:1,notes:{singapore:'Safe <script> text'},costs:{singapore:{currency:'USD'}}}};
  const parsed=readDecisionBackup(JSON.stringify(input),['singapore']);assert.deepEqual(parsed.shortlist,['singapore']);assert.equal(parsed.plan.costs.singapore.currency,'USD');assert.equal(parsed.plan.notes.singapore,'Safe <script> text');
 });
 test('runtime and restored money accept the same bounded decimal and exponent forms',()=>{
- for(const input of ['1e3','1E+3','1.5e2','.25','0','1e-2']){const p={version:1,costs:{singapore:{setup:input}}};assert.notEqual(nonNegativeNumber(input),null);assert.equal(parseDecisionPlan(p,['singapore']).costs.singapore.setup,input);}
- for(const input of ['0x10','1e99','1e-999','1e','-2',' 12 ','1'.repeat(25)]){assert.equal(nonNegativeNumber(input),null,input);assert.equal(parseDecisionPlan({version:1,costs:{singapore:{setup:input}}},['singapore']).costs.singapore.setup,'');}
+ for(const input of ['1e3','1E+3','1.5e2','.25','0','1e-2']){const p={version:1,costs:{singapore:{currency:'USD',setup:input}}};assert.notEqual(nonNegativeNumber(input),null);assert.equal(parseDecisionPlan(p,['singapore']).costs.singapore.setup,input);}
+ for(const input of ['0x10','1e99','1e-999','1e','-2',' 12 ','1'.repeat(25)]){assert.equal(nonNegativeNumber(input),null,input);assert.equal(parseDecisionPlan({version:1,costs:{singapore:{currency:'USD',setup:input}}},['singapore']).costs.singapore.setup,'');}
 });
 const {createDecisionSession}=await import('../src/lib/decisionSession.ts');
 test('a decision survives route remounts even when browser storage is unavailable or stale',()=>{

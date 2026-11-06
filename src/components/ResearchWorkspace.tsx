@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { ArrowRight, ArrowUpRight, ArrowLeftRight, BarChart3, BookOpen, Compass, Globe2, Layers3, MapPin, Search, Sparkles, X } from 'lucide-react';
 import Header from './Header';
 import LiveMarketData from './LiveMarketData';
 import AnalyticsDashboard from './AnalyticsDashboard';
 import CountrySelector from './CountrySelector';
-import ExportTools from './ExportTools';
 import InstitutionalReports from './InstitutionalReports';
-import ReportGenerator from './ReportGenerator';
 import { Notification } from './NotificationCenter';
 import ComparisonMode from './ComparisonMode';
 import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
@@ -24,6 +22,10 @@ import MarketComparison from './MarketComparison';
 import { MARKETS } from '../data/marketCatalog';
 import { SEA_COUNTRIES } from './visual/seaGeography';
 import './MarketExplorer.css';
+
+const ExportTools = lazy(() => import('./ExportTools'));
+const ReportGenerator = lazy(() => import('./ReportGenerator'));
+function ReportLoading(){return <p role="status" className="p-6 text-sm text-slate-300">Opening report tools…</p>;}
 
 type ResearchView = 'main' | 'live-data' | 'analytics' | 'reports' | 'report-generator' | 'dashboard' | 'playground' | 'scheduler' | 'data-sync' | 'enterprise-intelligence';
 
@@ -328,7 +330,7 @@ export default function ResearchWorkspace({ route, selectedCountries, setSelecte
           onClearAllNotifications={handleClearAllNotifications}
           onDismissNotification={handleDismissNotification}
         />
-        <ReportGenerator />
+        <Suspense fallback={<ReportLoading/>}><ReportGenerator /></Suspense>
         <div className="fixed bottom-6 right-6">
           <button
             onClick={() => setCurrentView('main')}
@@ -533,7 +535,7 @@ export default function ResearchWorkspace({ route, selectedCountries, setSelecte
         {showReferenceExamples ? <><div className="explorer-reference-strip"><span><BookOpen size={14} />Unverified reference examples · observation dates unknown</span><button onClick={() => setShowReferenceExamples(false)}>Return to research guides <X size={13} /></button></div><ReferenceResearch mode={activeTab} selectedCountries={referenceCountries} selectedCities={selectedCities} onCityToggle={handleCityToggle} onIndustrySelect={setSelectedIndustry} onInsightTabChange={setActiveInsightTab} onCaseStudySelect={setSelectedCaseStudy} /></> : <MarketResearch mode={activeTab} selectedCountries={selectedCountries} onPlan={openPlan} onReference={() => setShowReferenceExamples(true)} onCompare={openComparison} onOpenData={() => setCurrentView('live-data')} onOpenReports={() => setCurrentView('reports')} />}
       </section>
 
-      {showReferenceExamples ? <section className="explorer-export-section"><div className="explorer-section-heading"><div><span className="explorer-eyebrow">TAKE IT WITH YOU</span><h2>Reference report studio</h2></div><span className="explorer-data-note">Illustrative templates · not verified research</span></div><ExportTools selectedCountries={selectedCountries} selectedCities={selectedCities} activeTab={activeTab} activeInsightTab={activeInsightTab} selectedIndustry={selectedIndustry} selectedCaseStudy={selectedCaseStudy} /></section> : <section className="explorer-reference-callout"><div><BookOpen size={20} /><span><strong>The original research collection, still here.</strong><small>Inspect existing charts, case studies and PDF, slide and spreadsheet templates as explicitly unverified examples.</small></span></div><button onClick={() => setShowReferenceExamples(true)}>View unverified reference examples <ArrowRight size={15} /></button></section>}
+      {showReferenceExamples ? <section className="explorer-export-section"><div className="explorer-section-heading"><div><span className="explorer-eyebrow">TAKE IT WITH YOU</span><h2>Reference report studio</h2></div><span className="explorer-data-note">Illustrative templates · not verified research</span></div><Suspense fallback={<ReportLoading/>}><ExportTools selectedCountries={selectedCountries} selectedCities={selectedCities} activeTab={activeTab} activeInsightTab={activeInsightTab} selectedIndustry={selectedIndustry} selectedCaseStudy={selectedCaseStudy} /></Suspense></section> : <section className="explorer-reference-callout"><div><BookOpen size={20} /><span><strong>The original research collection, still here.</strong><small>Inspect existing charts, case studies and PDF, slide and spreadsheet templates as explicitly unverified examples.</small></span></div><button onClick={() => setShowReferenceExamples(true)}>View unverified reference examples <ArrowRight size={15} /></button></section>}
 
       <section className="explorer-next-step"><div><span className="explorer-eyebrow">YOUR BUSINESS. YOUR NEXT CHAPTER.</span><h2>Found a market worth exploring?</h2><p>Keep your assumptions, sources and city preparation together in your entry plan. Start whenever you're ready.</p></div><a href="#/plan">Plan my entry <ArrowUpRight size={18} /></a></section>
       <KeyboardShortcutsHelp isOpen={showKeyboardHelp} onClose={() => setShowKeyboardHelp(false)} />

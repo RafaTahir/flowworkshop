@@ -35,9 +35,6 @@ https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
 
 This pilot needs no runtime OSM, Overpass, BBBike or map-tile requests. Serve the GeoJSON from the same application origin, compressed with Brotli or gzip, and lazy-load it when the Singapore city map opens. It is suitable for geographic orientation only, not routing, cadastral boundaries, zoning, active availability, accessibility promises, footfall, business demand or investment decisions. Do not interpret map completeness as relative city quality.
 
-Collection method note
-A bounded Overpass query was initially attempted but public endpoints were unavailable (HTTP 406 or timeout). No data was returned. The delivered file comes only from the verified BBBike download above. No OSM community tile service was used and no live dependency was introduced.
-
 Validation
 All delivered geometries passed Shapely validity checks. The land/water partition and central-city layout were visually reviewed against the source geometry. Coordinate coverage is clipped to the stated bounding box. Technical validity does not establish source completeness or accuracy.
 

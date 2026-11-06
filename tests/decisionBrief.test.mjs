@@ -156,3 +156,9 @@ test('funding prompts distinguish setup, first-year and missing amounts without 
  assert.equal(result.fundingGap,null);
  assert.equal(result.actions.some(action=>action.key==='funding'),false);
 });
+
+test('an exactly funded decimal budget cannot produce a phantom funding action',()=>{
+ const p=completePlan();p.costs.singapore={currency:'SGD',setup:'1000',rent:'1000.10',payroll:'2000.20',services:'0',other:'0',cash:'37003.60'};
+ const row=buildBriefCity(p,singapore,today);assert.equal(row.fundingGap,0);assert.ok(!row.actions.some(action=>action.key==='funding'));
+ p.costs.singapore.cash='37003.59';assert.ok(buildBriefCity(p,singapore,today).actions.some(action=>action.key==='funding'));
+});

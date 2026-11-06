@@ -22,3 +22,12 @@ test('unsupported multipliers and non-finite derived runway cannot become a disp
  const tiny=costStressCase({...base,rent:'5e-324',payroll:'0',services:'0',other:'0'},1);assert.equal(tiny.runway,null);
  assert.equal(costStressCase({...base,rent:'invalid'},1.2).firstYear,null);
 });
+
+test('exact decimal funding does not produce a phantom gap while real cents remain visible',()=>{
+ const cost={...base,currency:'GBP',setup:'1000',rent:'1000.10',payroll:'2000.20',services:'0',other:'0',cash:'37003.60'};
+ assert.equal(costStressCase(cost,1).cashGap,0);
+ assert.ok(costStressCase({...cost,cash:'37003.59'},1).cashGap>.0099);
+ assert.equal(costStressCase({...cost,cash:'44204.32'},1.2).cashGap,0);
+ assert.ok(costStressCase({...cost,setup:'1000000000000',rent:'0',payroll:'0',cash:'999999999999.99'},1).cashGap>.0099);
+ assert.equal(costStressCase({...cost,cash:'37003.61'},1).cashGap,0);
+});
