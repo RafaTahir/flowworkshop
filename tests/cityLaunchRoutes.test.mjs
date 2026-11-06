@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { LAUNCH_COVERAGE } from '../src/data/launchCoverage.ts';
 import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../src/data/cityLaunchRoutes.ts';
 
-test('launch research offers only the three explicitly researched cities and five bounded routes', () => {
-  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','london','singapore']);
+test('launch research offers only the four explicitly researched cities and six bounded routes', () => {
+  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','london','new-york','singapore']);
+  assert.equal(CITY_LAUNCH_RESEARCH['new-york'].routes.length, 1);
+  assert.equal(CITY_LAUNCH_RESEARCH['new-york'].routes[0].steps.length, 6);
+  assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['new-york'].sources).length, 16);
   assert.equal(CITY_LAUNCH_RESEARCH.singapore.routes.length, 3);
   assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes.length, 1);
   assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes[0].steps.length, 5);
@@ -28,13 +31,13 @@ test('every route action has unique identity, bounded scope, substantive evidenc
           assert.ok(source, id); assert.equal(source.verification, 'official-page-content-read');
           const url = new URL(source.url);
           assert.equal(url.protocol, 'https:');
-          assert.match(url.hostname, /\.(gov\.sg|gov\.my|gov\.uk|org\.uk|mdec\.my|ssm\.com\.my)$/);
+          assert.match(url.hostname, /\.(gov|gov\.sg|gov\.my|gov\.uk|org\.uk|mdec\.my|ssm\.com\.my)$/);
           assert.equal(source.readAt, route.reviewedAt);
         }
       }
     }
   }
-  assert.equal(stepIds.size, 22);
+  assert.equal(stepIds.size, 28);
 });
 test('exported routes retain every source link, evidence prompt, caveat, research limit and explicit policy date', () => {
   for (const research of Object.values(CITY_LAUNCH_RESEARCH)) for (const route of research.routes) {
@@ -73,4 +76,10 @@ test('lightweight route navigation never overstates actual content coverage', ()
   assert.equal(coverage.routes,research.routes.length);
   assert.equal(coverage.workstreams,research.routes.reduce((total,route)=>total+route.steps.length,0));
  }
+});
+
+ test('New York route distinguishes formation, ownership, work rights and current-source limits', () => {
+ const research=CITY_LAUNCH_RESEARCH['new-york']; const output=launchRouteText(research,research.routes[0]);
+ for(const marker of ['within 90 days','within 120 days','does not grant permission to work','not the same as a foreign-country-formed LLC','BOI exemption does not remove IRS','2026-08-14','2025-12-23','2014-08-05','HTTP 403','No address, zoning outcome']) assert.ok(output.includes(marker), marker);
+ assert.equal(new Set(research.routes[0].steps.flatMap(step=>step.sourceIds)).size,Object.keys(research.sources).length);
 });

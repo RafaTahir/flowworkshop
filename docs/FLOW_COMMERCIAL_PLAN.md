@@ -51,3 +51,7 @@ These are proposed experiments and thresholds, not completed work:
 ## Current commercial constraints
 
 The current preview is a local-first, source-backed prototype. It has no billing, shared accounts, server-persisted global projects, paid data feed or validated customer demand. It has 24 setup guides and one city-scale geographic pilot. Those are real improvements, but they do not establish a viable business by themselves. The next valuable work is testing the decision workflow with the right buyers and deepening licensed evidence for their specific use case.
+
+## Decision-research coverage, 6 November 2026
+
+Four focused city pilots now have deeper launch research: Singapore (three activities), Kuala Lumpur, London and New York (software/consultancy examples). These are six routes and 28 workstreams, not universal launch clearances. New York adds 16 official sources and explicitly separates foreign ownership, formation jurisdiction, tax information returns and beneficial-ownership reporting. Expanding this editorial layer is not a substitute for live cost/demand data, independent specialist review, customer validation, accounts, durable global projects or paid subscriptions.

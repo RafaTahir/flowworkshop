@@ -1,3 +1,4 @@
+import { NEW_YORK_LAUNCH_ROUTE, NEW_YORK_LAUNCH_SOURCES, NEW_YORK_LAUNCH_RESEARCH_LIMITS } from './newYorkLaunchRoute.ts';
 import { SINGAPORE_LAUNCH_ROUTES, SINGAPORE_LAUNCH_SOURCES, SINGAPORE_LAUNCH_RESEARCH_LIMITS } from './singaporeLaunchRoutes.ts';
 import { LONDON_LAUNCH_ROUTE, LONDON_LAUNCH_SOURCES, LONDON_LAUNCH_RESEARCH_LIMITS } from './londonLaunchRoute.ts';
 import { KUALA_LUMPUR_LAUNCH_ROUTE, KUALA_LUMPUR_LAUNCH_SOURCES, KUALA_LUMPUR_LAUNCH_RESEARCH_LIMITS } from './kualaLumpurLaunchRoute.ts';
@@ -40,6 +41,7 @@ export interface CityLaunchResearch {
   readonly limits: readonly string[];
 }
 export const CITY_LAUNCH_RESEARCH: Readonly<Record<string, CityLaunchResearch>> = {
+  'new-york': { cityId: 'new-york', cityName: 'New York', routes: [NEW_YORK_LAUNCH_ROUTE], sources: NEW_YORK_LAUNCH_SOURCES, limits: NEW_YORK_LAUNCH_RESEARCH_LIMITS },
   london: { cityId: 'london', cityName: 'London', routes: [LONDON_LAUNCH_ROUTE], sources: LONDON_LAUNCH_SOURCES, limits: LONDON_LAUNCH_RESEARCH_LIMITS },
   singapore: { cityId: 'singapore', cityName: 'Singapore', routes: SINGAPORE_LAUNCH_ROUTES, sources: SINGAPORE_LAUNCH_SOURCES, limits: SINGAPORE_LAUNCH_RESEARCH_LIMITS },
   'kuala-lumpur': { cityId: 'kuala-lumpur', cityName: 'Kuala Lumpur', routes: [KUALA_LUMPUR_LAUNCH_ROUTE], sources: KUALA_LUMPUR_LAUNCH_SOURCES, limits: KUALA_LUMPUR_LAUNCH_RESEARCH_LIMITS },
