@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { LAUNCH_COVERAGE } from '../src/data/launchCoverage.ts';
 import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../src/data/cityLaunchRoutes.ts';
 
-test('launch research offers only the four explicitly researched cities and six bounded routes', () => {
-  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','london','new-york','singapore']);
+test('launch research offers eight explicitly researched cities including all six SEA focus markets', () => {
+  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['bangkok','ho-chi-minh-city','jakarta','kuala-lumpur','london','manila','new-york','singapore']);
   assert.equal(CITY_LAUNCH_RESEARCH['new-york'].routes.length, 1);
   assert.equal(CITY_LAUNCH_RESEARCH['new-york'].routes[0].steps.length, 6);
   assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['new-york'].sources).length, 16);
@@ -31,13 +31,13 @@ test('every route action has unique identity, bounded scope, substantive evidenc
           assert.ok(source, id); assert.equal(source.verification, 'official-page-content-read');
           const url = new URL(source.url);
           assert.equal(url.protocol, 'https:');
-          assert.match(url.hostname, /\.(gov|gov\.sg|gov\.my|gov\.uk|org\.uk|mdec\.my|ssm\.com\.my)$/);
+          assert.match(url.hostname, /(\.(gov|gov\.sg|gov\.my|gov\.uk|org\.uk|mdec\.my|ssm\.com\.my|go\.th|go\.id|gov\.ph|gov\.vn|adb\.org)$|^(en\.baochinhphu\.vn|washingtondc\.thaiembassy\.org|citycouncilofmanila\.com\.ph|www\.bpjsketenagakerjaan\.go\.id|dtiwebfiles\.s3-ap-southeast-1\.amazonaws\.com)$)/);
           assert.equal(source.readAt, route.reviewedAt);
         }
       }
     }
   }
-  assert.equal(stepIds.size, 29);
+  assert.equal(stepIds.size, 53);
 });
 test('exported routes retain every source link, evidence prompt, caveat, research limit and explicit policy date', () => {
   for (const research of Object.values(CITY_LAUNCH_RESEARCH)) for (const route of research.routes) {
@@ -49,7 +49,7 @@ test('exported routes retain every source link, evidence prompt, caveat, researc
       for (const id of step.sourceIds) {
         const source = research.sources[id];
         assert.ok(output.includes(source.url));
-        for (const date of source.policyDates || []) assert.ok(output.includes(`Policy date ${date.date}: ${date.meaning}`));
+        for (const date of source.policyDates || []) assert.ok(output.includes(`Source date ${date.date}: ${date.meaning}`));
       }
     }
     assert.ok(!output.includes('undefined')); assert.ok(!output.includes('[object Object]'));

@@ -13,7 +13,7 @@ test('SEA directory contains the exact six existing guides, retaining global sea
  assert.equal(findCityGuides(GLOBE_CITIES,'').length,24);
  assert.equal(findCityGuides(GLOBE_CITIES,'Tokyo',SEA_REGION).length,0);
  assert.equal(findCityGuides(GLOBE_CITIES,'Tokyo').length,1);
- for(const m of SEA_MARKETS){assert.ok(GLOBE_CITIES.some(c=>c.id===m.cityId&&c.country===m.country));assert.equal(m.depth==='pilot',Object.hasOwn(LAUNCH_COVERAGE,m.cityId));}
+ for(const m of SEA_MARKETS){assert.ok(GLOBE_CITIES.some(c=>c.id===m.cityId&&c.country===m.country));assert.ok(Object.hasOwn(LAUNCH_COVERAGE,m.cityId));assert.equal(m.depth==='pilot',['singapore','kuala-lumpur'].includes(m.cityId));assert.equal(seaCoverageLabel(m.cityId),m.depth==='pilot'?'Deeper city pilot':'Launch research');}
  assert.equal(seaCoverageLabel('london'),null);
 });
 test('country highlights use existing generalized geometry without inventing Singapore land',()=>{

@@ -23,7 +23,7 @@ test('Singapore date notes retain distinct criteria, salary definitions and exem
   }
   for(const note of research.policyNotes){
    for(const value of [note.title,note.summary,...note.points,note.caution])assert.ok(text.includes(value));
-   for(const id of note.sourceIds){const source=research.sources[id];assert.ok(source);assert.ok(text.includes(source.url));assert.equal(source.readAt,route.reviewedAt);assert.equal(source.verification,'official-page-content-read');for(const date of source.policyDates||[])assert.ok(text.includes(`Policy date ${date.date}: ${date.meaning}`));}
+   for(const id of note.sourceIds){const source=research.sources[id];assert.ok(source);assert.ok(text.includes(source.url));assert.equal(source.readAt,route.reviewedAt);assert.equal(source.verification,'official-page-content-read');for(const date of source.policyDates||[])assert.ok(text.includes(`Source date ${date.date}: ${date.meaning}`));}
   }
  }
 });

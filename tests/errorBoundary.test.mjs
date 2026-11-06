@@ -35,3 +35,12 @@ test('recovery download contains only named saved records and does not claim fil
  try{const instance=fixture();instance.keepRecovery();const copy=JSON.parse(await blob.text());assert.equal(copy.kind,'flow-emergency-recovery');assert.equal(keys.length,3);assert.ok(keys.every(k=>k.startsWith('flow-')));assert.equal(clicks,1);assert.equal(link.download,'flow-private-recovery.json');assert.match(instance.state.notice,/download requested/);assert.match(instance.state.notice,/rescue copy/);assert.doesNotMatch(instance.state.notice,/successfully saved/);}
  finally{globalThis.window=old.window;globalThis.document=old.document;globalThis.setTimeout=old.setTimeout;URL.createObjectURL=old.create;URL.revokeObjectURL=old.revoke;}
 });
+test('stale asset errors explain a possible update without an automatic or forced reload',()=>{
+ const old=globalThis.window;let reloads=0;globalThis.window={location:{hash:'#/city/singapore/launch-path',reload:()=>reloads++}};
+ try{
+  const instance=fixture();instance.state=Boundary.getDerivedStateFromError(new Error('Unable to preload CSS for /assets/PRIVATE-old.css'));
+  const html=renderToStaticMarkup(instance.render());assert.match(html,/Some app files could not load/);assert.match(html,/could be using files from an earlier Flow update/);assert.match(html,/connection may have failed/);assert.match(html,/There is no automatic reload/);assert.doesNotMatch(html,/PRIVATE-old|Try this view again/);assert.equal(reloads,0);
+  button(instance,'Review reload options').props.onClick();assert.equal(instance.state.confirmReload,true);assert.equal(reloads,0);
+  button(instance,'Keep this page open').props.onClick();assert.equal(instance.state.confirmReload,false);assert.equal(reloads,0);
+ }finally{globalThis.window=old;}
+});
