@@ -46,6 +46,8 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     let disposed = false;
     let observer: ResizeObserver | undefined;
     let visibility: (() => void) | undefined;
+    let contextCanvas: HTMLCanvasElement | undefined;
+    let contextLost: ((event: Event) => void) | undefined;
     const abort = new AbortController();
     const duration = () => reducedMotion.current ? 0 : 1100;
     const fly = (city: GlobeCity | null, activeRegion: string) => {
@@ -102,8 +104,9 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       observer.observe(element);
       visibility = () => { if (document.hidden) world.pauseAnimation(); else world.resumeAnimation(); };
       document.addEventListener('visibilitychange', visibility);
-      const contextLost = () => { if (!disposed) setStatus('failed'); };
-      world.renderer().domElement.addEventListener('webglcontextlost', contextLost);
+      contextLost = (event: Event) => { event.preventDefault(); if (!disposed) { world.pauseAnimation(); observer?.disconnect(); if (visibility) document.removeEventListener('visibilitychange', visibility); setStatus('failed'); } };
+      contextCanvas = world.renderer().domElement;
+      contextCanvas?.addEventListener('webglcontextlost', contextLost);
       world.renderer().domElement.setAttribute('aria-hidden', 'true');
       controlsRef.current = {
         zoom: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, altitude: Math.max(.4, Math.min(3.6, pov.altitude * (direction > 0 ? .75 : 1.33))) }, reducedMotion.current ? 0 : 400); },
@@ -116,6 +119,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     return () => {
       disposed = true; abort.abort(); observer?.disconnect();
       if (visibility) document.removeEventListener('visibilitychange', visibility);
+      if (contextCanvas && contextLost) contextCanvas.removeEventListener('webglcontextlost', contextLost);
       controlsRef.current = null;
       if (globe.current) { globe.current._destructor(); globe.current.renderer().dispose(); globe.current = null; }
       element.replaceChildren();

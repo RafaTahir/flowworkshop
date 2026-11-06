@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
 import type { GlobeHandle } from './GlobeScene';
@@ -8,6 +8,7 @@ interface Props { layer?: EarthLayer; selected: GlobeCity | null; region: string
 const views: Record<string, [number, number]> = { All: [90, 20], Asia: [105, 22], Europe: [12, 47], Americas: [-85, 16], Africa: [20, -5], Oceania: [140, -25], 'Middle East': [48, 25] };
 const labels = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 export default function CanvasGlobe(props: Props) {
+  const [textureState, setTextureState] = useState<Record<string, 'loading' | 'ready' | 'failed'>>({ day: 'loading', night: 'loading' });
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(props); latest.current = props;
@@ -26,22 +27,25 @@ export default function CanvasGlobe(props: Props) {
     let w = 1, h = 1, frame = 0, disposed = false, lastFrame = 0;
     let geography: GeoPermissibleObjects | null = null;
     let textureWorker: Worker | null = null, bitmap: ImageBitmap | null = null, busy = false;
+    let lastTextureRequest = '', lastRenderKey = '', bitmapLayer = '', textureVersion = 0;
     const loadedLayers = new Set<string>();
     if ('OffscreenCanvas' in window && 'Worker' in window && 'createImageBitmap' in window) {
       textureWorker = new Worker(new URL('../workers/earthTexture.worker.ts', import.meta.url), { type: 'module' });
       textureWorker.onmessage = event => {
         if (disposed) { event.data.bitmap?.close(); return; }
-        if (event.data.type === 'loaded') loadedLayers.add(event.data.layer);
-        if (event.data.type === 'frame') { bitmap?.close(); bitmap = event.data.bitmap; }
+        if (event.data.type === 'loaded') { loadedLayers.add(event.data.layer); setTextureState(old => ({ ...old, [event.data.layer]: 'ready' })); }
+        if (event.data.type === 'frame') { bitmap?.close(); bitmap = event.data.bitmap; bitmapLayer = event.data.layer; textureVersion++; }
+        if (event.data.type === 'failed') { setTextureState(old => ({ ...old, [event.data.layer]: 'failed' })); loadedLayers.delete(event.data.layer); }
         busy = false;
       };
-      textureWorker.onerror = () => { textureWorker?.terminate(); textureWorker = null; busy = false; };
+      textureWorker.onerror = () => { textureWorker?.terminate(); textureWorker = null; busy = false; bitmap?.close(); bitmap = null; textureVersion++; if (!disposed) setTextureState({ day: 'failed', night: 'failed' }); };
       Object.entries(EARTH_TEXTURES).forEach(([layer,url]) => {
         fetch(url).then(r => { if (!r.ok) throw new Error('Texture unavailable'); return r.blob(); })
           .then(createImageBitmap).then(image => { if (disposed || !textureWorker) { image.close(); return; } textureWorker.postMessage({ type: 'texture', layer, bitmap: image }, [image]); })
-          .catch(() => { /* Geographic fallback remains interactive. */ });
+          .catch(() => { if (!disposed) setTextureState(old => ({ ...old, [layer]: 'failed' })); });
       });
     }
+    if (!textureWorker) setTextureState({ day: 'failed', night: 'failed' });
     const abort = new AbortController();
     const projection = geoOrthographic().clipAngle(90).precision(.4);
     const path = geoPath(projection, context);
@@ -101,11 +105,16 @@ export default function CanvasGlobe(props: Props) {
       const cx = w * .5, cy = h * .46, base = Math.min(w * .365, h * .385), radius = base * view.current.zoom;
       projection.translate([cx,cy]).scale(radius).rotate([-view.current.lng,-view.current.lat]);
       const layer = latest.current.layer || 'day';
-      if (textureWorker && !busy && loadedLayers.has(layer)) {
+      const textureKey = `${w}:${h}:${view.current.lng.toFixed(2)}:${view.current.lat.toFixed(2)}:${view.current.zoom.toFixed(3)}:${layer}`;
+      if (textureWorker && !busy && loadedLayers.has(layer) && textureKey !== lastTextureRequest) {
+        lastTextureRequest = textureKey;
         const scale = Math.min(1, 650 / Math.max(w,h));
         busy = true;
         textureWorker.postMessage({ type: 'render', width: Math.round(w*scale), height: Math.round(h*scale), cx: cx*scale, cy: cy*scale, radius: radius*scale, lat: view.current.lat, lng: view.current.lng, layer });
       }
+      const renderKey = `${textureKey}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}`;
+      if (renderKey === lastRenderKey) return;
+      lastRenderKey = renderKey;
       context.clearRect(0,0,w,h);
       const glow = context.createRadialGradient(cx,cy,radius*.91,cx,cy,radius*1.19);
       glow.addColorStop(0,'#4cadbb00');glow.addColorStop(.32,'#55bcd544');glow.addColorStop(.48,'#368caa13');glow.addColorStop(1,'#28788d00');
@@ -114,11 +123,11 @@ export default function CanvasGlobe(props: Props) {
       const ocean=context.createRadialGradient(cx-radius*.35,cy-radius*.4,0,cx,cy,radius*1.2);ocean.addColorStop(0,'#133246');ocean.addColorStop(.6,'#0d2437');ocean.addColorStop(1,'#03101c');
       context.fillStyle=ocean;context.fillRect(0,0,w,h);
       context.beginPath();path(graticule);context.strokeStyle='#466e842b';context.lineWidth=.65;context.stroke();
-      if(geography && !bitmap){
+      if(geography && (!bitmap || bitmapLayer !== layer)){
         context.beginPath();path(geography);context.fillStyle='#225568';context.fill();context.strokeStyle='#548b9877';context.lineWidth=.65;context.stroke();
         context.save();context.beginPath();path(geography);context.clip();context.fillStyle=pattern;context.fillRect(0,0,w,h);context.restore();
       }
-      if(bitmap) context.drawImage(bitmap,0,0,w,h);
+      if(bitmap && bitmapLayer === layer) context.drawImage(bitmap,0,0,w,h);
       const shade=context.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius*.65);shade.addColorStop(0,'#9ce8e514');shade.addColorStop(.35,'#0b1a2900');shade.addColorStop(.7,'#02091411');shade.addColorStop(1,'#01070e44');context.fillStyle=shade;context.fillRect(0,0,w,h);
       const rim=context.createRadialGradient(cx,cy,radius*.7,cx,cy,radius);rim.addColorStop(0,'#9ddeee00');rim.addColorStop(.86,'#63c9d800');rim.addColorStop(1,'#76e5ee44');context.fillStyle=rim;context.fillRect(0,0,w,h);context.restore();
       context.beginPath();context.arc(cx,cy,radius,0,Math.PI*2);context.strokeStyle='#77d1dd66';context.lineWidth=1;context.stroke();
@@ -138,5 +147,5 @@ export default function CanvasGlobe(props: Props) {
     frame=requestAnimationFrame(render);
     return()=>{disposed=true;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('wheel',wheel);};
   }, [props.controlsRef]);
-  return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode"><canvas ref={canvas} aria-hidden="true" />{GLOBE_CITIES.map(city=><button key={city.id} type="button" className={`globe-pin${labels.has(city.id)?' has-label':''}${city.countryId?' is-sea':''}`} aria-label={`Explore ${city.name}, ${city.country}`} onClick={()=>props.onSelect(city)} onMouseEnter={()=>{props.onInteract();props.onHover(city);}} onMouseLeave={()=>props.onHover(null)} onFocus={()=>{props.onInteract();props.onHover(city);}} onBlur={()=>props.onHover(null)}><span className="globe-pin-dot" aria-hidden="true"/><span className="globe-pin-label">{city.name}</span></button>)}<span className="world-render-mode">SOFTWARE SPHERE</span></div>;
+  return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode"><canvas ref={canvas} aria-hidden="true" />{GLOBE_CITIES.map(city=><button key={city.id} type="button" className={`globe-pin${labels.has(city.id)?' has-label':''}${city.countryId?' is-sea':''}`} aria-label={`Explore ${city.name}, ${city.country}`} onClick={()=>props.onSelect(city)} onMouseEnter={()=>{props.onInteract();props.onHover(city);}} onMouseLeave={()=>props.onHover(null)} onFocus={()=>{props.onInteract();props.onHover(city);}} onBlur={()=>props.onHover(null)}><span className="globe-pin-dot" aria-hidden="true"/><span className="globe-pin-label">{city.name}</span></button>)}<span className="world-render-mode">{textureState[props.layer || 'day'] === 'loading' ? 'LOADING EARTH IMAGERY' : textureState[props.layer || 'day'] === 'failed' ? 'SOFTWARE SPHERE · IMAGERY UNAVAILABLE' : 'SOFTWARE SPHERE'}</span></div>;
 }
