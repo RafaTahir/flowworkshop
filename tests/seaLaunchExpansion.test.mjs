@@ -20,7 +20,7 @@ test('every SEA focus city has real launch content while only two claim deeper q
  for(const market of SEA_MARKETS){assert.ok(CITY_LAUNCH_RESEARCH[market.cityId]);assert.ok(LAUNCH_COVERAGE[market.cityId]);}
  assert.equal(SEA_MARKETS.filter(m=>m.depth==='pilot').length,2);
  for(const id of newCities){assert.equal(seaCoverageLabel(id),'Launch research');assert.equal(CITY_LAUNCH_RESEARCH[id].routes.length,1);assert.equal(CITY_LAUNCH_RESEARCH[id].routes[0].steps.length,6);assert.equal(LAUNCH_COVERAGE[id].workstreams,6);}
- assert.equal(newCities.reduce((total,id)=>total+Object.keys(CITY_LAUNCH_RESEARCH[id].sources).length,0),38);
+ assert.equal(newCities.reduce((total,id)=>total+Object.keys(CITY_LAUNCH_RESEARCH[id].sources).length,0),39);
 });
 test('all four new city routes render their own claims, caveats and source links without Singapore note leakage',()=>{
  for(const id of newCities){const research=CITY_LAUNCH_RESEARCH[id],route=research.routes[0];const html=renderToStaticMarkup(React.createElement(CityLaunchPaths,{cityId:id}));
@@ -45,4 +45,10 @@ test('Jakarta keeps capital, operating verification, region and work permission 
 test('HCMC preserves entity-first hold points, future rules and separate reporting regimes',()=>{
  const text=routeText('ho-chi-minh-city');for(const marker of ['within 12 months','not permission to trade','before IRC issuance','generic page also lists an IRC','5 December 2026','future-dated when read','District-level administrations ceased','Article 94 deadlines are not the complete','supervision and assessment reporting','Article 99'])assert.ok(text.includes(marker),marker);
  const s=CITY_LAUNCH_RESEARCH['ho-chi-minh-city'].sources;assert.ok(s.workPermitUpcoming.policyDates[0].date>s.workPermitUpcoming.readAt);
+});
+
+test('Jakarta wage floor is a dated local rule, never a salary estimate or 2027 promise',()=>{
+ const text=routeText('jakarta');
+ for(const marker of ['Rp5,729,876 per month','1 January 2026','less than one year of service','existing higher wages cannot be reduced','not an average salary or total employer cost','outside DKI Jakarta','Do not assume this 2026 amount applies in 2027'])assert.ok(text.includes(marker),marker);
+ assert.equal(CITY_LAUNCH_RESEARCH.jakarta.sources['jk-minimum-wage-2026'].policyDates[1].date,'2026-01-01');
 });

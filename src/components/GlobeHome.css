@@ -33,3 +33,4 @@
 /* Separate mobile discovery and imagery controls; measured at 320px and 390px. */
 @media(max-width:760px){.atlas-explorer:not(.has-city) .atlas-region-nav{bottom:135px}.atlas-explorer:not(.has-city) .atlas-directory-toggle{bottom:88px}.atlas-explorer:not(.has-city) .atlas-layer-control{bottom:46px}}
 @media(max-width:360px){.is-sea-focus .globe-pin[data-city=manila] .globe-pin-label{left:10px}}
+.atlas-data-credit,.atlas-context-limits{overflow-wrap:anywhere}

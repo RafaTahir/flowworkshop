@@ -164,6 +164,25 @@ export const JAKARTA_LAUNCH_RESEARCH: CityLaunchResearch = {
       "verification": "official-page-content-read",
       "supports": "Employer registration is followed by worker and wage registration; page specifies supporting passport data for foreigners working at least six months.",
       "scope": "National employment social-security registration, not the complete health-insurance, payroll or Jakarta wage framework."
+    },
+    "jk-minimum-wage-2026": {
+      "title": "DKI Jakarta provincial minimum wage for 2026",
+      "agency": "Governor of DKI Jakarta · Decision 1142/2025",
+      "url": "https://jdih.jakarta.go.id/dokumen/detail/14763/keputusan-gubernur-nomor-1142-tahun-2025tentang-upah-minimum-provinsi-tahun-2026",
+      "readAt": "2026-11-06",
+      "verification": "official-page-content-read",
+      "supports": "Provincial monthly wage floor, employee-tenure distinction, protection of existing higher wages and 1 January 2026 effectivity. Decree PDF pages 2–3 read.",
+      "scope": "DKI Jakarta provincial wage rule; not all Jabodetabek municipalities and not observed salary data.",
+      "policyDates": [
+        {
+          "date": "2025-12-23",
+          "meaning": "Decision adopted; not its commencement date."
+        },
+        {
+          "date": "2026-01-01",
+          "meaning": "2026 provincial minimum-wage rule takes effect."
+        }
+      ]
     }
   },
   "routes": [
@@ -253,17 +272,18 @@ export const JAKARTA_LAUNCH_RESEARCH: CityLaunchResearch = {
         },
         {
           "id": "jakarta-people-permission",
-          "title": "Authorize founders and staff",
-          "scope": "Indonesia national employment/immigration; Jakarta workplace conditions separate",
-          "action": "Separate share ownership from the founder’s planned work. Confirm the proper visa/stay category and employer-side RPTKA requirement or documented exemption, then prepare employee registrations.",
-          "finding": "Kemnaker’s in-force Regulation 8/2021 framework covers RPTKA approval, employer/worker documents, local counterparts, compensation and reporting. Immigration lists work categories separately from E28A foreign investment. BPJS Ketenagakerjaan directs employers to register workers and wages after employer registration and identifies foreigners working at least six months.",
+          "title": "Authorize staff and check the wage floor",
+          "scope": "Indonesia national employment/immigration; DKI Jakarta provincial minimum-wage rule",
+          "action": "Separate share ownership from the founder’s planned work. Confirm the proper visa/stay category and employer-side RPTKA requirement or documented exemption, then prepare employee registrations. Build the payroll budget from role-specific quotes and the applicable wage rules, not the provincial floor alone.",
+          "finding": "Kemnaker’s in-force Regulation 8/2021 framework covers RPTKA approval, employer/worker documents, local counterparts, compensation and reporting. Immigration lists work categories separately from E28A foreign investment. BPJS Ketenagakerjaan directs employers to register workers and wages after employer registration and identifies foreigners working at least six months. DKI Jakarta Decision 1142/2025 sets the 2026 provincial minimum at Rp5,729,876 per month from 1 January 2026 for workers with less than one year of service. Longer service uses a proportional wage structure and scale; existing higher wages cannot be reduced.",
           "appliesWhen": "A founder will work or reside in Indonesia or the business hires Indonesian or foreign staff.",
-          "evidenceToCollect": "Role, duties, work location and duration; nationality; shareholding where relevant; appropriate visa/ITAS and permitted activities; RPTKA decision or exemption basis; employment and payroll records; BPJS employer/worker confirmations.",
-          "caveat": "An incorporated company, NIB or PMA shareholding does not by itself authorize every type of work. The immigration source is not a full initial-visa checklist; no investor eligibility threshold is asserted. BPJS Kesehatan, Jakarta minimum/sector wages, employment contracts and mandatory employment reports still need targeted review.",
+          "evidenceToCollect": "Role, duties, work location and duration; nationality; shareholding where relevant; appropriate visa/ITAS and permitted activities; RPTKA decision or exemption basis; employment and payroll records; BPJS employer/worker confirmations. Employment tenure, applicable wage category, sector rules, existing-pay commitments and actual role-specific salary quotations.",
+          "caveat": "An incorporated company, NIB or PMA shareholding does not by itself authorize every type of work. The immigration source is not a full initial-visa checklist; no investor eligibility threshold is asserted. The provincial floor is not an average salary or total employer cost and does not apply to neighbouring municipalities outside DKI Jakarta. Sector rules, exceptions, BPJS Kesehatan, employment contracts and mandatory reports still need targeted review. Do not assume this 2026 amount applies in 2027.",
           "sourceIds": [
             "jk-manpower-rptka",
             "jk-immigration-itas",
-            "jk-bpjs-registration"
+            "jk-bpjs-registration",
+            "jk-minimum-wage-2026"
           ]
         }
       ]

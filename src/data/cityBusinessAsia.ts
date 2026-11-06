@@ -112,7 +112,7 @@ export const CITY_BUSINESS_ASIA: Record<string, {
     ],
   },
   manila: {
-    summary: 'The national corporate-registration route is documented below. City of Manila permit details and sector-specific foreign-ownership limits were not confirmed in this review.',
+    summary: 'The national corporate-registration route is outlined below. The launch research adds City of Manila, tax and staffing checks; exact local-permit requirements and current sector-specific foreign-ownership limits still need case-specific confirmation.',
     facts: [
       { label: 'Corporate setup route', value: 'SEC eSPARC', detail: 'The SEC lists one-person corporations, domestic corporations with 2–15 incorporators, partnerships and licences for foreign corporations among supported applications.', scope: 'country', sourceLabel: 'SEC · eSPARC entity routes', sourceUrl: SOURCE.phEntities, checkedAt: CHECKED_AT },
       { label: 'Digital incorporation', value: 'ZERO processing', detail: 'eSPARC offers a digitally authenticated route through eSECURE and eSAP, replacing physical signing and submission for applications using that process.', scope: 'country', sourceLabel: 'SEC · Current eSPARC services', sourceUrl: SOURCE.phRegister, checkedAt: CHECKED_AT },

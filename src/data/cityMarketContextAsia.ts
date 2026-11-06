@@ -140,4 +140,66 @@ export const CITY_MARKET_CONTEXT_ASIA: Record<string, {
       'Source: Department of Statistics Malaysia, Population Table: States and Monthly Formal Sector Wages by State, OpenDOSM, accessed on 2026-11-06. Data licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Selected rows are reformatted; population is converted from thousands to people and descriptions are summarised. No agency endorsement is implied. Data are supplied without warranties; preserve attribution, licence notices and recipients’ licensed rights when redistributing.',
     ],
   },
+  manila: {
+  "facts": [
+    {
+      "label": "City of Manila population",
+      "value": "1,902,590 people",
+      "detail": "2024 Census of Population count for City of Manila, PSGC 1380600000. This city is one part of the National Capital Region, not Metro Manila as a whole.",
+      "scope": "city",
+      "sourceLabel": "Philippine Statistics Authority · Philippine Standard Geographic Code",
+      "sourceUrl": "https://psa.gov.ph/classification/psgc/submuni/1380600000",
+      "observedPeriod": "1 July 2024, 12:01 AM",
+      "checkedAt": "2026-11-06"
+    },
+    {
+      "label": "City economic output",
+      "value": "₱1,062.08bn · 2018 prices",
+      "detail": "City of Manila GDP in the Provincial Product Accounts, valued at constant 2018 prices. It measures production within the city, not local customer demand, nominal revenue or company opportunity.",
+      "scope": "city",
+      "sourceLabel": "Philippine Statistics Authority NCR · City of Manila PPA",
+      "sourceUrl": "https://rssoncr.psa.gov.ph/content/city-manilas-economy-grows-19-percent-2025",
+      "observedPeriod": "Calendar year 2025",
+      "checkedAt": "2026-11-06"
+    },
+    {
+      "label": "Real city GDP growth",
+      "value": "1.9% year on year",
+      "detail": "City of Manila's 2025 output growth relative to 2024. This economy-wide change does not forecast sales growth for a particular business or neighbourhood. The growth is measured at constant 2018 prices, not current-price output.",
+      "scope": "city",
+      "sourceLabel": "Philippine Statistics Authority NCR · City of Manila PPA",
+      "sourceUrl": "https://rssoncr.psa.gov.ph/content/city-manilas-economy-grows-19-percent-2025",
+      "observedPeriod": "2025 compared with 2024",
+      "checkedAt": "2026-11-06"
+    }
+  ],
+  "limitations": [
+    "All three observations use the City of Manila administrative boundary. They exclude neighbouring Makati, Quezon City, Taguig and the rest of Metro Manila/NCR.",
+    "Population measures residents at a census reference time, not daytime commuters, visits, footfall, spending, or a shop catchment. Do not interpret it as customer demand.",
+    "2025 economic figures are annual PPA estimates. GDP measures production within a territory, not household income, wages or business revenues. Constant-price peso values must not be treated as nominal current spending or converted into a current-dollar market-size comparison.",
+    "The 2026 release revises historical figures: its 2024 growth is 5.4%, while the original October 2025 release said 5.2%. Use one consistent release vintage; do not silently mix them.",
+    "Source: Philippine Statistics Authority, PSGC and City of Manila Provincial Product Accounts, accessed 2026-11-06. Reused under PSA's Creative Commons Attribution terms: https://psa.gov.ph/terms-of-use and https://rssoncr.psa.gov.ph/terms-use. Selected observations are reformatted and explanations summarised. No PSA endorsement is implied. Preserve the necessary technical notes, attribution, terms links and recipients' licensed rights; data are supplied as-is without warranties."
+  ]
+},
+  bangkok: {
+  "facts": [
+    {
+      "label": "Median household income",
+      "value": "฿28,789 per month",
+      "detail": "Historical 2023 household total-income median for Bangkok alone. It includes recurring and occasional income, not just wages. It is a household measure, not per-person pay, a hiring-cost estimate or a local customer-spending forecast.",
+      "scope": "city",
+      "sourceLabel": "Thailand National Statistical Office · Household Income and Income Distribution 2023, Table 3",
+      "sourceUrl": "https://www.nso.go.th/public/e-book/Analytical-Reports/Income-2566/45/",
+      "observedPeriod": "2023 household survey",
+      "checkedAt": "2026-11-06"
+    }
+  ],
+  "limitations": [
+    "This is a historical 2023 household survey observation, not a current or 2026 income estimate. No inflation adjustment or foreign-exchange conversion is made.",
+    "Bangkok means its administrative area only. The table separately reports Bangkok plus Nonthaburi, Pathum Thani and Samut Prakan; that larger area is not used here.",
+    "Household total income includes recurring and occasional receipts, including money and in-kind income from work, property and transfers. It is not an individual employee salary, household spending or available business demand.",
+    "Do not compare this household median with Singapore resident employment income or Kuala Lumpur citizen formal-employee wages as if they measure the same people or pay. No population, rent, hiring quote or demand series is connected in this bounded pack.",
+    "Source: National Statistical Office of Thailand, Household Income and Income Distribution 2023 (provincial report), Table 3. Accessed 2026-11-06. Selected values reformatted and English descriptions summarised. Official data.go.th metadata labels the report Creative Commons Attributions (version not specified); use is also subject to DGA Open Government License v1.0: https://data.go.th/uploads/page_images/2021-06-11-053225.908526Terms-and-Conditions-for-DGA-Open-Government-LicenseEN04062021.pdf. No agency endorsement or warranty is implied."
+  ]
+},
 };
