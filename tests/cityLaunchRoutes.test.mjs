@@ -10,8 +10,8 @@ test('launch research offers only the four explicitly researched cities and six 
   assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['new-york'].sources).length, 16);
   assert.equal(CITY_LAUNCH_RESEARCH.singapore.routes.length, 3);
   assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes.length, 1);
-  assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes[0].steps.length, 5);
-  assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['kuala-lumpur'].sources).length, 16);
+  assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes[0].steps.length, 6);
+  assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['kuala-lumpur'].sources).length, 21);
   assert.equal(CITY_LAUNCH_RESEARCH.london.routes.length, 1);
   assert.equal(CITY_LAUNCH_RESEARCH.london.routes[0].steps.length, 5);
   assert.equal(Object.keys(CITY_LAUNCH_RESEARCH.london.sources).length, 18);
@@ -37,7 +37,7 @@ test('every route action has unique identity, bounded scope, substantive evidenc
       }
     }
   }
-  assert.equal(stepIds.size, 28);
+  assert.equal(stepIds.size, 29);
 });
 test('exported routes retain every source link, evidence prompt, caveat, research limit and explicit policy date', () => {
   for (const research of Object.values(CITY_LAUNCH_RESEARCH)) for (const route of research.routes) {
@@ -82,4 +82,18 @@ test('lightweight route navigation never overstates actual content coverage', ()
  const research=CITY_LAUNCH_RESEARCH['new-york']; const output=launchRouteText(research,research.routes[0]);
  for(const marker of ['within 90 days','within 120 days','does not grant permission to work','not the same as a foreign-country-formed LLC','BOI exemption does not remove IRS','2026-08-14','2025-12-23','2014-08-05','HTTP 403','No address, zoning outcome']) assert.ok(output.includes(marker), marker);
  assert.equal(new Set(research.routes[0].steps.flatMap(step=>step.sourceIds)).size,Object.keys(research.sources).length);
+});
+
+test('KL payroll research preserves category exceptions and separates employee deductions from employer cost',()=>{
+ const research=CITY_LAUNCH_RESEARCH['kuala-lumpur'];
+ const step=research.routes[0].steps.find(step=>step.id==='kl-employee-contributions');
+ assert.ok(step);assert.equal(step.sourceIds.length,5);
+ const output=launchRouteText(research,research.routes[0]);
+ for(const term of ['October 2025 wages','2% employer and 2% employee','following month’s 15th','PR and pre-August-1998','employee-funded','age below 75','domestic workers','not universal','Do not count the statutory employee share as an additional statutory employer share','Do not use a single hiring-cost multiplier','phase dates remain unverified'])assert.ok(output.includes(term),term);
+ assert.ok(!step.finding.includes('1 June 2026'));
+ assert.equal(research.sources.kwspForeignAnnouncement.policyDates[0].date,'2025-10-01');
+ assert.equal(research.sources.kwspForeignGuide.policyDates[0].date,'2025-11-15');
+ assert.equal(research.sources.perkesoLindung24.policyDates,undefined);
+ assert.equal(research.sources.perkesoLindungSchedule.policyDates,undefined);
+ assert.ok(output.includes('Keep identity documents private'));
 });

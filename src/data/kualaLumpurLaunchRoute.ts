@@ -145,7 +145,46 @@ export const KUALA_LUMPUR_LAUNCH_SOURCES = {
     agency: 'Employees Provident Fund (KWSP/EPF)',
     url: 'https://www.kwsp.gov.my/en/employer/responsibilities/registration',
     scope: 'Malaysia EPF employer registration',
-    supports: 'Register within 7 days of becoming liable to contribute; registration evidence and i-Akaun access are separate checks. Worker categories/rates need further assessment.',
+    supports: 'Register within 7 days of becoming liable to contribute; registration evidence and i-Akaun access are separate checks. Registration alone does not establish the applicable contribution schedule.',
+  }),
+  kwspForeignAnnouncement: source({
+    title: 'Mandatory EPF contributions for non-Malaysian citizen employees',
+    agency: 'KWSP/EPF',
+    url: 'https://www.kwsp.gov.my/en/w/news/epf-begins-mandatory-contributions-for-non-malaysian-citizen-employees-effective-october-2025',
+    scope: 'Malaysia: qualifying non-Malaysian employees; domestic servants excluded',
+    publishedAt: '2025-10-01',
+    policyDates: [{ date: '2025-10-01', meaning: 'Mandatory contribution implementation starts with October 2025 wages; November 2025 is the contribution month.' }],
+    supports: 'Mandatory foreign-employee contributions begin with October 2025 wages. The 2% employer and 2% employee category is subject to the detailed eligibility and membership exceptions in the guide.',
+  }),
+  kwspForeignGuide: source({
+    title: 'Non-Malaysian Citizen Employees: employer responsibilities and FAQs',
+    agency: 'KWSP/EPF',
+    url: 'https://www.kwsp.gov.my/en/employer/responsibilities/non-malaysian-citizen-employees',
+    scope: 'Malaysia employer and eligible foreign employee; contract, wage, age, work-permission and membership conditions',
+    policyDates: [{ date: '2025-11-15', meaning: 'First payment deadline for October 2025 wages; subsequent contributions are due by the following month’s 15th.' }],
+    supports: 'Applicable foreign-employee category: 2% each share; employer remits both. PR and pre-1-August-1998 membership categories differ. Employment Pass holders are included; valid work permission, contract, wages and under-75 conditions apply; mandatory domestic-worker coverage is excluded.',
+  }),
+  kwspThirdSchedule: source({
+    title: 'Third Schedule effective October 2025, Part F',
+    agency: 'KWSP/EPF',
+    url: 'https://www.kwsp.gov.my/documents/d/guest/third_schedule_from_-1-october-2025',
+    scope: 'Malaysia: applicable Part F employee category, not every EPF member',
+    policyDates: [{ date: '2025-10-01', meaning: 'Effective month of this Third Schedule; confirm the applicable employee category and rounding rules.' }],
+    supports: 'Part F lists 2% of monthly wages for each share with rounding rules. Other parts apply to different employee categories; the applicable wage definition needs confirmation.',
+  }),
+  perkesoLindung24: source({
+    title: 'LINDUNG 24 JAM: Non-Employment Injury Scheme',
+    agency: 'PERKESO/SOCSO',
+    url: 'https://www.perkeso.gov.my/en/skim-kemalangan-bukan-bencana-kerja-lindung-24-jam.html',
+    scope: 'Malaysia non-employment injury protection; foreign-worker participation and employer remittance',
+    supports: 'Current page states participation remains mandatory for foreign workers. This scheme’s phased contributions are employee-borne, with employers remitting while employed. This read does not establish the implementation start date or all worker-category rules.',
+  }),
+  perkesoLindungSchedule: source({
+    title: 'New contribution schedule including SKBBK',
+    agency: 'PERKESO/SOCSO',
+    url: 'https://www.perkeso.gov.my/images/lindung/lindung-24-jam/NewContributionRateIncludingSKBBK.pdf',
+    scope: 'Malaysia: distinct first/second contribution categories and wage bands',
+    supports: 'Separate employer/employee columns and contribution categories use wage bands. Individual category assessment and the current schedule are required; no universal percentage or implementation date is inferred from this PDF.',
   }),
   perkesoEmployer: source({
     title: 'Employer Eligibility / Employers and Employees Registration',
@@ -181,7 +220,7 @@ export interface KualaLumpurLaunchRoute {
   readonly outsideScope: string;
   readonly decisionGate: string;
   readonly reviewedAt: typeof KUALA_LUMPUR_LAUNCH_REVIEWED_AT;
-  readonly steps: readonly [KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep];
+  readonly steps: readonly [KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep, KualaLumpurLaunchStep];
 }
 
 export const KUALA_LUMPUR_LAUNCH_ROUTE: KualaLumpurLaunchRoute = {
@@ -250,8 +289,20 @@ export const KUALA_LUMPUR_LAUNCH_ROUTE: KualaLumpurLaunchRoute = {
       finding: 'HASiL’s automatic C TIN statement names MyCoID; it separately requires an E file after company-file registration, even if dormant. EPF requires employer registration within 7 days of becoming liable to contribute. PERKESO uses separate employer/employee registration and worker-specific forms. Applicable PCB deductions and employee notifications require their own payroll calendar.',
       appliesWhen: 'After incorporation for tax-file checks; workforce obligations depend on actual hiring and worker status.',
       evidenceToCollect: 'C/E confirmations, SSM profile, commencement/first-hire dates, payroll roster and categories, EPF/PERKESO references, authorised access and filing calendar.',
-      caveat: 'SSM now names CRS, while HASiL still names MyCoID: verify the actual tax record rather than assume integration. No tax rate, SST/e-Invoice exemption, contribution rate or complete corporate-filing assessment has been established.',
+      caveat: 'SSM now names CRS, while HASiL still names MyCoID: verify the actual tax record rather than assume integration. No tax rate, SST/e-Invoice exemption or complete corporate-filing assessment has been established. Assess employee contributions separately, rather than assume registration resolves them.',
       sourceIds: ['hasilCompanyRegistration', 'hasilEmployer', 'kwspEmployer', 'perkesoEmployer', 'ssmParticulars'],
+    },
+    {
+      id: 'kl-employee-contributions',
+      gate: 'operations',
+      title: 'Separate employer costs from employee deductions',
+      scope: 'Malaysia national payroll rules; not a DBKL licence or an individual worker classification',
+      action: 'Before budgeting a hire, check citizenship/PR status, age, employment status, work permission and EPF membership history. Identify the applicable EPF and PERKESO categories, assessable wage definitions and current schedules; assign responsibility for registration and remittance.',
+      finding: 'Mandatory foreign-employee EPF contributions began with October 2025 wages. The applicable category uses 2% employer and 2% employee shares, with the employer remitting both by the following month’s 15th. PR and pre-August-1998 membership categories differ. PERKESO’s current LINDUNG 24 JAM page says foreign-worker participation remains mandatory; that scheme is employee-funded, with employers remitting it. The linked contribution schedule distinguishes categories and wage bands.',
+      appliesWhen: 'A Malaysia-registered/incorporated employer proposes eligible employees working in Malaysia. The EPF foreign-employee guide includes Employment Pass holders and requires a valid passport and work permission, a contract of service/apprenticeship, monetary wages and age below 75; domestic workers are excluded from mandatory EPF coverage.',
+      evidenceToCollect: 'A worker-category checklist, relevant membership history, applicable contribution schedules and wage definitions, first-payroll date, remittance calendar and a payroll adviser’s confirmation. Keep identity documents private; record the conclusion and source rather than uploading them here.',
+      caveat: 'The 2% shares are not universal. Do not count the statutory employee share as an additional statutory employer share; actual remuneration arrangements need separate review. Ownership does not prove employment; contractors and unpaid owners need separate classification. Full SOCSO category eligibility, EIS treatment and exact LINDUNG 24 JAM phase dates remain unverified in this research. Do not use a single hiring-cost multiplier.',
+      sourceIds: ['kwspForeignAnnouncement', 'kwspForeignGuide', 'kwspThirdSchedule', 'perkesoLindung24', 'perkesoLindungSchedule'],
     },
   ],
 };
@@ -263,5 +314,6 @@ export const KUALA_LUMPUR_LAUNCH_RESEARCH_LIMITS = [
   'DBKL’s linked excluded-activity, excluded-location and premises-exemption appendices returned the FAQ rather than readable list content. Its page also retains older form/agency names; confirm the current checklist.',
   'MDEC non-MD is one conditional ICT hiring route, not the route for every design or consulting company. No assessment of alternative founder passes, Malaysia Digital status, labour approval or job-advertising exemptions was completed.',
   'The 2026 EP framework’s maximum employment periods are not guaranteed individual pass validity or processing times. MDEC’s headcount announcement has different dates in its title and body; the source record preserves the specific body dates.',
+  'Selected foreign-employee EPF rules and PERKESO source pointers are included, not a full payroll assessment. LINDUNG 24 JAM phase start dates, EIS coverage, all contribution wage definitions and individual classifications require further verification.',
   'SSM’s CRS/MyCoID naming and HASiL’s older automatic-registration wording require checking current records and channels. Corporate tax residency, SST, e-Invoice, cross-border taxes, data protection, beneficial ownership and ongoing corporate filings remain separate research tasks.',
 ] as const;
