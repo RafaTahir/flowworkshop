@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Layers2, MapPin, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { projectCityGeometry, projectMapPoint, mapViewportBounds, intersectsMapBounds, type MapBounds, type MapPoint } from '../lib/cityMapGeometry';
 import { createCityMapGesture, anchorMapView, clampMapView, CITY_MAP_BOUNDS } from '../lib/cityMapGesture';
 import { wheelPixelDelta } from '../lib/globeGesture';
 import './CityMap.css';
 type MapFeature=Feature<Geometry,Record<string,string>>;
 const CENTER:[number,number]=[103.845,1.295];
 const BOUNDS=CITY_MAP_BOUNDS;
-function mercator(latitude:number){return Math.log(Math.tan(Math.PI/4+latitude*Math.PI/360));}
+type CachedFeature={feature:MapFeature;path:Path2D;bounds:MapBounds;point?:MapPoint};
 const NEIGHBOURHOODS=[{name:'Marina Bay',lng:103.858,lat:1.282},{name:'Chinatown',lng:103.844,lat:1.284},{name:'Orchard',lng:103.832,lat:1.304},{name:'Little India',lng:103.852,lat:1.307},{name:'Tanjong Pagar',lng:103.845,lat:1.277}];
 export default function CityMap(){
  const host=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),view=useRef({lng:CENTER[0],lat:CENTER[1],zoom:1}),draw=useRef(()=>{});
@@ -16,32 +17,35 @@ export default function CityMap(){
  useEffect(()=>{draw.current();},[buildings,transit,parks]);
  useEffect(()=>{
   const element=host.current,surface=canvas.current,ctx=surface?.getContext('2d');if(!element||!surface||!ctx)return;
-  let width=1,height=1,pixel=1,disposed=false,pending=0;let data:MapFeature[]=[];const abort=new AbortController();
-  const grouped:Record<string,MapFeature[]>={};
+  let width=1,height=1,pixel=1,disposed=false,pending=0;let data:CachedFeature[]=[];const abort=new AbortController();
+  const grouped:Record<string,CachedFeature[]>={};let visible:Record<string,CachedFeature[]>={};let drawingScale=1;
   const baseScale=()=>Math.min(width,height)/(.066*Math.PI/180);
-  const xy=(point:number[])=>[(point[0]-view.current.lng)*Math.PI/180*baseScale()*view.current.zoom+width/2,(mercator(view.current.lat)-mercator(point[1]))*baseScale()*view.current.zoom+height/2];
-  const line=(points:number[][])=>{points.forEach((p,i)=>{const [x,y]=xy(p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});};
-  const geometry=(g:Geometry)=>{switch(g.type){case'Polygon':g.coordinates.forEach(r=>{line(r);ctx.closePath();});break;case'MultiPolygon':g.coordinates.forEach(p=>p.forEach(r=>{line(r);ctx.closePath();}));break;case'LineString':line(g.coordinates);break;case'MultiLineString':g.coordinates.forEach(line);break;}}
-  const fill=(kind:string,color:string)=>{ctx.fillStyle=color;for(const f of grouped[kind]||[]){ctx.beginPath();geometry(f.geometry);ctx.fill('evenodd');}};
-  const stroke=(kind:string,color:string,weight:number,filter?:(p:Record<string,string>)=>boolean)=>{ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();for(const f of grouped[kind]||[])if(!filter||filter(f.properties))geometry(f.geometry);ctx.stroke();};
+  const fill=(kind:string,color:string)=>{ctx.fillStyle=color;for(const f of visible[kind]||[])ctx.fill(f.path,'evenodd');};
+  const stroke=(kind:string,color:string,weight:number,filter?:(p:Record<string,string>)=>boolean)=>{ctx.strokeStyle=color;ctx.lineWidth=weight/drawingScale;const path=new Path2D();for(const f of visible[kind]||[])if(!filter||filter(f.feature.properties))path.addPath(f.path);ctx.stroke(path);};
   const render=()=>{pending=0;if(disposed)return;ctx.setTransform(pixel,0,0,pixel,0,0);ctx.fillStyle='#0b2633';ctx.fillRect(0,0,width,height);if(!data.length)return;
+   drawingScale=baseScale()*view.current.zoom;const center=projectMapPoint([view.current.lng,view.current.lat]);const viewport=mapViewportBounds(view.current,width,height,baseScale());
+   visible=Object.fromEntries(Object.entries(grouped).map(([kind,features])=>[kind,features.filter(f=>intersectsMapBounds(f.bounds,viewport))]));
+   const screen=(point:MapPoint)=>[(point[0]-center[0])*drawingScale+width/2,(center[1]-point[1])*drawingScale+height/2];
+   const xy=(point:number[])=>screen(projectMapPoint(point));
+   ctx.setTransform(pixel*drawingScale,0,0,-pixel*drawingScale,pixel*(width/2-center[0]*drawingScale),pixel*(height/2+center[1]*drawingScale));
    fill('land','#1c2e35');if(layers.current.parks)fill('park','#284d43');fill('water','#0b2633');
    if(layers.current.buildings){fill('building',view.current.zoom>1.6?'#39484c':'#2c3c42');}
    stroke('waterway','#183e4a',Math.max(.7,view.current.zoom*.4));
    stroke('road','#3e4f56',Math.max(.45,view.current.zoom*.35),p=>!['motorway','trunk','primary','secondary'].includes(p.highway));
    stroke('road','#66716c',Math.max(.9,view.current.zoom*.6),p=>['secondary','tertiary'].includes(p.highway));
    stroke('road','#829184',Math.max(1.35,view.current.zoom*.8),p=>['motorway','trunk','primary'].includes(p.highway));
-   if(layers.current.transit){ctx.setLineDash([4,4]);stroke('rail','#a89d7866',Math.max(.8,view.current.zoom*.4));ctx.setLineDash([]);}
+   if(layers.current.transit){ctx.setLineDash([4/drawingScale,4/drawingScale]);stroke('rail','#a89d7866',Math.max(.8,view.current.zoom*.4));ctx.setLineDash([]);}
+   ctx.setTransform(pixel,0,0,pixel,0,0);
    const a=xy([BOUNDS[0],BOUNDS[3]]),b=xy([BOUNDS[2],BOUNDS[1]]);ctx.strokeStyle='#70939c99';ctx.lineWidth=1;ctx.setLineDash([4,7]);ctx.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);ctx.setLineDash([]);
    // Collision-aware neighbourhood labels. Source names are context, not business rankings.
    const labels:(number[])[]=[];ctx.textAlign='center';ctx.textBaseline='middle';
-   for(const f of grouped.place||[]){if(f.geometry.type!=='Point')continue;const p=f.properties,name=p['name:en']||p.name;if(!name)continue;if(view.current.zoom<1.7&&!['suburb','quarter'].includes(p.place))continue;const [x,y]=xy(f.geometry.coordinates);if(x<45||x>width-45||y<40||y>height-40)continue;const textWidth=name.length*6.3;if(labels.some(r=>Math.abs(r[0]-x)<(r[2]+textWidth)/2+7&&Math.abs(r[1]-y)<24))continue;labels.push([x,y,textWidth]);ctx.font=`${view.current.zoom>1.5?11:10}px Inter, system-ui, sans-serif`;ctx.strokeStyle='#14262ed9';ctx.lineWidth=4;ctx.strokeText(name,x,y);ctx.fillStyle='#b8c9c1';ctx.fillText(name,x,y);}
-   if(layers.current.transit){for(const f of grouped.station||[]){if(f.geometry.type!=='Point')continue;const [x,y]=xy(f.geometry.coordinates);ctx.fillStyle='#ddc38a';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();}}
+   for(const f of visible.place||[]){if(!f.point)continue;const p=f.feature.properties,name=p['name:en']||p.name;if(!name)continue;if(view.current.zoom<1.7&&!['suburb','quarter'].includes(p.place))continue;const [x,y]=screen(f.point);if(x<45||x>width-45||y<40||y>height-40)continue;const textWidth=name.length*6.3;if(labels.some(r=>Math.abs(r[0]-x)<(r[2]+textWidth)/2+7&&Math.abs(r[1]-y)<24))continue;labels.push([x,y,textWidth]);ctx.font=`${view.current.zoom>1.5?11:10}px Inter, system-ui, sans-serif`;ctx.strokeStyle='#14262ed9';ctx.lineWidth=4;ctx.strokeText(name,x,y);ctx.fillStyle='#b8c9c1';ctx.fillText(name,x,y);}
+   if(layers.current.transit){for(const f of visible.station||[]){if(!f.point)continue;const [x,y]=screen(f.point);ctx.fillStyle='#ddc38a';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();}}
    const km=baseScale()*view.current.zoom/6371;setScale(km);
   };
   draw.current=()=>{if(!pending)pending=requestAnimationFrame(render);};
   const resize=()=>{width=element.clientWidth;height=element.clientHeight;pixel=Math.min(window.devicePixelRatio||1,1.7);surface.width=width*pixel;surface.height=height*pixel;draw.current();};const observer=new ResizeObserver(resize);observer.observe(element);resize();
-  fetch('/cities/singapore-centre.geojson',{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error('Map unavailable');return r.json();}).then((collection:FeatureCollection)=>{if(disposed)return;data=collection.features as MapFeature[];for(const f of data)(grouped[f.properties.kind]||=([])).push(f);setState('ready');draw.current();}).catch(error=>{if(!disposed&&error.name!=='AbortError')setState('failed');});
+  fetch('/cities/singapore-centre.geojson',{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error('Map unavailable');return r.json();}).then((collection:FeatureCollection)=>{if(disposed)return;data=(collection.features as MapFeature[]).flatMap(feature=>{const projected=projectCityGeometry(feature.geometry);if(!projected)return [];const path=new Path2D();for(const line of projected.paths){line.points.forEach(([x,y],index)=>{if(index===0)path.moveTo(x,y);else path.lineTo(x,y);});if(line.closed)path.closePath();}return [{feature,path,bounds:projected.bounds,point:projected.point}];});for(const f of data)(grouped[f.feature.properties.kind]||=([])).push(f);setState('ready');draw.current();}).catch(error=>{if(!disposed&&error.name!=='AbortError')setState('failed');});
   const gesture=createCityMapGesture();
   const local=(e:PointerEvent|WheelEvent)=>{const rect=surface.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};};
   const down=(e:PointerEvent)=>{if(!gesture.down(e.pointerId,local(e),e.button))return;surface.focus({preventScroll:true});surface.setPointerCapture(e.pointerId);};
