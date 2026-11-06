@@ -3,6 +3,7 @@ import test from 'node:test';
 import { emptyDecisionPlan } from '../src/lib/decisionPlan.ts';
 import { CRITERIA, EMPTY_COST } from '../src/lib/decisionMath.ts';
 import { FEASIBILITY_GATES, EMPTY_FEASIBILITY } from '../src/lib/feasibility.ts';
+import { recordBudgetReview } from '../src/lib/budgetReview.ts';
 import { decisionScopeKey } from '../src/lib/decisionScope.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { briefGateState, briefGateNextStep, buildBriefCity, buildDecisionBrief } from '../src/lib/decisionBrief.ts';
@@ -21,7 +22,8 @@ function completePlan() {
   plan.scoreScopes.singapore = Object.fromEntries(CRITERIA.map(criterion => [criterion.id, scope]));
   plan.costs.singapore = { currency: 'SGD', setup: '10000', rent: '2000', payroll: '8000', services: '500', other: '500', cash: '120000' };
   plan.notes.singapore = 'Quotes still need independent validation.';
-  return plan;
+  plan.budgetReviews.singapore={note:'Synthetic assumptions only; supplier quotes still needed.',sourceUrl:'',reviewedOn:today,snapshotKey:''};
+  return recordBudgetReview(plan,'singapore',today);
 }
 
 test('empty research is explicit, leaves amounts unknown and never recommends a city', () => {
@@ -142,7 +144,9 @@ test('funding prompts distinguish setup, first-year and missing amounts without 
  plan.costs.singapore.cash = '150000';
  let result = buildBriefCity(plan,singapore,today);
  assert.equal(result.fundingGap,0);
- assert.equal(result.actions[0].key,'validate');
+ assert.equal(result.actions[0].key,'budget-review');
+ const rereviewed=recordBudgetReview(plan,'singapore',today);
+ assert.equal(buildBriefCity(rereviewed,singapore,today).actions[0].key,'validate');
  plan.costs.singapore.cash = '9000';
  result = buildBriefCity(plan,singapore,today);
  assert.equal(result.actions[0].key,'cash');
