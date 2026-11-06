@@ -18,3 +18,8 @@ export function hasCurrentSupport(item:FeasibilityRecord,today:string,scopeKey:s
 export function feasibilitySummary(records:Record<string,FeasibilityRecord>|undefined,today:string,scopeKey?:string){
  let documented=0,advice=0;for(const gate of FEASIBILITY_GATES){const item=records?.[gate.id]||EMPTY_FEASIBILITY;if(scopeKey===undefined?hasDatedSupport(item,today):hasCurrentSupport(item,today,scopeKey))documented++;if(item.status==='needs_advice')advice++;}return{documented,total:FEASIBILITY_GATES.length,advice,remaining:FEASIBILITY_GATES.length-documented};
 }
+
+/** Editing evidence does not silently reuse an earlier explicit scope review. */
+export function applyFeasibilityEdit(record:FeasibilityRecord,changes:Partial<FeasibilityRecord>,currentScope:string):FeasibilityRecord {
+ return {...record,...changes,scopeKey:changes.reviewedOn!==undefined?currentScope:''};
+}

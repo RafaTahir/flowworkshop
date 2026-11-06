@@ -35,7 +35,7 @@ export function briefGateState(record: FeasibilityRecord, today: string, scope: 
 export function briefGateNextStep(record: FeasibilityRecord, today: string, scope: string): string {
   const state = briefGateState(record, today, scope);
   if (state === 'advice') return 'Resolve the question with an appropriate specialist and record the outcome.';
-  if (state === 'review') return 'Review the saved evidence for the current model, sector, goal and timing. Set the review date again after checking.';
+  if (state === 'review') return 'Review the saved evidence for the current model, sector, goal and timing, including any edits to the finding, status or source. Set the review date again after checking.';
   if (state === 'documented') return 'User-recorded evidence is present for this brief. Validate its accuracy, applicability and current requirements before relying on it.';
   if (record.status === 'unknown') return 'Investigate this requirement for the proposed activity, entity and address. Record your assessment and dated evidence.';
   const missing: string[] = [];

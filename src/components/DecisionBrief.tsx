@@ -16,7 +16,7 @@ interface Props { plan: DecisionPlan; cities: GlobeCity[] }
 
 const GATE_LABELS: Record<BriefGateState, string> = {
   documented: 'Evidence present',
-  review: 'Brief review needed',
+  review: 'Review needed',
   advice: 'Specialist advice',
   open: 'Research open',
 };

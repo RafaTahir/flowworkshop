@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Layers2, MapPin, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { createCityMapGesture, anchorMapView, clampMapView, CITY_MAP_BOUNDS } from '../lib/cityMapGesture';
+import { wheelPixelDelta } from '../lib/globeGesture';
 import './CityMap.css';
 type MapFeature=Feature<Geometry,Record<string,string>>;
 const CENTER:[number,number]=[103.845,1.295];
-const BOUNDS=[103.805,1.255,103.885,1.335];
+const BOUNDS=CITY_MAP_BOUNDS;
 function mercator(latitude:number){return Math.log(Math.tan(Math.PI/4+latitude*Math.PI/360));}
 const NEIGHBOURHOODS=[{name:'Marina Bay',lng:103.858,lat:1.282},{name:'Chinatown',lng:103.844,lat:1.284},{name:'Orchard',lng:103.832,lat:1.304},{name:'Little India',lng:103.852,lat:1.307},{name:'Tanjong Pagar',lng:103.845,lat:1.277}];
 export default function CityMap(){
@@ -40,16 +42,16 @@ export default function CityMap(){
   draw.current=()=>{if(!pending)pending=requestAnimationFrame(render);};
   const resize=()=>{width=element.clientWidth;height=element.clientHeight;pixel=Math.min(window.devicePixelRatio||1,1.7);surface.width=width*pixel;surface.height=height*pixel;draw.current();};const observer=new ResizeObserver(resize);observer.observe(element);resize();
   fetch('/cities/singapore-centre.geojson',{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error('Map unavailable');return r.json();}).then((collection:FeatureCollection)=>{if(disposed)return;data=collection.features as MapFeature[];for(const f of data)(grouped[f.properties.kind]||=([])).push(f);setState('ready');draw.current();}).catch(error=>{if(!disposed&&error.name!=='AbortError')setState('failed');});
-  const pointers=new Map<number,{x:number;y:number}>();let distance=0;
-  const clamp=()=>{view.current.lng=Math.max(BOUNDS[0],Math.min(BOUNDS[2],view.current.lng));view.current.lat=Math.max(BOUNDS[1],Math.min(BOUNDS[3],view.current.lat));view.current.zoom=Math.max(.7,Math.min(10,view.current.zoom));};
-  const down=(e:PointerEvent)=>{surface.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()];distance=Math.hypot(a.x-b.x,a.y-b.y);}};
-  const move=(e:PointerEvent)=>{const p=pointers.get(e.pointerId);if(!p)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);view.current.zoom*=d/Math.max(distance,1);distance=d;}else{const factor=baseScale()*view.current.zoom;view.current.lng-=(e.clientX-p.x)/factor*180/Math.PI;view.current.lat+=(e.clientY-p.y)/factor*180/Math.PI*Math.cos(view.current.lat*Math.PI/180);}clamp();draw.current();};
-  const up=(e:PointerEvent)=>{pointers.delete(e.pointerId);if(surface.hasPointerCapture(e.pointerId))surface.releasePointerCapture(e.pointerId);};
-  const wheel=(e:WheelEvent)=>{e.preventDefault();view.current.zoom*=Math.exp(-e.deltaY*.0015);clamp();draw.current();};
-  surface.addEventListener('pointerdown',down);surface.addEventListener('pointermove',move);surface.addEventListener('pointerup',up);surface.addEventListener('pointercancel',up);surface.addEventListener('wheel',wheel,{passive:false});
-  return()=>{disposed=true;abort.abort();observer.disconnect();cancelAnimationFrame(pending);surface.removeEventListener('pointerdown',down);surface.removeEventListener('pointermove',move);surface.removeEventListener('pointerup',up);surface.removeEventListener('pointercancel',up);surface.removeEventListener('wheel',wheel);};
+  const gesture=createCityMapGesture();
+  const local=(e:PointerEvent|WheelEvent)=>{const rect=surface.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};};
+  const down=(e:PointerEvent)=>{if(!gesture.down(e.pointerId,local(e),e.button))return;surface.focus({preventScroll:true});surface.setPointerCapture(e.pointerId);};
+  const move=(e:PointerEvent)=>{if(!gesture.has(e.pointerId))return;view.current=gesture.move(e.pointerId,local(e),view.current,width,height,baseScale());draw.current();};
+  const up=(e:PointerEvent)=>{gesture.up(e.pointerId);if(surface.hasPointerCapture(e.pointerId))surface.releasePointerCapture(e.pointerId);};
+  const wheel=(e:WheelEvent)=>{e.preventDefault();const point=local(e),delta=Math.max(-800,Math.min(800,wheelPixelDelta(e.deltaY,e.deltaMode,height)));view.current=anchorMapView(view.current,view.current.zoom*Math.exp(-delta*.0015),point,point,width,height,baseScale());draw.current();};
+  surface.addEventListener('pointerdown',down);surface.addEventListener('pointermove',move);surface.addEventListener('pointerup',up);surface.addEventListener('pointercancel',up);surface.addEventListener('lostpointercapture',up);surface.addEventListener('wheel',wheel,{passive:false});
+  return()=>{disposed=true;abort.abort();observer.disconnect();cancelAnimationFrame(pending);surface.removeEventListener('pointerdown',down);surface.removeEventListener('pointermove',move);surface.removeEventListener('pointerup',up);surface.removeEventListener('pointercancel',up);surface.removeEventListener('lostpointercapture',up);surface.removeEventListener('wheel',wheel);};
  },[]);
- const zoom=(direction:number)=>{view.current.zoom=Math.max(.7,Math.min(10,view.current.zoom*(direction>0?1.4:1/1.4)));draw.current();};
+ const zoom=(direction:number)=>{view.current=clampMapView({...view.current,zoom:view.current.zoom*(direction>0?1.4:1/1.4)});draw.current();};
  const reset=()=>{view.current={lng:CENTER[0],lat:CENTER[1],zoom:1};draw.current();};
  return <div className="city-map" ref={host}><canvas ref={canvas} tabIndex={0} aria-label="Central Singapore geographic map. Drag to pan, scroll or pinch to zoom. Arrow keys pan, plus and minus zoom." onKeyDown={e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(['+','=','-'].includes(e.key))zoom(e.key==='-'?-1:1);else{const step=.006/view.current.zoom;view.current.lng=Math.max(BOUNDS[0],Math.min(BOUNDS[2],view.current.lng+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0)));view.current.lat=Math.max(BOUNDS[1],Math.min(BOUNDS[3],view.current.lat+(e.key==='ArrowUp'?step:e.key==='ArrowDown'?-step:0)));draw.current();}}}}/>{state==='loading'&&<div className="city-map-status" role="status">Opening central Singapore…</div>}{state==='failed'&&<div className="city-map-status" role="status">The city map could not load. The business guide and globe remain available.</div>}
  <div className="city-map-heading"><span><MapPin size={13}/>CENTRAL SINGAPORE</span><small>Geographic pilot · approximately 9 × 9 km</small></div><div className="city-map-neighbourhoods"><label htmlFor="city-map-neighbourhood">Explore an area</label><select id="city-map-neighbourhood" defaultValue="" onChange={e=>{const place=NEIGHBOURHOODS.find(p=>p.name===e.target.value);if(place){view.current={lng:place.lng,lat:place.lat,zoom:3};draw.current();}}}><option value="">Choose neighbourhood</option>{NEIGHBOURHOODS.map(p=><option key={p.name}>{p.name}</option>)}</select></div>

@@ -149,3 +149,15 @@ test('future or unrelated saved formats are not silently replaced with an empty 
 test('cancelled conflicting backup restore retains the original in-memory work',()=>{
  let raw=null;const disk={getItem(){return raw;},setItem(_key,value){raw=value;}},session=createDecisionSession();const original={...session.read(disk,[]),business:'Current tab'};session.save(original,disk);raw=JSON.stringify({...emptyDecisionPlan(),business:'Newer other tab'});assert.equal(session.save({...original,business:'Backup project'},disk),'conflict');session.retain(original);assert.equal(session.read(disk,[]).business,'Current tab');assert.equal(JSON.parse(raw).business,'Newer other tab');
 });
+
+test('editing a feasibility finding, source or status requires a new explicit review', async()=>{
+ const {applyFeasibilityEdit,hasCurrentSupport}=await import('../src/lib/feasibility.ts');
+ const record={status:'confirmed',note:'Official guidance checked for this case.',sourceUrl:'https://example.org/source',reviewedOn:'2026-11-06',scopeKey:'current'};
+ for(const changes of [{note:'A different finding to investigate.'},{sourceUrl:'https://example.org/other'},{status:'not_applicable'}]){
+  const next=applyFeasibilityEdit(record,changes,'current');
+  assert.equal(hasCurrentSupport(next,'2026-11-06','current'),false);
+  const reviewed=applyFeasibilityEdit(next,{reviewedOn:'2026-11-06'},'current');
+  assert.equal(hasCurrentSupport(reviewed,'2026-11-06','current'),true);
+ }
+ assert.equal(record.scopeKey,'current');
+});
