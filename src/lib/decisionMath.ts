@@ -2,8 +2,9 @@ export interface CostScenario { currency: string; setup: string; rent: string; p
 export const EMPTY_COST: CostScenario = { currency: 'USD', setup: '', rent: '', payroll: '', services: '', other: '', cash: '' };
 /** Blank values stay unknown. A deliberate zero is valid. No implicit FX conversion. */
 export function nonNegativeNumber(value: string): number | null {
-  if (!value.trim()) return null;
+  if (!value.trim() || value.length > 24 || !/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) return null;
   const number = Number(value);
+  if(number===0 && /[1-9]/.test(value.split(/[eE]/)[0]))return null;
   return Number.isFinite(number) && number >= 0 && number <= 1e12 ? number : null;
 }
 export function scenarioTotals(cost: CostScenario) {
@@ -11,7 +12,8 @@ export function scenarioTotals(cost: CostScenario) {
   const monthly = amounts.every(v=>v!==null) ? amounts.reduce<number>((sum,v)=>sum+(v ?? 0),0) : null;
   const setup = nonNegativeNumber(cost.setup), cash = nonNegativeNumber(cost.cash);
   const yearOne = monthly !== null && setup !== null ? monthly*12+setup : null;
-  const runway = monthly !== null && monthly > 0 && setup !== null && cash !== null ? Math.max(0,(cash-setup)/monthly) : null;
+  const rawRunway = monthly !== null && monthly > 0 && setup !== null && cash !== null ? Math.max(0,(cash-setup)/monthly) : null;
+  const runway = rawRunway !== null && Number.isFinite(rawRunway) ? rawRunway : null;
   return { monthly, yearOne, runway, shortfall: cash !== null && setup !== null && cash < setup };
 }
 export interface ScoreCriterion { id: string; label: string; weight: number }

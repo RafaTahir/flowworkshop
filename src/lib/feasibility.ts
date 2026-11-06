@@ -6,7 +6,7 @@ export const FEASIBILITY_GATES=[
  {id:'tax',label:'Tax, payroll & banking setup',prompt:'What registrations, reporting, banking and employer obligations apply? Obtain case-specific professional advice when needed.'},
 ] as const;
 export type FeasibilityStatus='unknown'|'needs_advice'|'confirmed'|'not_applicable';
-export interface FeasibilityRecord {status:FeasibilityStatus;note:string;sourceUrl:string;reviewedOn:string}
+export interface FeasibilityRecord {status:FeasibilityStatus;note:string;sourceUrl:string;reviewedOn:string;scopeKey?:string}
 export const EMPTY_FEASIBILITY:FeasibilityRecord={status:'unknown',note:'',sourceUrl:'',reviewedOn:''};
 export function isPublicSourceUrl(value:string){if(!value)return false;try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}}
 export function hasDatedSupport(item:FeasibilityRecord,today:string){
@@ -14,6 +14,7 @@ export function hasDatedSupport(item:FeasibilityRecord,today:string){
  const date=new Date(`${item.reviewedOn}T00:00:00Z`);if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==item.reviewedOn||item.reviewedOn>today)return false;
  return item.status==='not_applicable'||isPublicSourceUrl(item.sourceUrl);
 }
-export function feasibilitySummary(records:Record<string,FeasibilityRecord>|undefined,today:string){
- let documented=0,advice=0;for(const gate of FEASIBILITY_GATES){const item=records?.[gate.id]||EMPTY_FEASIBILITY;if(hasDatedSupport(item,today))documented++;if(item.status==='needs_advice')advice++;}return{documented,total:FEASIBILITY_GATES.length,advice,remaining:FEASIBILITY_GATES.length-documented};
+export function hasCurrentSupport(item:FeasibilityRecord,today:string,scopeKey:string){return hasDatedSupport(item,today)&&item.scopeKey===scopeKey;}
+export function feasibilitySummary(records:Record<string,FeasibilityRecord>|undefined,today:string,scopeKey?:string){
+ let documented=0,advice=0;for(const gate of FEASIBILITY_GATES){const item=records?.[gate.id]||EMPTY_FEASIBILITY;if(scopeKey===undefined?hasDatedSupport(item,today):hasCurrentSupport(item,today,scopeKey))documented++;if(item.status==='needs_advice')advice++;}return{documented,total:FEASIBILITY_GATES.length,advice,remaining:FEASIBILITY_GATES.length-documented};
 }
