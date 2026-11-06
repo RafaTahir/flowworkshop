@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
 import type { GlobeHandle } from './GlobeScene';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { dragGlobeView, pinchGlobeView, interruptGlobeFlight, wheelPixelDelta, globeDisplayView, isCurrentGlobeFrame, type GlobeFramePose } from '../lib/globeGesture';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 
 interface Props { layer?: EarthLayer; selected: GlobeCity | null; region: string; spinning: boolean; onSelect: (city: GlobeCity) => void; onHover: (city: GlobeCity | null) => void; onInteract: () => void; controlsRef: React.MutableRefObject<GlobeHandle | null> }
@@ -14,8 +16,13 @@ export default function CanvasGlobe(props: Props) {
   const latest = useRef(props); latest.current = props;
   const view = useRef({ lng: 90, lat: 20, zoom: 1 });
   const target = useRef({ lng: 90, lat: 20, zoom: 1 });
-  const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const displayed = useRef({ lng: 90, lat: 20, zoom: 1 });
+  const generation = useRef(0);
+  const reduceMotion = useReducedMotion();
+  const reduced = useRef(reduceMotion); reduced.current = reduceMotion;
+  useEffect(() => { if (reduceMotion) { generation.current++; view.current = interruptGlobeFlight(displayed.current); target.current = interruptGlobeFlight(displayed.current); } }, [reduceMotion]);
   useEffect(() => {
+    generation.current++;
     const [lng, lat] = views[props.region] || views.All;
     target.current = props.selected ? { lng: props.selected.lng, lat: props.selected.lat, zoom: 2.6 } : { lng, lat, zoom: props.region === 'All' ? 1 : 1.25 };
     if (reduced.current) view.current = { ...target.current };
@@ -27,16 +34,20 @@ export default function CanvasGlobe(props: Props) {
     let w = 1, h = 1, frame = 0, disposed = false, lastFrame = 0;
     let geography: GeoPermissibleObjects | null = null;
     let textureWorker: Worker | null = null, bitmap: ImageBitmap | null = null, busy = false;
-    let lastTextureRequest = '', lastRenderKey = '', bitmapLayer = '', textureVersion = 0;
+    let bitmapPose: GlobeFramePose | null = null;
+    let lastTextureRequest = '', lastRenderKey = '', textureVersion = 0;
     const loadedLayers = new Set<string>();
     if ('OffscreenCanvas' in window && 'Worker' in window && 'createImageBitmap' in window) {
       textureWorker = new Worker(new URL('../workers/earthTexture.worker.ts', import.meta.url), { type: 'module' });
       textureWorker.onmessage = event => {
         if (disposed) { event.data.bitmap?.close(); return; }
         if (event.data.type === 'loaded') { loadedLayers.add(event.data.layer); setTextureState(old => ({ ...old, [event.data.layer]: 'ready' })); }
-        if (event.data.type === 'frame') { bitmap?.close(); bitmap = event.data.bitmap; bitmapLayer = event.data.layer; textureVersion++; }
+        if (event.data.type === 'frame') {
+          if (isCurrentGlobeFrame(event.data.pose, generation.current)) { bitmap?.close(); bitmap = event.data.bitmap; bitmapPose = event.data.pose; textureVersion++; }
+          else event.data.bitmap.close();
+        }
         if (event.data.type === 'failed') { setTextureState(old => ({ ...old, [event.data.layer]: 'failed' })); loadedLayers.delete(event.data.layer); }
-        busy = false;
+        if (event.data.type !== 'loaded') busy = false;
       };
       textureWorker.onerror = () => { textureWorker?.terminate(); textureWorker = null; busy = false; bitmap?.close(); bitmap = null; textureVersion++; if (!disposed) setTextureState({ day: 'failed', night: 'failed' }); };
       Object.entries(EARTH_TEXTURES).forEach(([layer,url]) => {
@@ -63,15 +74,18 @@ export default function CanvasGlobe(props: Props) {
     };
     const observer = new ResizeObserver(resize); observer.observe(element); resize();
     fetch('/globe/countries.json', { signal: abort.signal }).then(r => { if (!r.ok) throw new Error('Geography unavailable'); return r.json(); }).then(data => { geography = data; }).catch(() => { /* Graticule and city navigation remain available. */ });
-    const fly = (next: typeof target.current) => { target.current = next; if (reduced.current) view.current = { ...next }; };
+    const fly = (next: typeof target.current) => { generation.current++; target.current = next; if (reduced.current) view.current = { ...next }; };
     props.controlsRef.current = {
       zoom: direction => { fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * (direction > 0 ? 1.25 : .8))) }); },
       reset: () => fly({ lng: 90, lat: 20, zoom: 1 }),
+      focus: city => fly({ lng: city.lng, lat: city.lat, zoom: 2.6 }),
       rotate: direction => fly({ ...target.current, lng: target.current.lng + direction * 25 }),
     };
     const pointers = new Map<number, { x: number; y: number }>();
     let previousDistance = 0;
     const pointerdown = (event: PointerEvent) => {
+      if (pointers.size >= 2) return;
+      if (pointers.size === 0) { generation.current++; view.current = interruptGlobeFlight(displayed.current); target.current = interruptGlobeFlight(displayed.current); }
       latest.current.onInteract(); latest.current.onHover(null);
       surface.setPointerCapture(event.pointerId); pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 2) { const [a,b] = [...pointers.values()]; previousDistance = Math.hypot(a.x-b.x,a.y-b.y); }
@@ -81,17 +95,15 @@ export default function CanvasGlobe(props: Props) {
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 2) {
         const [a,b] = [...pointers.values()]; const distance = Math.hypot(a.x-b.x,a.y-b.y);
-        target.current.zoom = Math.max(.75, Math.min(3.7, target.current.zoom * distance / Math.max(previousDistance, 1))); previousDistance = distance;
+        target.current = pinchGlobeView(view.current, distance, previousDistance); previousDistance = distance;
       } else {
-        const scale = .3 / view.current.zoom;
-        target.current.lng -= (event.clientX - previous.x) * scale;
-        target.current.lat = Math.max(-80, Math.min(80, target.current.lat + (event.clientY - previous.y) * scale));
+        target.current = dragGlobeView(view.current, event.clientX - previous.x, event.clientY - previous.y);
       }
       view.current = { ...target.current };
     };
     const pointerup = (event: PointerEvent) => { pointers.delete(event.pointerId); if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId); };
-    const wheel = (event: WheelEvent) => { event.preventDefault(); latest.current.onInteract(); fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * Math.exp(-event.deltaY * .0015))) }); };
-    surface.addEventListener('pointerdown', pointerdown); surface.addEventListener('pointermove', pointermove); surface.addEventListener('pointerup', pointerup); surface.addEventListener('pointercancel', pointerup); surface.addEventListener('wheel', wheel, { passive: false });
+    const wheel = (event: WheelEvent) => { event.preventDefault(); latest.current.onInteract(); fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * Math.exp(-wheelPixelDelta(event.deltaY, event.deltaMode, h) * .0015))) }); };
+    surface.addEventListener('pointerdown', pointerdown); surface.addEventListener('pointermove', pointermove); surface.addEventListener('pointerup', pointerup); surface.addEventListener('pointercancel', pointerup); surface.addEventListener('lostpointercapture', pointerup); surface.addEventListener('wheel', wheel, { passive: false });
     const render = (time: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(render);
@@ -102,17 +114,21 @@ export default function CanvasGlobe(props: Props) {
       view.current.lng += lngDiff * .095;
       view.current.lat += (target.current.lat - view.current.lat) * .095;
       view.current.zoom += (target.current.zoom - view.current.zoom) * .095;
-      const cx = w * .5, cy = h * .46, base = Math.min(w * .365, h * .385), radius = base * view.current.zoom;
-      projection.translate([cx,cy]).scale(radius).rotate([-view.current.lng,-view.current.lat]);
+      const cx = w * .5, cy = h * .46, base = Math.min(w * .365, h * .385), requestRadius = base * view.current.zoom;
       const layer = latest.current.layer || 'day';
-      const textureKey = `${w}:${h}:${view.current.lng.toFixed(2)}:${view.current.lat.toFixed(2)}:${view.current.zoom.toFixed(3)}:${layer}`;
+      const textureKey = `${generation.current}:${w}:${h}:${view.current.lng.toFixed(2)}:${view.current.lat.toFixed(2)}:${view.current.zoom.toFixed(3)}:${layer}`;
       if (textureWorker && !busy && loadedLayers.has(layer) && textureKey !== lastTextureRequest) {
         lastTextureRequest = textureKey;
         const scale = Math.min(1, 650 / Math.max(w,h));
         busy = true;
-        textureWorker.postMessage({ type: 'render', width: Math.round(w*scale), height: Math.round(h*scale), cx: cx*scale, cy: cy*scale, radius: radius*scale, lat: view.current.lat, lng: view.current.lng, layer });
+        textureWorker.postMessage({ type: 'render', width: Math.round(w*scale), height: Math.round(h*scale), cx: cx*scale, cy: cy*scale, radius: requestRadius*scale, lat: view.current.lat, lng: view.current.lng, layer, pose: { generation: generation.current, view: { ...view.current }, width: w, height: h, layer } });
       }
-      const renderKey = `${textureKey}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}`;
+      const drawView = globeDisplayView(view.current, bitmap ? bitmapPose : null, w, h, layer);
+      const useBitmap = !!bitmap && drawView === bitmapPose?.view;
+      displayed.current = { ...drawView };
+      const radius = base * drawView.zoom;
+      projection.translate([cx,cy]).scale(radius).rotate([-drawView.lng,-drawView.lat]);
+      const renderKey = `${w}:${h}:${drawView.lng.toFixed(2)}:${drawView.lat.toFixed(2)}:${drawView.zoom.toFixed(3)}:${layer}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}`;
       if (renderKey === lastRenderKey) return;
       lastRenderKey = renderKey;
       context.clearRect(0,0,w,h);
@@ -123,19 +139,19 @@ export default function CanvasGlobe(props: Props) {
       const ocean=context.createRadialGradient(cx-radius*.35,cy-radius*.4,0,cx,cy,radius*1.2);ocean.addColorStop(0,'#133246');ocean.addColorStop(.6,'#0d2437');ocean.addColorStop(1,'#03101c');
       context.fillStyle=ocean;context.fillRect(0,0,w,h);
       context.beginPath();path(graticule);context.strokeStyle='#466e842b';context.lineWidth=.65;context.stroke();
-      if(geography && (!bitmap || bitmapLayer !== layer)){
+      if(geography && !useBitmap){
         context.beginPath();path(geography);context.fillStyle='#225568';context.fill();context.strokeStyle='#548b9877';context.lineWidth=.65;context.stroke();
         context.save();context.beginPath();path(geography);context.clip();context.fillStyle=pattern;context.fillRect(0,0,w,h);context.restore();
       }
-      if(bitmap && bitmapLayer === layer) context.drawImage(bitmap,0,0,w,h);
+      if(bitmap && useBitmap) context.drawImage(bitmap,0,0,w,h);
       const shade=context.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius*.65);shade.addColorStop(0,'#9ce8e514');shade.addColorStop(.35,'#0b1a2900');shade.addColorStop(.7,'#02091411');shade.addColorStop(1,'#01070e44');context.fillStyle=shade;context.fillRect(0,0,w,h);
       const rim=context.createRadialGradient(cx,cy,radius*.7,cx,cy,radius);rim.addColorStop(0,'#9ddeee00');rim.addColorStop(.86,'#63c9d800');rim.addColorStop(1,'#76e5ee44');context.fillStyle=rim;context.fillRect(0,0,w,h);context.restore();
       context.beginPath();context.arc(cx,cy,radius,0,Math.PI*2);context.strokeStyle='#77d1dd66';context.lineWidth=1;context.stroke();
-      const rad=Math.PI/180, lat0=view.current.lat*rad;
-      element.classList.toggle('is-close',view.current.zoom>1.8);
+      const rad=Math.PI/180, lat0=drawView.lat*rad;
+      element.classList.toggle('is-close',drawView.zoom>1.8);
       pins.forEach((pin,index)=>{
         const city=GLOBE_CITIES[index],lat=city.lat*rad;
-        const visible=Math.sin(lat)*Math.sin(lat0)+Math.cos(lat)*Math.cos(lat0)*Math.cos((city.lng-view.current.lng)*rad)>.08;
+        const visible=Math.sin(lat)*Math.sin(lat0)+Math.cos(lat)*Math.cos(lat0)*Math.cos((city.lng-drawView.lng)*rad)>.08;
         const xy=projection([city.lng,city.lat]);
         const within=!!xy&&xy[0]>12&&xy[0]<w-12&&xy[1]>12&&xy[1]<h-12;
         pin.style.display=visible&&within?'flex':'none';
@@ -145,7 +161,7 @@ export default function CanvasGlobe(props: Props) {
       });
     };
     frame=requestAnimationFrame(render);
-    return()=>{disposed=true;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('wheel',wheel);};
+    return()=>{disposed=true;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('lostpointercapture',pointerup);surface.removeEventListener('wheel',wheel);};
   }, [props.controlsRef]);
   return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode"><canvas ref={canvas} aria-hidden="true" />{GLOBE_CITIES.map(city=><button key={city.id} type="button" className={`globe-pin${labels.has(city.id)?' has-label':''}${city.countryId?' is-sea':''}`} aria-label={`Explore ${city.name}, ${city.country}`} onClick={()=>props.onSelect(city)} onMouseEnter={()=>{props.onInteract();props.onHover(city);}} onMouseLeave={()=>props.onHover(null)} onFocus={()=>{props.onInteract();props.onHover(city);}} onBlur={()=>props.onHover(null)}><span className="globe-pin-dot" aria-hidden="true"/><span className="globe-pin-label">{city.name}</span></button>)}<span className="world-render-mode">{textureState[props.layer || 'day'] === 'loading' ? 'LOADING EARTH IMAGERY' : textureState[props.layer || 'day'] === 'failed' ? 'SOFTWARE SPHERE · IMAGERY UNAVAILABLE' : 'SOFTWARE SPHERE'}</span></div>;
 }

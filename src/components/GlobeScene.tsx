@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GlobeInstance } from 'globe.gl';
 import CanvasGlobe from './CanvasGlobe';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
 
 export interface GlobeHandle {
+  focus: (city: GlobeCity) => void;
   zoom: (direction: number) => void;
   reset: () => void;
   rotate: (direction: number) => void;
@@ -32,7 +34,8 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   const latest = useRef({ selected, region, spinning, onSelect, onHover, onInteract });
   latest.current = { selected, region, spinning, onSelect, onHover, onInteract };
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduceMotion = useReducedMotion();
+  const reducedMotion = useRef(reduceMotion); reducedMotion.current = reduceMotion;
 
   useEffect(() => {
     const element = host.current;
@@ -49,6 +52,15 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     let contextCanvas: HTMLCanvasElement | undefined;
     let contextLost: ((event: Event) => void) | undefined;
     const abort = new AbortController();
+    const releaseWorld = () => {
+      observer?.disconnect();
+      if (visibility) document.removeEventListener('visibilitychange', visibility);
+      if (contextCanvas && contextLost) contextCanvas.removeEventListener('webglcontextlost', contextLost);
+      controlsRef.current = null;
+      const old = globe.current; globe.current = null;
+      old?._destructor();
+      element.replaceChildren();
+    };
     const duration = () => reducedMotion.current ? 0 : 1100;
     const fly = (city: GlobeCity | null, activeRegion: string) => {
       const view = city ? { lat: city.lat, lng: city.lng, altitude: .68 } : { ...(REGION_VIEWS[activeRegion] || REGION_VIEWS.All), altitude: activeRegion === 'All' ? 2.1 : 1.65 };
@@ -94,35 +106,35 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       controls.maxDistance = 470;
       controls.zoomSpeed = .65;
       controls.rotateSpeed = .5;
-      controls.enableDamping = true;
+      controls.enableDamping = !reducedMotion.current;
       controls.autoRotateSpeed = .22;
       controls.autoRotate = latest.current.spinning && !latest.current.selected && !reducedMotion.current;
-      controls.addEventListener('start', () => latest.current.onInteract());
+      controls.addEventListener('start', () => {
+        // The library otherwise keeps writing its flight tween over a user's drag.
+        world.pointOfView(world.pointOfView(), 0);
+        latest.current.onInteract();
+      });
       world.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
       world.onZoom(pov => element.classList.toggle('is-close', pov.altitude < 1.15));
       observer = new ResizeObserver(() => world.width(element.clientWidth).height(element.clientHeight));
       observer.observe(element);
       visibility = () => { if (document.hidden) world.pauseAnimation(); else world.resumeAnimation(); };
       document.addEventListener('visibilitychange', visibility);
-      contextLost = (event: Event) => { event.preventDefault(); if (!disposed) { world.pauseAnimation(); observer?.disconnect(); if (visibility) document.removeEventListener('visibilitychange', visibility); setStatus('failed'); } };
+      contextLost = (event: Event) => { event.preventDefault(); if (!disposed) { releaseWorld(); setStatus('failed'); } };
       contextCanvas = world.renderer().domElement;
       contextCanvas?.addEventListener('webglcontextlost', contextLost);
       world.renderer().domElement.setAttribute('aria-hidden', 'true');
       controlsRef.current = {
         zoom: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, altitude: Math.max(.4, Math.min(3.6, pov.altitude * (direction > 0 ? .75 : 1.33))) }, reducedMotion.current ? 0 : 400); },
         reset: () => fly(null, 'All'),
+        focus: city => fly(city, latest.current.region),
         rotate: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, lng: pov.lng + direction * 25 }, reducedMotion.current ? 0 : 400); },
       };
       fly(latest.current.selected, latest.current.region);
       setStatus('ready');
-    }).catch(error => { if (!disposed && error.name !== 'AbortError') setStatus('failed'); });
+    }).catch(error => { if (!disposed && error.name !== 'AbortError') { releaseWorld(); setStatus('failed'); } });
     return () => {
-      disposed = true; abort.abort(); observer?.disconnect();
-      if (visibility) document.removeEventListener('visibilitychange', visibility);
-      if (contextCanvas && contextLost) contextCanvas.removeEventListener('webglcontextlost', contextLost);
-      controlsRef.current = null;
-      if (globe.current) { globe.current._destructor(); globe.current.renderer().dispose(); globe.current = null; }
-      element.replaceChildren();
+      disposed = true; abort.abort(); releaseWorld();
     };
   }, [controlsRef]);
 
@@ -137,10 +149,14 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     });
   }, [selected, region, status]);
   useEffect(() => {
-    if (globe.current) globe.current.controls().autoRotate = spinning && !selected && !reducedMotion.current;
-  }, [spinning, selected, status]);
+    const world = globe.current;
+    if (!world || status !== 'ready') return;
+    world.controls().autoRotate = spinning && !selected && !reduceMotion;
+    world.controls().enableDamping = !reduceMotion;
+    if (reduceMotion) world.pointOfView(world.pointOfView(), 0);
+  }, [spinning, selected, status, reduceMotion]);
 
-  useEffect(() => { globe.current?.globeImageUrl(EARTH_TEXTURES[layer]); }, [layer, status]);
+  useEffect(() => { if (status === 'ready') globe.current?.globeImageUrl(EARTH_TEXTURES[layer]); }, [layer, status]);
 
   return <div className="flow-globe-scene">
     <div ref={host} className={`globe-canvas${status === 'failed' ? ' is-failed' : ''}`} />

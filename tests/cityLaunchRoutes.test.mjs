@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../src/data/cityLaunchRoutes.ts';
+
+test('launch research offers only the two explicitly researched cities and four bounded routes', () => {
+  assert.deepEqual(Object.keys(CITY_LAUNCH_RESEARCH).sort(), ['kuala-lumpur','singapore']);
+  assert.equal(CITY_LAUNCH_RESEARCH.singapore.routes.length, 3);
+  assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes.length, 1);
+  assert.equal(CITY_LAUNCH_RESEARCH['kuala-lumpur'].routes[0].steps.length, 5);
+  assert.equal(Object.keys(CITY_LAUNCH_RESEARCH['kuala-lumpur'].sources).length, 16);
+  assert.equal(CITY_LAUNCH_RESEARCH.london, undefined);
+});
+test('every route action has unique identity, bounded scope, substantive evidence and resolved official sources', () => {
+  const stepIds = new Set();
+  for (const research of Object.values(CITY_LAUNCH_RESEARCH)) {
+    for (const route of research.routes) {
+      assert.ok(route.appliesTo.length > 50 && route.outsideScope.length > 50);
+      assert.ok(route.decisionGate.length > 50);
+      for (const step of route.steps) {
+        assert.ok(!stepIds.has(step.id)); stepIds.add(step.id);
+        for (const key of ['action','finding','appliesWhen','evidenceToCollect','caveat']) assert.ok(step[key].length > 30, `${step.id}: ${key}`);
+        assert.ok(step.sourceIds.length > 0);
+        for (const id of step.sourceIds) {
+          const source = research.sources[id];
+          assert.ok(source, id); assert.equal(source.verification, 'official-page-content-read');
+          const url = new URL(source.url);
+          assert.equal(url.protocol, 'https:');
+          assert.match(url.hostname, /\.(gov\.sg|gov\.my|mdec\.my|ssm\.com\.my)$/);
+          assert.equal(source.readAt, route.reviewedAt);
+        }
+      }
+    }
+  }
+  assert.equal(stepIds.size, 17);
+});
+test('exported routes retain every source link, evidence prompt, caveat, research limit and explicit policy date', () => {
+  for (const research of Object.values(CITY_LAUNCH_RESEARCH)) for (const route of research.routes) {
+    const output = launchRouteText(research, route);
+    assert.ok(output.startsWith(`FLOW / ${research.cityName.toUpperCase()}`));
+    for (const value of [route.appliesTo, route.outsideScope, route.decisionGate, ...research.limits]) assert.ok(output.includes(value));
+    for (const step of route.steps) {
+      for (const key of ['action','finding','appliesWhen','evidenceToCollect','caveat']) assert.ok(output.includes(step[key]));
+      for (const id of step.sourceIds) {
+        const source = research.sources[id];
+        assert.ok(output.includes(source.url));
+        for (const date of source.policyDates || []) assert.ok(output.includes(`Policy date ${date.date}: ${date.meaning}`));
+      }
+    }
+    assert.ok(!output.includes('undefined')); assert.ok(!output.includes('[object Object]'));
+    assert.match(output, /not a licensing, work-permission or investment decision/);
+  }
+});
+test('KL research preserves the boundaries that prevent false incorporation or work permission clearance', () => {
+  const research = CITY_LAUNCH_RESEARCH['kuala-lumpur'];
+  const output = launchRouteText(research, research.routes[0]);
+  for (const marker of ['not a universal incorporation minimum', 'DBKL jurisdiction', 'Ownership is not permission to work', 'No activity-specific licence search has been completed', 'even if dormant', 'CRS/MyCoID', '2027-01-01', '2027-06-01']) assert.ok(output.includes(marker), marker);
+  assert.ok(research.limits.some(limit => limit.includes('not readable') || limit.includes('rather than readable')));
+});

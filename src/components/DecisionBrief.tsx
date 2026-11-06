@@ -7,6 +7,7 @@ import { CITY_MARKET_CONTEXT, MARKET_CONTEXT_CREDITS } from '../data/cityMarketC
 import { BRIEF_FIELDS, buildDecisionBrief, type BriefGateState } from '../lib/decisionBrief';
 import { CRITERIA, nonNegativeNumber } from '../lib/decisionMath';
 import { isPublicSourceUrl } from '../lib/feasibility';
+import { createBriefPrintSession } from '../lib/briefPrint';
 import './DecisionBrief.css';
 
 interface Props { plan: DecisionPlan; cities: GlobeCity[] }
@@ -33,33 +34,40 @@ function SourceLink({ url, children }: { url: string; children: React.ReactNode 
 
 export default function DecisionBrief({ plan, cities }: Props) {
   const root = useRef<HTMLElement>(null);
-  const printSections = useRef<{ element: HTMLDetailsElement; wasOpen: boolean }[] | null>(null);
+  const printSession = useRef(createBriefPrintSession());
+  const printButton = useRef<HTMLButtonElement>(null);
+  const [printPrepared, setPrintPrepared] = useState(false);
   const [printError, setPrintError] = useState('');
   const preparePrint = useCallback(() => {
-    if (!root.current || printSections.current !== null) return;
-    printSections.current = Array.from(root.current.querySelectorAll('details'), element => ({ element, wasOpen: element.open }));
-    for (const section of printSections.current) section.element.open = true;
+    if (!root.current) return;
+    printSession.current.prepare(root.current.querySelectorAll('details'));
+    setPrintPrepared(true);
   }, []);
   const restorePrint = useCallback(() => {
-    for (const section of printSections.current || []) section.element.open = section.wasOpen;
-    printSections.current = null;
+    printSession.current.restore();
+    setPrintPrepared(false);
   }, []);
   useEffect(() => {
-    // Also cover Ctrl/Cmd+P. Repeated beforeprint events must not replace the
-    // original disclosure state. afterprint fires on completion or cancellation.
+    // Native print events are not guaranteed in embedded browsers. Keep a
+    // manual recovery path; returning from print() is not proof of success.
+    const session = printSession.current;
     window.addEventListener('beforeprint', preparePrint);
     window.addEventListener('afterprint', restorePrint);
     return () => {
       window.removeEventListener('beforeprint', preparePrint);
       window.removeEventListener('afterprint', restorePrint);
-      restorePrint();
+      session.restore(); // Restore the DOM without scheduling unmounted state.
     };
   }, [preparePrint, restorePrint]);
   const printBrief = () => {
     setPrintError('');
     preparePrint();
     try { window.print(); }
-    catch { restorePrint(); setPrintError('The print dialog could not open. Try your browser’s Print command.'); }
+    catch { restorePrint(); setPrintError('The print dialog could not open. Native printing may be unavailable in this browser. Try your browser’s Print command.'); }
+  };
+  const returnToReading = () => {
+    restorePrint();
+    printButton.current?.focus();
   };
   const today = new Date().toISOString().slice(0, 10);
   const brief = buildDecisionBrief(plan, cities, today);
@@ -71,7 +79,7 @@ export default function DecisionBrief({ plan, cities }: Props) {
   return <section ref={root} className="flow-decision-brief" aria-labelledby="flow-brief-heading">
     <header className="brief-cover">
       <div className="brief-masthead"><span className="brief-wordmark">flow<span> / Decision brief</span></span><span className="brief-draft-label">Research draft · not an approval</span></div>
-      <div className="brief-cover-title"><div><p className="brief-kicker">THE CASE FOR YOUR NEXT LOCATION</p><h2 id="flow-brief-heading">{plan.business.trim() || 'Your next move.'}</h2><p className="brief-cover-deck">{plan.goal.trim() || 'Define what success looks like in your business brief above.'}</p></div><div className="brief-print-controls"><button type="button" onClick={printBrief}><Printer size={16} aria-hidden="true" />Print brief</button><span>Snapshot viewed {today} · UTC</span>{printError && <span className="brief-print-error" role="status">{printError}</span>}</div></div>
+      <div className="brief-cover-title"><div><p className="brief-kicker">THE CASE FOR YOUR NEXT LOCATION</p><h2 id="flow-brief-heading">{plan.business.trim() || 'Your next move.'}</h2><p className="brief-cover-deck">{plan.goal.trim() || 'Define what success looks like in your business brief above.'}</p></div><div className="brief-print-controls"><button ref={printButton} type="button" onClick={printBrief}><Printer size={16} aria-hidden="true" />Print brief</button><span>Snapshot viewed {today} · UTC</span>{printPrepared && <div className="brief-print-recovery"><p role="status">Prepared for printing: all evidence and source sections are expanded. If no dialog appears or you have finished or canceled, return to reading view. Native printing may be unavailable in this browser.</p><button type="button" onClick={returnToReading}>Return to reading view</button></div>}{printError && <span className="brief-print-error" role="status">{printError}</span>}</div></div>
       <div className="brief-cover-footer"><span><ShieldCheck size={15} aria-hidden="true" />Evidence, assumptions and gaps in one place.</span><p>Prepared from this browser’s current workspace. No city is recommended or approved.</p></div>
     </header>
 
@@ -137,7 +145,7 @@ export default function DecisionBrief({ plan, cities }: Props) {
         {brief.cities.map(({ city }) => { const business = CITY_BUSINESS[city.id]; const context = CITY_MARKET_CONTEXT[city.id]; const credit = MARKET_CONTEXT_CREDITS[city.id]; return <details className="brief-source-register" key={city.id}><summary><span>{city.name}</span><small>{business?.facts.length || 0} setup facts · {context?.facts.length || 0} market observations</small></summary><div className="brief-detail-content"><h5>Official setup guidance</h5>{business ? <><p>{business.summary}</p><div className="brief-source-facts">{business.facts.map(fact => <article key={fact.label}><div className="brief-source-fact-heading"><h6>{fact.label}</h6><span>{fact.scope} scope</span></div><strong>{fact.value}</strong><p>{fact.detail}</p><SourceLink url={fact.sourceUrl}>{fact.sourceLabel}</SourceLink><small>Source read: {fact.checkedAt}</small></article>)}</div></> : <p className="brief-unknown">No setup fact pack is connected for this city.</p>}<h5>Dated market observations</h5>{context ? <><div className="brief-source-facts">{context.facts.map(fact => <article key={fact.label}><div className="brief-source-fact-heading"><h6>{fact.label}</h6><span>{fact.scope} scope</span></div><strong>{fact.value}</strong><p className="brief-observation">Observed: {fact.observedPeriod}</p><p>{fact.detail}</p><SourceLink url={fact.sourceUrl}>{fact.sourceLabel}</SourceLink><small>Source read: {fact.checkedAt}</small></article>)}</div><ul className="brief-context-limits">{context.limitations.map(limit => <li key={limit}>{limit}</li>)}</ul>{credit && <div className="brief-attribution"><p>{credit.notice}</p><SourceLink url={credit.url}>{credit.label}</SourceLink></div>}</> : <p className="brief-unknown">No market-context pack is connected. Local demand, salary and premises assumptions still need independent research.</p>}</div></details>; })}
       </section>
 
-      <footer className="brief-limits"><div><FileText size={21} aria-hidden="true" /><h3>A decision aid.<br />Not a decision-maker.</h3></div><div><p>This record does not provide legal, tax, investment or immigration advice, confirm demand, validate costs, or authorize a launch. Five feasibility records do not cover every requirement. Verify the activity, entity, people and address with the responsible authorities or advisers.</p><p>The printed brief includes the full research notes, source details and attribution for these cities. It is a static snapshot, not a restorable workspace backup. It contains private business inputs; share it deliberately.</p><p className="brief-print-note">Print brief opens your browser’s print dialog with every evidence and source section expanded. Check the preview before saving or printing. Your open and closed sections are restored when you finish or cancel.</p><p>Flow · Research draft · Viewed {today} (UTC) · No account, team approvals or independent verification.</p></div></footer>
+      <footer className="brief-limits"><div><FileText size={21} aria-hidden="true" /><h3>A decision aid.<br />Not a decision-maker.</h3></div><div><p>This record does not provide legal, tax, investment or immigration advice, confirm demand, validate costs, or authorize a launch. Five feasibility records do not cover every requirement. Verify the activity, entity, people and address with the responsible authorities or advisers.</p><p>The print layout is prepared to include the full research notes, source details and attribution for these cities. It is a static snapshot, not a restorable workspace backup. It contains private business inputs; share it deliberately.</p><p className="brief-print-note">Print brief requests your browser’s print dialog with every evidence and source section expanded. Native printing may be unavailable in this browser. If a preview opens, check it before saving or printing. When the browser reports printing has ended, your open and closed sections are restored. Otherwise, use Return to reading view to restore them. Flow cannot confirm that a file was saved or a copy was printed.</p><p>Flow · Research draft · Viewed {today} (UTC) · No account, team approvals or independent verification.</p></div></footer>
     </div>
   </section>;
 }

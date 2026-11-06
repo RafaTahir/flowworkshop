@@ -1,7 +1,8 @@
 import { sampleEarthSphere } from '../lib/earthTexture';
+import type { GlobeFramePose } from '../lib/globeGesture';
 // Software sphere renderer. Expensive texture sampling stays off the UI thread.
 // NASA source imagery dates are exposed in the UI; this is not a live satellite feed.
-type RenderInput = { type: 'render'; width: number; height: number; cx: number; cy: number; radius: number; lat: number; lng: number; layer: 'day' | 'night' };
+type RenderInput = { type: 'render'; pose: GlobeFramePose; width: number; height: number; cx: number; cy: number; radius: number; lat: number; lng: number; layer: 'day' | 'night' };
 const textures: Record<string, ImageData> = {};
 let surface: OffscreenCanvas | null = null;
 let context: OffscreenCanvasRenderingContext2D | null = null;
@@ -29,6 +30,6 @@ self.onmessage = (event: MessageEvent<RenderInput | { type: 'texture'; bitmap: I
   output.data.set(sampleEarthSphere(input, texture));
   context.putImageData(output,0,0);
   const bitmap = surface.transferToImageBitmap();
-  (self as unknown as {postMessage: (message: unknown, transfer: Transferable[]) => void}).postMessage({ type: 'frame', bitmap, lat, lng, radius, layer: input.layer }, [bitmap]);
+  (self as unknown as {postMessage: (message: unknown, transfer: Transferable[]) => void}).postMessage({ type: 'frame', bitmap, lat, lng, radius, layer: input.layer, pose: input.pose }, [bitmap]);
 };
 export {};

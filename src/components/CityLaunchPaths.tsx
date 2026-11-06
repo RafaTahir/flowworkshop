@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import { ArrowDownToLine, ArrowUpRight, Route } from 'lucide-react';
+import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../data/cityLaunchRoutes';
+import './SingaporeLaunchPaths.css';
+
+export default function CityLaunchPaths({ cityId }: { cityId: string }) {
+  const research = CITY_LAUNCH_RESEARCH[cityId];
+  const [routeId, setRouteId] = useState('');
+  const [notice, setNotice] = useState('');
+  if (!research) return null;
+  const route = research.routes.find(item => item.id === routeId) || research.routes[0];
+  const download = () => {
+    try {
+      const url = URL.createObjectURL(new Blob([launchRouteText(research, route)], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `flow-${cityId}-${route.id}-research.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice('Download requested. Check your browser’s downloads for the research checklist, source links and caveats.');
+    } catch {
+      setNotice('The browser could not start the download. The full route and sources remain readable below.');
+    }
+  };
+  return <section className="launch-paths" aria-label={`${research.cityName} sector launch routes`}>
+    <div className="launch-paths-heading"><Route size={17} aria-hidden="true" /><div><h2>A route for your actual business</h2><p>{research.cityName} pilot · official sources read {route.reviewedAt}</p></div></div>
+    {research.routes.length > 1 ? <label className="launch-paths-select">What are you planning?<select value={route.id} onChange={event => { setRouteId(event.target.value); setNotice(''); }}>{research.routes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label> : <p className="launch-paths-single"><span>RESEARCH COVERAGE</span><strong>{route.title}</strong></p>}
+    <p className="launch-paths-summary">{route.summary}</p>
+    <div className="launch-paths-scope"><strong>Applies to</strong><p>{route.appliesTo}</p><details><summary>What this route does not cover</summary><p>{route.outsideScope}</p></details></div>
+    <div className="launch-paths-question"><span>THE QUESTION TO RESOLVE</span><p>{route.decisionGate}</p></div>
+    <ol>{route.steps.map((step, index) => <li key={step.id}><details><summary><span>{String(index + 1).padStart(2, '0')}</span><h3>{step.title}</h3></summary><div className="launch-path-step">
+      {step.scope && <p className="launch-path-step-scope">Scope: {step.scope}</p>}
+      <p className="launch-path-action">{step.action}</p><strong>What the official guidance says</strong><p>{step.finding}</p><strong>When this matters</strong><p>{step.appliesWhen}</p>
+      <div className="launch-path-evidence"><strong>Evidence to collect</strong><p>{step.evidenceToCollect}</p></div><p className="launch-path-caution">{step.caveat}</p>
+      <div className="launch-path-sources">{step.sourceIds.map(id => { const source = research.sources[id]; return <div key={id}><a href={source.url} target="_blank" rel="noopener noreferrer"><span>{source.title}<small>{source.agency} · read {source.readAt}</small></span><ArrowUpRight size={13} aria-hidden="true" /></a>{source.scope && <p>{source.scope}</p>}{source.policyDates && <details className="launch-policy-dates"><summary>Policy dates in this source</summary><ul>{source.policyDates.map(item => <li key={`${item.date}:${item.meaning}`}><strong>{item.date}</strong> · {item.meaning}</li>)}</ul></details>}</div>; })}</div>
+    </div></details></li>)}</ol>
+    <button className="atlas-secondary" onClick={download}><ArrowDownToLine size={15} aria-hidden="true" />Download this research route</button>
+    <details className="launch-path-limits"><summary>Research limits and source conflicts</summary><ul>{research.limits.map(line => <li key={line}>{line}</li>)}</ul></details>
+    <p role="status" className="launch-path-notice">{notice}</p>
+  </section>;
+}
