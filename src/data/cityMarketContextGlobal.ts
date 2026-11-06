@@ -167,4 +167,34 @@ export const CITY_MARKET_CONTEXT_GLOBAL: Record<string, CityMarketContextGlobalE
       'These aggregates do not measure address-level footfall, customer fit, attainable market share or current business demand. Preserve Census attribution and observation periods in exports.',
     ],
   },
+  sydney: {
+    facts: [
+      {
+        label: 'Median main-job employee earnings',
+        value: 'A$1,500 per week',
+        detail: 'Employees living in Greater Sydney, including full-time and part-time workers, in the ABS household survey. Pay is before tax, salary sacrifice and other deductions; non-weekly amounts are converted to a weekly basis. Main job means the job with the most usual hours. This is not a role-specific offer or total employer cost.',
+        scope: 'regional',
+        sourceLabel: 'Australian Bureau of Statistics · Employee earnings',
+        sourceUrl: 'https://www.abs.gov.au/statistics/labour/earnings-and-working-conditions/employee-earnings/aug-2025',
+        observedPeriod: 'August 2025',
+        checkedAt,
+      },
+      {
+        label: '2021 computer-system-design industry employment',
+        value: '75,278 employed residents · 3.1%',
+        detail: 'Historical 2021 Census count of Greater Sydney residents aged 15+ whose main job was in Computer System Design and Related Services. The share is of employed residents. This is an industry count, not a count of software developers, businesses, local workplaces or available recruits.',
+        scope: 'regional',
+        sourceLabel: 'Australian Bureau of Statistics · 2021 Census QuickStats',
+        sourceUrl: 'https://www.abs.gov.au/census/find-census-data/quickstats/2021/1GSYD',
+        observedPeriod: '2021 Census · week before Census night',
+        checkedAt,
+      },
+    ],
+    limitations: [
+      'These observations describe Greater Sydney, not the City of Sydney local government area or the CBD. ABS capital-city earnings estimates use greater capital cities; Census area 1GSYD is the Greater Capital City Statistical Area, a functional region including surrounding areas.',
+      'The August 2025 earnings figure includes full-time and part-time employees and excludes owner-managers of incorporated enterprises. It is a household-survey measure, not employer payroll reporting. Geography follows usual residence, not workplace location. Back pay, prepaid leave and bonuses are not adjusted out. It must not be compared with London full-time-only pay or New York occupation-specific annual means as if the definitions matched.',
+      'The 2021 industry count is based on place of usual residence, not workplace location. Census reporting included special instructions for people affected by lockdowns, and small privacy adjustments mean cells may not sum exactly. It does not establish current workforce supply or hiring availability.',
+      'The earnings and employment observations use different years and populations. No current business count, commercial rent quote, vacancy measure, customer-demand estimate or attainable market share was verified for this pack. None of these statistics automatically fills a user budget.',
+    ],
+  },
 };

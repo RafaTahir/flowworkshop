@@ -70,7 +70,7 @@ test('feasibility storage migrates old plans and discards unknown or unsafe fiel
 const { CITY_MARKET_CONTEXT_ASIA } = await import('../src/data/cityMarketContextAsia.ts');
 const { CITY_MARKET_CONTEXT_GLOBAL } = await import('../src/data/cityMarketContextGlobal.ts');
 test('market observations keep their boundaries, observation dates and limits distinct from source-read dates',()=>{
- const packs={...CITY_MARKET_CONTEXT_ASIA,...CITY_MARKET_CONTEXT_GLOBAL};assert.deepEqual(Object.keys(packs).sort(),['kuala-lumpur','london','new-york','singapore']);assert.equal(Object.values(packs).reduce((n,p)=>n+p.facts.length,0),17);
+ const packs={...CITY_MARKET_CONTEXT_ASIA,...CITY_MARKET_CONTEXT_GLOBAL};assert.deepEqual(Object.keys(packs).sort(),['kuala-lumpur','london','new-york','singapore','sydney']);assert.equal(Object.values(packs).reduce((n,p)=>n+p.facts.length,0),19);
  for(const [city,pack] of Object.entries(packs)){assert.ok(pack.limitations.length>=2,city);for(const fact of pack.facts){assert.ok(fact.observedPeriod.length>=4);assert.equal(fact.checkedAt,'2026-11-06');assert.ok(fact.detail.length>50);assert.ok(fact.sourceLabel);assert.equal(new URL(fact.sourceUrl).protocol,'https:');assert.ok(['city','regional','country'].includes(fact.scope));}}
  const rents=packs.singapore.facts.filter(f=>f.label.toLowerCase().includes('rental'));assert.equal(rents.length,2);for(const fact of rents)assert.match(fact.detail,/index|rent/i);
 });
