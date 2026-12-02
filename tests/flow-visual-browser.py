@@ -242,7 +242,7 @@ with sync_playwright() as playwright:
         drawer = check_native_drawer(page, 'manila', 'Talent & delivery')
         expect(drawer.get_by_role('group', name='Factor', exact=True)).to_have_attribute('data-value', 'talent')
         expect(drawer.get_by_role('group', name='Your assessment', exact=True)).to_have_attribute('data-value', '')
-        expect(drawer.get_by_label('City', exact=True)).to_be_focused()
+        expect(drawer.get_by_role('group', name='City', exact=True).get_by_role('button', name='Manila', exact=True)).to_be_focused()
         page.keyboard.press('Escape')
         expect(page.locator('dialog:modal')).to_have_count(0)
 

@@ -58,7 +58,13 @@ export default function EntryPlanner() {
     if (!element) return;
     if (drawer && !element.open) {
       element.showModal();
-      requestAnimationFrame(() => element.querySelector<HTMLElement>('select, input, textarea, [data-autofocus]')?.focus());
+      requestAnimationFrame(() => {
+        const firstChoice = element.querySelector('.answer-tiles');
+        const target = firstChoice?.querySelector<HTMLElement>('button[aria-pressed="true"]:not(:disabled)')
+          ?? firstChoice?.querySelector<HTMLElement>('button:not(:disabled)')
+          ?? element.querySelector<HTMLElement>('[data-autofocus], button:not(:disabled)');
+        target?.focus();
+      });
     } else if (!drawer && element.open) element.close();
   }, [drawer]);
 

@@ -63,6 +63,14 @@ with sync_playwright() as playwright:
                     expect(card.locator('.market-gdp-trend')).to_contain_text('2014–2023 · US$')
                     for value in card.locator('.market-snapshot-metrics dd').all():
                         assert value.get_attribute('aria-label').endswith(', 2023')
+                # Defaults are available before any edit is persisted. Confirm a real edit across reload.
+                thailand = page.locator('.market-country-card[data-market="thailand"]')
+                thailand.get_by_role('button', name='Deselect Thailand', exact=True).click()
+                assert selection(page) == {'singapore'}
+                page.reload(wait_until='networkidle')
+                unselected = thailand.get_by_role('button', name='Select Thailand', exact=True)
+                expect(unselected).to_have_attribute('aria-pressed', 'false')
+                unselected.click()
                 initial = selection(page)
                 assert initial == {'singapore', 'thailand'}
                 header = page.locator('.flow-header')
@@ -72,8 +80,8 @@ with sync_playwright() as playwright:
                 no_overflow(page)
 
                 if width <= 390:
-                    expect(primary.locator('a:visible, button:visible')).to_have_count(4)
-                    for role, name in [('link', 'Explore markets'), ('button', 'Search'), ('button', 'Compare'), ('link', 'Your plan')]:
+                    expect(primary.locator('a:visible, button:visible')).to_have_count(5)
+                    for role, name in [('link', 'World'), ('link', 'Explore markets'), ('button', 'Search'), ('button', 'Compare'), ('link', 'Your plan')]:
                         expect(primary.get_by_role(role, name=name, exact=True)).to_be_visible()
                     fits_horizontally(primary)
                     fits_horizontally(modes)

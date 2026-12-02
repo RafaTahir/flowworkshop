@@ -11,7 +11,18 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(120000);
   const posts = [];
-  page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
+  page.on('request', request => {
+    if (request.method() !== 'POST') return;
+    const url = new URL(request.url());
+    const body = request.postDataBuffer();
+    const hostChallenge = url.origin === new URL(base).origin
+      && url.pathname.startsWith('/cdn-cgi/challenge-platform/') && url.pathname.includes('/jsd/oneshot/');
+    const includesAudio = request.headers()['content-type']?.startsWith('audio/')
+      || body?.subarray(0, 4).toString() === 'RIFF';
+    if (!hostChallenge || includesAudio || body?.toString().toLowerCase().includes('new york')) {
+      posts.push(url.origin + url.pathname);
+    }
+  });
   await page.addInitScript(base64 => {
     Object.defineProperty(window, 'SpeechRecognition', { value: undefined });
     Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined });
