@@ -1,3 +1,4 @@
+import { TileNote } from '../features/voice/AnswerTiles';
 import { lazy, Suspense, useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { ArrowRight, ArrowUpRight, ArrowLeftRight, BarChart3, BookOpen, Compass, Globe2, Layers3, MapPin, Search, Sparkles, X } from 'lucide-react';
 import Header from './Header';
@@ -49,7 +50,7 @@ export default function ResearchWorkspace({ route, selectedCountries, setSelecte
   const [showReferenceExamples, setShowReferenceExamples] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [requestedCity, setRequestedCity] = useState<string | null>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (initialAction === 'compare') {
       setShowComparison(true);
@@ -506,7 +507,7 @@ export default function ResearchWorkspace({ route, selectedCountries, setSelecte
           <h1 id="explorer-title">Find your next market.<br /><em>Make your move.</em></h1>
           <p>Explore countries, discover cities and understand what to research before you launch or expand.</p>
           <form className={`explorer-search${showSearch ? ' is-active' : ''}`} role="search" onSubmit={event => { event.preventDefault(); const results = document.getElementById('explore-markets'); results?.focus({ preventScroll: true }); results?.scrollIntoView({ behavior: 'instant', block: 'start' }); }}>
-            <Search size={18} aria-hidden="true" /><label className="sr-only" htmlFor="market-search">Search markets or cities</label><input id="market-search" ref={searchInput} value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Try Singapore, Bangkok or Vietnam…" autoComplete="off" />{searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}><X size={15} /></button>}<button type="submit" className="explorer-search-submit" aria-label="Search markets"><ArrowRight size={18} /></button>
+            <Search size={18} aria-hidden="true" /><label className="sr-only" htmlFor="market-search">Search markets or cities</label><TileNote id="market-search" value={searchQuery} label="Find a market or city" suggestions={["Singapore","Malaysia","Indonesia","Vietnam"]} focusRef={searchInput} onChoose={answer => setSearchQuery(answer)} />{searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}><X size={15} /></button>}<button type="submit" className="explorer-search-submit" aria-label="Search markets"><ArrowRight size={18} /></button>
           </form>
           <div className="explorer-hero-actions"><a href="#/plan" className="explorer-plan-link">Plan my entry <ArrowUpRight size={15} /></a><span>For founders, growing businesses & enterprises</span></div>
         </div>

@@ -1,3 +1,4 @@
+@import './features/voice/answers.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -1,3 +1,4 @@
+import { TileSelect } from '../features/voice/AnswerTiles';
 import { useState, useEffect } from 'react';
 import { TrendingUp, Building, DollarSign, AlertCircle, RefreshCw } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
@@ -137,44 +138,28 @@ export default function CompetitiveIntelligence() {
             <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
               Country
             </label>
-            <select
-              value={selectedCountry}
-              onChange={(e) => setSelectedCountry(e.target.value)}
-              className={`w-full px-4 py-2 rounded-lg border ${
-                theme === 'dark'
-                  ? 'bg-gray-700 border-gray-600 text-white'
-                  : 'bg-white border-gray-300 text-gray-900'
-              }`}
-            >
+            <TileSelect value={selectedCountry} label="Market" onChoose={answer => setSelectedCountry(answer)}>
               <option value="">All Countries</option>
               {countries.map((country) => (
                 <option key={country} value={country}>
                   {country}
                 </option>
               ))}
-            </select>
+            </TileSelect>
           </div>
 
           <div>
             <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
               Industry
             </label>
-            <select
-              value={selectedIndustry}
-              onChange={(e) => setSelectedIndustry(e.target.value)}
-              className={`w-full px-4 py-2 rounded-lg border ${
-                theme === 'dark'
-                  ? 'bg-gray-700 border-gray-600 text-white'
-                  : 'bg-white border-gray-300 text-gray-900'
-              }`}
-            >
+            <TileSelect value={selectedIndustry} label="Industry" onChoose={answer => setSelectedIndustry(answer)}>
               <option value="">All Industries</option>
               {industries.map((industry) => (
                 <option key={industry} value={industry}>
                   {industry}
                 </option>
               ))}
-            </select>
+            </TileSelect>
           </div>
         </div>
 

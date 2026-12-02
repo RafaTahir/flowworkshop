@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { build } from 'esbuild';
 import { runInNewContext } from 'node:vm';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
@@ -11,7 +12,7 @@ const modules = {};
 for (const file of built.outputFiles) {
   const module = { exports: {} };
   runInNewContext(file.text, { module, exports: module.exports, URL });
-  modules[file.path.split('/').pop()] = module.exports;
+  modules[basename(file.path)] = module.exports;
 }
 const { cityResearchBrief } = modules['cityResearchBrief.js'];
 const { CITY_MARKET_CONTEXT, marketContextCreditLines } = modules['cityMarketContext.js'];

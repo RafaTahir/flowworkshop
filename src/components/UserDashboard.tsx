@@ -1,3 +1,4 @@
+import { TileNote } from '../features/voice/AnswerTiles';
 import React, { useState, useEffect } from 'react';
 import { User, BookmarkIcon, Search, Bell, TrendingUp, LogOut, Edit } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -104,12 +105,7 @@ const UserDashboard: React.FC = () => {
             <div>
               {isEditing ? (
                 <div className="flex items-center space-x-2">
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="px-3 py-1 bg-slate-700/50 border border-slate-600 rounded text-white focus:outline-none focus:border-blue-500"
-                  />
+                  <TileNote value={fullName} label="Display name" localOnly onChoose={answer => setFullName(answer)} />
                   <button
                     onClick={handleUpdateProfile}
                     className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors"

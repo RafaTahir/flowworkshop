@@ -1,3 +1,4 @@
+import { TileNote, TileSelect } from '../features/voice/AnswerTiles';
 import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpen, ExternalLink, Calendar, Building2, FileText, Search, Filter } from 'lucide-react';
 import { UnifiedDataService } from '../services/unifiedDataService';
@@ -104,36 +105,22 @@ const InstitutionalReports: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search reports..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
-              />
+              <TileNote value={searchTerm} label="Search" suggestions={["Finance","Retail","Technology"]} onChoose={answer => setSearchTerm(answer)} />
             </div>
 
-            <select
-              value={selectedOrg}
-              onChange={(e) => setSelectedOrg(e.target.value)}
-              className="px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-            >
+            <TileSelect value={selectedOrg} label="Organization" onChoose={answer => setSelectedOrg(answer)}>
               <option value="all">All Organizations</option>
               {organizations.slice(1).map((org) => (
                 <option key={org} value={org}>{org}</option>
               ))}
-            </select>
+            </TileSelect>
 
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-            >
+            <TileSelect value={selectedType} label="Report type" onChoose={answer => setSelectedType(answer)}>
               <option value="all">All Types</option>
               {types.slice(1).map((type) => (
                 <option key={type} value={type}>{type}</option>
               ))}
-            </select>
+            </TileSelect>
           </div>
         </div>
 

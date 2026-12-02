@@ -1,3 +1,4 @@
+import { TileNote } from '../features/voice/AnswerTiles';
 import React, { useState, useEffect } from 'react';
 import { MessageSquare, Users, Send, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -209,14 +210,7 @@ const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
       {user ? (
         <form onSubmit={handleSubmit} className="p-4 border-t border-slate-700">
           <div className="flex space-x-2">
-            <input
-              type="text"
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Add a comment..."
-              className="flex-1 px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
-              disabled={loading}
-            />
+            <TileNote appendable value={newComment} disabled={loading} label="Add a comment" localOnly onChoose={answer => setNewComment(answer)} />
             <button
               type="submit"
               disabled={loading || !newComment.trim()}

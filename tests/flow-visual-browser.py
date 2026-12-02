@@ -202,12 +202,12 @@ def check_native_drawer(page, city, factor):
     dialog = page.get_by_role('dialog', name=factor, exact=True)
     expect(dialog).to_be_visible()
     assert dialog.evaluate('(node) => node instanceof HTMLDialogElement && node.open && node.matches(":modal")'), 'Use the native modal drawer.'
-    expect(dialog.get_by_label('City', exact=True)).to_have_value(city)
+    expect(dialog.get_by_role('group', name='City', exact=True)).to_have_attribute('data-value', city)
     return dialog
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+    browser = playwright.chromium.launch(executable_path=os.environ.get('FLOW_CHROMIUM_PATH', '/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
     try:
         # Fresh production state must contain no synthetic opportunity or ratings.
         empty_context, empty = new_case(browser)
@@ -240,8 +240,8 @@ with sync_playwright() as playwright:
         expect(next_moves).to_contain_text('Manila')
         next_moves.get_by_role('button', name=re.compile('Talent & delivery')).click()
         drawer = check_native_drawer(page, 'manila', 'Talent & delivery')
-        expect(drawer.get_by_label('Factor', exact=True)).to_have_value('talent')
-        expect(drawer.get_by_label('Your assessment', exact=True)).to_have_value('')
+        expect(drawer.get_by_role('group', name='Factor', exact=True)).to_have_attribute('data-value', 'talent')
+        expect(drawer.get_by_role('group', name='Your assessment', exact=True)).to_have_attribute('data-value', '')
         expect(drawer.get_by_label('City', exact=True)).to_be_focused()
         page.keyboard.press('Escape')
         expect(page.locator('dialog:modal')).to_have_count(0)
@@ -254,10 +254,10 @@ with sync_playwright() as playwright:
         page.keyboard.press('Enter')
         drawer = check_native_drawer(page, 'jakarta', 'Demand')
         source_record = mixed['evidence']['jakarta']['demand']
-        expect(drawer.get_by_label('Your assessment', exact=True)).to_have_value('1')
-        expect(drawer.get_by_label('Source URL', exact=True)).to_have_value(source_record['sourceUrl'])
-        expect(drawer.get_by_label('Source observation date', exact=True)).to_have_value(OBSERVED)
-        expect(drawer.get_by_label('Evidence and reasoning', exact=False)).to_have_value(source_record['note'])
+        expect(drawer.get_by_role('group', name='Your assessment', exact=True)).to_have_attribute('data-value', '1')
+        expect(drawer.get_by_role('group', name='Choose evidence source', exact=True)).to_have_attribute('data-value', source_record['sourceUrl'])
+        expect(drawer.get_by_role('group', name='Observation date', exact=True)).to_have_attribute('data-value', OBSERVED)
+        expect(drawer.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', source_record['note'])
         page.keyboard.press('Escape')
 
         open_view(page, 'Evidence', 'Evidence ledger')
@@ -269,8 +269,8 @@ with sync_playwright() as playwright:
         expect(ledger.get_by_role('button', name='Review Jakarta Regulatory preparation. Evidence needed', exact=True).locator('.record-status')).to_have_text('Review')
         saved_row.click()
         drawer = check_native_drawer(page, 'jakarta', 'Demand')
-        expect(drawer.get_by_label('Source URL', exact=True)).to_have_value(source_record['sourceUrl'])
-        expect(drawer.get_by_label('Source observation date', exact=True)).to_have_value(OBSERVED)
+        expect(drawer.get_by_role('group', name='Choose evidence source', exact=True)).to_have_attribute('data-value', source_record['sourceUrl'])
+        expect(drawer.get_by_role('group', name='Observation date', exact=True)).to_have_attribute('data-value', OBSERVED)
         capture(page, 'synthetic-mixed-ledger-drawer-light-1440')
         page.keyboard.press('Escape')
 
@@ -291,8 +291,8 @@ with sync_playwright() as playwright:
                 # through its native drawer with the exact saved URL and date.
                 page.get_by_role('button', name='Review Jakarta Demand evidence. Documented', exact=True).click()
                 drawer = check_native_drawer(page, 'jakarta', 'Demand')
-                expect(drawer.get_by_label('Source URL', exact=True)).to_have_value(source_record['sourceUrl'])
-                expect(drawer.get_by_label('Source observation date', exact=True)).to_have_value(OBSERVED)
+                expect(drawer.get_by_role('group', name='Choose evidence source', exact=True)).to_have_attribute('data-value', source_record['sourceUrl'])
+                expect(drawer.get_by_role('group', name='Observation date', exact=True)).to_have_attribute('data-value', OBSERVED)
                 check_bounds(page, f'synthetic drawer {theme} {width}')
                 if width == 1440:
                     # Ledger content is scrollable, so a backdrop wheel would

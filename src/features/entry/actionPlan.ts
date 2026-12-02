@@ -1,0 +1,73 @@
+import { CITY_BUSINESS } from '../../data/cityBusiness';
+import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMarketContext';
+import type { GlobeCity } from '../../data/globeCities';
+import { getNYCSectorBrief, formatNYCSectorBrief, NYC_SOURCES } from '../nyc';
+
+export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
+export type Phase = { day: number; title: string; action: string; deliverable: string };
+
+export function buildActionPlan(city: GlobeCity, industry: string, industryName: string) {
+  const ny = city.id === 'new-york';
+  const sector = ny && industry !== 'all' ? getNYCSectorBrief(industry) : null;
+  const business = CITY_BUSINESS[city.id];
+  const context = CITY_MARKET_CONTEXT[city.id];
+  const population = context?.facts.find(fact => /population|residents/i.test(fact.label)) ?? context?.facts[0];
+  const localRule = business?.facts.find(fact => fact.scope === 'city') ?? business?.facts[0];
+  const subject = industry === 'all' ? 'your offer' : industryName.toLowerCase();
+  const nySales = context?.facts.find(fact => fact.label === 'Retail sales');
+  const findings: Finding[] = [
+    { title: 'Demand', reading: sector ? sector.marketReading : ny && nySales ? nySales.value + ' in New York City retail sales in 2022.' : city.tagline,
+      gap: 'Which customers in ' + city.name + ' would choose ' + subject + ' and pay for it again?',
+      action: sector ? sector.pilot : 'Choose one customer group and document its last purchase, alternative, and actual price.',
+      source: ny && nySales ? nySales.sourceLabel : city.sources[0].label, url: ny && nySales ? nySales.sourceUrl : city.sources[0].url,
+      period: sector ? 'Sector details and periods appear in the industry evidence below.' : ny && nySales ? nySales.observedPeriod : 'Research starting point' },
+    { title: 'Competition', reading: ny ? 'NYC publishes licenses for businesses in activities overseen by Consumer and Worker Protection.' : 'The city guide lists starting points for researching businesses in ' + city.name + '.',
+      gap: ny ? 'License counts cover selected activities. Online providers and unlicensed categories need a separate comparison.' : 'A verified competitor set for this offer still needs local research.',
+      action: 'Compare three alternatives a customer can use today. Record the offer, full price, service area, and date checked.',
+      source: ny ? 'NYC DCWP issued licenses' : city.sources[0].label, url: ny ? 'https://data.cityofnewyork.us/d/w7w3-xahh' : city.sources[0].url, period: 'Check current offerings before a pilot' },
+    { title: 'Regulations', reading: localRule ? localRule.label + ' · ' + localRule.value + '. ' + localRule.detail : city.launchChecklist[2],
+      gap: 'Which rules apply to the activity, legal entity, customers, and operating address?',
+      action: ny ? 'Use the NYC Business Wizard with the proposed activity and address. Record the responsible agency and deadline.' : business?.launchSteps[0]?.detail ?? city.launchChecklist[2],
+      source: localRule?.sourceLabel ?? city.sources[0].label, url: localRule?.sourceUrl ?? city.sources[0].url, period: localRule ? 'Guidance checked ' + localRule.checkedAt : 'Confirm with the responsible agency' },
+    { title: 'Demographics', reading: population ? population.label + ' · ' + population.value + '. ' + population.detail : city.launchChecklist[0],
+      gap: 'A geographic total alone cannot establish who wants this offer.',
+      action: 'Compare the reach of two distribution channels and measure the share of volunteers who match the intended use case.',
+      source: population?.sourceLabel ?? city.sources[0].label, url: population?.sourceUrl ?? city.sources[0].url,
+      period: population?.observedPeriod ?? 'Local evidence needed' },
+  ];
+  const phases: Phase[] = [
+    { day: 30, title: 'Find the first customers', action: sector?.pilot ?? ('Talk with prospective customers in ' + city.name + ' about their most recent purchase relevant to ' + subject + '. Compare three alternatives they actually use.'), deliverable: 'A customer profile, dated competitor prices, and a testable demand hypothesis.' },
+    { day: 60, title: 'Run one small pilot', action: 'Test a specific offer through one opt-in channel. Check the requirements for the activity first and track qualified responses, price objections, and delivery cost.', deliverable: 'One measured experiment with its cost, sample size, and conversion denominator.' },
+    { day: 90, title: 'Decide whether to expand', action: 'Compare repeat use or renewal, acquisition cost, and delivery cost with the target set before the pilot. Record the strongest contrary evidence.', deliverable: 'A continue, revise, or stop decision with an owner and review date.' },
+  ];
+  if (sector) {
+    const sales = sector.taxableSales;
+    const amount = sales.amount === null ? 'An amount is unavailable' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(sales.amount);
+    findings[0] = {
+      title: 'Demand', reading: amount + ' for ' + sales.title + ' in the NYC taxable sales and purchases series.',
+      gap: 'This four-digit example covers taxable transactions. Demand for a new offer still needs a customer test.',
+      action: sector.demand.text, source: NYC_SOURCES.sales.title, url: NYC_SOURCES.sales.url, period: sales.period + ' · ' + sales.status,
+    };
+    const establishments = sector.totals.establishments;
+    findings[1] = { title: 'Competition',
+      reading: establishments === null ? 'A complete five-borough establishment count is unavailable.' : establishments.toLocaleString('en-US') + ' establishments in this sector across five boroughs (' + sector.cohort.toLowerCase() + ').',
+      gap: 'Establishments are operating locations. One organization can operate several locations, and sole proprietors without payroll fall outside this series.',
+      action: sector.competition.text, source: NYC_SOURCES.qcew.title, url: NYC_SOURCES.qcew.url, period: '2025 annual average' };
+    const regulator = NYC_SOURCES[sector.regulation.sources[0]];
+    findings[2] = { title: 'Regulations', reading: sector.regulation.text, gap: 'Applicability depends on the specific activity, entity and address.',
+      action: 'Verify the applicable requirement with ' + regulator.publisher + ' before committing to the pilot.',
+      source: regulator.title, url: regulator.url, period: 'Research checked December 3, 2026' };
+    findings[3].action = sector.audience.text;
+  }
+  return { city: city.name, industry: industryName, findings, phases, contextCredits: marketContextCreditLines(city.id),
+    sectorDetail: sector ? formatNYCSectorBrief(industry) : '' };
+}
+
+export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>) {
+  return [
+    'FLOW • MARKET-ENTRY ACTION PLAN', plan.city + ' / ' + plan.industry, '', 'START HERE', plan.phases[0].action, '',
+    ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action, item.source + ' — ' + item.url, '']),
+    ...plan.phases.flatMap(phase => ['DAY ' + phase.day + ' · ' + phase.title, phase.action, 'Deliverable: ' + phase.deliverable, '']),
+    ...plan.contextCredits, '', plan.sectorDetail,
+  ].join('\n').trimEnd() + '\n';
+}

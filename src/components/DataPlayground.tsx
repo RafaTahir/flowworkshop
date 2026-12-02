@@ -169,12 +169,7 @@ LIMIT 15;`
                 <span className="text-xs text-slate-400">Read-only queries</span>
               </div>
             </div>
-            <textarea
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full h-64 px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-blue-500 transition-colors resize-none"
-              placeholder="Enter your SQL query..."
-            />
+            <pre className="overflow-x-auto p-3 text-sm" aria-label="Selected read-only query">{query}</pre>
           </div>
         </div>
 

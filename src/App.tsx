@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import GlobeHome from './components/GlobeHome';
+import EntryExperience from './features/entry/EntryExperience';
+const GlobeHome = lazy(() => import('./components/GlobeHome'));
 import { useMarketShortlist } from './hooks/useMarketShortlist';
 import MarketShortlistRecovery from './components/MarketShortlistRecovery';
 const ResearchWorkspace = lazy(() => import('./components/ResearchWorkspace'));
@@ -18,21 +19,27 @@ export default function App() {
   const recovery = <MarketShortlistRecovery shortlist={shortlist} />;
   useEffect(() => {
     const onHashChange = (event: HashChangeEvent) => {
-      if (window.location.hash === '' || window.location.hash.startsWith('#/')) {
+      if (window.location.hash === '' || window.location.hash === '#city-directory' || window.location.hash.startsWith('#/')) {
         const navigation = new CustomEvent('flow:before-navigate', { cancelable: true, detail: window.location.hash });
         if (!window.dispatchEvent(navigation)) {
           window.history.replaceState(null, '', event.oldURL);
           return;
         }
         setRoute(window.location.hash);
-        window.scrollTo(0, 0);
+        const sectorPicker = '#/nyc/industries';
+        if (!(new URL(event.oldURL).hash.startsWith(sectorPicker) && window.location.hash.startsWith(sectorPicker))) {
+          window.scrollTo(0, 0);
+        }
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
-  if (!route || route === '#/' || route === '#city-directory' || route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
-    return <>{recovery}<GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} /></>;
+  if (!route || route === '#/' || /^#\/(entry|markets|saved|nyc|client)(?:[/?]|$)/.test(route)) {
+    return <EntryExperience route={route}/>;
+  }
+  if (route === '#city-directory' || route === '#/globe' || route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
+    return <>{recovery}<Suspense fallback={<WorkspaceLoading/>}><GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} /></Suspense></>;
   }
   if (!route.startsWith('#/plan')) {
     const requested = route.split('/')[2] as ResearchView;

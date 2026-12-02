@@ -1,5 +1,29 @@
 # Flow Workshop
 
-Public development review of Flow. Isolated from production databases. No billing or team sync is active.
+Flow opens a public New York market-entry action plan in one tap. Choose another city and industry to personalize a brief. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
 
-Run npm install, npm run dev, npm test, npm run typecheck and npm run build.
+## Local development
+
+Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
+
+The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific briefs can be shared, for example `#/entry/new-york?industry=52`. The borough map is at `#/nyc/muslim-markets` and public investing research is at `#/nyc/investing`. `#/saved` reopens bookmarks, decision workspaces and notebooks.
+
+`#/client` uses its own Supabase project, one-time access links and server-enforced workspace membership. Client records, credentials and invitation files belong outside this public repository. Keep development overrides in the ignored `.env.development.local`. Public build inputs may contain a publishable database key and HTTPS service URLs only. Keep the private database seed and service-role key on the server or administering machine.
+
+Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.
+
+## Implementation and research plan
+
+1. Open with the outcome. Give visitors the New York 30/60/90-day plan in one tap and show the download on the first results screen.
+2. Let visitors tailor the plan by selecting a city and industry. Use tiles and confirmed voice answers for longer workflows. Keep existing city guides and saved work accessible.
+3. Build the NYC baseline for all 20 NAICS sectors. Show demand evidence, establishments, applicable public rules, demographic context, source dates and missing values.
+4. Give Muslim markets a dedicated borough map and investing research page. Identify what each layer measures and link to the original estimates. Keep observed local activity separate from forecasts of paid demand.
+5. Compare the client's monthly subscription with self-directed investing, screening subscriptions, managed portfolios and funds. Record the proposed Shariah review process, product boundaries and unresolved legal questions in the private workspace.
+6. Validate distribution and paid demand with two voluntary pilots. Record each cohort’s channel, price, acquisition spend, conversions and renewals. Review the result at days 30, 60 and 90 before expanding.
+7. Keep building the NYC Muslim-market work during active sessions until the owner explicitly says to stop. Use the next unresolved decision to select, verify and deliver each increment.
+
+## Ongoing NYC research
+
+Record each verified improvement and the next research action between sessions. No unattended schedule is configured.
+
+The next commercial evidence to collect is the difference between an expressed interest in halal investing and buying a monthly subscription. Compare opt-in cohorts in the private workspace using the price offered, qualified people offered that price, first-month payments, acquisition spend, people due for renewal and second-month payments. Unknowns stay blank until the client provides observations. Public updates should also track changes in provider prices, borough-level evidence and subscription regulations with dates and sources.
