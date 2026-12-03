@@ -259,6 +259,24 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   }
 });
 
+test('the Saudi IPO study appears only as historical launch-method evidence in the guide and download', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = renderNycResearchPage(template, nycResearchPages[0]);
+  const demand = guide.split('<section aria-labelledby="fi-demand">')[1].split('</section>')[0];
+  const checks = guide.split('<section aria-labelledby="fi-checks">')[1].split('</section>')[0];
+  const text = investingResearchText();
+  for (const launchChecks of [checks, text.split('What to check before launch')[1]]) {
+    assert.match(launchChecks, /Saudi study of IPOs from 2005 to 2017.*16 of the 76 IPOs with both opinions available.*27 of 103 IPOs with at least one opinion missing/);
+    assert.match(launchChecks, /identify the reviewer and rulebook and find the source of a rating/);
+    assert.match(launchChecks, /U\.S\. screening use and report purchases require separate evidence/);
+    assert.ok(launchChecks.includes('https://cma.gov.sa/en/Market/Documents/The_Impact_of_Shari%27a_Compliance_Advices.pdf#page=14'));
+    assert.ok(launchChecks.includes('https://doi.org/10.1016/j.pacfin.2019.101211'));
+  }
+  for (const demandEvidence of [demand, text.split('What the evidence says about NYC demand')[1].split('What to check before launch')[0]]) {
+    assert.doesNotMatch(demandEvidence, /16 of the 76 IPOs|101211/);
+  }
+});
+
 test('initial HTML supplies a separate optional recruiting disclosure and excludes it from demand evidence', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const pilot = nycResearchPages.find(page => page.path === '/nyc/investing/pilot');

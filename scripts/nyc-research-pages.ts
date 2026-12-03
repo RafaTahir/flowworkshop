@@ -11,7 +11,7 @@ import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
   investingDemandNote, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename,
-  investingResearchText, investingReview, nycInvestingTakeaway,
+  investingResearchText, investingReview, nycInvestingTakeaway, screeningMethodEvidence,
 } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
@@ -104,12 +104,13 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
       'Would everyone see the same stock report, or would the app recommend trades based on someone’s holdings? Paid stock analysis can raise federal and New York adviser-registration questions.',
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
       brokerIdentityCheck.finding + ' ' + brokerIdentityCheck.action,
+      screeningMethodEvidence.finding + ' ' + screeningMethodEvidence.question,
       screeningRecruitment.title + ' · ' + screeningRecruitment.period + '. ' + screeningRecruitment.steps,
       screeningRecruitment.test + ' ' + screeningRecruitment.limits,
       paidPilotChannelFinding.period + '. ' + paidPilotChannelFinding.finding,
       paidPilotChannelFinding.question,
     ],
-    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
+    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningMethodEvidence.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
   },
 };
 

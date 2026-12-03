@@ -16,6 +16,15 @@ test('the screening sample cites official accounting, market-value and screening
   }
 });
 
+test('the guide source audit includes the Saudi securities regulator’s IPO table and published study', () => {
+  for (const url of [
+    'https://cma.gov.sa/en/Market/Documents/The_Impact_of_Shari%27a_Compliance_Advices.pdf',
+    'https://doi.org/10.1016/j.pacfin.2019.101211',
+  ]) {
+    assert.ok(catalog.find(item => item.url === url)?.citations.some(item => item.catalog === 'investing research'));
+  }
+});
+
 test('both primary references for the Queens Museum workshop appear in the public source catalogs', () => {
   for (const url of [
     'https://queensmuseum.org/event/bilalian-night-at-the-museum/',
