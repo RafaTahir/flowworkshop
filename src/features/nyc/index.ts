@@ -2,6 +2,7 @@ import { NYC_SECTORS } from './sectors.ts';
 import { boroughGeography } from './boroughAtlasRoute.ts';
 import { getCertifiedSupplierLookup } from './certifiedSuppliers.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
+import { householdSpending } from './householdSpending.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
 import { getNYCNonemployerSector, NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, type NYCNesSector } from './nonemployer.ts';
@@ -185,11 +186,13 @@ export type NYCMarketActivity = {
   cateringGroup: number | null;
   grocery: number | null;
   school: School;
+  religionReport: NYCSource;
 };
 
 const RELIGION_REFERENCE = {
   title: 'Where to check borough estimates',
   cityFinding: 'PRRI estimates that 3% of New York City adults identified as Muslim in its 2023 model.',
+  queensFinding: 'PRRI’s estimate for Queens County adults in the same model was 6%.',
   methodology: 'PRRI’s January 2026 analysis publishes NYC and borough estimates from its 2023 small-area model using adults surveyed from 2014 to 2023. The U.S. Census Bureau does not collect mandatory religion responses or publish NYC affiliation counts.',
   scope: 'Adult affiliation estimates at city and borough geography. Publishing and survey periods are separate.',
   reuse: 'PRRI publishes the estimates on its site and reserves its rights. Flow links to the original table and map under the publisher’s control.',
@@ -200,7 +203,23 @@ const RELIGION_REFERENCE = {
     NYC_SOURCES.pewData, NYC_SOURCES.asarbMethod, NYC_SOURCES.asarbRights, NYC_SOURCES.arda],
 };
 
+function countyReligionReport(borough: Borough): NYCSource {
+  return {
+    id: `religion-county-${borough.fips}`,
+    title: `2020 U.S. Religion Census · ${borough.county}`,
+    publisher: 'Association of Statisticians of American Religious Bodies via ARDA',
+    url: `https://thearda.com/us-religion/census/congregational-membership?c=${borough.fips}&t=0&y=2020&y2=0`,
+    scope: 'Congregational adherents may include children and nonmember regular participants. The adherence rate is per 1,000 people in the county’s total population. PRRI separately models adult self-identification.',
+    use: 'Reference',
+  };
+}
+
 const MARKET_OPPORTUNITIES = [
+  {
+    title: householdSpending.title,
+    body: [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
+    sources: ['ispuSpending'],
+  },
   {
     title: 'School and institutional meals',
     body: 'The June 2026 City Record includes a halal chicken procurement extension request, and NYC Public Schools lists meal options at individual schools. The November 2026 executive order gives agencies a route to improve service for dietary needs.',
@@ -325,6 +344,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
       restaurants: qcewRow(borough.fips, '7225')?.[0] ?? null,
       cateringGroup: qcewRow(borough.fips, '7223')?.[0] ?? null,
       grocery: qcewRow(borough.fips, '4451')?.[0] ?? null,
+      religionReport: countyReligionReport(borough),
     };
   });
   const relevant = [
@@ -342,7 +362,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
     financeEvents: FINANCE_EVENTS,
     religion: RELIGION_REFERENCE,
     opportunities: MARKET_OPPORTUNITIES,
-    sources: [...keySources].map(key => NYC_SOURCES[key]).concat(schoolSources, RELIGION_REFERENCE.sources),
+    sources: [...keySources].map(key => NYC_SOURCES[key]).concat(schoolSources, RELIGION_REFERENCE.sources, activity.map(row => row.religionReport)),
     limitations: [
       'Borough population estimates cover all ages. PRRI and Pew measure adult affiliation at different geographic scopes, so their shares use distinct denominators.',
       'Finance and Insurance figures cover all private employers reported in NAICS 52. Islamic finance program listings are dated examples. Their evidence is limited to the programs described by the organizers.',
@@ -482,6 +502,7 @@ export function formatNYCAtlasBrief(): string {
     '',
     'AFFILIATION RESEARCH',
     brief.religion.cityFinding,
+    brief.religion.queensFinding,
     brief.religion.methodology,
     brief.religion.reuse,
     NYC_SOURCES.prri.url,

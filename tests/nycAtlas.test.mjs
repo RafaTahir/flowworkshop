@@ -71,19 +71,31 @@ test('borough atlas keeps public meal evidence and licensed geography apart from
   }
   assert.match(brief.religion.reuse, /reserves its rights/);
   assert.match(brief.religion.cityFinding, /3% of New York City adults.*2023/);
-  assert.ok(formatNYCAtlasBrief().includes(brief.religion.cityFinding));
-  assert.ok(formatNYCAtlasBrief().includes('https://datawrapper.dwcdn.net/MvP8j/1/'));
+  assert.match(brief.religion.queensFinding, /Queens County adults in the same model was 6%/);
   assert.ok(brief.religion.sources.find(source => source.id === 'prri-nyc').use === 'Reference');
   assert.match(brief.religion.comparison, /public-use survey file omits geography/);
   assert.match(brief.religion.congregations, /requires permission to redistribute/);
   assert.ok(brief.religion.sources.find(source => source.id === 'arda-2020-county-archive').use === 'Reference');
   const exportText = formatNYCAtlasBrief();
+  assert.ok(exportText.includes(`${brief.religion.cityFinding}\n${brief.religion.queensFinding}`));
+  assert.ok(exportText.includes('https://datawrapper.dwcdn.net/MvP8j/1/'));
+  assert.equal(exportText.split(brief.religion.queensFinding).length, 2);
   assert.match(exportText, /wider New York metropolitan area/);
   assert.match(exportText, /Curtis High School/);
   assert.match(exportText, /prri\.org\/spotlight\/mapping-new-york/);
   assert.match(exportText, /usreligioncensus\.org\/faq/);
   assert.match(exportText, /Pew Research Center bears no responsibility/);
-  assert.doesNotMatch(exportText, /Queens County.*6%/);
+  for (const { borough, religionReport } of brief.activity) {
+    const reportUrl = new URL(religionReport.url);
+    assert.equal(reportUrl.origin, 'https://thearda.com');
+    assert.equal(reportUrl.pathname, '/us-religion/census/congregational-membership');
+    assert.equal(reportUrl.searchParams.get('c'), borough.fips);
+    assert.equal(reportUrl.searchParams.get('y'), '2020');
+    assert.ok(religionReport.title.includes(borough.county));
+    assert.equal(religionReport.use, 'Reference');
+    assert.match(religionReport.scope, /children.*per 1,000 people.*total population.*adult self-identification/);
+    assert.ok(exportText.includes(religionReport.url));
+  }
 });
 
 test('finance activity and documented Islamic finance programs retain distinct scopes and sources', () => {

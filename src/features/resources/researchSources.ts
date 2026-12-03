@@ -1,5 +1,6 @@
 import { NYC_SOURCES } from '../nyc/sources';
 import { investorParticipation } from '../nyc/investorParticipation';
+import { householdSpending } from '../nyc/householdSpending';
 import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
@@ -45,6 +46,11 @@ export const researchSources: Resource[] = [
   { topic: 'customers', ...investorParticipation.summary, publisher: investorParticipation.publisher,
     scope: investorParticipation.scope, period: investorParticipation.period, question: 'How common is investing outside retirement accounts in New York State?',
     limit: investorParticipation.finding + ' ' + investorParticipation.limit },
+  { topic: 'customers', title: 'Employment discrimination reported by Muslim New Yorkers', publisher: 'NYC Commission on Human Rights',
+    url: 'https://www.nyc.gov/assets/cchr/downloads/pdf/publications/MASAJS_Report.pdf#page=12',
+    scope: 'Five boroughs · residents age 16 and older', period: 'Survey fielded October 12–December 4, 2017',
+    question: 'Which interview times would let volunteers take part around work or religious commitments?',
+    limit: 'Of 3,105 respondents, 50.4% identified as Muslim. Among Muslim respondents, 18.7% reported discrimination tied to race, religion or ethnicity in their job or while seeking work since July 2016. This survey describes participants’ experiences. It cannot establish citywide prevalence or demand for an investment app.' },
   { topic: 'customers', title: 'Consumer Complaint Database', publisher: 'Consumer Financial Protection Bureau',
     url: 'https://www.consumerfinance.gov/data-research/consumer-complaints/', scope: 'United States with local filters', period: 'Ongoing',
     question: 'What friction do people describe when using a financial service?', limit: 'Published complaints come from people who reported an issue. Use recurring themes to draft interview questions. Complaint counts cannot establish prevalence.' },
@@ -56,6 +62,8 @@ export const researchSources: Resource[] = [
   { topic: 'competitors', title: 'Storefront Vacancy Dashboard', publisher: 'NYC Comptroller',
     url: 'https://comptroller.nyc.gov/services/for-the-public/storefront-vacancy/dashboard/', scope: 'Neighborhood storefronts', period: 'Quarter-end observations',
     question: 'Where are storefronts occupied or vacant in a candidate area?', limit: 'The field survey describes physical storefronts. Online businesses and upper-floor offices require other sources.' },
+  { topic: 'households', ...householdSpending.source, scope: 'Muslim households in New York City', period: householdSpending.period,
+    question: 'How did researchers estimate NYC Muslim household spending in 2016?', limit: [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' ') },
   { topic: 'households', ...bankAccessReport, scope: 'City and five boroughs',
     question: 'How common is living in a household without a bank account?', limit: 'The unit is a household. The report supplies no religious affiliation, investment intent or subscription take-up.' },
   { topic: 'households', ...NYC_SOURCES.population, scope: 'NYC boroughs', period: 'July 1, 2025 estimates',

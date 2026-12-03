@@ -362,13 +362,16 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
 
   return <>
     <header className="nyc-heading">
-      <div><h1>Muslim markets in New York</h1><p>{atlas.religion.cityFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p></div>
+      <div>
+        <h1>Muslim markets in New York</h1>
+        <p>{atlas.religion.cityFinding} {atlas.religion.queensFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p>
+      </div>
       <Download file="flow-nyc-muslim-markets.txt" content={formatNYCAtlasBrief} />
     </header>
     <section className="nyc-investing-intro">
       <div>
         <h2>Research Islamic investing</h2>
-        <p>Explore investment products, provider checks and New York’s public Islamic finance programs.</p>
+        <p>Compare investing products and fees, or <a className="nyc-demographics-link" href="/nyc/investing#fi-demand">see the evidence for NYC demand</a>.</p>
       </div>
       <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
     </section>
@@ -480,6 +483,11 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <div className="nyc-field-question"><h3>Ask a prospective customer</h3><p>{note.question}</p></div>
         <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
           file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
+        <details className="nyc-employer-context">
+          <summary>Congregational data for {station.borough.name}</summary>
+          <p className="nyc-subtle">{station.religionReport.scope}</p>
+          <ul className="nyc-inline-sources"><li>{sourceLink(station.religionReport)}</li></ul>
+        </details>
       </section>
     </div>
     <h3 className="nyc-section-title">Compare the five boroughs</h3>

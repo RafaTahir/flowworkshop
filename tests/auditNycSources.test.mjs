@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { auditPublicCatalog, publicCatalog } from '../scripts/audit-nyc-sources.mjs';
+import { NYC_SECTOR_CODES } from '../src/features/nyc/sectorNames.ts';
+import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 
 const catalog = await publicCatalog();
 const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
@@ -16,11 +18,40 @@ test('audit inventory contains only HTTPS catalog citations and deduplicates PDF
   assert.ok(catalog.some(entry => entry.url.includes('Research-UnbankedNYC-2023Data.pdf')));
 });
 
+test('audit preserves county profiles and sector example queries and shares one five-county directory request', () => {
+  const profiles = catalog.filter(entry => new URL(entry.url).pathname === '/us-religion/census/congregational-membership');
+  assert.deepEqual(profiles.map(entry => new URL(entry.url).searchParams.get('c')).sort(),
+    ['36005', '36047', '36061', '36081', '36085']);
+  for (const entry of profiles) {
+    const url = new URL(entry.url);
+    assert.equal(url.hostname, 'thearda.com');
+    assert.deepEqual([url.searchParams.get('t'), url.searchParams.get('y'), url.searchParams.get('y2')], ['0', '2020', '0']);
+    assert.ok(entry.citations.some(citation => citation.catalog === 'NYC borough atlas' && citation.url === entry.url));
+  }
+
+  const queries = catalog.filter(entry => {
+    const url = new URL(entry.url);
+    return url.hostname === 'sbsconnect.nyc.gov' && url.pathname === '/business-directory/' && url.searchParams.has('county');
+  });
+  assert.equal(queries.length, NYC_SECTOR_CODES.length + 1);
+  const directory = queries.find(entry => !new URL(entry.url).searchParams.has('naics'));
+  assert.equal(new URL(directory.url).searchParams.get('county'), 'bronx,kings,manhattan,queens,staten-island');
+  assert.equal(directory.citations.length, NYC_SECTOR_CODES.length);
+  for (const code of NYC_SECTOR_CODES) {
+    const expected = getCertifiedSupplierLookup(code);
+    const label = 'NYC suppliers · NAICS ' + code;
+    assert.ok(directory.citations.some(citation => citation.catalog === label && citation.url === expected.directory.url));
+    const example = queries.find(entry => entry.url === expected.example.url);
+    assert.ok(example?.citations.some(citation => citation.catalog === label && citation.title === expected.example.title));
+  }
+});
+
 test('audit records distinct transport outcomes and only requests exact public catalog URLs', async () => {
   const throttled = source(/csv-data-slices/);
   const skipped = source(/cew\/questions-and-answers/);
   const missing = source(/naics\.html$/);
   const gone = source(/computer_software\.htm/);
+  const supplierBase = source(/sbsconnect\.nyc\.gov\/business-directory\/$/);
   const redirect = source(/opendata\/get-started/);
   const target = source(/geosearch\.planninglabs\.nyc\/docs/);
   const outOfScope = source(/appearance-enhancement-business/);
@@ -36,6 +67,7 @@ test('audit records distinct transport outcomes and only requests exact public c
     [throttled, new Response(null, { status: 429, headers: { 'Retry-After': '60' } })],
     [missing, new Response(null, { status: 404 })],
     [gone, new Response(null, { status: 410 })],
+    [supplierBase, new Response(null, { status: 429, headers: { 'Retry-After': '120' } })],
     [redirect, new Response(null, { status: 301, headers: { Location: target } })],
     [outOfScope, new Response(null, { status: 302, headers: { Location: 'https://example.test/other?nonce=hidden' } })],
     [unauthorized, new Response(null, { status: 403 })],
@@ -66,6 +98,10 @@ test('audit records distinct transport outcomes and only requests exact public c
   assert.equal(result(skipped).outcome, 'skipped-host-throttled');
   assert.equal(result(skipped).status, null);
   assert.equal(result(skipped).hops[0].retryAfter, '60');
+  const supplierQueries = audit.results.filter(entry => entry.url.startsWith(supplierBase + '?'));
+  assert.equal(supplierQueries.length, NYC_SECTOR_CODES.length + 1);
+  assert.ok(supplierQueries.every(entry => entry.outcome === 'skipped-host-throttled' && entry.hops[0].throttledAt === supplierBase));
+  assert.ok(!requested.some(url => url.startsWith(supplierBase + '?')));
   assert.equal(result(missing).outcome, 'http-not-found');
   assert.equal(result(gone).outcome, 'http-gone');
   assert.equal(result(unauthorized).outcome, 'access-restricted');

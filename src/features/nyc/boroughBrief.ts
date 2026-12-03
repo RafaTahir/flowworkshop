@@ -138,7 +138,7 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
   if (!activity || !Object.prototype.hasOwnProperty.call(notes, layer)) {
     throw new Error('Choose a borough and supported map layer to download a field note.');
   }
-  const { borough } = activity;
+  const { borough, religionReport } = activity;
   const note = boroughLayerNote(activity, layer, atlas);
   const sources = new Map(note.sources.map(source => [source.url, source.title]));
   return [
@@ -159,6 +159,10 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     'SOURCES',
     'Sources checked ' + NYC_CHECKED_ON,
     ...Array.from(sources, ([url, title]) => `${title} · ${url}`),
+    '',
+    'OPTIONAL DEMOGRAPHIC CONTEXT',
+    `${religionReport.title} · ${religionReport.url}`,
+    religionReport.scope,
     '',
     'OPEN THE ATLAS',
     new URL(atlasPath({ borough: boroughId, layer }), 'https://flowworkshop.vercel.app').href,
