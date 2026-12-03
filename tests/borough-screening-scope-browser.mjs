@@ -35,6 +35,15 @@ async function changeLocation(page, scope) {
   await page.waitForURL(address(scope));
 }
 
+async function dictateLocation(page, phrase) {
+  const picker = chooser(page);
+  if (!await picker.evaluate(details => details.open)) await picker.locator('summary').press('Enter');
+  await picker.getByRole('button', { name: 'Speak a collection location', exact: true }).tap();
+  const editor = picker.getByRole('textbox', { name: 'Review your spoken answer' });
+  await editor.fill(phrase);
+  await picker.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+}
+
 async function count(page, label) {
   await button(page, 'Start an interview').tap();
   await page.getByRole('heading', { name: 'Which stock screening option would you choose?', exact: true }).waitFor();
@@ -57,8 +66,22 @@ async function download(page, scope) {
   return text;
 }
 
+async function visitPaidComparison(page, scope, counts) {
+  await page.getByRole('link', { name: 'Compare paid pilots', exact: true }).press('Enter');
+  await page.getByRole('heading', { name: 'Compare paid pilots', exact: true }).waitFor();
+  const back = page.getByRole('link', { name: /Back to the screening test/i });
+  assert.equal(await back.getAttribute('href'), new URL(address(scope)).pathname);
+  await back.press('Enter');
+  await expectTally(page, scope, counts);
+}
+
 try {
   const context = await browser.newContext({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', acceptDownloads: true });
+  // Drive only the device-dictation review. No recording permission or model is required.
+  await context.addInitScript(() => {
+    for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, name, { value: undefined });
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
+  });
   const writes = [];
   const errors = [];
   context.on('page', page => page.on('pageerror', err => errors.push(err.message)));
@@ -104,7 +127,11 @@ try {
   const bronxText = await download(page, 'Bronx');
   assert.match(bronxText, /Free stock status · 1/);
   assert.match(bronxText, /\$5 monthly plan · 0/);
-  await changeLocation(page, 'Queens');
+  await visitPaidComparison(page, 'Bronx', [1, 0, 0]);
+  await dictateLocation(page, 'Queens or Brooklyn');
+  await chooser(page).getByRole('status').filter({ hasText: /choose one borough/i }).waitFor();
+  await expectTally(page, 'Bronx', [1, 0, 0]);
+  await dictateLocation(page, 'Queens');
   await expectTally(page, 'Queens', [0, 1, 0]);
   await page.reload();
   await expectTally(page, 'Queens', [0, 1, 0]);
@@ -135,6 +162,7 @@ try {
   await expectTally(page, 'Bronx', [0, 0, 0]);
   await changeLocation(page, generic);
   await expectTally(page, generic, [0, 0, 1]);
+  await visitPaidComparison(page, generic, [0, 0, 1]);
   await page.reload();
   assert.match(await download(page, generic), /Neither option · 1/);
 
