@@ -1,0 +1,84 @@
+import { NYC_SOURCES } from '../nyc/sources';
+
+export const researchTopics = {
+  customers: 'Customers & demand',
+  competitors: 'Competition',
+  households: 'Households',
+  rules: 'Rules & licensing',
+} as const;
+export type ResearchTopic = keyof typeof researchTopics;
+export type Resource = {
+  topic: ResearchTopic;
+  title: string;
+  publisher: string;
+  url: string;
+  scope: string;
+  period: string;
+  question: string;
+  limit: string;
+};
+
+export const bankAccessReport = {
+  title: 'Where Are the Unbanked in NYC?',
+  publisher: 'NYC Department of Consumer and Worker Protection',
+  url: 'https://www.nyc.gov/assets/dca/downloads/pdf/media/Research-UnbankedNYC-2023Data.pdf',
+  period: '2023 estimates',
+  city: { name: 'New York City', households: 238900, percent: 7.0 },
+  boroughs: [
+    { name: 'Bronx', households: 72500, percent: 13.5 },
+    { name: 'Brooklyn', households: 68600, percent: 6.6 },
+    { name: 'Manhattan', households: 47700, percent: 6.1 },
+    { name: 'Queens', households: 42600, percent: 4.9 },
+    { name: 'Staten Island', households: 7600, percent: 4.5 },
+  ],
+};
+
+export const researchSources: Resource[] = [
+  { topic: 'customers', title: 'Commercial District Needs Assessments', publisher: 'NYC Small Business Services',
+    url: 'https://www.nyc.gov/site/sbs/neighborhoods/commercial-district-needs-assessments.page', scope: 'Commercial corridors', period: 'Varies by district report',
+    question: 'What do shoppers and merchants in a specific neighborhood say is missing?', limit: 'Each report covers selected corridors and survey participants. Check fieldwork dates and the number of respondents.' },
+  { topic: 'customers', ...NYC_SOURCES.sales, scope: 'NYC tax jurisdiction', period: 'Quarterly',
+    question: 'Which taxable categories already generate sales in the city?', limit: 'Taxable sales and purchases cover only part of the market. Choose the matching industry and compare the same quarter across years.' },
+  { topic: 'customers', title: 'Consumer Complaint Database', publisher: 'Consumer Financial Protection Bureau',
+    url: 'https://www.consumerfinance.gov/data-research/consumer-complaints/', scope: 'United States with local filters', period: 'Ongoing',
+    question: 'What friction do people describe when using a financial service?', limit: 'Published complaints come from people who reported an issue. Use recurring themes to draft interview questions. Complaint counts cannot establish prevalence.' },
+  { topic: 'competitors', ...NYC_SOURCES.qcew, scope: 'County × industry', period: '2025 annual average used in Flow',
+    question: 'How many employer locations already operate in this industry?', limit: 'One company can operate several establishments. The series omits most self-employed workers and suppresses some data.' },
+  { topic: 'competitors', title: 'Nonemployer Statistics', publisher: 'U.S. Census Bureau',
+    url: 'https://www.census.gov/data/developers/data-sets/nonemp-api.2024.html', scope: 'County × industry', period: '2024 reference year',
+    question: 'How much competition comes from businesses without paid employees?', limit: 'The series covers 18 sectors and qualifying tax filers. Receipts measure business revenue before expenses.' },
+  { topic: 'competitors', title: 'Storefront Vacancy Dashboard', publisher: 'NYC Comptroller',
+    url: 'https://comptroller.nyc.gov/services/for-the-public/storefront-vacancy/dashboard/', scope: 'Neighborhood storefronts', period: 'Quarter-end observations',
+    question: 'Where are storefronts occupied or vacant in a candidate area?', limit: 'The field survey describes physical storefronts. Online businesses and upper-floor offices require other sources.' },
+  { topic: 'households', ...bankAccessReport, scope: 'City and five boroughs',
+    question: 'How common is living in a household without a bank account?', limit: 'The unit is a household. The report supplies no religious affiliation, investment intent or subscription take-up.' },
+  { topic: 'households', ...NYC_SOURCES.population, scope: 'NYC boroughs', period: 'July 1, 2025 estimates',
+    question: 'How many residents are in each borough?', limit: 'This is a count of residents of all ages. Define eligibility before estimating a serviceable market.' },
+  { topic: 'households', ...NYC_SOURCES.prri, scope: 'City and five counties', period: '2023 model',
+    question: 'What does the publisher estimate about religious affiliation among NYC adults?', limit: 'Use the publisher’s estimates and methodology. A modeled adult share cannot identify individuals or predict interest in an investment product.' },
+  { topic: 'rules', title: 'Step by Step business requirements', publisher: 'NYC Business',
+    url: 'https://nyc-business.nyc.gov/nycbusiness/wizard', scope: 'Business activity and location', period: 'Current provider guidance',
+    question: 'Which permits should an operator investigate before opening?', limit: 'The city tailors results to the activity. Verify fees, effective dates and applicability with each issuing agency.' },
+  { topic: 'rules', title: 'Investment adviser registration FAQ', publisher: 'New York Attorney General',
+    url: 'https://ag.ny.gov/investment-advisers-faq', scope: 'New York State', period: 'Current provider guidance',
+    question: 'Which adviser registration questions does the planned service raise?', limit: 'Review the actual services, compensation and parties with qualified counsel. A subscription fee alone cannot determine registration duties.' },
+  { topic: 'rules', title: 'Investment professional background check', publisher: 'U.S. Securities and Exchange Commission',
+    url: 'https://www.investor.gov/backgroundcheck', scope: 'US advisers and brokers', period: 'Current public filings',
+    question: 'Where can I check an advisory or brokerage partner’s registration history?', limit: 'Search by the legal entity and confirm the registration number. A listing does not establish suitability or Shariah compliance.' },
+];
+
+export function isResearchTopic(value: string | null): value is ResearchTopic {
+  return value !== null && Object.prototype.hasOwnProperty.call(researchTopics, value);
+}
+
+export function resourceNotes(topic?: ResearchTopic) {
+  const rows = researchSources.filter(row => !topic || row.topic === topic);
+  const lines = ['FLOW / NYC RESEARCH SOURCES', topic ? researchTopics[topic] : 'All topics', 'References checked 3 December 2026.', ''];
+  for (const row of rows) lines.push(row.title, row.publisher + ' · ' + row.scope + ' · ' + row.period, row.question, row.limit, row.url, '');
+  if (!topic || topic === 'households') {
+    lines.push('HOUSEHOLDS WITHOUT A BANK ACCOUNT · 2023', ...[bankAccessReport.city, ...bankAccessReport.boroughs].map(row =>
+      row.name + ' · ' + row.households.toLocaleString('en-US') + ' households · ' + row.percent.toFixed(1) + '% of households in this area'),
+      'Rounded estimates. The citywide total is published separately.', bankAccessReport.url);
+  }
+  return lines.join('\n');
+}

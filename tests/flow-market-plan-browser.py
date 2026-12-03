@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from flow_tile_controls import answer_note
 
 BASE = os.environ.get('FLOW_TEST_URL', 'http://127.0.0.1:4173').rstrip('/')
 ARTIFACTS = Path(os.environ.get('FLOW_TEST_ARTIFACTS', '/tmp/flow-market-plan-browser'))
@@ -52,7 +53,7 @@ def note_field(page, country):
     card = page.locator(f'.mph-market[data-market="{country.lower()}"]')
     if not card.locator('.mph-next-step').evaluate('(node) => node.open'):
         card.locator('.mph-next-step summary').click()
-    return page.get_by_label(f'Your next step for {country}', exact=True)
+    return card.get_by_role('group', name='Choose your next step', exact=True)
 
 
 def assert_no_overflow(page):
@@ -60,12 +61,12 @@ def assert_no_overflow(page):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+    browser = playwright.chromium.launch(executable_path=os.environ.get('FLOW_CHROMIUM_PATH', '/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
     try:
         for theme in ['dark', 'light']:
             for width in [360, 390, 1165, 1440]:
                 context = context_for(browser, theme, width)
-                page = context.new_page(); page.goto(BASE, wait_until='networkidle')
+                page = context.new_page(); page.goto(BASE + '/#/research', wait_until='networkidle')
                 original = page.evaluate(f'localStorage.getItem({json.dumps(NOTEBOOK)})')
                 expect(page.locator('.market-country-card[data-market="malaysia"] .market-gdp-trend')).to_contain_text('Own scale')
                 expect(page.get_by_role('button', name='Add Vietnam to shortlist and explore', exact=True)).to_have_count(1)
@@ -82,7 +83,7 @@ with sync_playwright() as playwright:
                 expect(page.locator('.mph-notebook')).to_contain_text('Jakarta province and the City of Manila')
                 assert page.evaluate(f'localStorage.getItem({json.dumps(NOTEBOOK)})') == original
                 note = f'Synthetic next-step fixture for {theme} {width}; not a market finding.'
-                note_field(page, 'Malaysia').fill(note)
+                answer_note(note_field(page, 'Malaysia'), note)
                 expect(page.get_by_role('status').filter(has_text='Next steps saved')).to_be_visible()
                 assert page.evaluate(f'localStorage.getItem({json.dumps(NOTEBOOK)})') == original
                 with page.expect_download() as download:
@@ -97,7 +98,7 @@ with sync_playwright() as playwright:
                 assert 'unverified planning notes' in exported['limitation']
                 assert not any(key in exported['markets'][0] for key in ['score', 'survivalProbability', 'preparation'])
                 page.reload(wait_until='networkidle')
-                expect(note_field(page, 'Malaysia')).to_have_value(note)
+                expect(note_field(page, 'Malaysia')).to_have_attribute('data-value', note)
                 assert_no_overflow(page)
                 page.screenshot(path=str(ARTIFACTS / f'malaysia-plan-{theme}-{width}.png'), full_page=True)
                 page.get_by_role('link', name='Open city notebook', exact=True).click()
@@ -112,7 +113,7 @@ with sync_playwright() as playwright:
                 assert old_export['workspace'] == FIXTURE
                 assert [item['score'] for item in old_export['assessments']] == [0, 50]
                 open_plan(page)
-                expect(note_field(page, 'Malaysia')).to_have_value(note)
+                expect(note_field(page, 'Malaysia')).to_have_attribute('data-value', note)
                 page.locator('.flow-header').get_by_role('link', name='Explore markets', exact=True).click()
                 page.get_by_role('button', name='Deselect Malaysia', exact=True).click()
                 open_plan(page)
@@ -121,26 +122,26 @@ with sync_playwright() as playwright:
                 page.get_by_role('link', name='Choose markets', exact=True).click()
                 page.get_by_role('button', name='Select Malaysia', exact=True).click()
                 open_plan(page)
-                expect(note_field(page, 'Malaysia')).to_have_value(note)
+                expect(note_field(page, 'Malaysia')).to_have_attribute('data-value', note)
                 RESULTS.append({'theme': theme, 'width': width, 'notebookPreserved': True, 'passed': True})
                 context.close()
 
         # Session-only selections and notes survive real route remounts, without
         # claiming they will survive a reload when browser storage is denied.
         context = context_for(browser, 'dark', 390, blocked=True)
-        page = context.new_page(); page.goto(BASE, wait_until='networkidle')
+        page = context.new_page(); page.goto(BASE + '/#/research', wait_until='networkidle')
         assert page.evaluate("() => { try { localStorage.getItem('test'); return false; } catch { return true; } }")
         for country in ['Singapore', 'Thailand']:
             page.get_by_role('button', name=f'Deselect {country}', exact=True).click()
         page.get_by_role('button', name='Select Malaysia', exact=True).click()
         open_plan(page)
         expect(page.locator('.mph-market')).to_have_count(1)
-        note_field(page, 'Malaysia').fill('Synthetic session-only note; not a market fact.')
+        answer_note(note_field(page, 'Malaysia'), 'Synthetic session-only note; not a market fact.')
         expect(page.get_by_role('status').filter(has_text='Session only')).to_be_visible()
         page.locator('.flow-header').get_by_role('link', name='Explore markets', exact=True).click()
         expect(page.get_by_role('button', name='Deselect Malaysia', exact=True)).to_have_count(1)
         open_plan(page)
-        expect(note_field(page, 'Malaysia')).to_have_value('Synthetic session-only note; not a market fact.')
+        expect(note_field(page, 'Malaysia')).to_have_attribute('data-value', 'Synthetic session-only note; not a market fact.')
         assert_no_overflow(page)
         context.close()
         assert not ERRORS, ERRORS

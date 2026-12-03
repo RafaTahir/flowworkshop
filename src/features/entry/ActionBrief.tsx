@@ -1,0 +1,107 @@
+import { useMemo, useRef, useState } from 'react';
+import { Bookmark, Building2, Check, Download, MapPinned, SlidersHorizontal } from 'lucide-react';
+import type { GlobeCity } from '../../data/globeCities';
+import { downloadText } from '../../lib/downloadText';
+import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
+import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
+import { ProgressNotice } from './ProgressNotice';
+import { entryHref, industryChoices } from './selection';
+import './actionProgress.css';
+
+export default function ActionBrief({ city, industry }: { city: GlobeCity; industry: string }) {
+  const option = industryChoices(city).find(item => item.id === industry);
+  const chosen = option?.id ?? 'all';
+  const industryLabel = option?.label ?? 'All industries';
+  const plan = useMemo(() => buildActionPlan(city, chosen, industryLabel), [city, chosen, industryLabel]);
+  const workspace = usePlanTracking();
+  const tracked = workspace.plans.find(row => row.cityId === city.id && row.industry === chosen);
+  const completed = tracked?.completed ?? [];
+  const saved = tracked?.bookmarked ?? false;
+  const status = checklistStatus(plan.phases, completed);
+  const selection = { cityId: city.id, industry: chosen };
+  const tiles = useRef(new Map<ActionStepId, HTMLButtonElement>());
+  const [message, setMessage] = useState('');
+
+  function toggleSaved() {
+    planTracker.set(selection, 'bookmark', !saved);
+    const state = planTracker.getSnapshot();
+    if (state.pending || !state.readable) { setMessage(''); return; }
+    setMessage(saved
+      ? (completed.length ? 'Bookmark removed. Your checklist is still in Saved work.' : 'Removed from saved work.')
+      : 'Saved on this device.');
+  }
+
+  function download() {
+    const filename = 'flow-' + city.id + '-' + chosen.replace(/[^a-zA-Z0-9-]/g, '-') + '-plan.txt';
+    downloadText(filename, formatActionPlan(plan, completed));
+    setMessage('Your plan is ready to download.');
+  }
+
+  return <article className="fe-wrap fe-page fe-brief">
+    <a className="fe-back" href="#/">‹ Home</a>
+    <div className="fe-intro">
+      <div><p className="fe-overline">Market-entry action plan</p><h1>{city.name}</h1>
+        <p className="fe-lede">{plan.industry} · Evidence and actions for your first 90 days.</p>
+      </div>
+      <div className="fe-actions">
+        <button className="fe-button fe-ink" onClick={download}><Download size={17} aria-hidden="true"/>Download plan</button>
+        <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
+          {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
+        </button>
+        <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
+      </div>
+    </div>
+    <p className="fe-feedback" role="status">{message}</p>
+    <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
+    {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
+    {city.id === 'new-york' && <div className="fe-crosslinks">
+      <a href="#/nyc/muslim-markets"><MapPinned aria-hidden="true"/>Muslim markets in New York</a>
+      <a href={'#/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>
+    </div>}
+
+    <section className="fe-tracker" aria-labelledby="checklist-heading">
+      <div className="fe-tracker-head">
+        <div><h2 id="checklist-heading">Your 90-day plan</h2>
+          <p>Tap a task when you finish. Find your progress in <a href="#/saved">Saved work</a>.</p>
+        </div>
+        <div className="fe-tracker-progress">
+          <strong aria-live="polite" aria-atomic="true">{status.done} of {status.total} tasks complete</strong>
+          <progress aria-label="Action plan progress" value={status.done} max={status.total}/>
+        </div>
+      </div>
+      {status.next ?
+        <button className="fe-next-task" onClick={() => { if (status.next) tiles.current.get(status.next.id)?.focus(); }}>
+          <span>Next action · By day {status.next.day}</span><strong>{status.next.title}</strong><span aria-hidden="true">↓</span>
+        </button> :
+        <p className="fe-next-task fe-finished"><Check aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
+      <ol className="fe-milestones">
+        {plan.phases.map(phase => <li key={phase.day}>
+          <p className="fe-overline">By day {phase.day}</p><h3>{phase.title}</h3>
+          <ul className="fe-task-list">{phase.steps.map(step => {
+            const checked = completed.includes(step.id);
+            return <li key={step.id}><button type="button" role="checkbox" aria-checked={checked}
+              aria-labelledby={'task-' + step.id} aria-describedby={'detail-' + step.id}
+              ref={node => { if (node) tiles.current.set(step.id, node); else tiles.current.delete(step.id); }}
+              onClick={() => { setMessage(''); planTracker.set(selection, step.id, !checked); }}>
+              <span className="fe-check-mark" aria-hidden="true">{checked && <Check size={15}/>}</span>
+              <span><strong id={'task-' + step.id}>{step.title}</strong><span id={'detail-' + step.id}>{step.detail}</span></span>
+            </button></li>;
+          })}</ul>
+          <p className="fe-outcome"><strong>Deliverable</strong> {phase.deliverable}</p>
+        </li>)}
+      </ol>
+    </section>
+
+    <h2>What the evidence says</h2>
+    <div className="fe-findings">{plan.findings.map(item => <section key={item.title}>
+      <h3>{item.title}</h3><p>{item.reading}</p><small>{item.period}</small>
+      <details><summary>Open question and next action</summary><p>{item.gap}</p><p>{item.action}</p></details>
+      <a href={item.url} target="_blank" rel="noreferrer">{item.source}</a>
+    </section>)}</div>
+    {plan.sectorDetail && <details className="fe-disclosure"><summary>Industry evidence included in this download</summary><p className="fe-preserve">{plan.sectorDetail}</p></details>}
+    {plan.contextCredits.length > 0 && <details className="fe-disclosure"><summary>Sources and reuse notes</summary>{plan.contextCredits.map(line => <p key={line}>{line}</p>)}</details>}
+    <div className="fe-crosslinks"><a href={'#/city/' + city.id + '/launch-path'}>Read the {city.name} launch guide</a>
+      <a href="#/markets">Choose another market</a>{chosen !== 'all' && <a href={entryHref(city.id)}>All-industry plan</a>}
+    </div>
+  </article>;
+}

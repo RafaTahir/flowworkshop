@@ -1,3 +1,4 @@
+import { TileSelect } from '../features/voice/AnswerTiles';
 import SourceNotice from './SourceNotice';
 import React, { useState, useEffect } from 'react';
 import { BookOpen, TrendingUp, TrendingDown, Target, AlertCircle, CheckCircle, ExternalLink } from 'lucide-react';
@@ -83,30 +84,22 @@ const CaseStudies: React.FC<CaseStudiesProps> = ({ selectedCountries, onCaseStud
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">Outcome Type</label>
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as typeof selectedType)}
-              className="w-full bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-2 focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-            >
+            <TileSelect value={selectedType} label="Report type" onChoose={answer => setSelectedType(answer as typeof selectedType)}>
               <option value="all">All Cases</option>
               <option value="success">Success Stories</option>
               <option value="failure">Learning Cases</option>
               <option value="ongoing">Ongoing Cases</option>
-            </select>
+            </TileSelect>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">Industry</label>
-            <select
-              value={selectedIndustry}
-              onChange={(e) => setSelectedIndustry(e.target.value)}
-              className="w-full bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-2 focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-            >
+            <TileSelect value={selectedIndustry} label="Industry" onChoose={answer => setSelectedIndustry(answer)}>
               <option value="all">All Industries</option>
               {industries.map(industry => (
                 <option key={industry} value={industry}>{industry}</option>
               ))}
-            </select>
+            </TileSelect>
           </div>
 
           <div className="flex items-end">

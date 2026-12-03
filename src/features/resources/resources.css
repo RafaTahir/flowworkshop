@@ -1,0 +1,25 @@
+.fr-library {padding-bottom:1rem}
+.fr-topics,.fr-metrics {display:flex;flex-wrap:wrap;gap:.4rem}
+.fr-topics {margin:1.5rem 0 .6rem}
+.fr-topics a,.fr-metrics button {min-height:44px;display:inline-flex;align-items:center;padding:.45rem .86rem;border:1px solid var(--fe-line);border-radius:1.4rem;font-size:.9rem;font-weight:600;background:white}
+.fr-topics a[aria-current],.fr-metrics button[aria-pressed="true"] {color:white;background:#214f3b;border-color:#214f3b}
+.fr-count,.fr-chart-note,.fr-citation span,.fr-citation small,.fr-list li>div>small {color:var(--fe-muted);font-size:.84rem}
+.fr-list {list-style:none;margin:1rem 0;padding:0;border-top:1px solid var(--fe-line)}
+.fr-list li {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(1.2rem,6vw,5rem);padding:1.3rem .25rem;border-bottom:1px solid var(--fe-line)}
+.fr-list li h2 {margin:.25rem 0 .4rem;font:600 clamp(1.05rem,2vw,1.28rem)/1.35 system-ui;letter-spacing:-.02em}
+.fr-list li p,.fr-bank-copy p {max-width:66ch;color:var(--fe-muted)}
+.fr-citation {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.2rem}
+.fr-citation a,.fr-bank-copy a {display:inline;color:#205e40;font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.fr-citation a svg,.fr-bank-copy a svg {display:inline;vertical-align:middle}
+.fr-bank {margin:1.25rem 0 1.8rem;padding:clamp(18px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:clamp(1rem,4vw,4rem);background:#e9f1e5;border:1px solid #c5d6c4;border-radius:12px}
+.fr-bank h2 {font-size:clamp(1.8rem,2.8vw,2.7rem);margin:.65rem 0 1rem}
+.fr-bank-copy a {display:inline-block;margin-top:.85rem}
+.fr-chart table {width:100%;margin:.75rem 0 .4rem;border-collapse:collapse}
+.fr-chart caption {text-align:left;margin-bottom:.5rem;font-size:.87rem;color:var(--fe-muted)}
+.fr-chart th,.fr-chart td {padding:.25rem 0}
+.fr-chart th {padding-right:.5rem;text-align:left;width:6.6rem;font-size:.87rem}
+.fr-chart td {white-space:nowrap}
+.fr-chart td strong {display:inline-block;text-align:right;width:4.2rem;font-variant-numeric:tabular-nums;font-size:.88rem}
+.fr-track {display:inline-block;width:calc(100% - 4.2rem);height:.6rem;border-radius:2px;background:#d6e3d3}
+.fr-track i {display:block;height:100%;background:#3e7758;border-radius:2px}
+@media(max-width:700px){.fr-list li,.fr-bank {grid-template-columns:1fr}.fr-list li{gap:.65rem}.fr-citation a{padding:.15rem 0}.fr-metrics button{font-size:.82rem;padding:.4rem .62rem}}

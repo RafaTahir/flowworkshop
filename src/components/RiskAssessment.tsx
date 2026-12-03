@@ -1,3 +1,4 @@
+import { TileSelect } from '../features/voice/AnswerTiles';
 import SourceNotice from './SourceNotice';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
@@ -67,18 +68,12 @@ export default function RiskAssessment() {
           <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
             Country
           </label>
-          <select
-            value={selectedCountry}
-            onChange={(e) => setSelectedCountry(e.target.value)}
-            className={`w-full px-4 py-2 rounded-lg border ${
-              theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
-            }`}
-          >
+          <TileSelect value={selectedCountry} label="Market" onChoose={answer => setSelectedCountry(answer)}>
             <option value="">Select a country</option>
             {countries.map((country) => (
               <option key={country} value={country}>{country}</option>
             ))}
-          </select>
+          </TileSelect>
         </div>
 
         {loading ? (

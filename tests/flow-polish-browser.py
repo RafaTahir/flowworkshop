@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from flow_tile_controls import answer_note
 
 BASE = os.environ.get('FLOW_TEST_URL', 'http://127.0.0.1:4173').rstrip('/')
 ARTIFACTS = Path(os.environ.get('FLOW_TEST_ARTIFACTS', '/workspace/scratch/flow-polish/after'))
@@ -34,7 +35,7 @@ def no_overflow(page):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+    browser = playwright.chromium.launch(executable_path=os.environ.get('FLOW_CHROMIUM_PATH', '/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
     try:
         for theme in ['dark', 'light']:
             for width in [360, 390, 768, 1440]:
@@ -51,7 +52,7 @@ with sync_playwright() as playwright:
                 context.route('**/*', local_only)
                 page = context.new_page()
                 page.on('pageerror', lambda error: ERRORS.append(str(error)))
-                page.goto(BASE, wait_until='networkidle')
+                page.goto(BASE + '/#/research', wait_until='networkidle')
                 expect(page.locator('html')).to_have_class(theme)
                 expect(page.locator('.market-country-card')).to_have_count(6)
                 expect(page.locator('.market-country-card>.market-scene')).to_have_count(6)
@@ -62,6 +63,14 @@ with sync_playwright() as playwright:
                     expect(card.locator('.market-gdp-trend')).to_contain_text('2014–2023 · US$')
                     for value in card.locator('.market-snapshot-metrics dd').all():
                         assert value.get_attribute('aria-label').endswith(', 2023')
+                # Defaults are available before any edit is persisted. Confirm a real edit across reload.
+                thailand = page.locator('.market-country-card[data-market="thailand"]')
+                thailand.get_by_role('button', name='Deselect Thailand', exact=True).click()
+                assert selection(page) == {'singapore'}
+                page.reload(wait_until='networkidle')
+                unselected = thailand.get_by_role('button', name='Select Thailand', exact=True)
+                expect(unselected).to_have_attribute('aria-pressed', 'false')
+                unselected.click()
                 initial = selection(page)
                 assert initial == {'singapore', 'thailand'}
                 header = page.locator('.flow-header')
@@ -71,8 +80,8 @@ with sync_playwright() as playwright:
                 no_overflow(page)
 
                 if width <= 390:
-                    expect(primary.locator('a:visible, button:visible')).to_have_count(4)
-                    for role, name in [('link', 'Explore markets'), ('button', 'Search'), ('button', 'Compare'), ('link', 'Your plan')]:
+                    expect(primary.locator('a:visible, button:visible')).to_have_count(5)
+                    for role, name in [('link', 'World'), ('link', 'Explore markets'), ('button', 'Search'), ('button', 'Compare'), ('link', 'Your plan')]:
                         expect(primary.get_by_role(role, name=name, exact=True)).to_be_visible()
                     fits_horizontally(primary)
                     fits_horizontally(modes)
@@ -105,16 +114,16 @@ with sync_playwright() as playwright:
 
                 # Searching hides other cards without removing their selection.
                 header.get_by_role('button', name='Search', exact=True).click()
-                search = page.get_by_role('textbox', name='Search markets or cities', exact=True)
+                search = page.locator('#market-search')
                 expect(search).to_be_focused()
-                search.fill('Reykjavik')
+                answer_note(page.get_by_role('group', name='Find a market or city', exact=True), 'Reykjavik')
                 expect(page.get_by_role('status').filter(has_text='No markets match')).to_be_visible()
                 expect(page.locator('.market-rail-controls')).to_have_count(0)
                 assert selection(page) == initial
-                search.fill('SGP')
+                answer_note(page.get_by_role('group', name='Find a market or city', exact=True), 'SGP')
                 expect(page.locator('.market-country-card[data-market="singapore"]')).to_have_count(1)
                 expect(page.locator('.explorer-search-count')).to_contain_text('1 market matching')
-                search.fill('Vietnam')
+                answer_note(page.get_by_role('group', name='Find a market or city', exact=True), 'Vietnam')
                 expect(page.locator('.market-country-card')).to_have_count(1)
                 expect(page.locator('.market-rail-controls')).to_have_count(0)
                 assert selection(page) == initial

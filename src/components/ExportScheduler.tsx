@@ -1,3 +1,4 @@
+import { TileNote, TileSelect } from '../features/voice/AnswerTiles';
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, Download, Trash2, Plus, CheckCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -237,44 +238,30 @@ const ExportScheduler: React.FC = () => {
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Export Name
                 </label>
-                <input
-                  type="text"
-                  value={newExport.name}
-                  onChange={(e) => setNewExport({ ...newExport, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-                  placeholder="Weekly Market Report"
-                />
+                <TileNote value={newExport.name} label="Report name" suggestions={["Market report","Industry brief","Weekly overview"]} onChoose={answer => setNewExport({ ...newExport, name: answer })} />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Export Format
                 </label>
-                <select
-                  value={newExport.export_type}
-                  onChange={(e) => setNewExport({ ...newExport, export_type: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-                >
+                <TileSelect value={newExport.export_type} label="Export type" onChoose={answer => setNewExport({ ...newExport, export_type: answer })}>
                   <option value="pdf">PDF</option>
                   <option value="xlsx">Excel</option>
                   <option value="csv">CSV</option>
                   <option value="json">JSON</option>
-                </select>
+                </TileSelect>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Schedule
                 </label>
-                <select
-                  value={newExport.schedule}
-                  onChange={(e) => setNewExport({ ...newExport, schedule: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-                >
+                <TileSelect value={newExport.schedule} label="Export schedule" onChoose={answer => setNewExport({ ...newExport, schedule: answer })}>
                   <option value="daily">Daily (9 AM)</option>
                   <option value="weekly">Weekly (Monday 9 AM)</option>
                   <option value="monthly">Monthly (1st day, 9 AM)</option>
-                </select>
+                </TileSelect>
               </div>
             </div>
 

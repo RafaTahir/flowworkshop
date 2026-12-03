@@ -1,3 +1,4 @@
+import { TileNote, TileSelect } from '../features/voice/AnswerTiles';
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, CreditCard as Edit2, AlertCircle, CheckCircle, TrendingDown, Users, FileText, Briefcase, Clock } from 'lucide-react';
 import alertService, { AlertRule } from '../services/alertService';
@@ -283,13 +284,7 @@ const AlertManager: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Rule Name
                 </label>
-                <input
-                  type="text"
-                  value={formState.name}
-                  onChange={e => setFormState({ ...formState, name: e.target.value })}
-                  placeholder="e.g., Alert when SGX drops 5%"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <TileNote value={formState.name} label="Alert name" suggestions={["Market update","Competitor activity","Regulatory update"]} onChoose={answer => setFormState({ ...formState, name: answer })} />
               </div>
 
               {/* Description */}
@@ -297,13 +292,7 @@ const AlertManager: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Description (optional)
                 </label>
-                <textarea
-                  value={formState.description}
-                  onChange={e => setFormState({ ...formState, description: e.target.value })}
-                  placeholder="What should this alert watch for?"
-                  rows={2}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                />
+                <TileNote value={formState.description} label="Alert description" onChoose={answer => setFormState({ ...formState, description: answer })} />
               </div>
 
               {/* Rule Type */}
@@ -311,17 +300,13 @@ const AlertManager: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Alert Type
                 </label>
-                <select
-                  value={formState.rule_type}
-                  onChange={e => setFormState({ ...formState, rule_type: e.target.value as AlertRule['rule_type'] })}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+                <TileSelect value={formState.rule_type} label="Alert type" onChoose={answer => setFormState({ ...formState, rule_type: answer as AlertRule['rule_type'] })}>
                   <option value="price_threshold">Price Threshold</option>
                   <option value="competitor_activity">Competitor Activity</option>
                   <option value="regulatory_change">Regulatory Change</option>
                   <option value="labor_market">Labor Market</option>
                   <option value="market_entry">Market Entry</option>
-                </select>
+                </TileSelect>
               </div>
 
               {/* Priority */}
@@ -329,16 +314,12 @@ const AlertManager: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Priority
                 </label>
-                <select
-                  value={formState.priority}
-                  onChange={e => setFormState({ ...formState, priority: e.target.value as AlertRule['priority'] })}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+                <TileSelect value={formState.priority} label="Priority" onChoose={answer => setFormState({ ...formState, priority: answer as AlertRule['priority'] })}>
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
                   <option value="critical">Critical</option>
-                </select>
+                </TileSelect>
               </div>
 
               {/* Countries */}
@@ -348,27 +329,7 @@ const AlertManager: React.FC = () => {
                 </label>
                 <div className="space-y-2">
                   {['Singapore', 'Thailand', 'Malaysia', 'Indonesia', 'Philippines', 'Vietnam'].map(country => (
-                    <label key={country} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={formState.countries.includes(country)}
-                        onChange={e => {
-                          if (e.target.checked) {
-                            setFormState({
-                              ...formState,
-                              countries: [...formState.countries, country]
-                            });
-                          } else {
-                            setFormState({
-                              ...formState,
-                              countries: formState.countries.filter(c => c !== country)
-                            });
-                          }
-                        }}
-                        className="rounded"
-                      />
-                      <span className="text-sm text-gray-700 dark:text-gray-300">{country}</span>
-                    </label>
+                    <button key={country} type="button" className="answer-switch" aria-pressed={formState.countries.includes(country)} onClick={() => setFormState(previous => ({ ...previous, countries: previous.countries.includes(country) ? previous.countries.filter(item => item !== country) : [...previous.countries, country] }))}><span className="text-sm text-gray-700 dark:text-gray-300">{country}</span></button>
                   ))}
                 </div>
               </div>
@@ -378,27 +339,7 @@ const AlertManager: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Notify via
                 </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={formState.notification_channels.includes('in_app')}
-                    onChange={e => {
-                      if (e.target.checked) {
-                        setFormState({
-                          ...formState,
-                          notification_channels: [...formState.notification_channels, 'in_app']
-                        });
-                      } else {
-                        setFormState({
-                          ...formState,
-                          notification_channels: formState.notification_channels.filter(c => c !== 'in_app')
-                        });
-                      }
-                    }}
-                    className="rounded"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">In-App</span>
-                </label>
+                <button type="button" className="answer-switch" aria-pressed={formState.notification_channels.includes('in_app')} onClick={() => setFormState(previous => ({ ...previous, notification_channels: previous.notification_channels.includes('in_app') ? previous.notification_channels.filter(item => item !== 'in_app') : [...previous.notification_channels, 'in_app'] }))}><span className="text-sm text-gray-700 dark:text-gray-300">In-App</span></button>
               </div>
             </div>
 

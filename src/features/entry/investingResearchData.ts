@@ -1,0 +1,186 @@
+export interface InvestingSource {
+  title: string;
+  url: string;
+}
+
+export const investingReview = { date: '2026-12-03', label: 'December 3, 2026' };
+
+export const investingFilters = {
+  all: 'All products',
+  screening: 'Screening',
+  selfDirected: 'Self-directed',
+  managed: 'Managed',
+  fund: 'Fund',
+  mainstream: 'Mainstream membership',
+} as const;
+
+export type InvestingFilter = keyof typeof investingFilters;
+
+interface InvestingProduct {
+  name: string;
+  kind: Exclude<InvestingFilter, 'all'>;
+  price: string;
+  period: string;
+  service: string;
+  cost: string;
+  question: string;
+  sources: InvestingSource[];
+}
+
+interface InvestingFinding {
+  title: string;
+  period: string;
+  finding: string;
+  question: string;
+  sources: InvestingSource[];
+}
+
+interface InvestingEvidenceGroup {
+  title: string;
+  findings: InvestingFinding[];
+}
+
+const source = (title: string, url: string): InvestingSource => ({ title, url });
+
+const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_338525.pdf');
+const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
+export const investingCostNote = 'Cost examples assume a steady $10,000 balance where relevant and show only the named fee. Plan offers can vary. Broker, fund, and tax costs can apply separately.';
+export const investingDemandNote = 'The local activity helps identify places to learn from. NYC subscription uptake and willingness to pay still need direct testing.';
+
+export const investingProducts: InvestingProduct[] = [
+  {
+    name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
+    service: 'Stock and fund screening, compliance alerts and portfolio tracking. For trading, connect a supported broker that accepts your account. That broker executes orders and holds the assets.',
+    cost: 'Twelve renewals at the listed monthly rates total $119.88 or $179.88 before tax. The storefront also lists annual plans. Check broker charges separately.',
+    question: 'Which screening rulebook and renewal price will I get on my device?',
+    sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'),
+      source('Zoya Pro features', 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'),
+      source('Zoya brokerage connections', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
+  },
+  {
+    name: 'Musaffa Self-Directed', kind: 'selfDirected', price: '$5/month below $24,000 advised', period: 'Direct account pricing',
+    service: 'Includes investment recommendations and trading functionality while the investor chooses what to trade. Musaffa’s agreement names Alpaca Securities as the brokerage and custodian. Opening an account requires age and identity checks.',
+    cost: 'The provider’s $10,000 example is $60/year. Its direct schedule starts percentage-based fees at $24,000. The US App Store separately lists Invest Monthly at $15. Confirm the offer for your account and check excluded fees.',
+    question: 'Which agreement applies to this purchase, and what would I pay for screening alone?',
+    sources: [source('Musaffa direct pricing and excluded fees', 'https://musaffa.com/halal-investing-pricing/'),
+      source('US App Store prices', 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'),
+      source('Musaffa trading account agreement', 'https://musaffa.com/trading-customer-agreement/'), musaffaCRS, alpacaReport],
+  },
+  {
+    name: 'Wahed Invest', kind: 'managed', price: '0.49% + $60/year below $100,000', period: 'US wrap-fee schedule',
+    service: 'Wahed selects and rebalances a portfolio. Its US FAQ lists $100 to activate investing and requires US citizenship or residence, a US permanent address and an SSN. Its relationship summary names Apex Clearing as its recommended custodian.',
+    cost: 'On $10,000 fully subject to the asset-based charge, the listed formula gives $109/year. Wahed excludes allocations to its own funds from its percentage charge. Underlying fund and some custody fees can still apply.',
+    question: 'What are my all-in costs after the mix of Wahed and other holdings, and who calculates purification?',
+    sources: [source('Wahed fee calculator and schedules', 'https://www.wahed.com/pricing'),
+      source('Wahed US account eligibility', 'https://www.wahed.com/us/faqs'),
+      source('Wahed relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_242793.pdf'),
+      source('Apex Clearing (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_13071.pdf')],
+  },
+  {
+    name: 'Musaffa Managed', kind: 'managed', price: 'From $5/month at $500–$4,999', period: 'Direct managed-account pricing',
+    service: 'Musaffa manages the portfolio. The published opening minimum is $500. The wrap fee brochure says Musaffa can waive it.',
+    cost: 'The price at a $10,000 balance is $10/month, or $120 over 12 months. The provider publishes different flat and percentage tiers at other balances.',
+    question: 'What are the ongoing charges at my balance, and what changes when I cross a fee tier?',
+    sources: [source('Musaffa managed fee schedule', 'https://musaffa.com/managed-investing-pricing/'), musaffaCRS,
+      source('Musaffa wrap fee brochure', 'https://musaffa.com/assets/20260518_Musaffa-Wrap-Fee-Program-Brochure.pdf')],
+  },
+  {
+    name: 'SPUS', kind: 'fund', price: '0.45% annual fund operating expenses', period: 'March 30, 2026 summary prospectus',
+    service: 'A US equity ETF listed on NYSE Arca that tracks the S&P 500 Shariah Industry Exclusions Index. Shares trade through brokerages that support the fund.',
+    cost: 'At a steady $10,000, 0.45% is about $45/year in fund expenses. Broker charges and the bid–ask spread can affect the total cost.',
+    question: 'What does the methodology screen out, and will my broker charge to hold, buy, or sell this fund?',
+    sources: [source('SPUS summary prospectus (SEC EDGAR)', 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm'),
+      source('SP Funds holdings and fund documents', 'https://www.sp-funds.com/spus/')],
+  },
+  {
+    name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',
+    service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
+    cost: 'Twelve monthly payments total $60, or $50 on the annual plan. Robinhood offers commission-free US stock and ETF trading on its basic account. Other charges can apply.',
+    question: 'Does my account meet Robinhood’s citizenship, visa, address or identity requirements, and which cash or margin settings would apply?',
+    sources: [source('Robinhood Gold pricing and features', 'https://robinhood.com/us/en/support/articles/gold-overview/'),
+      source('Robinhood US brokerage eligibility', 'https://robinhood.com/us/en/support/articles/what-you-need-to-get-started/'),
+      source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf')],
+  },
+];
+
+export const investingEvidence: InvestingEvidenceGroup[] = [
+  { title: 'Activity in New York City', findings: [
+    { title: 'Financial-literacy workshop in the Bronx', period: 'May 17, 2026 · The Bronx',
+      finding: 'Muslim Community Network reports a cohort workshop that covered saving, debt and riba. Its recap records the topics taught. Retail investing interest and subscription intent remain open questions.',
+      question: 'Which real decisions do participants already seek help with, and where do they get that help?',
+      sources: [source('Muslim Community Network workshop recap', 'https://www.mcnny.org/events/mwcep-spring-cohort-2026-session-7-financial-literacy-project-management')] },
+    { title: 'Islamic finance conference at Baruch', period: 'September 17, 2026 · Manhattan',
+      finding: 'The student organizer reports more than 160 students, professionals and community leaders attended its inaugural conference. This is the headcount for a cross-campus event.',
+      question: 'Would campus groups want to host voluntary research with early-career investors?',
+      sources: [source('Baruch Muslim Business Association recap', 'https://baruch-mba.com/events')] },
+    { title: 'Islamic investment industry forum', period: 'June 16, 2026 · Lower Manhattan',
+      finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
+      question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
+      sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
+  ] },
+  { title: 'Demographic and US product context', findings: [
+    { title: 'New York metro religious affiliation', period: '2023–24 survey · NYC metro and United States',
+      finding: 'Pew estimates 3% of metro adults identified as Muslim and 1.2% of US adults did nationally. Pew gives a ±3.0 percentage-point margin for its overall metro figures. The survey geography extends beyond the five boroughs.',
+      question: 'How would a borough-level pilot measure actual investing activity and willingness to pay?',
+      sources: [source('Pew Research Center, NYC metro profile', 'https://www.pewresearch.org/religious-landscape-study/metro-area/new-york-city-ny/'),
+        source('Pew Research Center, national survey report', 'https://www.pewresearch.org/religion/2025/02/26/decline-of-christianity-in-the-us-has-slowed-may-have-leveled-off/')] },
+    { title: 'Borough-level demographic estimates', period: '2023 estimates · Five NYC counties',
+      finding: 'PRRI publishes county-level estimates of adult religious affiliation and reports a higher Muslim share in New York City than nationally. The estimates describe affiliation. Product use, investment account access and subscription demand require separate research.',
+      question: 'Which opt-in channels would reach different boroughs and investor experience levels?',
+      sources: [source('PRRI NYC demographic analysis', 'https://prri.org/spotlight/mapping-new-york-citys-religious-landscape-after-a-historic-mayoral-race/')] },
+    { title: 'Invested assets in a US Shariah-screened ETF', period: 'August 31, 2026 · Fund-wide',
+      finding: 'SPUS reported $3.136 billion in net assets in its SEC-filed holdings schedule. Assets reflect the fund as a whole, including changes in security prices. The filing gives no subscriber or borough breakdown.',
+      question: 'Which NYC investors already use funds like this, and what problems would a separate tool solve for them?',
+      sources: [source('SPUS schedule of investments (SEC EDGAR)', 'https://www.sec.gov/Archives/edgar/data/1742912/000200032426005927/spus-soi_83126.htm')] },
+  ] },
+];
+
+export const investingChecks: InvestingFinding[] = [
+  { title: 'Identify who gives advice and handles trades', period: 'United States and New York State',
+    finding: 'The SEC identifies trade execution, solicitation, transaction-based compensation and handling customer assets as factors in broker-dealer analysis. Adviser registration depends on services, where the firm operates, and any applicable exemptions or federal registration rules.',
+    question: 'Who publishes research, makes personalized recommendations, handles orders or holds assets? Can I match each legal name to its disclosures and registry record?',
+    sources: [source('New York Attorney General adviser FAQ', 'https://ag.ny.gov/investment-advisers-faq'),
+      source('SEC investment adviser overview', 'https://www.sec.gov/files/divisions/investment/iaregulation/memoia.htm'),
+      source('SEC broker-dealer guidance', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'),
+      source('FINRA BrokerCheck', 'https://brokercheck.finra.org/')] },
+  { title: 'Read the screening and purification method', period: 'Published standards and a 2022 SEC settlement',
+    finding: 'AAOIFI publishes its shares-and-bonds standard. MSCI’s Islamic index series illustrate how total assets and average market capitalization produce different screens. In its Wahed settlement, the SEC found deficiencies in documented Shariah compliance procedures and disclosures about affiliated funds.',
+    question: 'Who reviews classifications, which financial data and rulebook apply, when do they update, and who handles dividend purification?',
+    sources: [source('AAOIFI Shariah Standard 21', 'https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds'),
+      source('MSCI Islamic index approaches', 'https://www.msci.com/indexes/group/islamic-indexes'),
+      source('SEC 2022 Wahed order', 'https://www.sec.gov/files/litigation/admin/2022/ia-5959.pdf')] },
+  { title: 'Confirm renewal and cancellation before paying', period: 'US online offers and New York State rules',
+    finding: 'Federal ROSCA requires clear material terms, informed consent and a simple way to stop covered online recurring charges. New York §527-a adds terms, acknowledgments, cancellation and notice rules for covered offers, with specified exemptions.',
+    question: 'What will I pay after a trial or discount, when does it renew, and where can I cancel?',
+    sources: [source('Federal statute, 15 U.S.C. §8403', 'https://uscode.house.gov/us/usc/t15/s8403/'),
+      source('New York General Business Law §527-a', 'https://www.nysenate.gov/legislation/laws/GBS/527-A')] },
+];
+
+export function investingProductsFor(filter: InvestingFilter): InvestingProduct[] {
+  return filter === 'all' ? investingProducts : investingProducts.filter(product => product.kind === filter);
+}
+
+function exportSources(sources: InvestingSource[]): string[] {
+  return sources.map(item => `${item.title} — ${item.url}`);
+}
+
+export function investingComparisonText(filter: InvestingFilter): string {
+  return [
+    `Compare US products — ${investingFilters[filter]}`,
+    `Sources checked ${investingReview.label}.`, investingCostNote,
+    ...investingProductsFor(filter).flatMap(product => [
+      '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.service, product.cost,
+      product.question, ...exportSources(product.sources),
+    ]),
+  ].join('\n');
+}
+
+export function investingResearchText(): string {
+  const findingLines = (finding: InvestingFinding) => ['', finding.title, finding.period, finding.finding, finding.question, ...exportSources(finding.sources)];
+  return [
+    'Halal investing in New York', '', investingComparisonText('all'),
+    '', 'What the evidence says about NYC demand', investingDemandNote,
+    ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
+    '', 'Questions to check before choosing', ...investingChecks.flatMap(findingLines),
+  ].join('\n');
+}

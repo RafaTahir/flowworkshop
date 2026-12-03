@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from flow_tile_controls import answer_note
 
 BASE = os.environ.get('FLOW_TEST_URL', 'http://127.0.0.1:5173').rstrip('/')
 ARTIFACTS = Path(os.environ.get('FLOW_TEST_ARTIFACTS', '/tmp/flow-recovery-final-preview'))
@@ -97,11 +98,11 @@ def initial_discovery(page):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+    browser = playwright.chromium.launch(executable_path=os.environ.get('FLOW_CHROMIUM_PATH', '/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
     try:
         context = make_context(browser)
         page = context.new_page()
-        page.goto(BASE, wait_until='networkidle')
+        page.goto(BASE + '/#/research', wait_until='networkidle')
         expect(page.locator('html')).to_have_class('dark')
         initial_discovery(page)
         capture(page, 'default-explorer-dark-desktop')
@@ -120,13 +121,13 @@ with sync_playwright() as playwright:
         # Search actually filters countries and their cities, and preserves selection.
         header = page.locator('.flow-header')
         header.get_by_role('button', name='Search', exact=True).click()
-        search = page.get_by_role('textbox', name='Search markets or cities', exact=True)
+        search = page.locator('#market-search')
         expect(search).to_be_focused()
         for query, country in [('Vietnam', 'vietnam'), ('Bangkok', 'thailand')]:
-            search.fill(query)
+            answer_note(page.get_by_role('group', name='Find a market or city', exact=True), query)
             expect(page.locator('.market-country-card')).to_have_count(1)
             expect(card(page, country)).to_be_visible()
-        search.fill('Reykjavik')
+        answer_note(page.get_by_role('group', name='Find a market or city', exact=True), 'Reykjavik')
         expect(page.get_by_role('status').filter(has_text='No markets match')).to_be_visible()
         expect(page.locator('.market-country-card')).to_have_count(0)
         page.get_by_role('button', name='Clear search', exact=True).click()
@@ -283,7 +284,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_role('heading', name='Market workspace', exact=True)).to_be_visible()
         page.get_by_role('button', name='Edit business profile', exact=True).click()
         description = 'Synthetic browser profile only; no market observation or recommendation.'
-        page.get_by_label('What are you building?', exact=True).fill(description)
+        answer_note(page.get_by_role('group', name='Describe your business', exact=True), description)
         page.get_by_role('button', name='Done', exact=True).click()
         saved = page.evaluate('JSON.parse(localStorage.getItem("flow-entry-planner-v1"))')
         assert saved['profile']['businessDescription'] == description
@@ -297,7 +298,7 @@ with sync_playwright() as playwright:
         page.go_back()
         expect(page.get_by_role('heading', name='Market workspace', exact=True)).to_be_visible()
         page.get_by_role('button', name='Edit business profile', exact=True).click()
-        expect(page.get_by_label('What are you building?', exact=True)).to_have_value(description)
+        expect(page.get_by_role('group', name='Describe your business', exact=True)).to_have_attribute('data-value', description)
         page.get_by_role('button', name='Done', exact=True).click()
         header.get_by_role('link', name='Explore markets', exact=True).click()
         assert_three_market_shortlist()
@@ -315,7 +316,7 @@ with sync_playwright() as playwright:
         for theme in ['dark', 'light']:
             for width in [360, 390, 768, 1440]:
                 layout_context = make_context(browser, theme, width)
-                layout = layout_context.new_page(); layout.goto(BASE, wait_until='networkidle')
+                layout = layout_context.new_page(); layout.goto(BASE + '/#/research', wait_until='networkidle')
                 initial_discovery(layout)
                 no_overflow(layout, f'{theme} {width}px normal')
                 if width <= 390:

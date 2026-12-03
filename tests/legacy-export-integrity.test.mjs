@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { after } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -31,7 +31,7 @@ const result = await build({
   plugins: [{
     name: 'legacy-export-boundaries',
     setup(builder) {
-      builder.onResolve({ filter: /^xlsx$/ }, () => ({ path: localRequire.resolve('xlsx'), external: true }));
+      builder.onResolve({ filter: /^xlsx$/ }, () => ({ path: pathToFileURL(localRequire.resolve('xlsx')).href, external: true }));
       builder.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'legacy-export-boundaries' }));
       builder.onResolve({ filter: /^lucide-react$/ }, () => ({ path: 'icons', namespace: 'legacy-export-boundaries' }));
       builder.onResolve({ filter: /^\.\/enhanced(PDF|Excel|PPTX)Service$/ }, args => ({

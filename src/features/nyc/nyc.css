@@ -1,0 +1,247 @@
+.nyc-research {
+  --nyc-bg: #0b1221;
+  --nyc-card: #111f32;
+  --nyc-raised: #172c42;
+  --nyc-line: #374e64;
+  --nyc-text: #eff5f9;
+  --nyc-muted: #adc1d4;
+  --nyc-accent: #79e2ca;
+  --nyc-accent-ink: #0b202a;
+  --nyc-water: #0e1c2e;
+  --nyc-land: #243f51;
+  --nyc-map-border: #a0b5c3;
+  --nyc-map-1: #264c5d;
+  --nyc-map-2: #295e68;
+  --nyc-map-3: #2d7173;
+  --nyc-map-4: #33897e;
+  min-height: 100vh;
+  padding: 1.5rem 1.5rem 4rem;
+  background: var(--nyc-bg);
+  color: var(--nyc-text);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+html.light .nyc-research {
+  --nyc-bg: #edf4f8;
+  --nyc-card: #ffffff;
+  --nyc-raised: #e5eff3;
+  --nyc-line: #b4c8d4;
+  --nyc-text: #163149;
+  --nyc-muted: #405d70;
+  --nyc-accent: #006b5e;
+  --nyc-accent-ink: #ffffff;
+  --nyc-water: #e2eff5;
+  --nyc-land: #c3d9d7;
+  --nyc-map-border: #567780;
+  --nyc-map-1: #b4d4cf;
+  --nyc-map-2: #8abeb4;
+  --nyc-map-3: #60a89a;
+  --nyc-map-4: #398b7d;
+}
+
+.nyc-container { max-width: 1240px; margin: 0 auto; }
+.nyc-research :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--nyc-accent); outline-offset: 4px; }
+.nyc-research a { color: var(--nyc-accent); }
+.nyc-research a svg, .nyc-research button svg { flex: none; }
+.nyc-research p { line-height: 1.65; }
+.nyc-research h2, .nyc-research h3, .nyc-research h4 { line-height: 1.2; font-weight: 650; }
+.nyc-research h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+.nyc-research h3 { font-size: 1.25rem; letter-spacing: -.025em; }
+.nyc-research h4 { font-size: 1rem; }
+.nyc-research small { color: var(--nyc-muted); }
+
+.nyc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1.75rem; }
+.nyc-nav :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+  color: var(--nyc-muted);
+  font-size: .875rem;
+}
+.nyc-nav :is(a:hover, button:hover, [aria-current="page"], [aria-pressed="true"]) { background: var(--nyc-raised); color: var(--nyc-text); }
+.nyc-nav a:first-child { margin-right: .25rem; }
+
+.nyc-heading { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem; }
+.nyc-heading h1 { font-size: clamp(2.15rem, 5vw, 3.65rem); line-height: 1.02; font-weight: 650; letter-spacing: -.05em; }
+.nyc-heading p { max-width: 65ch; margin-top: .75rem; color: var(--nyc-muted); }
+.nyc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .625rem .875rem;
+  border: 1px solid var(--nyc-line);
+  border-radius: .5rem;
+  background: var(--nyc-card);
+  color: var(--nyc-text);
+  font-size: .875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.nyc-button:is(:hover, [aria-pressed="true"]) { border-color: var(--nyc-accent); }
+.nyc-research .nyc-primary { color: var(--nyc-accent-ink); background: var(--nyc-accent); border-color: var(--nyc-accent); }
+.nyc-primary:hover { text-decoration: underline; }
+
+.nyc-sector-picker { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; margin-bottom: 1rem; }
+.nyc-sector-picker details { flex: 1 1 18rem; min-width: 0; }
+.nyc-sector-picker summary {
+  min-height: 44px;
+  padding: .625rem;
+  border: 1px solid var(--nyc-line);
+  border-radius: .5rem;
+  background: var(--nyc-card);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.nyc-industry-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .5rem;
+  margin-top: .5rem;
+}
+.nyc-industry-tiles button {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  min-height: 44px;
+  padding: .625rem .75rem;
+  border: 1px solid var(--nyc-line);
+  border-radius: .5rem;
+  background: var(--nyc-card);
+  text-align: left;
+  font-size: .875rem;
+}
+.nyc-industry-tiles button:is(:hover, [aria-pressed="true"]) { border-color: var(--nyc-accent); }
+.nyc-industry-tiles button[aria-pressed="true"] { background: var(--nyc-raised); }
+.nyc-industry-tiles button small {
+  color: var(--nyc-accent);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.nyc-message { width: 100%; color: var(--nyc-muted); }
+.nyc-sector-summary, .nyc-pilot, .nyc-affiliation, .nyc-investing-intro {
+  margin-bottom: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--nyc-line);
+  border-radius: .75rem;
+  background: var(--nyc-card);
+}
+.nyc-sector-summary, .nyc-investing-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.nyc-sector-summary > div, .nyc-investing-intro > div { flex: 1 1 24rem; min-width: 0; }
+.nyc-investing-intro { border-color: var(--nyc-accent); background: color-mix(in srgb, var(--nyc-accent) 7%, var(--nyc-card)); }
+.nyc-investing-intro h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); }
+.nyc-sector-summary h2, .nyc-borough-profile h2 { margin-top: .35rem; }
+.nyc-sector-summary p, .nyc-pilot p, .nyc-investing-intro p { max-width: 65ch; margin-top: .55rem; color: var(--nyc-muted); }
+.nyc-meta { color: var(--nyc-accent); font-size: .8rem; font-weight: 650; }
+
+.nyc-evidence, .nyc-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.nyc-borough-table { min-width: 0; }
+.nyc-borough-table h3 { margin-bottom: .5rem; }
+.nyc-table-wrap { overflow-x: auto; border: 1px solid var(--nyc-line); border-radius: .75rem; background: var(--nyc-card); }
+.nyc-table-wrap table { min-width: 100%; font-variant-numeric: tabular-nums; font-size: .875rem; }
+.nyc-table-wrap caption { padding: .875rem 1rem; color: var(--nyc-muted); text-align: left; font-size: .8125rem; }
+.nyc-table-wrap :is(th, td) { padding: .65rem 1rem; border-top: 1px solid var(--nyc-line); text-align: right; white-space: nowrap; }
+.nyc-table-wrap th:first-child { text-align: left; }
+.nyc-table-wrap thead, .nyc-table-wrap tfoot { background: var(--nyc-raised); }
+.nyc-table-wrap th a { display: inline-flex; align-items: center; min-height: 44px; }
+.nyc-table-select { min-height: 40px; color: var(--nyc-accent); text-align: left; }
+.nyc-table-select[aria-pressed="true"], .nyc-table-select:hover { text-decoration: underline; text-underline-offset: .2em; }
+.nyc-household-table :is(th small, td > span), .nyc-household-profile dd small { display: block; }
+.nyc-household-profile dd small { font-size: .8125rem; font-weight: 500; }
+.nyc-household-details .nyc-table-wrap { margin-bottom: .75rem; }
+.nyc-tax-value, .nyc-note, .nyc-borough-profile, .nyc-atlas-map, .nyc-sources {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--nyc-line);
+  border-radius: .75rem;
+  background: var(--nyc-card);
+}
+.nyc-tax-value strong { display: block; margin: .5rem 0; font-size: clamp(1.5rem, 2.75vw, 2.25rem); font-weight: 650; letter-spacing: -.045em; }
+.nyc-tax-value p, .nyc-note p, .nyc-school-note p { margin-top: .5rem; color: var(--nyc-muted); }
+.nyc-tax-value > a, .nyc-school-note a, .nyc-map-foot > a { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; font-size: .875rem; }
+.nyc-tax-value small { display: block; margin-top: .5rem; line-height: 1.45; }
+.nyc-section-title { margin: 1.75rem 0 .75rem; }
+.nyc-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.nyc-opportunities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nyc-inline-sources { margin-top: .65rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.nyc-inline-sources a { display: inline-flex; align-items: center; gap: .375rem; min-height: 40px; font-size: .8125rem; text-decoration: underline; text-underline-offset: .2em; }
+.nyc-inline-sources li:not(:last-child)::after { content: '·'; margin-left: .4rem; color: var(--nyc-muted); }
+.nyc-pilot { margin-top: 1rem; }
+.nyc-pilot .nyc-button { margin-top: .75rem; }
+.nyc-sources { margin-top: 1rem; padding-block: .25rem; }
+.nyc-sources summary { display: list-item; min-height: 44px; padding: .85rem 0; cursor: pointer; font-weight: 600; }
+.nyc-sources > p, .nyc-methods, .nyc-source-list p { color: var(--nyc-muted); font-size: .875rem; }
+.nyc-methods { padding: .75rem 0 1rem 1.25rem; list-style: disc; }
+.nyc-methods li + li { margin-top: .5rem; }
+.nyc-source-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem 1.25rem; margin-bottom: 1.25rem; }
+.nyc-source-list li { min-width: 0; border-top: 1px solid var(--nyc-line); }
+.nyc-source-list a { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; overflow-wrap: anywhere; font-size: .875rem; }
+.nyc-source-list small { display: block; }
+
+.nyc-map-tools, .nyc-map-foot, .nyc-atlas-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.nyc-map-note { min-height: 2.75rem; margin: .5rem 0 .75rem; color: var(--nyc-muted); font-size: .875rem; }
+.nyc-map-canvas { position: relative; overflow: hidden; aspect-ratio: 540 / 460; border: 1px solid var(--nyc-line); border-radius: .5rem; background: var(--nyc-water); }
+.nyc-map-canvas > svg { display: block; width: 100%; height: 100%; }
+.nyc-map-canvas > svg path { fill: var(--nyc-land); stroke: var(--nyc-map-border); stroke-width: .95px; }
+.nyc-map-canvas > svg [data-shade="1"] { fill: var(--nyc-map-1); }
+.nyc-map-canvas > svg [data-shade="2"] { fill: var(--nyc-map-2); }
+.nyc-map-canvas > svg [data-shade="3"] { fill: var(--nyc-map-3); }
+.nyc-map-canvas > svg [data-shade="4"] { fill: var(--nyc-map-4); }
+.nyc-map-canvas > svg [data-selected="true"] { stroke: var(--nyc-accent); stroke-width: 2.5px; }
+.nyc-map-label, .nyc-map-point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.nyc-map-label { min-width: 44px; padding: .25rem .4rem; border-radius: .35rem; color: var(--nyc-text); font-size: .8rem; font-weight: 700; line-height: 1.05; background: color-mix(in srgb, var(--nyc-card) 88%, transparent); }
+.nyc-map-label small { color: var(--nyc-text); font-size: .75rem; }
+.nyc-map-label[aria-pressed="true"], .nyc-map-label:hover { text-decoration: underline; text-underline-offset: .2em; }
+.nyc-map-point { z-index: 1; width: 44px; border-radius: 50%; color: var(--nyc-accent); }
+.nyc-map-point svg { box-sizing: content-box; width: 17px; height: 17px; padding: .25rem; border: 1px solid var(--nyc-accent); border-radius: 50%; background: var(--nyc-card); }
+.nyc-map-point:is(:hover, [aria-pressed="true"]) svg { color: var(--nyc-accent-ink); background: var(--nyc-accent); }
+.nyc-map-foot { justify-content: space-between; margin-top: .5rem; }
+.nyc-borough-profile dl { display: grid; gap: .75rem; margin-top: 1rem; }
+.nyc-borough-profile dl > div { display: grid; gap: .15rem; padding-bottom: .75rem; border-bottom: 1px solid var(--nyc-line); }
+.nyc-borough-profile dt { font-size: .875rem; color: var(--nyc-muted); }
+.nyc-borough-profile dd { font-size: 1.4rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.nyc-borough-profile .nyc-profile-title { margin-top: .85rem; font-size: 1rem; }
+.nyc-subtle { margin-top: .3rem; color: var(--nyc-muted); font-size: .8125rem; }
+.nyc-school-note { margin-top: 1rem; }
+.nyc-school-note h3 { font-size: 1rem; }
+.nyc-event-list { display: grid; gap: .5rem; margin-top: .65rem; }
+.nyc-event-list > li { padding: .7rem; border: 1px solid var(--nyc-line); border-radius: .5rem; }
+.nyc-event-list > li[data-active="true"] { border-color: var(--nyc-accent); background: var(--nyc-raised); }
+.nyc-event-list h4 { font-size: .9rem; }
+.nyc-event-list p { font-size: .8125rem; }
+.nyc-affiliation { margin-top: 1rem; }
+.nyc-affiliation p { margin-top: .5rem; max-width: 75ch; color: var(--nyc-muted); }
+.nyc-affiliation > .nyc-button { margin: .75rem 0 .25rem; }
+.nyc-atlas-actions { margin-top: 1rem; }
+
+@media (max-width: 880px) {
+  .nyc-evidence, .nyc-atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .nyc-borough-profile dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nyc-opportunities { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .nyc-research { padding: 1rem .75rem 3rem; }
+  .nyc-nav { margin-bottom: 1.25rem; }
+  .nyc-nav :is(a, button) { padding-inline: .5rem; }
+  .nyc-sector-summary, .nyc-note, .nyc-atlas-map, .nyc-borough-profile, .nyc-affiliation, .nyc-pilot, .nyc-investing-intro { padding: 1rem; }
+  .nyc-map-tools .nyc-button { flex: 1 1 8rem; }
+  .nyc-map-label { font-size: .72rem; }
+  .nyc-map-point { min-height: 40px; width: 40px; }
+  .nyc-checks, .nyc-source-list { grid-template-columns: minmax(0, 1fr); }
+  .nyc-table-wrap :is(th, td) { padding-inline: .75rem; }
+}

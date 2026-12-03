@@ -1,0 +1,441 @@
+import { NYC_SECTORS } from './sectors.ts';
+import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
+import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
+import type { NYCSector } from './sectors.ts';
+
+export { NYC_SECTORS, NYC_SECTOR_CODES } from './sectors.ts';
+export { NYC_SOURCES } from './sources.ts';
+export type { NYCSource } from './sources.ts';
+export type { NYCSector, NYCSectorCode, NYCEvidenceAction } from './sectors.ts';
+export type NYCResearchView = 'sectors' | 'boroughs';
+
+export const NYC_CHECKED_ON = '2026-12-03';
+export const NYC_QCEW_PERIOD = '2025 annual averages';
+export const NYC_POPULATION_PERIOD = 'July 1, 2025';
+export const NYC_TAX_PERIOD = 'June–August 2026';
+export const NYC_HOUSEHOLD_PERIOD = '2025 ACS 1-year estimates';
+export const NYC_HOUSEHOLD_NOTE = 'The broadband share uses all households as its denominator and includes cellular data plans. The figures describe general household conditions. Test price and digital access with your intended customers.';
+
+export const NYC_BOROUGHS = [
+  { id: 'bronx', fips: '36005', name: 'Bronx', county: 'Bronx County', population: 1406332 },
+  { id: 'brooklyn', fips: '36047', name: 'Brooklyn', county: 'Kings County', population: 2653963 },
+  { id: 'manhattan', fips: '36061', name: 'Manhattan', county: 'New York County', population: 1664862 },
+  { id: 'queens', fips: '36081', name: 'Queens', county: 'Queens County', population: 2358182 },
+  { id: 'staten-island', fips: '36085', name: 'Staten Island', county: 'Richmond County', population: 501290 },
+] as const;
+
+type Borough = typeof NYC_BOROUGHS[number];
+export type NYCBoroughFips = Borough['fips'];
+
+type ACSEstimate = Readonly<{ estimate: number; marginOfError: number }>;
+export type NYCHouseholdRow = Readonly<{
+  borough: Borough;
+  geoid: `0500000US${NYCBoroughFips}`;
+  medianIncome: ACSEstimate;
+  totalHouseholds: ACSEstimate;
+  broadbandHouseholds: ACSEstimate;
+  broadbandPercent: ACSEstimate;
+}>;
+
+const HOUSEHOLD_SOURCE_KEYS = ['acsIncome', 'acsBroadband', 'acsGeo', 'acsPrecision', 'acsLicense'] as const;
+const HOUSEHOLD_ROWS: readonly NYCHouseholdRow[] = NYC_BOROUGHS.map(borough => {
+  const [income, incomeMoe, total, totalMoe, broadband, broadbandMoe] = ACS_HOUSEHOLDS_2025[borough.fips];
+  const share = broadband / total;
+  // Census handbook formula 6. Use the ratio formula if the radicand for the proportion is negative.
+  const denominatorTerm = (share * totalMoe) ** 2;
+  const radicand = broadbandMoe ** 2 - denominatorTerm;
+  const shareMoe = Math.sqrt(radicand >= 0 ? radicand : broadbandMoe ** 2 + denominatorTerm) / total;
+  return {
+    borough,
+    geoid: `0500000US${borough.fips}`,
+    medianIncome: { estimate: income, marginOfError: incomeMoe },
+    totalHouseholds: { estimate: total, marginOfError: totalMoe },
+    broadbandHouseholds: { estimate: broadband, marginOfError: broadbandMoe },
+    broadbandPercent: { estimate: share * 100, marginOfError: shareMoe * 100 },
+  };
+});
+
+type QCEWRecord = readonly [establishments: number, jobs: number | null, wages: number | null];
+type GovernmentRecords = Readonly<Record<'1' | '2' | '3', QCEWRecord>>;
+type SectorData = Readonly<Partial<Record<string, QCEWRecord>>>;
+type TaxRecord = readonly [title: string, amount: number | null, status: string];
+
+export type NYCBoroughRow = {
+  borough: Borough;
+  establishments: number | null;
+  jobs: number | null;
+  annualWages: number | null;
+  status: 'published' | 'partly withheld' | 'no row';
+  url: string;
+};
+
+type IndustryTotals = Pick<NYCBoroughRow, 'establishments' | 'jobs' | 'annualWages'>;
+
+export type NYCSectorBrief = NYCSector & {
+  cohort: 'Private employers' | 'Federal, state and local government';
+  rows: readonly NYCBoroughRow[];
+  totals: IndustryTotals;
+  households: readonly NYCHouseholdRow[];
+  taxableSales: {
+    code: string;
+    title: string;
+    amount: number | null;
+    period: string;
+    status: 'preliminary' | 'final';
+    unit: 'USD';
+  };
+  sources: readonly NYCSource[];
+  limitations: readonly string[];
+};
+
+type SchoolId = 'X056' | 'K170' | 'M540' | 'Q182' | 'R450';
+type School = { id: SchoolId; name: string; address: string; boroughFips: NYCBoroughFips; url: string };
+
+const SCHOOLS: readonly School[] = [
+  { id: 'X056', name: 'P.S. 056 Norwood Heights', address: '341 East 207 Street', boroughFips: '36005', url: 'https://www.schools.nyc.gov/schools/X056' },
+  { id: 'K170', name: 'Ralph A. Fabrizio School', address: '619 72 Street', boroughFips: '36047', url: 'https://www.schools.nyc.gov/schools/K170' },
+  { id: 'M540', name: 'A. Philip Randolph Campus High School', address: '443 West 135 Street', boroughFips: '36061', url: 'https://www.schools.nyc.gov/schools/M540' },
+  { id: 'Q182', name: 'P.S. 182 Samantha Smith', address: '153-27 88 Avenue', boroughFips: '36081', url: 'https://www.schools.nyc.gov/schools/Q182' },
+  { id: 'R450', name: 'Curtis High School', address: '105 Hamilton Avenue', boroughFips: '36085', url: 'https://www.schools.nyc.gov/schools/R450' },
+];
+
+const FINANCE_EVENTS = [
+  {
+    id: 'ifn', boroughFips: '36061', title: 'IFN Investor Americas Forum',
+    date: 'June 16, 2026', format: 'In person', venue: 'S&P Global, 55 Water Street', pin: 'ifn',
+    scope: 'REDmoney Events reports an industry forum covering Islamic investment products and capital flows.',
+    source: NYC_SOURCES.ifn,
+  },
+  {
+    id: 'baruch', boroughFips: '36061', title: 'Baruch Islamic Finance Conference',
+    date: 'September 17, 2026', format: 'In person', venue: 'Baruch College, 55 Lexington Avenue', pin: 'baruch',
+    scope: 'The Baruch Muslim Business Association reports a student-led conference on Islamic finance and investment research.',
+    source: NYC_SOURCES.baruch,
+  },
+  {
+    id: 'mcn', boroughFips: '36005', title: 'MCN financial literacy workshop',
+    date: 'May 17, 2026', format: 'In person', venue: 'Bronx · borough-level record', pin: null,
+    scope: 'Muslim Community Network reports a community education workshop covering saving, spending and riba.',
+    source: NYC_SOURCES.mcn,
+  },
+] as const;
+
+export type NYCFinanceEvent = typeof FINANCE_EVENTS[number];
+
+export type NYCFinancialCounseling = {
+  venue: string;
+  address: string;
+  offering: string;
+  sources: readonly NYCSource[];
+};
+
+const FINANCIAL_COUNSELING: Record<NYCBoroughFips, NYCFinancialCounseling> = {
+  '36005': {
+    venue: 'Ariva',
+    address: '69 East 167th Street, Bronx, NY 10452',
+    offering: 'Free financial counseling for budgeting, debt and credit.',
+    sources: [NYC_SOURCES.arivaCounseling, NYC_SOURCES.arivaLocations],
+  },
+  '36047': {
+    venue: 'Center for Personal Financial Health at Restoration Plaza',
+    address: '1368 Fulton Street, Brooklyn, NY 11216',
+    offering: 'Free financial coaching on budgeting, reducing debt, improving credit and saving.',
+    sources: [NYC_SOURCES.restorationCounseling, NYC_SOURCES.restorationLocations],
+  },
+  '36061': {
+    venue: 'Neighborhood Trust at Lower East Side People’s Federal Credit Union',
+    address: '37 Avenue B, New York, NY 10009',
+    offering: 'Free individual financial coaching at a community partner site.',
+    sources: [NYC_SOURCES.neighborhoodTrustCounseling],
+  },
+  '36081': {
+    venue: 'Urban Upbound · LIC Financial Empowerment Center',
+    address: '13-11 40th Avenue, Long Island City, NY 11101',
+    offering: 'Free financial counseling on savings, budgeting, debt and credit.',
+    sources: [NYC_SOURCES.urbanUpboundCounseling],
+  },
+  '36085': {
+    venue: 'Neighborhood Trust at Staten Island Legal Services',
+    address: '60 Bay Street, Suite 900, Staten Island, NY 10301',
+    offering: 'Free individual financial coaching at a community partner site.',
+    sources: [NYC_SOURCES.neighborhoodTrustCounseling],
+  },
+};
+
+export const NYC_COUNSELING_SCOPE = 'These are general community services for people age 18 or older who live or work in NYC. Confirm the available location and appointment format before visiting.';
+
+export type NYCMarketActivity = {
+  borough: Borough;
+  finance: NYCBoroughRow;
+  households: NYCHouseholdRow;
+  counseling: NYCFinancialCounseling;
+  restaurants: number | null;
+  cateringGroup: number | null;
+  grocery: number | null;
+  school: School;
+};
+
+const RELIGION_REFERENCE = {
+  title: 'Where to check borough estimates',
+  methodology: 'PRRI’s January 2026 analysis publishes NYC and borough estimates from its 2023 small-area model using adults surveyed from 2014 to 2023. The U.S. Census Bureau does not collect mandatory religion responses or publish NYC affiliation counts.',
+  scope: 'Adult affiliation estimates at city and borough geography. Publishing and survey periods are separate.',
+  reuse: 'PRRI publishes the estimates on its site and reserves its rights. Flow links to the original table and map under the publisher’s control.',
+  comparison: 'Pew Research Center’s 2023–24 Religious Landscape Study estimates 3% Muslim affiliation among adults in the wider New York metropolitan area. Pew’s public-use survey file omits geography. Source credit to “Religious Landscape Study Interactive Database,” Pew Research Center, Washington, D.C. (February 2025).',
+  pewDisclaimer: 'Pew Research Center bears no responsibility for the analyses or interpretations of the data presented here.',
+  congregations: 'The 2020 U.S. Religion Census uses mosque listings and surveys of mosque leaders. Its measure counts or estimates congregational adherents, including children and other regular attendees. The study sponsor permits reports and analysis and requires permission to redistribute the underlying data or products, including data accessed through ARDA.',
+  sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMethod, NYC_SOURCES.religionCensus, NYC_SOURCES.pew, NYC_SOURCES.pewRights,
+    NYC_SOURCES.pewData, NYC_SOURCES.asarbMethod, NYC_SOURCES.asarbRights, NYC_SOURCES.arda],
+};
+
+const MARKET_OPPORTUNITIES = [
+  {
+    title: 'School and institutional meals',
+    body: 'The June 2026 City Record includes a halal chicken procurement extension request, and NYC Public Schools lists meal options at individual schools. The November 2026 executive order gives agencies a route to improve service for dietary needs.',
+    sources: ['mealBuy', 'meals', 'foodAccess'],
+  },
+  {
+    title: 'Catering and dining',
+    body: 'Use the state filing directory and current menus to verify offerings and certifier claims. Interview authorized catering buyers about menu, volumes, packout, delivery and certifications before testing a paid order.',
+    sources: ['halal', 'restaurants', 'foodPermit'],
+  },
+  {
+    title: 'Specialty grocery and wholesale',
+    body: 'Check suppliers by SKU, certification coverage, delivery route, inventory and minimum order. Trial a small assortment with retail partners and measure repeat orders.',
+    sources: ['halal', 'halalLaw', 'bic'],
+  },
+] as const satisfies readonly { title: string; body: string; sources: readonly NYCSourceKey[] }[];
+
+export type NYCAtlasBrief = {
+  title: string;
+  scope: string;
+  boroughs: typeof NYC_BOROUGHS;
+  activity: readonly NYCMarketActivity[];
+  financeEvents: readonly NYCFinanceEvent[];
+  religion: typeof RELIGION_REFERENCE;
+  opportunities: typeof MARKET_OPPORTUNITIES;
+  sources: readonly NYCSource[];
+  limitations: readonly string[];
+};
+
+function sumComplete(values: readonly (number | null)[]): number | null {
+  return values.every(value => value !== null) ? values.reduce<number>((total, value) => total + (value ?? 0), 0) : null;
+}
+
+function qcewRow(fips: NYCBoroughFips, industry: string): QCEWRecord | undefined {
+  const data = QCEW_2025[fips];
+  const { '92': government, ...privateSectors } = data;
+  if (industry !== '92') return (privateSectors as SectorData)[industry];
+  const rows = Object.values(government as GovernmentRecords);
+  return [
+    rows.reduce((sum, row) => sum + row[0], 0),
+    sumComplete(rows.map(row => row[1])),
+    sumComplete(rows.map(row => row[2])),
+  ];
+}
+
+function sectorRow(borough: Borough, industry: string): NYCBoroughRow {
+  const row = qcewRow(borough.fips, industry);
+  return {
+    borough,
+    establishments: row?.[0] ?? null,
+    jobs: row?.[1] ?? null,
+    annualWages: row?.[2] ?? null,
+    status: row === undefined ? 'no row' : row[1] === null || row[2] === null ? 'partly withheld' : 'published',
+    url: `https://data.bls.gov/cew/data/api/2025/a/area/${borough.fips}.csv`,
+  };
+}
+
+const BASE_SECTOR_SOURCES = ['naics', 'qcew', 'qcewDisclosure', 'blsRights', 'sales', 'salesMethods', 'stateRights', 'cbp', 'nes', 'censusRights', ...HOUSEHOLD_SOURCE_KEYS] as const;
+const SECTOR_LIMITS = [
+  'QCEW measures jobs and establishments in covered employment. A business can have multiple locations, and nonemployer firms have a separate Census source.',
+  'Establishments and jobs are annual averages. Annual wages add the published total pay across that year in nominal USD. Borough averages may have rounding differences.',
+  'Jobs and wages withheld by BLS stay unavailable. City totals require reported values from all five boroughs for that measure.',
+  'Taxable sales and purchases cover one four-digit example group in the NYC sales tax jurisdiction. The series includes taxable purchases under use tax and omits exempt transactions.',
+  'A sector’s launch checks depend on the actual business activity, proposed address, customers and operating model.',
+] as const;
+
+export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
+  const sector = NYC_SECTORS.find(entry => entry.code === code);
+  if (!sector) return null;
+  const [title, amount, status] = (TAXABLE_2026 as Record<string, TaxRecord>)[sector.taxGroup];
+  const rows = NYC_BOROUGHS.map(borough => sectorRow(borough, sector.code));
+  const sourceKeys = new Set<NYCSourceKey>([
+    ...BASE_SECTOR_SOURCES,
+    ...sector.demand.sources,
+    ...sector.competition.sources,
+    ...sector.regulation.sources,
+    ...sector.audience.sources,
+  ]);
+  return {
+    ...sector,
+    cohort: sector.code === '92' ? 'Federal, state and local government' : 'Private employers',
+    rows,
+    totals: {
+      establishments: sumComplete(rows.map(row => row.establishments)),
+      jobs: sumComplete(rows.map(row => row.jobs)),
+      annualWages: sumComplete(rows.map(row => row.annualWages)),
+    },
+    households: HOUSEHOLD_ROWS,
+    taxableSales: { code: sector.taxGroup, title, amount, status: status === 'F' ? 'final' : 'preliminary', period: NYC_TAX_PERIOD, unit: 'USD' },
+    sources: [...sourceKeys].map(key => NYC_SOURCES[key]),
+    limitations: SECTOR_LIMITS,
+  };
+}
+
+export function getNYCAtlasBrief(): NYCAtlasBrief {
+  const schoolSources = SCHOOLS.map(school => ({
+    id: school.id,
+    title: `${school.name} meal listing`,
+    publisher: 'NYC Public Schools',
+    url: school.url,
+    scope: `Halal breakfast and lunch options were listed on ${NYC_CHECKED_ON}. Check the school’s menus for current service.`,
+    use: 'Reference' as const,
+  }));
+  const activity = HOUSEHOLD_ROWS.map(households => {
+    const { borough } = households;
+    return {
+      borough,
+      households,
+      school: SCHOOLS.find(school => school.boroughFips === borough.fips)!,
+      finance: sectorRow(borough, '52'),
+      counseling: FINANCIAL_COUNSELING[borough.fips],
+      restaurants: qcewRow(borough.fips, '7225')?.[0] ?? null,
+      cateringGroup: qcewRow(borough.fips, '7223')?.[0] ?? null,
+      grocery: qcewRow(borough.fips, '4451')?.[0] ?? null,
+    };
+  });
+  const relevant = [
+    'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
+    'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'counseling', 'arivaCounseling', 'arivaLocations',
+    'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
+    ...HOUSEHOLD_SOURCE_KEYS,
+  ] as const;
+  const keySources = new Set<NYCSourceKey>([...relevant, ...MARKET_OPPORTUNITIES.flatMap(item => item.sources)]);
+  return {
+    title: 'Muslim markets in New York',
+    scope: 'Five New York City boroughs. Explore finance and food-sector activity, household income and broadband, documented Islamic finance programs, financial counseling, halal school meals and adult religious affiliation research.',
+    boroughs: NYC_BOROUGHS,
+    activity,
+    financeEvents: FINANCE_EVENTS,
+    religion: RELIGION_REFERENCE,
+    opportunities: MARKET_OPPORTUNITIES,
+    sources: [...keySources].map(key => NYC_SOURCES[key]).concat(schoolSources, RELIGION_REFERENCE.sources),
+    limitations: [
+      'Borough population estimates cover all ages. PRRI and Pew measure adult affiliation at different geographic scopes, so their shares use distinct denominators.',
+      'Finance and Insurance figures cover all private employers reported in NAICS 52. Islamic finance program listings are dated examples. Their evidence is limited to the programs described by the organizers.',
+      'Financial counseling listings identify one publicly listed general service per borough. Refer to each provider for current availability and appointment format.',
+      'Food-sector counts include all covered private establishments in each cited NAICS group. The QCEW groups cover restaurants and other eating places, special food services, and grocery and convenience retailers.',
+      'Five public school menu examples were verified on December 3, 2026. They illustrate institutional activity. Menus change and actual purchases need independent confirmation.',
+      'Use consent-based buyer interviews, product requests, quotes and pilot orders to test demand for an offering. Religion is a protected category under New York City law.',
+    ],
+  };
+}
+
+const number = new Intl.NumberFormat('en-US');
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+function formatNumber(value: number | null, currency = false) {
+  return value === null ? 'Unavailable' : (currency ? usd : number).format(value);
+}
+
+function prettySources(sources: readonly NYCSource[]) {
+  return sources.map(item => `- ${item.title} · ${item.publisher} [${item.use}]\n  ${item.scope}\n  ${item.url}`).join('\n');
+}
+
+function householdExport(rows: readonly NYCHouseholdRow[]): string[] {
+  return [
+    `HOUSEHOLD CONTEXT · U.S. Census Bureau · ${NYC_HOUSEHOLD_PERIOD}`,
+    'Median household income is in 2025 inflation-adjusted USD. All ± values are 90% margins of error. Broadband shares and their percentage-point margins are calculated from the published household counts.',
+    NYC_HOUSEHOLD_NOTE,
+    ...rows.map(({ borough, geoid, medianIncome, totalHouseholds, broadbandHouseholds, broadbandPercent }) => [
+      `${borough.name} · ${borough.county} · ${geoid}`,
+      `${usd.format(medianIncome.estimate)} ±${usd.format(medianIncome.marginOfError)} median income`,
+      `${number.format(broadbandHouseholds.estimate)} ±${number.format(broadbandHouseholds.marginOfError)} with broadband of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} total households`,
+      `${broadbandPercent.estimate.toFixed(1)}% ±${broadbandPercent.marginOfError.toFixed(1)} percentage points (approximate margin)`,
+    ].join(' · ')),
+  ];
+}
+
+export function formatNYCSectorBrief(code: string): string {
+  const brief = getNYCSectorBrief(code);
+  if (brief === null) return '';
+  return [
+    `FLOW / NYC INDUSTRY · NAICS ${brief.code}`,
+    brief.title,
+    `Example · ${brief.example}`,
+    `Sources checked ${NYC_CHECKED_ON}`,
+    '',
+    brief.marketReading,
+    '',
+    `Borough activity · ${brief.cohort} · ${NYC_QCEW_PERIOD}`,
+    ...brief.rows.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.establishments)} establishments · ${formatNumber(row.jobs)} jobs · ${formatNumber(row.annualWages, true)} annual wages · ${row.status}\n${row.url}`),
+    `Five-borough totals · ${formatNumber(brief.totals.establishments)} establishments · ${formatNumber(brief.totals.jobs)} jobs · ${formatNumber(brief.totals.annualWages, true)} annual wages`,
+    '',
+    `Taxable sales and purchases · ${brief.taxableSales.title} (NAICS ${brief.taxableSales.code}) · ${brief.taxableSales.period} · ${formatNumber(brief.taxableSales.amount, true)} USD · ${brief.taxableSales.status}`,
+    '',
+    ...householdExport(brief.households),
+    '',
+    `Demand · ${brief.demand.text}`,
+    `Competition · ${brief.competition.text}`,
+    `Regulation · ${brief.regulation.text}`,
+    `Customers and buyers · ${brief.audience.text}`,
+    `Pilot · ${brief.pilot}`,
+    '',
+    'HOW TO READ THE DATA',
+    ...brief.limitations,
+    '',
+    'SOURCES AND REUSE',
+    prettySources(brief.sources),
+  ].join('\n');
+}
+
+export function formatNYCAtlasBrief(): string {
+  const brief = getNYCAtlasBrief();
+  return [
+    'FLOW / MUSLIM MARKETS IN NEW YORK',
+    brief.scope,
+    `Sources checked ${NYC_CHECKED_ON}`,
+    '',
+    `GENERAL FINANCE AND INSURANCE · NAICS 52 · Private employers · ${NYC_QCEW_PERIOD}`,
+    ...brief.activity.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.finance.establishments)} establishments · ${formatNumber(row.finance.jobs)} jobs · ${formatNumber(row.finance.annualWages, true)} annual wages in USD\n${row.finance.url}`),
+    '',
+    'DOCUMENTED ISLAMIC FINANCE PROGRAMS',
+    ...brief.financeEvents.map(event => `${event.title} · ${event.date} · ${event.format} · ${event.venue}\n${event.scope}\n${event.source.url}`),
+    '',
+    'FREE FINANCIAL COUNSELING · GENERAL COMMUNITY SERVICES',
+    NYC_COUNSELING_SCOPE,
+    NYC_SOURCES.counseling.url,
+    ...brief.activity.map(({ borough, counseling }) => [
+      `${borough.name} (${borough.fips}) · ${counseling.venue}`,
+      counseling.address,
+      counseling.offering,
+      ...counseling.sources.map(item => item.url),
+    ].join('\n')),
+    '',
+    ...householdExport(brief.activity.map(row => row.households)),
+    '',
+    `FOOD AND GROCERY · Population as of ${NYC_POPULATION_PERIOD} · ${NYC_QCEW_PERIOD}`,
+    ...brief.activity.map(row => [
+      `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.borough.population)} residents`,
+      `${formatNumber(row.restaurants)} restaurant establishments · ${formatNumber(row.cateringGroup)} special food service establishments · ${formatNumber(row.grocery)} grocery and convenience establishments.`,
+      `Halal school menu example · ${row.school.name}, ${row.school.address}\n${row.school.url}`,
+    ].join('\n')),
+    '',
+    'AFFILIATION RESEARCH',
+    brief.religion.methodology,
+    brief.religion.reuse,
+    NYC_SOURCES.prri.url,
+    brief.religion.comparison,
+    brief.religion.pewDisclaimer,
+    brief.religion.congregations,
+    '',
+    'MARKET EVIDENCE',
+    ...brief.opportunities.map(opportunity => `${opportunity.title} · ${opportunity.body}`),
+    '',
+    'HOW TO READ THE DATA',
+    ...brief.limitations,
+    '',
+    'SOURCES AND REUSE',
+    prettySources(brief.sources),
+  ].join('\n');
+}

@@ -145,7 +145,7 @@ function harness(component, initialProps = {}) {
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node || typeof node !== 'object') return;
-      if (node.type === type) found.push(node);
+      if (node.type === type || node.type?.name === type) found.push(node);
       visit(node.props?.children);
     }
     visit(tree);
@@ -216,16 +216,16 @@ test('a failed comment insert preserves the draft and shows a retry error', asyn
   await h.flush();
   h.take('comments').resolve({ data: [], error: null });
   await h.flush();
-  h.nodes('input')[0].props.onChange({ target: { value: 'Keep my draft' } });
+  h.nodes('TileNote')[0].props.onChoose('Keep my draft');
   h.render();
   const submission = h.nodes('form')[0].props.onSubmit({ preventDefault() {} });
   await h.flush();
-  assert.equal(h.nodes('input')[0].props.disabled, true);
+  assert.equal(h.nodes('TileNote')[0].props.disabled, true);
   h.take('comments', {}, 'insert').resolve({ error: { message: 'Synthetic denied insert' } });
   await submission;
   h.render();
-  assert.equal(h.nodes('input')[0].props.value, 'Keep my draft');
-  assert.equal(h.nodes('input')[0].props.disabled, false);
+  assert.equal(h.nodes('TileNote')[0].props.value, 'Keep my draft');
+  assert.equal(h.nodes('TileNote')[0].props.disabled, false);
   assert.match(h.text(), /Your comment could not be posted/);
   h.unmount();
 });
@@ -247,7 +247,7 @@ test('scheduler discards old-user replies and retains an unsuccessfully created 
 
   h.button('New Schedule').onClick();
   h.render();
-  h.nodes('input')[0].props.onChange({ target: { value: 'Keep schedule draft' } });
+  h.nodes('TileNote')[0].props.onChoose('Keep schedule draft');
   h.render();
   const submission = h.button('Create Schedule').onClick();
   await h.flush();
@@ -256,7 +256,7 @@ test('scheduler discards old-user replies and retains an unsuccessfully created 
   insert.resolve({ error: { message: 'Synthetic denied schedule' } });
   await submission;
   h.render();
-  assert.equal(h.nodes('input')[0].props.value, 'Keep schedule draft');
+  assert.equal(h.nodes('TileNote')[0].props.value, 'Keep schedule draft');
   assert.match(h.text(), /The export schedule could not be created/);
   assert.ok(h.button('Create Schedule'), 'Failed creation keeps the form open');
   h.unmount();

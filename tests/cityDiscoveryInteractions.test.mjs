@@ -17,7 +17,7 @@ function harness(initialProps={}) {
  const text=node=>Array.isArray(node)?node.map(text).join(' '):node&&typeof node==='object'?text(node.props?.children):typeof node==='string'||typeof node==='number'?String(node):'';
  const all=filter=>{const found=[];const visit=node=>{if(Array.isArray(node)){node.forEach(visit);return;}if(node&&typeof node==='object'){if(filter(node))found.push(node);visit(node.props?.children);}};visit(tree);return found;};
  const button=(label,extra=()=>true)=>all(node=>node.type==='button'&&text(node).trim()===label&&extra(node))[0];
- const query=value=>{all(node=>node.type==='input'&&node.props.id==='atlas-search-input')[0].props.onChange({target:{value}});render();};
+ const query=value=>{all(node=>node.type?.name==='TileNote'&&node.props.id==='atlas-search-input')[0].props.onChoose(value);render();};
  render();return{render,all,text,button,query,location,ui};
 }
 
@@ -28,7 +28,7 @@ test('real globe search opens London despite Asia being selected, including a ci
  h.all(node=>node.type==='form'&&node.props.role==='search')[0].props.onSubmit({preventDefault(){}});
  assert.equal(h.location.hash,'/city/london');
  h.render({cityId:'london'});
- assert.equal(h.all(node=>node.type==='input'&&node.props.id==='atlas-search-input')[0].props.value,'');
+ assert.equal(h.all(node=>node.type?.name==='TileNote'&&node.props.id==='atlas-search-input')[0].props.value,'');
 });
 
 test('ambiguous global search opens all matching guides rather than a previously selected region',()=>{
@@ -49,7 +49,7 @@ test('empty directory reset clears search and region without changing the shortl
  h.button('Clear search and region').props.onClick();h.render();
  assert.equal(h.all(node=>node.props.className==='atlas-directory-empty').length,0);
  assert.equal(h.all(node=>node.props.className==='atlas-city-card-open').length,24);
- assert.equal(h.all(node=>node.type==='input'&&node.props.id==='atlas-search-input')[0].props.value,'');
+ assert.equal(h.all(node=>node.type?.name==='TileNote'&&node.props.id==='atlas-search-input')[0].props.value,'');
  assert.ok(h.button('All regions',node=>node.props['aria-pressed']===true));
  assert.equal(h.all(node=>node.type==='button'&&node.props.className==='atlas-card-save'&&node.props['aria-pressed']).length,before);assert.equal(h.all(node=>node.props.active==='explore'&&typeof node.props.savedCount==='number')[0].props.savedCount,before);
 });

@@ -1,3 +1,4 @@
+import { TileNote } from '../features/voice/AnswerTiles';
 import { useState } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Globe2, Info, MapPin, PenLine } from 'lucide-react';
 import { MARKETS } from '../data/marketCatalog';
@@ -83,7 +84,7 @@ export default function MarketPlanHub({ selectedCountries }: MarketPlanHubProps)
             <details className="mph-next-step">
               <summary><PenLine size={16} aria-hidden="true" /><span>Your next step{note && <small>Note saved</small>}</span><ChevronDown size={15} aria-hidden="true" /></summary>
               <label htmlFor={`next-step-${market.id}`}>Your next step for {market.name}</label>
-              <textarea id={`next-step-${market.id}`} maxLength={MAX_NEXT_STEP_LENGTH} rows={4} value={note?.nextStep ?? ''} onChange={event => saveNextStep(market.id, event.target.value)} placeholder={`What will you check or do next in ${market.name}?`} />
+              <TileNote appendable id={`next-step-${market.id}`} value={note?.nextStep ?? ''} maxLength={MAX_NEXT_STEP_LENGTH} label="Choose your next step" suggestions={["Review regulations","Compare competitors","Validate customer demand"]} localOnly onChoose={answer => saveNextStep(market.id, answer)} />
               <div className="mph-note-meta"><span>Your note · unverified</span><span>{note?.nextStep.length ?? 0}/{MAX_NEXT_STEP_LENGTH}</span></div>
               {note?.updatedAt && <p className="mph-edit-time">Edited <time dateTime={note.updatedAt}>{note.updatedAt.slice(0, 10)}</time> · edit date, not a source date</p>}
             </details>

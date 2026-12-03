@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from flow_tile_controls import answer_note, choose_tile, enter_digits
 
 BASE = os.environ.get('FLOW_TEST_URL', 'http://127.0.0.1:5173')
 ARTIFACTS = Path(os.environ.get('FLOW_TEST_ARTIFACTS', '/tmp/flow-browser-artifacts'))
@@ -17,7 +18,7 @@ ARTIFACTS.mkdir(parents=True, exist_ok=True)
 TODAY = datetime.now(timezone.utc).date().isoformat()
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+    browser = playwright.chromium.launch(executable_path=os.environ.get('FLOW_CHROMIUM_PATH', '/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
     context = browser.new_context(viewport={'width': 1440, 'height': 1000}, accept_downloads=True)
     errors, external_requests = [], []
     context.on('page', lambda page: page.on('pageerror', lambda error: errors.append(str(error))))
@@ -48,11 +49,11 @@ with sync_playwright() as playwright:
     # Native profile drawer edits existing storage/profile schema.
     page.get_by_role('button', name='Edit business profile', exact=True).click()
     expect(page.get_by_role('dialog', name='Business profile', exact=True)).to_be_visible()
-    page.get_by_role('combobox', name='Business profile', exact=True).select_option('enterprise')
-    page.get_by_label('Business phase', exact=True).select_option('expanding')
-    page.get_by_label('Industry', exact=True).select_option('professional-services')
-    page.get_by_label('What are you building?').fill('Synthetic test fixture: a professional services expansion.')
-    page.get_by_label('Planned cash runway', exact=False).fill('18')
+    choose_tile(page.get_by_role('group', name='Business profile', exact=True), 'enterprise')
+    choose_tile(page.get_by_role('group', name='Business phase', exact=True), 'expanding')
+    choose_tile(page.get_by_role('group', name='Industry', exact=True), 'professional-services')
+    answer_note(page.get_by_role('group', name='Describe your business', exact=True), 'Synthetic test fixture: a professional services expansion.')
+    enter_digits(page.get_by_role('group', name='Cash runway in months', exact=True), '18')
     page.get_by_text('What to focus on', exact=False).click()
     expect(page.get_by_text('Document group governance', exact=False)).to_be_visible()
     page.get_by_role('button', name='Done', exact=True).click()
@@ -60,11 +61,11 @@ with sync_playwright() as playwright:
     # Five documented fixture assessments unlock the same explained heuristic.
     page.locator('.comparison-lane[data-city="jakarta"]').first.click()
     for factor in ['demand', 'competition', 'regulation', 'costs', 'talent']:
-        page.get_by_label('Factor', exact=True).select_option(factor)
-        page.get_by_label('Your assessment', exact=True).select_option('3')
-        page.get_by_label('Evidence and reasoning', exact=False).fill('Synthetic browser fixture only; no factual or regulatory claim is made.')
-        page.get_by_label('Source URL', exact=True).fill('https://oss.go.id/')
-        page.get_by_label('Source observation date', exact=True).fill(TODAY)
+        choose_tile(page.get_by_role('group', name='Factor', exact=True), factor)
+        choose_tile(page.get_by_role('group', name='Your assessment', exact=True), '3')
+        answer_note(page.get_by_role('group', name='Evidence and reasoning', exact=True), 'Synthetic browser fixture only; no factual or regulatory claim is made.')
+        answer_note(page.get_by_role('group', name='Choose evidence source', exact=True), 'https://oss.go.id/')
+        page.get_by_role('group', name='Observation date', exact=True).locator('input[type=date]').fill(TODAY)
         page.get_by_role('button', name='Save evidence', exact=True).click()
         expect(page.get_by_role('status')).to_contain_text('Evidence updated. Documented')
     page.get_by_role('button', name='Close details').click()
@@ -75,7 +76,7 @@ with sync_playwright() as playwright:
     page.reload(wait_until='networkidle')
     expect(jakarta).to_contain_text('5/5 documented')
     page.get_by_role('button', name='Edit business profile', exact=True).click()
-    expect(page.get_by_role('combobox', name='Business profile', exact=True)).to_have_value('enterprise')
+    expect(page.get_by_role('group', name='Business profile', exact=True)).to_have_attribute('data-value', 'enterprise')
     page.get_by_role('button', name='Done', exact=True).click()
 
     # Download still includes the exact saved scope, score and limitations.
@@ -92,37 +93,37 @@ with sync_playwright() as playwright:
 
     # Scope changes keep notes while invalidating their prior qualification.
     page.get_by_role('button', name='Edit business profile', exact=True).click()
-    page.get_by_label('Industry', exact=True).select_option('retail')
+    choose_tile(page.get_by_role('group', name='Industry', exact=True), 'retail')
     page.get_by_role('button', name='Done', exact=True).click()
     expect(jakarta).to_contain_text('0/5 documented')
     page.locator('.comparison-lane[data-city="jakarta"]').first.click()
-    expect(page.get_by_label('Evidence and reasoning', exact=False)).to_have_value('Synthetic browser fixture only; no factual or regulatory claim is made.')
+    expect(page.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', 'Synthetic browser fixture only; no factual or regulatory claim is made.')
     page.get_by_text('Why this check is not plotted', exact=False).click()
     expect(page.get_by_text('Current record:', exact=False)).to_contain_text('Business profile changed')
 
     # Native modal makes the background inert. Cancel close/scope/navigation
     # confirmations must preserve dirty text instead of silently discarding it.
     unsaved = 'Unsaved synthetic fixture, preserve on canceled navigation.'
-    page.get_by_label('Evidence and reasoning', exact=False).fill(unsaved)
+    answer_note(page.get_by_role('group', name='Evidence and reasoning', exact=True), unsaved)
     page.once('dialog', lambda dialog: dialog.dismiss())
     page.keyboard.press('Escape')
     expect(page.get_by_role('dialog', name='Demand', exact=True)).to_be_visible()
-    expect(page.get_by_label('Evidence and reasoning', exact=False)).to_have_value(unsaved)
+    expect(page.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', unsaved)
     page.once('dialog', lambda dialog: dialog.dismiss())
-    page.get_by_label('Factor', exact=True).select_option('talent')
-    expect(page.get_by_label('Factor', exact=True)).to_have_value('demand')
+    choose_tile(page.get_by_role('group', name='Factor', exact=True), 'talent')
+    expect(page.get_by_role('group', name='Factor', exact=True)).to_have_attribute('data-value', 'demand')
     page.once('dialog', lambda dialog: dialog.dismiss())
     page.evaluate("window.location.hash = '/research/live-data'")
     expect(page.get_by_role('heading', name='Market workspace', exact=True)).to_be_visible()
-    expect(page.get_by_label('Evidence and reasoning', exact=False)).to_have_value(unsaved)
+    expect(page.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', unsaved)
     page.once('dialog', lambda dialog: dialog.dismiss())
     page.evaluate("window.location.hash = ''")
     page.wait_for_function("location.hash === '#/plan/notebook'")
-    expect(page.get_by_label('Evidence and reasoning', exact=False)).to_have_value(unsaved)
+    expect(page.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', unsaved)
     page.once('dialog', lambda dialog: dialog.dismiss())
     page.evaluate("window.location.hash = '/plan'")
     page.wait_for_function("location.hash === '#/plan/notebook'")
-    expect(page.get_by_label('Evidence and reasoning', exact=False)).to_have_value(unsaved)
+    expect(page.get_by_role('group', name='Evidence and reasoning', exact=True)).to_have_attribute('data-value', unsaved)
     page.get_by_role('button', name='Save evidence', exact=True).click()
     page.get_by_role('button', name='Close details').click()
 

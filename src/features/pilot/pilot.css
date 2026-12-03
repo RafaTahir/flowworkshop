@@ -1,0 +1,14 @@
+.flow-pilot { margin: 1.25rem 0; color: inherit; }
+.flow-pilot-toggle, .flow-pilot button { border: 1px solid #90aaa0; color: inherit; padding: .55rem .8rem; border-radius: .5rem; min-height: 44px; cursor: pointer; }
+.flow-pilot button:disabled { opacity: .55; cursor: default; }
+.flow-pilot [aria-pressed="true"] { background: #d2f1d5; color: #153522; }
+.flow-pilot p { margin: .65rem 0; }
+.flow-pilot-toggle { font-weight: 650; }
+.flow-pilot-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 12px; }
+.flow-pilot article, .flow-pilot section[aria-label] { border: 1px solid #80988d; border-radius: 8px; padding: 16px; margin: 10px 0; }
+.flow-pilot h3 { font-weight: 650; font-size: 1.1rem; }
+.flow-pilot dl div { margin-bottom: .6rem; }.flow-pilot dt { font-weight: 600; }
+.flow-pilot details { margin: .8rem 0; }.flow-pilot summary { cursor: pointer; padding: .5rem 0; font-weight: 650; }
+.flow-pilot-field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: .55rem 0; }
+.flow-pilot-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: .65rem 0; }
+

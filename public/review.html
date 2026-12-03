@@ -1,1 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Flow Workshop · Responsive review</title><style>*{box-sizing:border-box}body{margin:0;background:#080f18;color:#dce9e5;font:15px/1.6 system-ui,sans-serif}header{padding:24px 30px;border-bottom:1px solid #284039;background:#11251f}header a{color:#b2eccd}h1{font-size:25px;margin:4px 0}p{margin:4px 0;color:#9fb6b1;max-width:900px}.controls{display:flex;flex-wrap:wrap;gap:16px;padding:20px 30px;align-items:end}label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#a5bfb5}select{background:#183329;color:#dceee4;border:1px solid #567967;border-radius:5px;padding:11px;font:inherit;min-height:44px}main{padding:0 30px 30px;overflow:auto}iframe{display:block;background:#080f18;border:0;outline:1px solid #446254;box-sizing:content-box;border-radius:8px;width:390px;height:844px}#size-note{font-size:12px;color:#9fb6b1;margin:0 30px 16px}a:focus-visible,select:focus-visible{outline:3px solid #c4f7df;outline-offset:4px}</style></head><body><header><a href="/">← Open Flow Workshop</a><h1>Review the experience at different sizes.</h1><p>This public development page loads the same deployed Flow app inside a fixed-size frame. It checks responsive layouts, not real touch, device performance or WebGL support. Your browser-local workspace remains the same.</p></header><div class="controls"><label>Viewport<select id="viewport"><option value="390,844">Phone · 390 × 844</option><option value="320,568">Small phone · 320 × 568</option><option value="844,390">Landscape · 844 × 390</option><option value="1024,768">Tablet · 1024 × 768</option></select></label><label>View<select id="route"><option value="#/">Globe homepage</option><optgroup label="Singapore"><option value="#/city/singapore">Singapore guide</option><option value="#/city/singapore/market-context">Singapore market context</option><option value="#/city/singapore/launch-path">Singapore launch research</option></optgroup><optgroup label="Kuala Lumpur"><option value="#/city/kuala-lumpur">Kuala Lumpur guide</option><option value="#/city/kuala-lumpur/market-context">Kuala Lumpur market context</option><option value="#/city/kuala-lumpur/launch-path">Kuala Lumpur launch research</option></optgroup><optgroup label="Bangkok"><option value="#/city/bangkok">Bangkok guide</option><option value="#/city/bangkok/market-context">Bangkok market context</option><option value="#/city/bangkok/launch-path">Bangkok launch research</option></optgroup><optgroup label="Jakarta"><option value="#/city/jakarta">Jakarta guide</option><option value="#/city/jakarta/market-context">Jakarta market context</option><option value="#/city/jakarta/launch-path">Jakarta launch research</option></optgroup><optgroup label="Manila"><option value="#/city/manila">Manila guide</option><option value="#/city/manila/market-context">Manila market context</option><option value="#/city/manila/launch-path">Manila launch research</option></optgroup><optgroup label="Ho Chi Minh City"><option value="#/city/ho-chi-minh-city">Ho Chi Minh City guide</option><option value="#/city/ho-chi-minh-city/market-context">Ho Chi Minh City market context</option><option value="#/city/ho-chi-minh-city/launch-path">Ho Chi Minh City launch research</option></optgroup><option value="#/city/london/launch-path">London launch research</option><option value="#/city/new-york/launch-path">New York launch research</option><option value="#/decide">Decision workspace</option><option value="#/plans">Plans and strategy</option></select></label></div><p id="size-note" role="status">Frame viewport: 390 × 844 CSS pixels (scrollbars reduce the content area)</p><main><iframe id="flow" src="/#/" title="Flow responsive review viewport"></iframe></main><script>const frame=document.getElementById('flow');document.getElementById('viewport').addEventListener('change',event=>{const [width,height]=event.target.value.split(',').map(Number);frame.style.width=width+'px';frame.style.height=height+'px';document.getElementById('size-note').textContent='Frame viewport: '+width+' × '+height+' CSS pixels (scrollbars reduce the content area)';});document.getElementById('route').addEventListener('change',event=>{frame.src='/'+event.target.value;});</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Flow Workshop · Responsive review</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#182e26;font:16px/1.5 system-ui,sans-serif}header,main{padding:20px clamp(14px,4vw,48px)}header{border-bottom:1px solid #b3c0b4}header a{color:#205540}h1{margin:.4rem 0;font-size:clamp(1.6rem,4vw,2.4rem)}p{max-width:64ch}section,details{margin-bottom:1rem}summary{cursor:pointer;font-weight:600;padding:8px 0}.tiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}button{min-height:44px;padding:8px 14px;border:1px solid #90a396;border-radius:8px;background:white;color:#193d30;cursor:pointer;font:inherit}button[aria-pressed="true"]{color:white;background:#214a38}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2f724f;outline-offset:2px}.frame{overflow:auto;padding:2px}iframe{display:block;width:390px;height:844px;background:white;outline:1px solid #879a8b;border:0}
+  </style>
+</head>
+<body>
+  <header><a href="/">← Flow Workshop</a><h1>Responsive review</h1>
+    <p>Preview the published app at different screen sizes. This checks layout, not real touch, device performance or WebGL support.</p></header>
+  <main>
+    <section><h2>Screen size</h2><div id="viewport" class="tiles" role="group" aria-label="Screen size">
+      <button type="button" value="390,844" aria-pressed="true">Phone</button>
+      <button type="button" value="320,568" aria-pressed="false">Small phone</button>
+      <button type="button" value="844,390" aria-pressed="false">Landscape phone</button>
+      <button type="button" value="1024,768" aria-pressed="false">Tablet</button>
+    </div></section>
+    <details><summary>Choose a page</summary><div id="route" class="tiles" role="group" aria-label="Page">
+      <button type="button" value="#/" aria-pressed="true">Home</button>
+      <button type="button" value="#/entry/new-york" aria-pressed="false">New York plan</button>
+      <button type="button" value="#/nyc/industries" aria-pressed="false">NYC industries</button>
+      <button type="button" value="#/nyc/muslim-markets" aria-pressed="false">Muslim markets</button>
+      <button type="button" value="#/nyc/investing" aria-pressed="false">Halal investing</button>
+      <button type="button" value="#/saved" aria-pressed="false">Saved work</button>
+      <button type="button" value="#/city/singapore" aria-pressed="false">Singapore guide</button>
+      <button type="button" value="#/city/singapore/market-context" aria-pressed="false">Singapore market context</button>
+      <button type="button" value="#/city/singapore/launch-path" aria-pressed="false">Singapore launch research</button>
+      <button type="button" value="#/city/kuala-lumpur" aria-pressed="false">Kuala Lumpur guide</button>
+      <button type="button" value="#/city/kuala-lumpur/market-context" aria-pressed="false">Kuala Lumpur market context</button>
+      <button type="button" value="#/city/kuala-lumpur/launch-path" aria-pressed="false">Kuala Lumpur launch research</button>
+      <button type="button" value="#/city/bangkok" aria-pressed="false">Bangkok guide</button>
+      <button type="button" value="#/city/bangkok/market-context" aria-pressed="false">Bangkok market context</button>
+      <button type="button" value="#/city/bangkok/launch-path" aria-pressed="false">Bangkok launch research</button>
+      <button type="button" value="#/city/jakarta" aria-pressed="false">Jakarta guide</button>
+      <button type="button" value="#/city/jakarta/market-context" aria-pressed="false">Jakarta market context</button>
+      <button type="button" value="#/city/jakarta/launch-path" aria-pressed="false">Jakarta launch research</button>
+      <button type="button" value="#/city/manila" aria-pressed="false">Manila guide</button>
+      <button type="button" value="#/city/manila/market-context" aria-pressed="false">Manila market context</button>
+      <button type="button" value="#/city/manila/launch-path" aria-pressed="false">Manila launch research</button>
+      <button type="button" value="#/city/ho-chi-minh-city" aria-pressed="false">Ho Chi Minh City guide</button>
+      <button type="button" value="#/city/ho-chi-minh-city/market-context" aria-pressed="false">Ho Chi Minh City market context</button>
+      <button type="button" value="#/city/ho-chi-minh-city/launch-path" aria-pressed="false">Ho Chi Minh City launch research</button>
+      <button type="button" value="#/city/london/launch-path" aria-pressed="false">London launch research</button>
+      <button type="button" value="#/city/new-york/launch-path" aria-pressed="false">New York launch research</button>
+      <button type="button" value="#/decide" aria-pressed="false">Decision workspace</button>
+      <button type="button" value="#/plans" aria-pressed="false">Plans and strategy</button>
+    </div></details>
+    <p id="size-note" role="status">390 × 844 CSS pixels</p>
+    <div class="frame"><iframe id="flow" src="/#/" title="Flow responsive preview"></iframe></div>
+  </main>
+  <script>
+    const frame = document.getElementById('flow');
+    function enableTiles(group, choose) {
+      group.addEventListener('click', event => {
+        const tile = event.target.closest('button');
+        if (!tile) return;
+        for (const button of group.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === tile));
+        choose(tile.value);
+      });
+    }
+    enableTiles(document.getElementById('viewport'), value => {
+      const [width, height] = value.split(',');
+      frame.style.width = width + 'px';
+      frame.style.height = height + 'px';
+      document.getElementById('size-note').textContent = width + ' × ' + height + ' CSS pixels';
+    });
+    enableTiles(document.getElementById('route'), route => { frame.src = '/' + route; });
+  </script>
+</body>
+</html>

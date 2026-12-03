@@ -1,3 +1,4 @@
+import { TileSelect } from '../features/voice/AnswerTiles';
 import { useState } from 'react';
 import { Activity } from 'lucide-react';
 import { EMPTY_COST, type CostScenario } from '../lib/decisionMath';
@@ -13,7 +14,7 @@ export default function CostSensitivity({ cities, costs }: { cities: GlobeCity[]
   const [increase, setIncrease] = useState(20);
   if (!cities.length) return null;
   return <section className="cost-sensitivity" aria-labelledby="cost-sensitivity-title">
-    <div className="cost-sensitivity-heading"><div><p><Activity size={15} aria-hidden="true"/>PRESSURE-TEST YOUR ASSUMPTIONS</p><h2 id="cost-sensitivity-title">What if monthly costs rise?</h2><span>Temporary illustration · not saved or exported. Setup costs stay unchanged.</span></div><label>Illustrative monthly increase<select value={increase} onChange={event=>setIncrease(Number(event.target.value))}><option value={10}>+10%</option><option value={20}>+20%</option><option value={30}>+30%</option><option value={50}>+50%</option></select></label></div>
+    <div className="cost-sensitivity-heading"><div><p><Activity size={15} aria-hidden="true"/>PRESSURE-TEST YOUR ASSUMPTIONS</p><h2 id="cost-sensitivity-title">What if monthly costs rise?</h2><span>Temporary illustration · not saved or exported. Setup costs stay unchanged.</span></div><div>Illustrative monthly increase<TileSelect value={increase} label="Cost increase" onChoose={answer => setIncrease(Number(answer))}><option value={10}>+10%</option><option value={20}>+20%</option><option value={30}>+30%</option><option value={50}>+50%</option></TileSelect></div></div>
     <div className="cost-sensitivity-grid">{cities.map(city=>{
       const cost={...EMPTY_COST,...costs[city.id]}, base=costStressCase(cost,1), stress=costStressCase(cost,1+increase/100);
       return <article key={city.id}><header><h3>{city.name}</h3><span>{cost.currency} · your inputs</span></header><div className="cost-stress-table" role="region" aria-label={`${city.name} cost sensitivity`} tabIndex={0}><table><caption>Base case compared with {increase}% higher monthly spend.</caption><thead><tr><th scope="col">Measure</th><th scope="col">Base</th><th scope="col">+{increase}%</th></tr></thead><tbody>

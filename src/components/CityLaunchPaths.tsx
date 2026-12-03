@@ -1,3 +1,4 @@
+import { TileSelect } from '../features/voice/AnswerTiles';
 import { useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, Route } from 'lucide-react';
 import { CITY_LAUNCH_RESEARCH, launchRouteText } from '../data/cityLaunchRoutes';
@@ -24,7 +25,7 @@ export default function CityLaunchPaths({ cityId }: { cityId: string }) {
   };
   return <section className="launch-paths" aria-label={`${research.cityName} sector launch routes`}>
     <div className="launch-paths-heading"><Route size={17} aria-hidden="true" /><div><h2>A route for your actual business</h2><p>{research.cityName} · scoped research · official sources read {route.reviewedAt}</p></div></div>
-    {research.routes.length > 1 ? <label className="launch-paths-select">What are you planning?<select aria-label="What are you planning?" value={route.id} onChange={event => { setRouteId(event.target.value); setNotice(''); }}>{research.routes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label> : <p className="launch-paths-single"><span>RESEARCH COVERAGE</span><strong>{route.title}</strong></p>}
+    {research.routes.length > 1 ? <div className="launch-paths-select">What are you planning?<TileSelect value={route.id} label="What are you planning?" onChoose={answer => { setRouteId(answer); setNotice(''); }}>{research.routes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</TileSelect></div> : <p className="launch-paths-single"><span>RESEARCH COVERAGE</span><strong>{route.title}</strong></p>}
     <p className="launch-paths-summary">{route.summary}</p>
     <div className="launch-paths-scope"><strong>Applies to</strong><p>{route.appliesTo}</p><details><summary>What this route does not cover</summary><p>{route.outsideScope}</p></details></div>
     <div className="launch-paths-question"><span>THE QUESTION TO RESOLVE</span><p>{route.decisionGate}</p></div>

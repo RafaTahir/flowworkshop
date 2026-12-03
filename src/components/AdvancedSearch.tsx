@@ -1,3 +1,4 @@
+import { TileNote, TileNumber } from '../features/voice/AnswerTiles';
 import React, { useState } from 'react';
 import { Search, Filter, X, Save } from 'lucide-react';
 
@@ -65,13 +66,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({ onSearch, onSave }) => 
       <div className="flex items-center space-x-3">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search markets, industries, insights..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
-          />
+          <TileNote value={searchTerm} label="Search" suggestions={["Finance","Retail","Technology"]} onChoose={answer => setSearchTerm(answer)} />
         </div>
         <button
           onClick={() => setIsExpanded(!isExpanded)}
@@ -136,24 +131,11 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({ onSearch, onSave }) => 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium text-slate-300 mb-2 block">Min GDP ($B)</label>
-              <input
-                type="number"
-                value={filters.minGDP || ''}
-                onChange={(e) => setFilters(prev => ({ ...prev, minGDP: Number(e.target.value) }))}
-                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-                placeholder="e.g., 100"
-              />
+              <TileNumber value={filters.minGDP || ''} label="Minimum GDP" onChoose={answer => setFilters(prev => ({ ...prev, minGDP: Number(answer) }))} />
             </div>
             <div>
               <label className="text-sm font-medium text-slate-300 mb-2 block">Min Growth Rate (%)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={filters.minGrowth || ''}
-                onChange={(e) => setFilters(prev => ({ ...prev, minGrowth: Number(e.target.value) }))}
-                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-                placeholder="e.g., 5.0"
-              />
+              <TileNumber value={filters.minGrowth || ''} step="0.1" label="Minimum growth" onChoose={answer => setFilters(prev => ({ ...prev, minGrowth: Number(answer) }))} />
             </div>
           </div>
 
@@ -189,13 +171,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({ onSearch, onSave }) => 
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <input
-              type="text"
-              value={saveName}
-              onChange={(e) => setSaveName(e.target.value)}
-              placeholder="Enter search name..."
-              className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 mb-4"
-            />
+            <TileNote value={saveName} label="Search name" suggestions={["Market comparison","Industry research"]} onChoose={answer => setSaveName(answer)} />
             <div className="flex justify-end space-x-2">
               <button
                 onClick={() => setShowSaveDialog(false)}
