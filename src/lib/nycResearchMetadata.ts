@@ -48,7 +48,7 @@ const hubs = [
   {
     path: '/nyc/industries',
     heading: 'New York City industry research',
-    description: 'Choose among 20 NAICS sectors. Explore borough-level business activity, local requirements, and pilot ideas for entering the New York City market.',
+    description: 'Choose one of 20 industries to see business activity by borough, check local requirements, and download a brief with a first pilot to try.',
   },
   {
     path: buyerBriefPath,

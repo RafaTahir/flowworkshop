@@ -105,7 +105,7 @@ html.light .nyc-research {
   gap: .5rem;
   margin-top: .5rem;
 }
-.nyc-industry-tiles button {
+.nyc-industry-tiles :is(button, a) {
   display: grid;
   align-content: start;
   gap: .25rem;
@@ -117,13 +117,16 @@ html.light .nyc-research {
   text-align: left;
   font-size: .875rem;
 }
-.nyc-industry-tiles button:is(:hover, [aria-pressed="true"]) { border-color: var(--nyc-accent); }
+.nyc-industry-tiles :is(button, a):is(:hover, [aria-pressed="true"]) { border-color: var(--nyc-accent); }
 .nyc-industry-tiles button[aria-pressed="true"] { background: var(--nyc-raised); }
-.nyc-industry-tiles button small {
+.nyc-industry-tiles :is(button, a) small {
   color: var(--nyc-accent);
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
+.nyc-directory-tiles a { color: var(--nyc-text); overflow-wrap: anywhere; }
+.nyc-directory-tiles a:hover strong { text-decoration: underline; }
+.nyc-directory-tiles a span { color: var(--nyc-muted); }
 .nyc-message { width: 100%; color: var(--nyc-muted); }
 .nyc-sector-summary, .nyc-pilot, .nyc-affiliation, .nyc-investing-intro {
   margin-bottom: 1rem;
@@ -134,6 +137,7 @@ html.light .nyc-research {
 }
 .nyc-sector-summary, .nyc-investing-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .nyc-sector-summary > div, .nyc-investing-intro > div { flex: 1 1 24rem; min-width: 0; }
+.nyc-sector-summary h2[tabindex] { scroll-margin-block-start: 5rem; }
 .nyc-investing-intro { border-color: var(--nyc-accent); background: color-mix(in srgb, var(--nyc-accent) 7%, var(--nyc-card)); }
 .nyc-investing-intro h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); }
 .nyc-plan-choices summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--nyc-accent); font-weight: 650; scroll-margin-block-start: 5rem; }

@@ -204,8 +204,8 @@ try {
 
   await withPage({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true }, async page => {
     await load(page, origin + directory);
-    await page.getByRole('heading', { name: 'NYC industries', exact: true, level: 1 }).waitFor();
-    await chooseSector(page, '52', 'Finance and Insurance', touch);
+    await page.getByRole('heading', { name: 'New York City industry research', exact: true, level: 1 }).waitFor();
+    await touch(page.getByRole('link', { name: 'Finance and Insurance', exact: true }));
     await page.waitForURL(address('52', ''));
     await measureGroup(page).getByRole('button', { name: 'Payroll employers', exact: true, pressed: true }).waitFor();
     const jobs = measureGroup(page).getByRole('button', { name: 'Change in jobs', exact: true });

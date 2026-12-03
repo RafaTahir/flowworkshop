@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
+import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
@@ -286,44 +287,93 @@ function industryVoiceChoice(phrase: string): { sector?: NYCSectorCode; measure?
   return isIndustryMeasure(measure) && isNYCSectorCode(sector) ? { sector, measure } : null;
 }
 
+const industryDirectory = getNycResearchMetadata('/nyc/industries')!;
+
+function industryResearchPath(sector: NYCSectorCode | undefined, measure: IndustryMeasure) {
+  const path = sector ? industryDirectory.path + '/' + sector : industryDirectory.path;
+  return industryMeasurePath(path, measure);
+}
+
+function directoryMeasureHint(measure: IndustryMeasure) {
+  return 'Choose an industry to see ' + industryMeasures[measure].toLowerCase() + '.';
+}
+
 function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?: string; useRoutes: boolean; routeMeasure: IndustryMeasure }) {
   const [localCode, setLocalCode] = useState(initialSector ?? '72');
   const [localMeasure, setLocalMeasure] = useState<IndustryMeasure>('employers');
   const measure = useRoutes ? routeMeasure : localMeasure;
-  const [voiceMessage, setVoiceMessage] = useState('');
-  const brief = getNYCSectorBrief((useRoutes ? initialSector : localCode) ?? '72') ?? getNYCSectorBrief('72')!;
+  const [voiceFeedback, setVoiceFeedback] = useState<{ path: string; message: string } | null>(null);
+  const selectedCode = useRoutes ? initialSector : localCode;
+  const brief = (selectedCode ? getNYCSectorBrief(selectedCode) : undefined)
+    ?? (useRoutes ? undefined : getNYCSectorBrief('72'));
+  const activeCode = brief?.code;
+  const activePath = industryResearchPath(activeCode, measure);
+  const voiceMessage = voiceFeedback?.path === activePath ? voiceFeedback.message : '';
   const measurementPanel = useRef<HTMLElement>(null);
   const voiceFocus = useRef<IndustryMeasure | null>(null);
+  const sectorHeading = useRef<HTMLHeadingElement>(null);
+  const wasDirectory = useRef(!activeCode);
 
   useEffect(() => {
+    const openedFromDirectory = wasDirectory.current && activeCode;
+    wasDirectory.current = !activeCode;
     if (voiceFocus.current === measure) {
       measurementPanel.current?.querySelector<HTMLButtonElement>(`button[value="${measure}"]`)?.focus();
       voiceFocus.current = null;
-    }
-  }, [measure, brief.code]);
+    } else if (openedFromDirectory) sectorHeading.current?.focus();
+  }, [measure, activeCode]);
 
   function choose(code: NYCSectorCode, nextMeasure: IndustryMeasure) {
-    setVoiceMessage('');
-    if (code === brief.code && nextMeasure === measure && (!useRoutes || initialSector)) return;
-    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + code, nextMeasure);
+    setVoiceFeedback(null);
+    if (code === activeCode && nextMeasure === measure) return;
+    if (useRoutes) window.location.hash = industryResearchPath(code, nextMeasure);
     else { setLocalCode(code); setLocalMeasure(nextMeasure); }
   }
 
   function chooseSpoken(answer: string) {
     const choice = industryVoiceChoice(answer);
     if (!choice) {
-      setVoiceMessage('Say one industry or measure, or combine them like “change in jobs for finance”.');
+      setVoiceFeedback({ path: activePath, message: 'Say one industry or measure, or combine them like “change in jobs for finance”.' });
       return;
     }
-    const code = choice.sector ?? brief.code;
+    const code = choice.sector ?? activeCode;
     const nextMeasure = choice.measure ?? measure;
+    const path = industryResearchPath(code, nextMeasure);
+    if (!code) {
+      if (activePath !== path) window.location.hash = path;
+      setVoiceFeedback({ path, message: directoryMeasureHint(nextMeasure) });
+      return;
+    }
     if (choice.measure) {
-      if (measure === nextMeasure && code === brief.code) {
+      if (measure === nextMeasure && code === activeCode) {
         measurementPanel.current?.querySelector<HTMLButtonElement>(`button[value="${nextMeasure}"]`)?.focus();
       } else voiceFocus.current = nextMeasure;
     }
     choose(code, nextMeasure);
-    setVoiceMessage('Showing ' + industryMeasures[nextMeasure] + ' for ' + NYC_SECTOR_NAMES[code] + '.');
+    setVoiceFeedback({ path, message: 'Showing ' + industryMeasures[nextMeasure] + ' for ' + NYC_SECTOR_NAMES[code] + '.' });
+  }
+
+  const speakIndustry = <SpeakAnswer onAnswer={chooseSpoken} label="Speak an industry or measure" maxLength={150} />;
+  if (!brief) {
+    const hint = voiceMessage || (measure !== 'employers' ? directoryMeasureHint(measure) : '');
+    return <>
+      <header className="nyc-heading">
+        <div><h1>{industryDirectory.heading}</h1><p>{industryDirectory.description}</p></div>
+        <a className="nyc-button" href={buyerBriefPath}>Explore City buyers</a>
+      </header>
+      <div className="nyc-sector-picker">
+        {speakIndustry}
+        {hint && <p role="status" className="nyc-message">{hint}</p>}
+      </div>
+      <nav className="nyc-industry-tiles nyc-directory-tiles" aria-label="Choose an industry">
+        {NYC_SECTORS.map(({ code, title, example }) => <a key={code} href={industryResearchPath(code, measure)}
+          aria-label={title} aria-describedby={`nyc-directory-${code}-example`}>
+          <small>NAICS {code}</small>
+          <strong>{title}</strong>
+          <span id={`nyc-directory-${code}-example`}>{example}</span>
+        </a>)}
+      </nav>
+    </>;
   }
 
   const sections = [
@@ -350,13 +400,13 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
           </button>)}
         </div>
       </details>
-      <SpeakAnswer onAnswer={chooseSpoken} label="Speak an industry or measure" maxLength={150} />
+      {speakIndustry}
       {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
     </div>
     <section className="nyc-sector-summary" aria-label="Selected industry">
       <div>
         <span className="nyc-meta">NAICS {brief.code} · {brief.example}</span>
-        <h2>{brief.title}</h2>
+        <h2 tabIndex={-1} ref={sectorHeading}>{brief.title}</h2>
         <p>{brief.marketReading}</p>
       </div>
       <div className="nyc-sector-actions">
@@ -722,7 +772,7 @@ export default function NYCResearch({ view, initialSector, industryMeasure = 'em
       <nav className="nyc-nav" aria-label="New York City research">
         <a href="/#/entry/new-york"><ArrowLeft size={15} aria-hidden="true" /> New York action plan</a>
         {view ? <>
-          <a href="/nyc/industries" aria-current={activeView === 'sectors' ? 'page' : undefined}>NYC industries</a>
+          <a href={industryDirectory.path} aria-current={activeView === 'sectors' && !initialSector ? 'page' : undefined}>NYC industries</a>
           <a href="/nyc/muslim-markets" aria-current={activeView === 'boroughs' ? 'page' : undefined}>Muslim markets in New York</a>
         </> : <>
           <button type="button" aria-pressed={activeView === 'sectors'} onClick={() => setLocalView('sectors')}>NYC industries</button>

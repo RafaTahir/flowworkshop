@@ -15,7 +15,7 @@ const routes = [
   { path: boroughs, title: /muslim markets in new york/i, heading: /^Muslim markets in New York(?: City)?$/i },
   { path: finance, title: /finance and insurance.*new york|new york.*finance and insurance/i, heading: 'Finance and Insurance' },
   { path: manufacturing, title: /manufacturing.*new york|new york.*manufacturing/i, heading: 'Manufacturing' },
-  { path: industries, title: /new york city industry research/i, heading: 'NYC industries' },
+  { path: industries, title: /new york city industry research/i, heading: 'New York City industry research' },
 ];
 const [investingPage, , financePage, manufacturingPage, industryPage] = routes;
 const socialSelector = 'meta[property^="og:"], meta[name^="twitter:"]';

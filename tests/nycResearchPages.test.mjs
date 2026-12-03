@@ -414,6 +414,26 @@ test('static city buyers presents dated, sourced procurement evidence and a nati
   }
 });
 
+test('the static industry directory asks visitors to choose among 20 described sector links', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const directory = nycResearchPages.find(page => page.path === '/nyc/industries');
+  const html = renderNycResearchPage(template, directory);
+  assert.ok(html.includes('<title>New York City industry research · Flow</title>'));
+  assert.ok(html.includes(`<link rel="canonical" href="${origin}/nyc/industries" />`));
+  const main = html.match(/<main class="flow-research-document"[^>]*>([\s\S]*?)<\/main>/)[1];
+  assert.ok(main.includes('<h1 id="flow-research-heading">New York City industry research</h1>'));
+  assert.ok(main.includes(`<a href="${buyerBriefPath}">Explore City buyers</a>`));
+  assert.ok(main.includes('<h2 id="flow-industry-choices-heading">Choose an industry</h2>'));
+  const choices = main.match(/<nav class="flow-industry-choices" aria-labelledby="flow-industry-choices-heading">([\s\S]*?)<\/nav>/)[1];
+  const links = [...choices.matchAll(/<a href="([^"]+)" aria-labelledby="([^"]+)" aria-describedby="([^"]+)">\s*<strong id="\2">([^<]+)<\/strong><small id="\3">([^<]+)<\/small>/g)];
+  assert.equal(links.length, 20);
+  assert.equal((choices.match(/<a href=/g) ?? []).length, 20);
+  assert.deepEqual(links.map(([, url, , , title, example]) => [url, title, example]), NYC_SECTORS.map(sector =>
+    ['/nyc/industries/' + sector.code, sector.title, sector.example]));
+  assert.equal(new Set(links.flatMap(([, , titleId, exampleId]) => [titleId, exampleId])).size, 40);
+  assert.doesNotMatch(main, /<table\b|download=|flow-nyc-industry-72\.txt|Business activity measures|Change in payroll jobs|Employer openings and closings|Build an entry plan/);
+});
+
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
   assert.equal(targets.length, new Set(targets).size);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
@@ -445,7 +465,7 @@ test('build-time research pages use the fixed public paths and original sector a
   ]);
   assert.ok(atlas.details.some(detail => detail.includes('free screening, a proposed $5 monthly plan and neither')
     && detail.includes('printable tally')));
-  assert.deepEqual(industries.links.map(link => link.url), [buyerBriefPath, ...sectors.map(page => page.path)]);
+  assert.equal(industries.path, '/nyc/industries');
   const farmPage = sectors.find(page => page.path === '/nyc/industries/11');
   assert.ok(farmPage.details.some(detail => detail.includes('52 farms across New York City')));
   const countyProfiles = farmPage.sources.filter(source => source.id?.startsWith('nass-farms-2022-'));
@@ -824,7 +844,9 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       assert.deepEqual(assets(html), shared);
     }
     const sectorDirectory = documents.get('nyc/industries/index.html');
-    for (const link of nycResearchPages[2].links) assert.ok(sectorDirectory.includes(`href="${link.url}"`));
+    for (const path of [buyerBriefPath, ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)]) {
+      assert.ok(sectorDirectory.includes(`href="${path}"`));
+    }
   } finally {
     await Promise.all(['index.html', 'main.js', 'main.css'].map(file => rm(join(root, file), { force: true })));
     await rmdir(root);
