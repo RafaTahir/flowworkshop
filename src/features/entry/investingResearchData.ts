@@ -44,6 +44,8 @@ const source = (title: string, url: string): InvestingSource => ({ title, url })
 
 const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_338525.pdf');
 const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
+const robinhoodFees = source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf');
+const robinhoodEligibility = source('Robinhood US brokerage eligibility', 'https://robinhood.com/us/en/support/articles/what-you-need-to-get-started/');
 export const investingCostNote = 'Cost examples assume a steady $10,000 balance where relevant and show only the named fee. Plan offers can vary. Broker, fund, and tax costs can apply separately.';
 export const investingDemandNote = 'The local activity helps identify places to learn from. NYC subscription uptake and willingness to pay still need direct testing.';
 
@@ -65,6 +67,14 @@ export const investingProducts: InvestingProduct[] = [
     sources: [source('Musaffa direct pricing and excluded fees', 'https://musaffa.com/halal-investing-pricing/'),
       source('US App Store prices', 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'),
       source('Musaffa trading account agreement', 'https://musaffa.com/trading-customer-agreement/'), musaffaCRS, alpacaReport],
+  },
+  {
+    name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',
+    service: 'A mainstream brokerage for choosing your own holdings. Stock sale proceeds can be traded again after settlement, normally one trading day. Margin borrowing requires a separate account type. NYC applicants need to be 18 or older, have a valid SSN and a qualifying residential address, and meet US citizenship, permanent residence or visa requirements.',
+    cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
+    question: 'In a no-payment pilot, how many of ten volunteers choose a proposed $5/month Shariah-screening add-on over brokerage alone?',
+    sources: [robinhoodFees, source('Robinhood trading and account charges', 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/'),
+      source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility],
   },
   {
     name: 'Wahed Invest', kind: 'managed', price: '0.49% + $60/year below $100,000', period: 'US wrap-fee schedule',
@@ -95,11 +105,9 @@ export const investingProducts: InvestingProduct[] = [
   {
     name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',
     service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
-    cost: 'Twelve monthly payments total $60, or $50 on the annual plan. Robinhood offers commission-free US stock and ETF trading on its basic account. Other charges can apply.',
+    cost: 'Twelve monthly payments total $60, or $50 on the annual plan. These are membership charges. Brokerage transaction fees can apply separately.',
     question: 'Does my account meet Robinhood’s citizenship, visa, address or identity requirements, and which cash or margin settings would apply?',
-    sources: [source('Robinhood Gold pricing and features', 'https://robinhood.com/us/en/support/articles/gold-overview/'),
-      source('Robinhood US brokerage eligibility', 'https://robinhood.com/us/en/support/articles/what-you-need-to-get-started/'),
-      source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf')],
+    sources: [source('Robinhood Gold pricing and features', 'https://robinhood.com/us/en/support/articles/gold-overview/'), robinhoodEligibility, robinhoodFees],
   },
 ];
 

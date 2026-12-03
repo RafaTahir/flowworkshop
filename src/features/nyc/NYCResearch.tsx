@@ -1,6 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
+import { downloadText } from '../../lib/downloadText';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { resolveSpokenChoice } from '../entry/selection';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
@@ -45,23 +47,19 @@ function Sources({ sources, limitations }: { sources: readonly NYCSource[]; limi
 }
 
 function Download({ file, content }: { file: string; content: () => string }) {
-  const [status, setStatus] = useState('');
+  const [state, setState] = useState<'ready' | 'downloaded' | 'copy'>('ready');
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([content()], { type: 'text/plain;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = file;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus('Brief sent to downloads.');
+      downloadText(file, content());
+      setState('downloaded');
     } catch {
-      setStatus('The brief could not download. Try again.');
+      setState('copy');
     }
   }
   return <div className="nyc-download">
     <button type="button" className="nyc-button" onClick={download}><ArrowDownToLine size={17} aria-hidden="true" /> Download brief</button>
-    <span className="sr-only" role="status">{status}</span>
+    <p className="nyc-subtle" role="status">{state === 'copy' ? 'Download unavailable. Select and copy your brief below.' : state === 'downloaded' && 'Brief sent to downloads.'}</p>
+    {state === 'copy' && <pre className="nyc-brief-text" tabIndex={0} role="region" aria-label="Brief text">{content()}</pre>}
   </div>;
 }
 
@@ -205,7 +203,7 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
   return <>
     <header className="nyc-heading">
       <div><h1>NYC industries</h1><p>Compare the five boroughs across all 20 NAICS sectors. Use local evidence to test a business model and build your entry plan.</p></div>
-      <Download file={`flow-nyc-industry-${brief.code}.txt`} content={() => formatNYCSectorBrief(brief.code)} />
+      <Download key={brief.code} file={`flow-nyc-industry-${brief.code}.txt`} content={() => formatNYCSectorBrief(brief.code)} />
     </header>
     <div className="nyc-sector-picker">
       <details>
@@ -265,8 +263,9 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
 }
 
 const atlas = getNYCAtlasBrief();
+const boroughChoices = NYC_BOROUGHS.map(borough => ({ id: borough.fips, label: borough.name }));
 const layers = {
-  finance: { label: 'Finance activity', description: 'Borough color shows all private Finance and Insurance establishments in 2025. Pins mark documented, in-person Islamic finance events at published venues.' },
+  finance: { label: 'Islamic finance programs', description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
   households: { label: 'Household context', description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
   counseling: { label: 'Financial counseling', description: 'Select a borough for one verified free financial counseling location and its provider links.' },
   schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
@@ -275,8 +274,12 @@ const layers = {
 } as const;
 type Layer = keyof typeof layers;
 
+function programsFor(fips: NYCBoroughFips) {
+  return atlas.financeEvents.filter(event => event.boroughFips === fips);
+}
+
 function mapValue(row: typeof atlas.activity[number], layer: Layer): number | null {
-  if (layer === 'finance') return row.finance.establishments;
+  if (layer === 'finance') return programsFor(row.borough.fips).length || null;
   if (layer === 'households') return row.households.medianIncome.estimate;
   if (layer === 'population') return row.borough.population;
   return layer === 'restaurants' ? row.restaurants : null;
@@ -291,28 +294,29 @@ function BoroughAtlas() {
   const [layer, setLayer] = useState<Layer>('finance');
   const [activeEvent, setActiveEvent] = useState<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
+  const profileHeading = useRef<HTMLHeadingElement>(null);
   const station = atlas.activity.find(row => row.borough.fips === selected)!;
-  const financeEvents = atlas.financeEvents.filter(event => event.boroughFips === selected);
+  const financeEvents = programsFor(selected);
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
   const showsMapValue = layer !== 'schools' && layer !== 'counseling';
 
   function chooseBorough(fips: NYCBoroughFips) {
     setSelected(fips);
     setActiveEvent(null);
+    setVoiceMessage('');
   }
 
   function chooseSpokenBorough(answer: string) {
-    const normalized = answer.toLowerCase();
-    const borough = NYC_BOROUGHS.find(item => normalized.includes(item.name.toLowerCase()) || normalized === item.fips);
-    if (borough) {
-      setVoiceMessage('');
-      chooseBorough(borough.fips);
-    } else setVoiceMessage('Choose a borough from the map or say its name again.');
+    const result = resolveSpokenChoice(answer.replace(/\bborough\b/gi, ''), boroughChoices);
+    const borough = result.certain && NYC_BOROUGHS.find(item => item.fips === result.choices[0]?.id);
+    if (borough) chooseBorough(borough.fips);
+    else if (result.choices.length > 1) setVoiceMessage('Choose one borough: ' + result.choices.map(item => item.label).join(' or ') + '.');
+    else setVoiceMessage('Choose a borough from the map or say its name again.');
   }
 
   return <>
     <header className="nyc-heading">
-      <div><h1>Muslim markets in New York</h1><p>Start with Islamic finance and investing, then explore documented halal food activity and source links for borough research.</p></div>
+      <div><h1>Muslim markets in New York</h1><p>{atlas.religion.cityFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p></div>
       <Download file="flow-nyc-muslim-markets.txt" content={formatNYCAtlasBrief} />
     </header>
     <section className="nyc-investing-intro">
@@ -334,7 +338,7 @@ function BoroughAtlas() {
           <svg viewBox={NYC_MAP_VIEWBOX} role="img" aria-label="Land boundaries for the five New York City boroughs">
             {atlas.activity.map(row => {
               const value = mapValue(row, layer) ?? 0;
-              const shade = Math.ceil(value / maximum * 4);
+              const shade = layer === 'finance' && value > 0 ? 2 : Math.ceil(value / maximum * 4);
               return <path key={row.borough.fips} d={NYC_MAP_BOROUGHS[row.borough.fips].path} fillRule="evenodd" data-selected={row.borough.fips === selected} data-shade={shade} />;
             })}
           </svg>
@@ -344,7 +348,7 @@ function BoroughAtlas() {
             const value = mapValue(row, layer);
             return <div key={fips}>
               <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
-                {label}{showsMapValue && <small>{numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
+                {label}{showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
               {layer === 'schools' && <button className="nyc-map-point" type="button" style={place(NYC_MAP_SCHOOLS[row.school.id])}
                 aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
@@ -361,32 +365,36 @@ function BoroughAtlas() {
         <div className="nyc-map-foot">
           {sourceLink(NYC_SOURCES.boundaries)}
           <SpeakAnswer onAnswer={chooseSpokenBorough} label="Speak a borough" maxLength={80} />
+          <button type="button" className="nyc-button nyc-jump-profile" onClick={() => profileHeading.current?.focus()}>Read {station.borough.name} details</button>
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
       <section className="nyc-borough-profile" aria-live="polite" aria-label="Selected borough details">
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
-          <h2>{station.borough.name}</h2>
+          <h2 tabIndex={-1} ref={profileHeading}>{station.borough.name}</h2>
         </div>
         {layer === 'finance' ? <>
-          <h3 className="nyc-profile-title">Finance and Insurance · NAICS 52</h3>
-          <p className="nyc-subtle">{NYC_QCEW_PERIOD} · All covered private employers</p>
-          <dl>
-            <div><dt>Establishments</dt><dd>{numeric(station.finance.establishments)}</dd></div>
-            <div><dt>Jobs</dt><dd>{numeric(station.finance.jobs)}</dd></div>
-            <div><dt>Total annual wages · USD</dt><dd>{numeric(station.finance.annualWages, usd)}</dd></div>
-          </dl>
           <div className="nyc-school-note">
             <h3>Documented Islamic finance programs</h3>
-            {financeEvents.length === 0 && <p>Flow has yet to verify a program for this borough.</p>}
+            {financeEvents.length === 0 && <p>We’re still looking for a published program here. Local interest remains an open question.</p>}
             <ul className="nyc-event-list">{financeEvents.map(event => <li key={event.id} data-active={activeEvent === event.id}>
               <h4>{event.title}</h4>
-              <p>{event.date} · {event.format} · {event.venue}</p>
+              <p>{event.date} · {event.evidenceType}</p>
+              <p>{event.venue}</p>
               <p>{event.scope}</p>
               {sourceLink(event.source)}
             </li>)}</ul>
           </div>
+          <details className="nyc-employer-context">
+            <summary>Local finance employers</summary>
+            <p className="nyc-subtle">Finance and Insurance · NAICS 52 · All covered private employers · {NYC_QCEW_PERIOD}</p>
+            <dl>
+              <div><dt>Establishments</dt><dd>{numeric(station.finance.establishments)}</dd></div>
+              <div><dt>Jobs</dt><dd>{numeric(station.finance.jobs)}</dd></div>
+              <div><dt>Total annual wages · USD</dt><dd>{numeric(station.finance.annualWages, usd)}</dd></div>
+            </dl>
+          </details>
         </> : layer === 'counseling' ? <div className="nyc-school-note">
           <h3>Free financial counseling</h3>
           <p>{NYC_COUNSELING_SCOPE}</p>
@@ -430,11 +438,11 @@ function BoroughAtlas() {
       <HouseholdNotes />
     </> : <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
-        <caption>{layer === 'finance' ? `General Finance and Insurance · NAICS 52 · ${NYC_QCEW_PERIOD}`
+        <caption>{layer === 'finance' ? 'Published examples in this guide. Attendance and willingness to pay for an investing app require separate evidence.'
           : layer === 'counseling' ? 'General community services · One example per borough'
           : `Population on ${NYC_POPULATION_PERIOD} · Food sector establishments in ${NYC_QCEW_PERIOD}`}</caption>
         <thead><tr><th scope="col">Borough</th>{layer === 'finance' ? <>
-          <th scope="col">Finance establishments</th><th scope="col">Finance jobs</th><th scope="col">Annual wages · USD</th>
+          <th scope="col">Programs listed</th>
         </> : layer === 'counseling' ? <>
           <th scope="col">Provider or host site</th><th scope="col">Published address</th>
         </> : <>
@@ -443,7 +451,7 @@ function BoroughAtlas() {
         <tbody>{atlas.activity.map(row => <tr key={row.borough.id}>
           <th scope="row"><button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => chooseBorough(row.borough.fips)}>{row.borough.name}</button></th>
           {layer === 'finance' ? <>
-            <td>{numeric(row.finance.establishments)}</td><td>{numeric(row.finance.jobs)}</td><td>{numeric(row.finance.annualWages, usd)}</td>
+            <td>{programsFor(row.borough.fips).length || 'Awaiting evidence'}</td>
           </> : layer === 'counseling' ? <>
             <td>{row.counseling.venue}</td><td>{row.counseling.address}</td>
           </> : <>

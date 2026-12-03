@@ -106,20 +106,30 @@ const FINANCE_EVENTS = [
   {
     id: 'ifn', boroughFips: '36061', title: 'IFN Investor Americas Forum',
     date: 'June 16, 2026', format: 'In person', venue: 'S&P Global, 55 Water Street', pin: 'ifn',
+    evidenceType: 'Organizer recap',
     scope: 'REDmoney Events reports an industry forum covering Islamic investment products and capital flows.',
     source: NYC_SOURCES.ifn,
   },
   {
     id: 'baruch', boroughFips: '36061', title: 'Baruch Islamic Finance Conference',
     date: 'September 17, 2026', format: 'In person', venue: 'Baruch College, 55 Lexington Avenue', pin: 'baruch',
+    evidenceType: 'Organizer recap',
     scope: 'The Baruch Muslim Business Association reports a student-led conference on Islamic finance and investment research.',
     source: NYC_SOURCES.baruch,
   },
   {
     id: 'mcn', boroughFips: '36005', title: 'MCN financial literacy workshop',
     date: 'May 17, 2026', format: 'In person', venue: 'Bronx · borough-level record', pin: null,
+    evidenceType: 'Organizer recap',
     scope: 'Muslim Community Network reports a community education workshop covering saving, spending and riba.',
     source: NYC_SOURCES.mcn,
+  },
+  {
+    id: 'usbcci', boroughFips: '36081', title: 'USBCCI Islamic home finance panel',
+    date: 'May 3, 2025', format: 'In person', venue: 'New York LaGuardia Airport Marriott, 102-05 Ditmars Boulevard, East Elmhurst', pin: null,
+    evidenceType: 'Organizer recap',
+    scope: 'The U.S.-Bangladesh Chamber of Commerce & Industry reports a panel on Islamic financing and interest-free models at its real estate expo. The topic was home finance. Demand for an investing subscription requires direct testing.',
+    source: NYC_SOURCES.usbcci,
   },
 ] as const;
 
@@ -180,13 +190,14 @@ export type NYCMarketActivity = {
 
 const RELIGION_REFERENCE = {
   title: 'Where to check borough estimates',
+  cityFinding: 'PRRI estimates that 3% of New York City adults identified as Muslim in its 2023 model.',
   methodology: 'PRRI’s January 2026 analysis publishes NYC and borough estimates from its 2023 small-area model using adults surveyed from 2014 to 2023. The U.S. Census Bureau does not collect mandatory religion responses or publish NYC affiliation counts.',
   scope: 'Adult affiliation estimates at city and borough geography. Publishing and survey periods are separate.',
   reuse: 'PRRI publishes the estimates on its site and reserves its rights. Flow links to the original table and map under the publisher’s control.',
   comparison: 'Pew Research Center’s 2023–24 Religious Landscape Study estimates 3% Muslim affiliation among adults in the wider New York metropolitan area. Pew’s public-use survey file omits geography. Source credit to “Religious Landscape Study Interactive Database,” Pew Research Center, Washington, D.C. (February 2025).',
   pewDisclaimer: 'Pew Research Center bears no responsibility for the analyses or interpretations of the data presented here.',
   congregations: 'The 2020 U.S. Religion Census uses mosque listings and surveys of mosque leaders. Its measure counts or estimates congregational adherents, including children and other regular attendees. The study sponsor permits reports and analysis and requires permission to redistribute the underlying data or products, including data accessed through ARDA.',
-  sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMethod, NYC_SOURCES.religionCensus, NYC_SOURCES.pew, NYC_SOURCES.pewRights,
+  sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMap, NYC_SOURCES.prriMethod, NYC_SOURCES.religionCensus, NYC_SOURCES.pew, NYC_SOURCES.pewRights,
     NYC_SOURCES.pewData, NYC_SOURCES.asarbMethod, NYC_SOURCES.asarbRights, NYC_SOURCES.arda],
 };
 
@@ -317,7 +328,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
   });
   const relevant = [
     'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
-    'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'counseling', 'arivaCounseling', 'arivaLocations',
+    'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'usbcci', 'usbcciVenue', 'counseling', 'arivaCounseling', 'arivaLocations',
     'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
     ...HOUSEHOLD_SOURCE_KEYS,
   ] as const;
@@ -422,16 +433,23 @@ export function formatNYCSectorBrief(code: string): string {
 
 export function formatNYCAtlasBrief(): string {
   const brief = getNYCAtlasBrief();
+  const boroughNames = new Map(brief.boroughs.map(borough => [borough.fips, borough.name]));
   return [
     'FLOW / MUSLIM MARKETS IN NEW YORK',
     brief.scope,
     `Sources checked ${NYC_CHECKED_ON}`,
     '',
+    'DOCUMENTED ISLAMIC FINANCE PROGRAMS',
+    'Coverage by borough · examples in these sources',
+    ...brief.boroughs.map(borough => {
+      const count = brief.financeEvents.filter(event => event.boroughFips === borough.fips).length;
+      return `${borough.name} (${borough.fips}) · ${count} documented ${count === 1 ? 'example' : 'examples'}`;
+    }),
+    '',
+    ...brief.financeEvents.map(event => `${event.title} · ${event.date} · ${event.format} · ${boroughNames.get(event.boroughFips)} · ${event.venue}\n${event.evidenceType} · ${event.scope}\n${event.source.url}`),
+    '',
     `GENERAL FINANCE AND INSURANCE · NAICS 52 · Private employers · ${NYC_QCEW_PERIOD}`,
     ...brief.activity.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.finance.establishments)} establishments · ${formatNumber(row.finance.jobs)} jobs · ${formatNumber(row.finance.annualWages, true)} annual wages in USD\n${row.finance.url}`),
-    '',
-    'DOCUMENTED ISLAMIC FINANCE PROGRAMS',
-    ...brief.financeEvents.map(event => `${event.title} · ${event.date} · ${event.format} · ${event.venue}\n${event.scope}\n${event.source.url}`),
     '',
     'FREE FINANCIAL COUNSELING · GENERAL COMMUNITY SERVICES',
     NYC_COUNSELING_SCOPE,
@@ -453,6 +471,7 @@ export function formatNYCAtlasBrief(): string {
     ].join('\n')),
     '',
     'AFFILIATION RESEARCH',
+    brief.religion.cityFinding,
     brief.religion.methodology,
     brief.religion.reuse,
     NYC_SOURCES.prri.url,
