@@ -24,7 +24,7 @@ import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { paidPilotPath, paidPilotPaymentSource, paidPilotResultFilename, paidPilotRoute, paidPilotWorksheetFilename, paidPilotWorksheetPath, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
-import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
+import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
@@ -299,6 +299,23 @@ test('paid pilot documents keep worksheets, next steps and collection scope with
   }
   assert.equal(readPaidPilotBorough(paidPilotPath + '/queens?borough=bronx'), undefined);
   assert.deepEqual(getNycResearchMetadata(paidPilotPath + '/queens?borough=bronx'), getNycResearchMetadata(paidPilotPath + '/queens'));
+});
+
+test('all six native paid pilot pages show the fictional receipt and paper rehearsal', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const { title, notice, receipt, task, stopped } = paidPilotRehearsal;
+  for (const path of [paidPilotPath, ...scopedPaidPilots.map(pilot => pilot.path)]) {
+    const html = renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+    const rehearsal = html.match(new RegExp(`<details><summary>${paidPilotTerms.title}</summary>[\\s\\S]*?<details class="flow-paid-pilot-locations">`))?.[0];
+    assert.ok(rehearsal, path);
+    assert.ok(rehearsal.includes(`<details><summary>${title}</summary>`), path);
+    for (const { label, value } of Object.values(receipt)) {
+      assert.ok(rehearsal.includes(`<dt>${label}</dt><dd>${value}</dd>`), path);
+    }
+    for (const line of [notice, task, stopped]) assert.ok(rehearsal.includes(`<p>${line}</p>`), path);
+    assert.match(rehearsal, /<details><summary>Read the sample confirmation<\/summary>/);
+    assert.doesNotMatch(rehearsal, /<(?:button|form|input)\b/);
+  }
 });
 
 test('static paid pilots link to every collection location without obscuring the worksheet or payment terms', async () => {
@@ -849,6 +866,10 @@ test('before JavaScript loads every provider has a readable service, fee and pri
     const panel = panels[index][1];
     assert.ok(panel.startsWith('<summary>' + escape(product.name) + '</summary>'));
     for (const detail of [product.price, product.service, product.cost, product.question]) assert.ok(panel.includes(escape(detail)));
+    if (product.renewal) {
+      assert.ok(panel.includes('<strong>How to stop renewal</strong>'));
+      assert.ok(panel.includes(escape(product.renewal)));
+    }
     for (const item of product.sources) assert.ok(panel.includes(`href="${escape(item.url)}"`));
   });
   const zoya = panels.find(([, panel]) => panel.startsWith('<summary>Zoya Pro</summary>'))?.[1];

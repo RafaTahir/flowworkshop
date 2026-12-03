@@ -29,14 +29,17 @@ const fundNames = {
   SPUS: 'sp funds sp 500 sharia industry exclusions etf',
 } as const;
 export type FundTicker = keyof typeof fundNames;
+const robinhoodProducts = [
+  { label: 'Robinhood cash account', product: 'Robinhood self-directed cash account', filter: 'selfDirected',
+    aliases: ['robinhood cash account', 'robinhood cash brokerage account', 'robinhood self directed cash account'] },
+  { label: 'Robinhood Gold', product: 'Robinhood Gold', filter: 'mainstream', aliases: ['robinhood gold', 'robinhood gold membership'] },
+] as const;
 const namedProviderProducts = [
   { product: 'Zoya Pro', filter: 'screening', aliases: ['zoya', 'zoya pro'] },
-  { product: 'Robinhood self-directed cash account', filter: 'selfDirected',
-    aliases: ['robinhood cash account', 'robinhood cash brokerage account', 'robinhood self directed cash account'] },
-  { product: 'Robinhood Gold', filter: 'mainstream', aliases: ['robinhood gold', 'robinhood gold membership'] },
+  ...robinhoodProducts,
 ] as const satisfies readonly { product: string; filter: InvestingFilter; aliases: readonly string[] }[];
-type SpokenService = { filter: InvestingFilter; fund?: FundTicker; product?: typeof namedProviderProducts[number]['product'] }
-  | { message: string };
+export type ServiceChoice = { filter: InvestingFilter; fund?: FundTicker; product?: typeof namedProviderProducts[number]['product'] };
+export type ServiceRecovery = { message: string; choices?: readonly (ServiceChoice & { label: string })[] };
 
 function namedFund(phrase: string): FundTicker | undefined {
   const subject = phrase.replace(/^the /, '');
@@ -47,7 +50,7 @@ function namedFund(phrase: string): FundTicker | undefined {
   }
 }
 
-export function spokenInvestingService(text: string): SpokenService | null {
+export function spokenInvestingService(text: string): ServiceChoice | ServiceRecovery | null {
   const phrase = text.toLowerCase().trim().replace(/[.!?]+$/, '')
     .replace(/[-‐‑–()]/g, ' ').replace(/\b([a-z])\./g, '$1 ')
     .replace(/\bs\s*(?:&|and)\s*p\b/g, 'sp').replace(/\s+/g, ' ').trim()
@@ -58,7 +61,7 @@ export function spokenInvestingService(text: string): SpokenService | null {
     .replace(/,? please$/, '');
 
   if (['robinhood', 'robinhood cash', 'robinhood account', 'robinhood brokerage account'].includes(phrase)) {
-    return { message: 'Which Robinhood product? Say “Robinhood cash account” or “Robinhood Gold”.' };
+    return { message: 'Which Robinhood product would you like to compare?', choices: robinhoodProducts };
   }
   const provider = namedProviderProducts.find(row => row.aliases.some(alias => alias === phrase));
   if (provider) return { filter: provider.filter, product: provider.product };

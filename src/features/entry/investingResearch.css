@@ -118,6 +118,8 @@
 .fi-filter legend { color: var(--fi-ink); font-weight: 650; }
 .fi-filter .fe-tabs { padding-block: .25rem; margin: .25rem 0 0; }
 .fi-filter .fe-tabs button { min-height: 44px; text-align: left; }
+.fi-voice-recovery { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .9rem; }
+.fi-voice-recovery .fe-small-link { min-height: 44px; color: var(--fi-link); text-decoration: underline; }
 .fi-count { margin: .4rem 0 .625rem; font-size: .875rem; color: var(--fi-muted); }
 
 .fi-products,

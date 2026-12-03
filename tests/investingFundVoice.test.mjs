@@ -20,7 +20,15 @@ test('spoken provider products resolve to a visible product in the existing comp
 test('ambiguous Robinhood names ask which product and never default to the paid membership', () => {
   for (const phrase of ['Robinhood', 'Show me Robin Hood please', 'Robinhood account', 'Robinhood cash']) {
     const result = spokenInvestingService(phrase);
-    assert.match(result.message, /Robinhood cash account.+Robinhood Gold/);
+    assert.match(result.message, /Which Robinhood product/);
+    assert.deepEqual(result.choices.map(({label, filter, product}) => [label, filter, product]), [
+      ['Robinhood cash account', 'selfDirected', 'Robinhood self-directed cash account'],
+      ['Robinhood Gold', 'mainstream', 'Robinhood Gold'],
+    ]);
+    for (const { label, filter, product } of result.choices) {
+      assert.deepEqual(spokenInvestingService(label), { filter, product });
+      assert.ok(investingProductsFor(filter).some(row => row.name === product));
+    }
     assert.equal(result.filter, undefined);
     assert.equal(spokenInvestingFilter(phrase), null);
   }

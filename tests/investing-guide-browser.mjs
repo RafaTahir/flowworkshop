@@ -10,6 +10,7 @@ const canonical = 'https://flowworkshop.vercel.app/nyc/investing';
 const researchFilename = 'flow-nyc-halal-investing-research.txt';
 const sections = { Products: 'fi-products', 'NYC demand': 'fi-demand', 'Launch checks': 'fi-checks' };
 const zoyaName = 'Zoya Pro';
+const musaffaName = 'Musaffa Premium';
 const cashAccountName = 'Robinhood self-directed cash account';
 const zoyaPrice = '$9.99 or $14.99 for one month';
 const zoyaReadOnly = 'A standard Robinhood connection is read-only.';
@@ -21,6 +22,31 @@ const zoyaOrdering = [
 const zoyaAccountSources = [
   ['Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'],
   ['Robinhood · Which account can an external app trade in?', 'https://robinhood.com/us/en/support/articles/agentic-trading-overview/'],
+];
+const zoyaRenewal = [
+  'In Zoya, open Explore → Settings and check “Billing via.”',
+  'Tap “Subscribed until…” to manage renewal through Apple, Google Play or Stripe.',
+  'Paid access runs through the current billing cycle.',
+];
+const zoyaRenewalSources = [
+  ['Zoya · Cancel a subscription', 'https://help.zoya.finance/en/articles/12003874-how-do-i-cancel-my-zoya-pro-subscription'],
+  ['Zoya · Identify your biller and request a refund', 'https://help.zoya.finance/en/articles/13134471-how-do-i-request-a-refund-for-my-zoya-pro-subscription'],
+];
+const musaffaRenewal = [
+  'For direct billing, manage your plan in the Musaffa dashboard.',
+  'For an Apple-billed purchase, open Apple Subscriptions.',
+  'Its terms exclude prepaid periods from automatic renewal, and its U.S. brochure lists the one-year prepayment as nonrefundable.',
+];
+const musaffaPrices = [
+  '$20/month or $200 prepaid for one year',
+  'The U.S. App Store lists Premium offers at $14.99 or $18 per month and $89.99 or $144.99 per year.',
+];
+const musaffaRenewalSources = [
+  ['Musaffa U.S. App Store purchases', 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'],
+  ['Musaffa U.S. Premium fee in Form ADV, Item 5C', 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13'],
+  ['Musaffa · Manage a direct subscription', 'https://musaffa.com/pricing/'],
+  ['Musaffa · Renewal and cancellation terms, §5.5', 'https://musaffa.com/terms-of-use/'],
+  ['Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'],
 ];
 const cashOrderMinimum = 'Fractional orders start at $1 for eligible stocks and ETFs.';
 const cashTransferTerms = [
@@ -233,6 +259,8 @@ async function verifyCollapsedResearchDownload(page, exporter) {
   }
   for (const term of [zoyaReadOnly, ...zoyaOrdering, cashOrderMinimum, ...cashTransferTerms]) assert.ok(research.includes(term), term);
   for (const [, url] of [...zoyaAccountSources, ...cashAccountSources]) assert.ok(research.includes(url), url);
+  for (const term of [...zoyaRenewal, ...musaffaPrices, ...musaffaRenewal]) assert.ok(research.includes(term), term);
+  for (const [, url] of [...zoyaRenewalSources, ...musaffaRenewalSources]) assert.ok(research.includes(url), url);
   return bytes;
 }
 
@@ -292,12 +320,20 @@ try {
     await expectDestination(page, 'NYC demand', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
     assert.equal(await cards(page).count(), 2);
-    await cards(page).getByRole('heading', { name: 'Musaffa Premium', exact: true }).waitFor();
+    const musaffa = productCard(page, musaffaName);
+    await musaffa.getByRole('heading', { name: musaffaName, exact: true }).waitFor();
     const zoya = productCard(page, zoyaName);
     assert.equal(await zoya.locator('details[open]').count(), 1);
     assert.equal(await productCard(page, cashAccountName).count(), 0);
     await nav(page).getByRole('link', { name: 'Products', exact: true }).tap();
     await expectDestination(page, 'Products', query);
+    for (const [card, terms, sources] of [
+      [zoya, zoyaRenewal, zoyaRenewalSources],
+      [musaffa, [...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
+    ]) {
+      await card.getByText('How to stop renewal', { exact: true }).waitFor();
+      await checkAccountGuidance(card, terms, sources);
+    }
     const summary = disclosure(zoya);
     const store = zoya.getByRole('link', { name: 'US App Store prices', exact: true });
     await store.waitFor();
@@ -357,7 +393,8 @@ try {
     assert.equal(response?.status(), 200);
     assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Run the static guide check against a built preview or Vercel');
     for (const [name, terms, sources] of [
-      [zoyaName, [zoyaReadOnly, ...zoyaOrdering], zoyaAccountSources],
+      [zoyaName, [zoyaReadOnly, ...zoyaOrdering, 'How to stop renewal', ...zoyaRenewal], [...zoyaAccountSources, ...zoyaRenewalSources]],
+      [musaffaName, ['How to stop renewal', ...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
       [cashAccountName, [cashOrderMinimum, ...cashTransferTerms], cashAccountSources],
     ]) {
       const summary = page.locator('details.flow-investing-product > summary').filter({ hasText: new RegExp('^' + name + '$') });

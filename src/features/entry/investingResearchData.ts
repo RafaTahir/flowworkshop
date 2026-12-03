@@ -42,6 +42,7 @@ interface InvestingProduct {
   summary: string;
   service: string;
   cost: string;
+  renewal?: string;
   question: string;
   sources: InvestingSource[];
 }
@@ -100,11 +101,14 @@ export const investingProducts: InvestingProduct[] = [
     summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers. A standard Robinhood connection is read-only.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Its read-only AI assistant connector launched November 12, 2026. With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them. Free trials exclude the connector. In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
     cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
+    renewal: 'In Zoya, open Explore → Settings and check “Billing via.” Tap “Subscribed until…” to manage renewal through Apple, Google Play or Stripe. Paid access runs through the current billing cycle. To request a refund, contact the original app store or, for Stripe payments, Zoya.',
     question: 'Want to place Robinhood orders from Zoya? Link a dedicated Robinhood Agentic Trading account from a desktop browser first. Once it syncs, select that account when entering an order in the Zoya phone app.',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'),
       source('Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'),
+      source('Zoya · Cancel a subscription', 'https://help.zoya.finance/en/articles/12003874-how-do-i-cancel-my-zoya-pro-subscription'),
+      source('Zoya · Identify your biller and request a refund', 'https://help.zoya.finance/en/articles/13134471-how-do-i-request-a-refund-for-my-zoya-pro-subscription'),
       source('Robinhood · Which account can an external app trade in?', 'https://robinhood.com/us/en/support/articles/agentic-trading-overview/'),
       source('Zoya assistant connector launch · November 12, 2026', 'https://blog.zoya.finance/introducing-the-zoya-mcp/'),
       source('Zoya assistant connector access and permissions', 'https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp')],
@@ -115,9 +119,14 @@ export const investingProducts: InvestingProduct[] = [
     period: 'U.S. research subscription · July 13, 2026 Form ADV',
     summary: 'See detailed stock and ETF compliance reports, portfolio tools and advanced research.',
     service: 'Premium provides screening and research tools as a non-advisory service. Self-directed and managed investing accounts have their own advisory fee schedules.',
-    cost: `Twelve monthly payments total $${musaffaPremium.monthly * 12}. The prepaid one-year subscription costs $${musaffaPremium.prepaidAnnual}. Check the billing offered for your account.`,
+    cost: `The U.S. brochure lists twelve monthly payments totaling $${musaffaPremium.monthly * 12}, or $${musaffaPremium.prepaidAnnual} prepaid for a year. ${musaffaPremium.storePrices}`,
+    renewal: 'Check your receipt. For direct billing, manage your plan in the Musaffa dashboard. For an Apple-billed purchase, open Apple Subscriptions. Musaffa’s terms say recurring access continues through the paid period. Its terms exclude prepaid periods from automatic renewal, and its U.S. brochure lists the one-year prepayment as nonrefundable.',
     question: 'What would I use often enough to justify paying for a year of screening reports?',
-    sources: [musaffaPremium.feeSource, musaffaPremium.featureSource,
+    sources: [musaffaPremium.feeSource, musaffaPremium.featureSource, musaffaPremium.storeSource,
+      source('Musaffa · Manage a direct subscription', 'https://musaffa.com/pricing/'),
+      source('Musaffa · Renewal and cancellation terms, §5.5', 'https://musaffa.com/terms-of-use/'),
+      source('Musaffa U.S. brochure · One-year prepaid fees (p. 15)', 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=15'),
+      source('Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'),
       source('Musaffa adviser record (SEC IAPD)', 'https://adviserinfo.sec.gov/firm/summary/338525')],
   },
   {
@@ -324,6 +333,7 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
     `Sources checked ${investingReview.label}.`, investingCostNote,
     ...investingProductsFor(filter).flatMap(product => [
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
+      ...(product.renewal ? ['How to stop renewal', product.renewal] : []),
       product.question, ...exportSources(product.sources),
       ...(product.cashExample ? ['Check uninvested cash · https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id] : []),
     ]),

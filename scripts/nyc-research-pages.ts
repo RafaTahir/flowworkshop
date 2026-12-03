@@ -27,7 +27,7 @@ import { screeningOfferExample } from '../src/features/pilot/screeningOfferExamp
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
-import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
+import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import type { BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
@@ -611,8 +611,16 @@ function screeningExampleMarkup() {
 function paidPilotTermsMarkup() {
   const { title, scope, steps, exemptions, sources } = paidPilotTerms;
   const checklist = steps.map(step => `<li>${escapeHtml(step)}</li>`).join('\n');
+  const { title: rehearsalTitle, notice, receipt, task, stopped } = paidPilotRehearsal;
+  const receiptMarkup = Object.values(receipt).map(({ label, value }) =>
+    `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('\n');
   return `<details><summary>${escapeHtml(title)}</summary>
     ${paragraphs([scope])}<ul>${checklist}</ul>
+    <details><summary>${escapeHtml(rehearsalTitle)}</summary>
+      ${paragraphs([notice])}<dl>${receiptMarkup}</dl>
+      ${paragraphs([task])}
+      <details><summary>Read the sample confirmation</summary>${paragraphs([stopped])}</details>
+    </details>
     ${paragraphs([exemptions])}${linkList(sources)}</details>`;
 }
 
@@ -633,7 +641,9 @@ function paidPilotStartMarkup(path: string, borough?: AtlasBoroughId) {
 function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
-    ${paragraphs([product.summary, product.service, product.cost, product.question])}
+    ${paragraphs([product.summary, product.service, product.cost])}
+    ${product.renewal ? '<p><strong>How to stop renewal</strong></p>' + paragraphs([product.renewal]) : ''}
+    ${paragraphs([product.question])}
     ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
     ${product.cashExample ? linkMarkup({ title: 'Check uninvested cash', url: '#' + cashSettings.id }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');

@@ -307,6 +307,21 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   assert.ok(investingComparisonText('mainstream').includes('Robinhood Gold ·'));
 });
 
+test('screening downloads show how to stop each provider’s renewal and find its billing evidence', () => {
+  const [zoya, musaffa] = investingProductsFor('screening');
+  assert.match(zoya.renewal, /Billing via.*Apple, Google Play or Stripe.*Paid access.*billing cycle.*refund/);
+  assert.match(musaffa.renewal, /dashboard.*Apple Subscriptions.*prepaid periods.*one-year prepayment as nonrefundable/);
+  for (const [product, fragment] of [[zoya, '12003874-how-do-i-cancel'], [musaffa, 'Form-ADV-Part-2A.pdf#page=15']]) {
+    const citation = product.sources.find(ref => ref.url.includes(fragment));
+    assert.ok(citation);
+    for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
+      assert.ok(notes.includes('How to stop renewal\n' + product.renewal));
+      assert.ok(notes.includes(citation.url));
+    }
+    assert.ok(!investingComparisonText('selfDirected').includes(product.renewal));
+  }
+});
+
 test('Manzil Trading distinguishes screened trading, brokerage custody and the New York adviser filing', () => {
   const manzil = investingProductsFor('selfDirected').find(item => item.name === 'Manzil Trading');
   assert.match(manzil.summary, /Choose and trade U\.S\. stocks and ETFs screened using Zoya’s AAOIFI methodology/);

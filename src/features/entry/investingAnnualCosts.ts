@@ -19,6 +19,8 @@ export type AnnualCostRow = {
 export const musaffaPremium = {
   monthly: 20,
   prepaidAnnual: 200,
+  storePrices: 'The U.S. App Store lists Premium offers at $14.99 or $18 per month and $89.99 or $144.99 per year. Check which offer appears at checkout.',
+  storeSource: { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
   feeSource: { title: 'Musaffa U.S. Premium fee in Form ADV, Item 5C', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13' },
   featureSource: { title: 'Musaffa app features and Premium FAQ', url: 'https://musaffa.com/halal-investing-app/#faq' },
 };
@@ -95,9 +97,9 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: 'Musaffa Premium', kind: 'screening',
       amount: `${dollars(musaffaPremium.prepaidAnnual)} or ${dollars(musaffaPremium.monthly * 12)}`,
-      basis: `Standalone U.S. research subscription. One ${dollars(musaffaPremium.prepaidAnnual)} prepaid year or twelve ${dollars(musaffaPremium.monthly)} monthly payments. Advisory accounts use separate fee schedules.`,
+      basis: `U.S. brochure price for the research subscription. One ${dollars(musaffaPremium.prepaidAnnual)} prepaid year or twelve ${dollars(musaffaPremium.monthly)} monthly payments. Advisory accounts use separate fee schedules. ${musaffaPremium.storePrices}`,
       source: musaffaPremium.feeSource,
-      references: [musaffaPremium.featureSource],
+      references: [musaffaPremium.featureSource, musaffaPremium.storeSource],
     },
     {
       name: 'Musaffa Self-Directed', kind: 'selfDirected',
@@ -108,7 +110,7 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
       source: { title: 'Musaffa adviser brochure, Item 5', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=11' },
       references: [
         { title: 'Musaffa direct self-directed pricing and exclusions', url: 'https://musaffa.com/halal-investing-pricing/' },
-        { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
+        musaffaPremium.storeSource,
         musaffaAccountMinimums,
       ],
     },

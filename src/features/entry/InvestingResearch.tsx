@@ -6,7 +6,7 @@ import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type InvestingFilter,
+  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type InvestingFilter, type ServiceChoice, type ServiceRecovery,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
@@ -93,21 +93,16 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const costs = useRef<HTMLDetailsElement>(null);
   const [costsOpen, setCostsOpen] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
-  const [serviceHint, setServiceHint] = useState('');
+  const [recovery, setRecovery] = useState<ServiceRecovery | null>(null);
   const serviceTiles = useRef<HTMLDivElement>(null);
+  const recoveryTiles = useRef<HTMLDivElement>(null);
   const requestedProduct = useRef<{ filter: InvestingFilter; id: string } | null>(null);
   function chooseService(next: InvestingFilter) {
     requestedProduct.current = null;
-    setServiceHint('');
+    setRecovery(null);
     if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
   }
-  function chooseSpokenService(answer: string) {
-    const request = spokenInvestingService(answer);
-    if (!request || 'message' in request) {
-      setServiceHint(request?.message ?? 'Choose a service tile or say “screen stocks”, “compare funds” or a product name.');
-      serviceTiles.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
-      return;
-    }
+  function openChoice(request: ServiceChoice) {
     chooseService(request.filter);
     const name = request.product ?? request.fund;
     if (name) {
@@ -118,12 +113,26 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${request.filter}"]`)?.focus();
     }
   }
+  function chooseSpokenService(answer: string) {
+    const request = spokenInvestingService(answer);
+    if (request && 'filter' in request) openChoice(request);
+    else setRecovery(request ?? { message: 'Choose a service tile or try speaking again. Screening includes Zoya.' });
+  }
+  function dismissChoices() {
+    setRecovery(null);
+    serviceTiles.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+  }
+  useEffect(() => {
+    if (recovery?.choices) recoveryTiles.current?.querySelector('button')?.focus();
+    else if (recovery) serviceTiles.current?.querySelector<HTMLButtonElement>('button[value="screening"]')?.focus();
+  }, [recovery]);
   useEffect(() => {
     const target = requestedProduct.current;
     if (target?.filter === filter) document.getElementById(target.id)?.focus();
     requestedProduct.current = null;
   }, [filter]);
   function chooseBalance(next: AnnualBalance) {
+    setRecovery(null);
     setVoiceHint('');
     if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
   }
@@ -133,6 +142,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const [comparison, demand, launch] = investingGuideSections;
   useEffect(() => {
     function focusFragment() {
+      setRecovery(null);
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
       const id = window.location.hash.slice(1);
       if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== cashSettings.id) return;
@@ -145,8 +155,12 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     // Initial fragment navigation can precede the lazy-loaded guide.
     focusFragment();
     window.addEventListener('hashchange', focusFragment);
-    return () => window.removeEventListener('hashchange', focusFragment);
-  }, [filter]);
+    window.addEventListener('popstate', focusFragment);
+    return () => {
+      window.removeEventListener('hashchange', focusFragment);
+      window.removeEventListener('popstate', focusFragment);
+    };
+  }, [filter, explicitBalance]);
   return <article className="fe-wrap fe-page fi-research">
     <a className="fe-back" href={atlasReturn}>‹ Muslim markets in New York</a>
     <header className="fi-intro">
@@ -180,11 +194,23 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <div className="fe-tabs" ref={serviceTiles}>
           {(Object.keys(investingFilters) as InvestingFilter[]).map(option => <button
             type="button" key={option} value={option} aria-pressed={filter === option} aria-controls="fi-results"
+            aria-describedby={recovery && !recovery.choices && option === 'screening' ? 'fi-service-feedback' : undefined}
             onClick={() => chooseService(option)}
           >{investingFilters[option]}</button>)}
         </div>
-        <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}/>
-        <p className="fi-note" role="status">{serviceHint || 'Say “compare funds” or name HLAL, SPUS, Zoya or Robinhood cash account.'}</p>
+        <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}
+          onActivityChange={active => { if (active) setRecovery(null); }}/>
+        <p className="fi-note" role="status" id="fi-service-feedback">{recovery?.message ?? 'Say “compare funds” or name HLAL, SPUS, Zoya or Robinhood cash account.'}</p>
+        {recovery?.choices && <div className="fi-voice-recovery" onKeyDown={event => {
+          if (event.key === 'Escape') { event.preventDefault(); dismissChoices(); }
+        }}>
+          <div className="fe-tabs" ref={recoveryTiles} role="group" aria-label="Robinhood products" aria-describedby="fi-service-feedback">
+            {recovery.choices.map(choice =>
+              <button key={choice.product} type="button" onClick={() => openChoice(choice)}>{choice.label}</button>,
+            )}
+          </div>
+          <button type="button" className="fe-small-link" onClick={dismissChoices}>Dismiss choices</button>
+        </div>}
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>
@@ -241,6 +267,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             <dl>
               <div><dt>What’s included</dt><dd>{product.service}</dd></div>
               <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
+              {product.renewal && <div><dt>How to stop renewal</dt><dd>{product.renewal}</dd></div>}
               <div><dt>Ask before choosing</dt><dd>{product.question}
                 {product.kind === 'fund' && <> <a href="#fi-purification">See two dividend purification examples</a></>}
                 {product.cashExample && <> <a href={'#' + cashSettings.id}>Check uninvested cash</a></>}

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const checkNative = !process.argv.includes('--interactive-only');
 const path = '/nyc/investing';
 const productsAnchor = '#fi-products';
 const categories = {
@@ -158,19 +159,115 @@ async function download(page, name, filename, role = 'button') {
   return readFile(await file.path(), 'utf8');
 }
 
-async function speakService(page, transcript) {
-  const before = page.url();
-  await page.evaluate(value => { window.testTranscript = value; }, transcript);
-  await page.getByRole('button', { name: 'Speak a service', exact: true }).tap();
-  await page.getByRole('button', { name: 'Finish speaking', exact: true }).tap();
-  assert.equal(await page.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), transcript);
-  assert.equal(page.url(), before);
-  await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+function speakWithFixture(page) {
+  return page.addInitScript(() => {
+    // Supply only a test transcript. The real microphone and browser/cloud recognizers stay unused.
+    window.SpeechRecognition = class {
+      processLocally = true;
+      static async available() { return 'available'; }
+      start() {}
+      abort() {}
+      stop() {
+        this.onresult({ results: [[{ transcript: window.testTranscript }]] });
+        this.onend();
+      }
+    };
+  });
 }
 
-async function withPhone(width, exercise, javaScriptEnabled = true) {
+const voiceButton = (page, name) => page.getByRole('button', { name, exact: true });
+const voiceChoices = page => page.getByRole('group', { name: 'Robinhood products', exact: true });
+const tap = control => control.tap();
+const enter = control => control.press('Enter');
+
+async function reviewService(page, transcript, activate, start = 'Speak a service') {
+  const before = page.url();
+  await page.evaluate(value => { window.testTranscript = value; }, transcript);
+  await activate(voiceButton(page, start));
+  await activate(voiceButton(page, 'Finish speaking'));
+  assert.equal(await page.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), transcript);
+  assert.equal(page.url(), before);
+}
+
+async function speakService(page, transcript, activate = tap) {
+  await reviewService(page, transcript, activate);
+  await activate(voiceButton(page, 'Use this answer'));
+}
+
+async function expectVoiceChoices(page, unchanged) {
+  const group = voiceChoices(page);
+  await group.waitFor();
+  await page.getByRole('status').filter({ hasText: /^Which Robinhood product would you like to compare\?$/ }).waitFor();
+  assert.equal(page.url(), unchanged);
+  assert.deepEqual(await group.getByRole('button').allTextContents(), ['Robinhood cash account', 'Robinhood Gold']);
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Robinhood cash account');
+  return group;
+}
+
+async function checkVoiceRecovery(page, { category, product, transcript, balance, mobile }) {
+  const activate = mobile ? tap : enter;
+  await speakService(page, transcript, activate);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, product);
+  const original = page.url();
+  const mic = voiceButton(page, 'Speak a service');
+
+  await reviewService(page, 'Robinhood', activate);
+  await activate(voiceButton(page, 'Cancel'));
+  await mic.waitFor();
+  assert.equal(await mic.evaluate(el => el === document.activeElement), true);
+  assert.equal(page.url(), original);
+  assert.equal(await voiceChoices(page).count(), 0);
+
+  await speakService(page, 'Robinhood', activate);
+  await expectVoiceChoices(page, original);
+  await expectBalance(page, balance);
+  await expectWidth(page, page.viewportSize().width);
+  if (mobile) await tap(voiceButton(page, 'Dismiss choices'));
+  else {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Robinhood Gold');
+    await page.keyboard.press('Escape');
+  }
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, categories[category]);
+  assert.equal(page.url(), original);
+
+  await speakService(page, 'Robinhood brokerage account', activate);
+  await expectVoiceChoices(page, original);
+  await reviewService(page, 'Robinhood', activate);
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await reviewService(page, mobile ? 'compare hello funds' : 'not Robinhood', activate, 'Try again');
+  await activate(voiceButton(page, 'Use this answer'));
+  await page.getByRole('status').filter({ hasText: /choose a service tile or try speaking again/i }).waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Screening');
+  await expectCategory(page, category);
+  assert.equal(page.url(), original);
+  assert.equal(await voiceChoices(page).count(), 0);
+  await expectBalance(page, balance);
+
+  await speakService(page, 'Robinhood', activate);
+  const options = await expectVoiceChoices(page, original);
+  const choice = mobile ? 'Robinhood Gold' : 'Robinhood cash account';
+  const heading = mobile ? choice : 'Robinhood self-directed cash account';
+  const chosenCategory = mobile ? 'mainstream' : 'selfDirected';
+  await activate(options.getByRole('button', { name: choice, exact: true }));
+  await expectCategory(page, chosenCategory);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, heading);
+  assert.equal(new URL(page.url()).search, `?filter=${chosenCategory}&balance=${balance}`);
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await expectBalance(page, balance);
+
+  await speakService(page, transcript, activate);
+  await expectCategory(page, category);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, product);
+  assert.equal(new URL(page.url()).search, new URL(original).search);
+  await expectBalance(page, balance);
+}
+
+async function withViewport(width, exercise, javaScriptEnabled = true) {
+  const mobile = width <= 390;
   const context = await browser.newContext({
-    javaScriptEnabled, viewport: { width, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true,
+    javaScriptEnabled, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, acceptDownloads: true,
     serviceWorkers: 'block', reducedMotion: 'reduce',
   });
   try {
@@ -191,7 +288,7 @@ async function withPhone(width, exercise, javaScriptEnabled = true) {
 }
 
 try {
-  await withPhone(390, async page => {
+  await withViewport(390, async page => {
     await page.goto(origin + path + productsAnchor, { waitUntil: 'domcontentloaded' });
     await summary(page).waitFor();
     assert.equal(await panel(page).getAttribute('open'), null);
@@ -241,19 +338,8 @@ try {
   });
   console.log('390px disclosure and keyboard presets, all categories, retained cards and publisher links passed.');
 
-  await withPhone(320, async page => {
-    await page.addInitScript(() => {
-      window.SpeechRecognition = class {
-        processLocally = true;
-        static async available() { return 'available'; }
-        start() {}
-        abort() {}
-        stop() {
-          this.onresult({ results: [[{ transcript: window.testTranscript ?? 'pick my own stocks' }]] });
-          this.onend();
-        }
-      };
-    });
+  await withViewport(320, async page => {
+    await speakWithFixture(page);
     const recipient = origin + path + '?balance=25000&filter=fund' + productsAnchor;
     const normalized = origin + path + '?filter=fund&balance=25000' + productsAnchor;
     await page.goto(recipient, { waitUntil: 'domcontentloaded' });
@@ -297,10 +383,10 @@ try {
     assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
     assert.ok(!direct.includes(holdingsHeading));
 
-    await speakService(page, 'compare hello funds');
-    await expectCategory(page, 'selfDirected');
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Self-directed');
-    await page.getByRole('status').filter({ hasText: /choose a service tile.*compare funds/i }).waitFor();
+    await checkVoiceRecovery(page, {
+      category: 'selfDirected', product: 'Robinhood self-directed cash account',
+      transcript: 'Robinhood cash account', balance: 25000, mobile: true,
+    });
     await speakService(page, 'HLAL');
     await expectCategory(page, 'fund');
     await expectBalance(page, 25000);
@@ -325,9 +411,16 @@ try {
     await expectBalance(page, 100);
     await expectWidth(page, 320);
   });
-  console.log('320px shared balance, touch presets, reload, fee scope and actual full and filtered downloads passed.');
+  console.log('320px shared balance, touch voice recovery, reload, fee scope and actual full and filtered downloads passed.');
 
-  await withPhone(320, async page => {
+  await withViewport(1440, async page => {
+    await speakWithFixture(page);
+    await page.goto(origin + path + '?filter=fund&balance=1000' + productsAnchor, { waitUntil: 'domcontentloaded' });
+    await checkVoiceRecovery(page, { category: 'fund', product: 'SPUS', transcript: 'SPUS', balance: 1000, mobile: false });
+  });
+  console.log('1440px keyboard voice review, cancel/retry, recovery and product focus retained the shared balance.');
+
+  if (checkNative) await withViewport(320, async page => {
     const response = await page.goto(origin + path + productsAnchor, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200);
     assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Use a built preview for native fee comparisons');
@@ -362,7 +455,7 @@ try {
     assert.match(pdf, /^%PDF-/);
     assert.match(pdf, /\/MediaBox\s*\[\s*0\s+0\s+612\s+792\s*]/);
   }, false);
-  console.log('320px JavaScript-disabled guide displayed both fund fees, printed dated holdings, and saved full research with the fees and holdings filings.');
+  if (checkNative) console.log('320px JavaScript-disabled guide displayed both fund fees, printed dated holdings, and saved full research with the fees and holdings filings.');
 } finally {
   await browser.close();
 }

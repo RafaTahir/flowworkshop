@@ -91,6 +91,11 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   assert.match(premiumProduct.summary, /detailed stock and ETF compliance reports/);
   assert.match(premiumProduct.service, /non-advisory service.*advisory fee schedules/);
   assert.deepEqual(premiumProduct.sources[0], premium.source);
+  assert.match(premium.basis, /U\.S\. brochure price/);
+  for (const text of [premium.basis, premiumProduct.cost]) {
+    assert.match(text, /App Store lists Premium offers at \$14\.99 or \$18 per month and \$89\.99 or \$144\.99 per year/);
+  }
+  assert.ok(premium.references.some(ref => ref.url === 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'));
   assert.match(examples('Robinhood self-directed cash account')[0].basis, /maintenance.*\$0 commissions.*Regulatory sale and outgoing transfer fees/);
   for (const balance of annualBalances) {
     const cash = annualCostRows(balance).find(row => row.name === 'Robinhood self-directed cash account');
