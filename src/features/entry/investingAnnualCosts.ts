@@ -23,10 +23,31 @@ export const musaffaPremium = {
   featureSource: { title: 'Musaffa app features and Premium FAQ', url: 'https://musaffa.com/halal-investing-app/#faq' },
 };
 
+export const zoyaStandardPriceSource = {
+  title: 'Zoya’s published U.S. Pro prices',
+  url: 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost',
+};
+
+const manzilInvestedAssetRate = 0.004;
+export const manzilTrading = {
+  name: 'Manzil Trading',
+  annualFixedFee: 48,
+  assetFeeLabel: `${(manzilInvestedAssetRate * 100).toFixed(2)}%`,
+  minimumAssets: 100,
+  subscriptionWaiverAssets: 100000,
+  feeSource: { title: 'Manzil Trading U.S. pricing and account minimums', url: 'https://www.manzil.co/halal-invest/trading' },
+  relationshipSource: { title: 'Manzil September 2026 relationship summary (SEC IAPD)', url: 'https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf' },
+  billingSource: { title: 'Manzil self-directed trading agreement, Appendix B', url: 'https://www.manzil.co/services-agreement#page=9' },
+};
+
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 function dollars(amount: number) {
   return currency.format(amount).replace(/\.00$/, '');
+}
+
+export function manzilTradingAnnualAmount(fullyInvestedBalance: AnnualBalance) {
+  return dollars(manzilTrading.annualFixedFee + fullyInvestedBalance * manzilInvestedAssetRate);
 }
 
 export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
@@ -48,8 +69,9 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: 'Zoya Pro', kind: 'screening',
       amount: '$59.99–$119.99 yearly',
-      basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $9.99 or $14.99 total ${dollars(9.99 * 12)} or ${dollars(14.99 * 12)}, respectively. Check your offer at checkout. Tax may apply.`,
+      basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $9.99 or $14.99 total ${dollars(9.99 * 12)} or ${dollars(14.99 * 12)}, respectively. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout. Tax may apply.`,
       source: { title: 'Zoya U.S. App Store purchases', url: 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610' },
+      references: [zoyaStandardPriceSource],
     },
     {
       name: 'Musaffa Premium', kind: 'screening',
@@ -68,6 +90,14 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
         { title: 'Musaffa direct self-directed pricing and exclusions', url: 'https://musaffa.com/halal-investing-pricing/' },
         { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
       ],
+    },
+    {
+      name: manzilTrading.name,
+      kind: 'selfDirected',
+      amount: manzilTradingAnnualAmount(balance),
+      basis: `Standard Core plan with the full example balance invested. ${dollars(manzilTrading.annualFixedFee)} a year plus ${manzilTrading.assetFeeLabel} of invested assets. The percentage fee excludes uninvested cash. Account terms and separate broker or fund fees can vary.`,
+      source: manzilTrading.feeSource,
+      references: [manzilTrading.relationshipSource, manzilTrading.billingSource],
     },
     {
       name: 'Robinhood self-directed cash account', kind: 'selfDirected',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { investingFilterHref, isInvestingFilter } from '../src/features/entry/investingFilters.ts';
+import { investingFilterHref, isInvestingFilter, spokenInvestingFilter } from '../src/features/entry/investingFilters.ts';
 import {
   investingChecks, investingComparisonText, investingEvidence, investingFilters, investingProducts,
   investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance,
@@ -24,6 +24,15 @@ test('product filters partition the comparison by service', () => {
     return matches;
   });
   assert.deepEqual(new Set(filtered), new Set(investingProducts));
+});
+
+test('speaking a service accepts one label or intent and leaves ambiguous requests undecided', () => {
+  for (const [key, label] of Object.entries(investingFilters)) assert.equal(spokenInvestingFilter(label), key);
+  for (const [request, key] of [
+    ['Please show me self-directed.', 'selfDirected'], ['I want to pick my own stocks', 'selfDirected'],
+    ['Screen stocks please', 'screening'], ['Compare ETFs', 'fund'], ['managed portfolio', 'managed'],
+    ['screening or funds', null], ['not managed', null], ['do not trade stocks', null], ['', null],
+  ]) assert.equal(spokenInvestingFilter(request), key, request);
 });
 
 test('shareable category routes accept known filter ids and keep the unfiltered route short', () => {
@@ -191,10 +200,12 @@ test('screening comparison and full research preserve Zoya’s free baseline, pa
   assert.match(zoya.service, /Free users can check a stock’s status under AAOIFI/);
   assert.match(zoya.service, /Pro adds detailed reports, more screening rulebooks, email alerts when a status changes/);
   assert.match(zoya.service, /independent interpretation of each standard/);
+  assert.match(zoya.service, /Pro users can submit buy and sell orders through a supported linked broker.*broker executes the trades.*assets stay in the brokerage account/);
   for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
     for (const field of [zoya.price, zoya.period, zoya.service, investingReview.label]) assert.ok(notes.includes(field));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'));
   }
 });
 
@@ -218,6 +229,25 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   assert.doesNotMatch(exported, /Robinhood Gold ·/);
   assert.ok(investingComparisonText('mainstream').includes('Robinhood Gold ·'));
 });
+
+test('Manzil Trading distinguishes screened trading, brokerage custody and the New York adviser filing', () => {
+  const manzil = investingProductsFor('selfDirected').find(item => item.name === 'Manzil Trading');
+  assert.match(manzil.summary, /Choose and trade U\.S\. stocks and ETFs screened using Zoya’s AAOIFI methodology/);
+  assert.match(manzil.service, /choose which stocks to buy from Manzil’s screened list.*Alpaca Securities LLC executes trades and holds the assets/);
+  assert.match(manzil.service, /New York adviser notice filing effective March 25, 2026.*your eligibility and the applicable brokerage agreement/);
+  const sources = manzil.sources.map(source => source.url);
+  for (const url of [
+    'https://adviserinfo.sec.gov/firm/summary/308500',
+    'https://files.brokercheck.finra.org/firm/firm_288202.pdf',
+    'https://www.manzil.co/services-agreement#page=2',
+    'https://salaam.manzil.us/post/direct-investing-vs.-managed-investing',
+  ]) assert.ok(sources.includes(url));
+  for (const notes of [investingComparisonText('selfDirected'), investingResearchText()]) {
+    for (const term of [manzil.summary, manzil.service, manzil.cost, ...sources]) assert.ok(notes.includes(term));
+  }
+  assert.doesNotMatch(investingComparisonText('screening'), /Manzil Trading ·/);
+});
+
 test('HalalWallet interest keeps the New York response base, commercial setting and source in the research download', () => {
   const finding = investingEvidence.flatMap(section => section.findings).find(row => row.finding.includes('HalalWallet'));
   assert.ok(finding);

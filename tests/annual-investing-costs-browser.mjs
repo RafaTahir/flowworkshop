@@ -13,7 +13,7 @@ const categories = {
 };
 const providers = {
   screening: ['Zoya Pro', 'Musaffa Premium'],
-  selfDirected: ['Musaffa Self-Directed', 'Robinhood self-directed cash account'],
+  selfDirected: ['Musaffa Self-Directed', 'Manzil Trading', 'Robinhood self-directed cash account'],
   managed: ['Wahed Invest', 'Musaffa Managed'],
   fund: ['SPUS'],
   mainstream: ['Robinhood Gold'],
@@ -154,6 +154,18 @@ try {
   console.log('390px disclosure and keyboard presets, all categories, retained cards and publisher links passed.');
 
   await withPhone(320, async page => {
+    await page.addInitScript(() => {
+      window.SpeechRecognition = class {
+        processLocally = true;
+        static async available() { return 'available'; }
+        start() {}
+        abort() {}
+        stop() {
+          this.onresult({ results: [[{ transcript: 'pick my own stocks' }]] });
+          this.onend();
+        }
+      };
+    });
     const recipient = origin + path + '?balance=25000&filter=fund' + productsAnchor;
     const normalized = origin + path + '?filter=fund&balance=25000' + productsAnchor;
     await page.goto(recipient, { waitUntil: 'domcontentloaded' });
@@ -187,6 +199,20 @@ try {
     await page.waitForURL(shared);
     await expectBalance(page, 25000);
     await expectCategory(page, 'fund');
+
+    await page.getByRole('button', { name: 'Speak a service', exact: true }).tap();
+    await page.getByRole('button', { name: 'Finish speaking', exact: true }).tap();
+    assert.equal(await page.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), 'pick my own stocks');
+    assert.equal(page.url(), shared);
+    await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+    await expectCategory(page, 'selfDirected');
+    await expectBalance(page, 25000);
+    await expectCost(page, 'Manzil Trading', '148');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Self-directed');
+    const direct = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
+    assert.match(direct, /Manzil Trading[^\n]*\$148/);
+    assert.ok(direct.includes('Alpaca Securities LLC') && direct.includes('https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf'));
+    assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
 
     await page.getByRole('button', { name: 'All products', exact: true }).tap();
     await expectCategory(page, 'all');
