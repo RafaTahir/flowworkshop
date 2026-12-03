@@ -100,7 +100,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   function chooseSpokenService(answer: string) {
     const request = spokenInvestingService(answer);
     if (!request) {
-      setServiceHint('Say one service or fund name, or say “compare halal funds” for both funds.');
+      setServiceHint('Choose a service tile or say “screen stocks”, “compare funds” or a fund name.');
+      serviceTiles.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
       return;
     }
     chooseService(request.filter);
@@ -179,7 +180,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           >{investingFilters[option]}</button>)}
         </div>
         <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}/>
-        <p className="fi-note" role="status">{serviceHint || 'You can also say a fund name or ticker, such as HLAL or SPUS.'}</p>
+        <p className="fi-note" role="status">{serviceHint || 'Say “compare funds” for both funds, or name HLAL or SPUS.'}</p>
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>

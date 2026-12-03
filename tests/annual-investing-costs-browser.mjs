@@ -297,6 +297,10 @@ try {
     assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
     assert.ok(!direct.includes(holdingsHeading));
 
+    await speakService(page, 'compare hello funds');
+    await expectCategory(page, 'selfDirected');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Self-directed');
+    await page.getByRole('status').filter({ hasText: /choose a service tile.*compare funds/i }).waitFor();
     await speakService(page, 'HLAL');
     await expectCategory(page, 'fund');
     await expectBalance(page, 25000);
