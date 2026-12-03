@@ -19,6 +19,7 @@ import {
   screeningExampleOptions, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { paidPilotPath, paidPilotPaymentSource, paidPilotResultFilename, paidPilotRoute, paidPilotWorksheetFilename, paidPilotWorksheetPath, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
@@ -84,9 +85,17 @@ const scopedPaidPilots = scopedPilots.map(({ borough, name, path: screeningPath,
   const worksheetFilename = `flow-nyc-${borough}-paid-pilot-worksheet.txt`;
   return { borough, name, path, screeningPath, launchPlanPath, resultFilename, worksheetFilename, worksheetPath: path + '/' + worksheetFilename };
 });
+const bengaliFieldCards = [{ path: '/nyc/investing/pilot' }, ...scopedPilots].map(({ borough, path: pilotPath }) => {
+  const suffix = (borough ? '-' + borough : '') + '-bn.html';
+  return {
+    borough, pilotPath, path: '/nyc/investing/pilot/field-card' + suffix,
+    filename: 'flow-nyc-screening-field-card' + suffix, content: renderScreeningFieldCard(borough, 'bn'),
+  };
+});
 const fieldCards = [
   { ...screeningFieldCard, content: renderScreeningFieldCard() },
   ...scopedPilots.map(({ borough, cardPath, cardFilename }) => ({ path: cardPath, filename: cardFilename, content: renderScreeningFieldCard(borough) })),
+  ...bengaliFieldCards,
 ];
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath, buyerBriefPath,
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
@@ -117,13 +126,15 @@ const missingBriefPaths = [
   boroughNoteDirectory + '/flow-nyc-unknown-households.txt',
   '/nyc/muslim-markets/flow-nyc-queens-households.txt',
   '/nyc/investing/pilot/field-card-unknown.html',
+  '/nyc/investing/pilot/field-card-unknown-bn.html',
+  '/nyc/investing/pilot/field-card-bn-queens.html',
   '/nyc/investing/pilot/queens/field-card-queens.html',
   '/nyc/investing/paid-pilots/unknown/flow-nyc-unknown-paid-pilot-worksheet.txt',
   '/nyc/investing/paid-pilots/queens/flow-paid-pilot-worksheet.txt',
   '/nyc/investing/paid-pilots/flow-nyc-queens-paid-pilot-worksheet.txt',
 ];
 
-test('Vercel serves all six field cards inline with their exact offline filenames', async () => {
+test('Vercel serves all twelve field cards inline with their exact offline filenames', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.deepEqual(screeningFieldCardFor(), screeningFieldCard);
   assert.deepEqual(config.headers.filter(rule => rule.source.startsWith('/nyc/investing/pilot/field-card'))
@@ -200,6 +211,39 @@ test('every static screening pilot and printable field card use the same optiona
     assert.ok(card.indexOf('class="tally"') > printExample.index, path);
     assert.equal([...card.matchAll(/<i><\/i>/g)].length, screeningLimit * screeningOptions.length, path);
     assert.ok(card.includes(`href="${screeningSource.url}"`), path);
+  }
+});
+
+test('Bengali field cards expose the matching localized choice, example and anonymous tally without JavaScript', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const { question, scenario, options, example, card } = screeningBengali;
+  for (const { borough, pilotPath, path, filename, content } of bengaliFieldCards) {
+    assert.deepEqual(screeningFieldCardFor(borough, 'bn'), { path, filename });
+    const pilot = renderNycResearchPage(template, nycResearchPages.find(page => page.path === pilotPath));
+    assert.ok(pilot.includes(`<a href="${path}" lang="bn" hreflang="bn">${card.openLabel}</a>`), path);
+    assert.ok(pilot.includes(`<a href="${path}" download="${filename}" lang="bn" hreflang="bn">${card.saveLabel}</a>`), path);
+    assert.match(content, /<html lang="bn"><head><meta charset="utf-8">/);
+    const location = borough ? `${card.location} · ${bengaliBoroughNames[borough]}` : null;
+    const pageTitle = location ? `${bengaliBoroughNames[borough]} · ${card.title}` : card.title;
+    assert.ok(content.includes(`<title>${pageTitle}</title>`), path);
+    if (location) assert.ok(content.includes(`<p><strong>${location}</strong><br>${card.locationScope}</p>`), path);
+    else assert.ok(!content.includes(card.locationScope), path);
+    assert.ok(content.includes(`<h1>${question}</h1>`), path);
+    assert.ok(content.includes(`<p>${scenario} ${card.instructions}</p>`), path);
+    assert.ok(content.includes(`<summary>${example.summary}</summary>`), path);
+    assert.ok(content.includes(`<h2 id="flow-screening-offer-heading">${example.summary}</h2>`), path);
+    for (const text of [example.context, example.free.text, example.monthly.text, example.alert, example.limit]) {
+      assert.equal(content.split(text).length - 1, 2, text);
+    }
+    for (const { label, detail } of options) {
+      assert.ok(content.includes(`<li><strong>${label}</strong><p>${detail}</p></li>`), path);
+      assert.ok(content.includes(`<th scope="row">${label}</th><td aria-label="${card.blankTally}">`), path);
+    }
+    assert.ok(content.includes(`<p>${card.tallyInstructions}</p>`), path);
+    assert.ok(content.includes(`<p>${card.scope}</p>`), path);
+    assert.ok(content.includes(`href="${screeningSource.url}">${card.sourceTitle}</a>`), path);
+    assert.equal([...content.matchAll(/<i><\/i>/g)].length, screeningLimit * options.length, path);
+    assert.doesNotMatch(content, /<(?:script|form|input|textarea|iframe|img)\b|<link rel="stylesheet"/i);
   }
 });
 

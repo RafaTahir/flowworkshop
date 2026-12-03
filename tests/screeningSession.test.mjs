@@ -86,7 +86,7 @@ test('corrupt scoped buckets stay isolated and recover after an explicit replace
   assert.deepEqual(openTally('brooklyn'), { tally: brooklyn, storage: 'tab' });
 });
 
-test('saved legacy and example counts survive reopening and undo stays in the correct group', async t => {
+test('legacy and language groups survive reopening and a scoped reset clears all groups there', async t => {
   const queens = firstVote('neither');
   const { openTally, saveTally, stored } = await storageFixture(t, [
     [legacyKey, JSON.stringify(legacy)],
@@ -94,7 +94,7 @@ test('saved legacy and example counts survive reopening and undo stays in the co
     [scopeKey('staten-island'), JSON.stringify(legacy)],
   ]);
 
-  const mixed = countAnswer(countAnswer(openTally('staten-island').tally, 'neither'), 'free');
+  const mixed = countAnswer(countAnswer(openTally('staten-island').tally, 'neither', 'en'), 'free', 'bn');
   assert.equal(saveTally(mixed, 'staten-island').storage, 'tab');
   assert.deepEqual(JSON.parse(stored.get(scopeKey('staten-island'))), mixed);
   assert.deepEqual(openTally('staten-island'), { tally: mixed, storage: 'tab' });
@@ -102,9 +102,12 @@ test('saved legacy and example counts survive reopening and undo stays in the co
   const undone = undoAnswer(openTally('staten-island').tally);
   assert.deepEqual(undone, {
     counts: { free: 2, monthly: 1, neither: 1 }, last: null, sampleCounts: { free: 0, monthly: 0, neither: 1 },
+    languageCounts: { en: { free: 0, monthly: 0, neither: 1 } },
   });
   assert.deepEqual(saveTally(undone, 'staten-island'), { tally: undone, storage: 'tab' });
   assert.deepEqual(openTally('staten-island'), { tally: undone, storage: 'tab' });
+  assert.equal(saveTally(freshTally(), 'staten-island').storage, 'tab');
+  assert.equal(stored.has(scopeKey('staten-island')), false);
   assert.deepEqual(openTally('queens'), { tally: queens, storage: 'tab' });
   assert.equal(stored.get(legacyKey), JSON.stringify(legacy));
 });
@@ -123,7 +126,7 @@ test('a blocked storage getter falls back to memory without overwriting a previo
 
 test('failed writes keep the latest in-memory tally for each scope until an explicit retry', async t => {
   const originalQueens = firstVote('free');
-  const newQueens = countAnswer(countAnswer(originalQueens, 'monthly'), 'neither');
+  const newQueens = countAnswer(countAnswer(originalQueens, 'monthly', 'bn'), 'neither', 'bn');
   const newBrooklyn = firstVote('neither');
   const { openTally, saveTally, hasPendingTally, stored, faults } = await storageFixture(t, [
     [legacyKey, JSON.stringify(legacy)],

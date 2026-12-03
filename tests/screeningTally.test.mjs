@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import {
   countAnswer, freshTally, parseScreeningTally, screeningFinding, screeningLimit, screeningMethodNote, screeningOptions, screeningPaidTest,
@@ -20,6 +21,8 @@ test('independent tallies count at most ten and can undo only the last accepted 
   assert.deepEqual(start, { counts: { free: 0, monthly: 0, neither: 0 }, last: null });
   assert.deepEqual(tally.counts, { free: 3, monthly: 3, neither: 4 });
   assert.deepEqual(tally.sampleCounts, tally.counts);
+  assert.deepEqual(tally.languageCounts, { en: tally.counts });
+  assert.equal(tally.lastLanguage, 'en');
   assert.equal(tallyTotal(tally), screeningLimit);
   assert.equal(countAnswer(tally, 'free'), tally);
   const restored = parseScreeningTally(JSON.stringify(tally));
@@ -27,6 +30,7 @@ test('independent tallies count at most ten and can undo only the last accepted 
   const undone = undoAnswer(restored);
   assert.deepEqual(undone, {
     counts: { free: 3, monthly: 3, neither: 3 }, last: null, sampleCounts: { free: 3, monthly: 3, neither: 3 },
+    languageCounts: { en: { free: 3, monthly: 3, neither: 3 } },
   });
   assert.equal(undoAnswer(undone), undone);
   assert.deepEqual(parseScreeningTally(JSON.stringify(undone)), undone);
@@ -40,10 +44,33 @@ test('legacy votes remain in their group when a newer answer is saved and undone
   assert.deepEqual(undoAnswer(original), { counts: { free: 1, monthly: 1, neither: 0 }, last: null });
 
   const mixed = countAnswer(original, 'free');
-  assert.deepEqual(mixed, { counts: { free: 3, monthly: 1, neither: 0 }, last: 'free', sampleCounts: { free: 1, monthly: 0, neither: 0 } });
+  assert.deepEqual(mixed, {
+    counts: { free: 3, monthly: 1, neither: 0 }, last: 'free', sampleCounts: { free: 1, monthly: 0, neither: 0 },
+    languageCounts: { en: { free: 1, monthly: 0, neither: 0 } }, lastLanguage: 'en',
+  });
   const reopened = parseScreeningTally(JSON.stringify(mixed));
   const undone = undoAnswer(reopened);
   assert.deepEqual(undone, { counts: legacy.counts, last: null });
+  assert.equal(undoAnswer(undone), undone);
+});
+
+test('undo after reopening targets the current language while earlier example answers keep unknown language', () => {
+  const earlier = { counts: { free: 2, monthly: 1, neither: 0 }, last: 'free', sampleCounts: { free: 1, monthly: 0, neither: 0 } };
+  assert.deepEqual(parseScreeningTally(JSON.stringify(earlier)), earlier);
+  assert.match(screeningTallyText(earlier), /Language unrecorded · 3 answers/);
+  assert.deepEqual(undoAnswer(earlier), { counts: { free: 1, monthly: 1, neither: 0 }, last: null });
+
+  const english = countAnswer(earlier, 'monthly', 'en');
+  const mixed = countAnswer(english, 'monthly', 'bn');
+  assert.deepEqual(mixed.languageCounts, {
+    en: { free: 0, monthly: 1, neither: 0 }, bn: { free: 0, monthly: 1, neither: 0 },
+  });
+  assert.equal(mixed.lastLanguage, 'bn');
+  const undone = undoAnswer(parseScreeningTally(JSON.stringify(mixed)));
+  const { lastLanguage, ...previous } = english;
+  assert.equal(lastLanguage, 'en');
+  assert.deepEqual(undone, { ...previous, last: null });
+  assert.deepEqual(parseScreeningTally(JSON.stringify(undone)), undone);
   assert.equal(undoAnswer(undone), undone);
 });
 
@@ -72,6 +99,23 @@ test('saved example counts must fit their option totals and undo must point to t
     { ...valid, sampleCounts: [] }, { ...valid, sampleCounts: { free: 0, monthly: 1 } },
     { ...valid, sampleCounts: { ...sampleCounts, open: 1 } },
     ...[-1, 0.5, '1', 2, 2 ** 53].map(monthly => ({ ...valid, sampleCounts: { ...sampleCounts, monthly } })),
+  ]) assert.throws(() => parseScreeningTally(JSON.stringify(invalid)));
+});
+
+test('only supported bounded language groups and a valid undo group can be loaded', () => {
+  const valid = countAnswer(countAnswer(freshTally(), 'free', 'bn'), 'monthly', 'en');
+  const { en, bn } = valid.languageCounts;
+  assert.deepEqual(parseScreeningTally(JSON.stringify(valid)), valid);
+  for (const invalid of [
+    { ...valid, lastLanguage: 'de' }, { ...valid, lastLanguage: 'bn' },
+    { ...valid, lastLanguage: undefined }, { ...valid, last: null },
+    { ...valid, languageCounts: { en, bn, hi: bn } }, { ...valid, languageCounts: {} },
+    { ...valid, languageCounts: { en, bn: { ...bn, free: 0 } } },
+    { ...valid, languageCounts: { en: { ...en, free: 1 }, bn } },
+    { ...valid, languageCounts: { en, bn: { ...bn, transcript: 'free' } } },
+    { ...valid, languageCounts: { en, bn: { ...bn, free: '1' } } },
+    { ...valid, sampleCounts: undefined }, { ...valid, languageCounts: undefined },
+    { ...valid, participantLanguage: 'en' },
   ]) assert.throws(() => parseScreeningTally(JSON.stringify(invalid)));
 });
 
@@ -143,6 +187,25 @@ test('tallies with current answers include the exact optional example participan
   for (const tally of [legacy, freshTally(), undoAnswer(countAnswer(legacy, 'free'))]) {
     assert.ok(!screeningTallyText(tally).includes(context));
   }
+});
+
+test('the export reflects recorded instrument languages and includes the Bengali wording used', () => {
+  const earlier = { counts: { free: 2, monthly: 0, neither: 1 }, last: null, sampleCounts: { free: 1, monthly: 0, neither: 0 } };
+  const tally = countAnswer(countAnswer(earlier, 'free', 'en'), 'monthly', 'bn');
+  const output = screeningTallyText(tally, 'queens');
+  assert.match(output, /English · 1 answer\nFree stock status 1 · \$5 monthly plan 0 · Neither option 0/);
+  assert.match(output, /Bengali · 1 answer\nFree stock status 0 · \$5 monthly plan 1 · Neither option 0/);
+  assert.match(output, /Language unrecorded · 3 answers\nFree stock status 2 · \$5 monthly plan 0 · Neither option 1/);
+  assert.match(output, /Counts describe the language of the question and choices/);
+  const { scenario, question, options, example } = screeningBengali;
+  for (const line of [scenario, question, ...options.flatMap(option => [option.label, option.detail]),
+    example.summary, example.context, example.free.text, example.monthly.text, example.alert, example.limit]) {
+    assert.ok(output.includes(line), line);
+    assert.ok(!screeningTallyText(earlier).includes(line), line);
+  }
+  const bengaliOnly = screeningTallyText(countAnswer(freshTally(), 'neither', 'bn'));
+  assert.match(bengaliOnly, /English reference wording/);
+  assert.doesNotMatch(bengaliOnly, /English · \d+ answers?|Language unrecorded · \d+ answers?/);
 });
 
 test('the results describe the actual group, report completed ties and carry the measured next test into the export', () => {

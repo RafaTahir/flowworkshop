@@ -5,6 +5,7 @@ import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
+import { screeningFieldCardFor } from '../pilot/screeningFieldCards.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
 import { screeningRuleChangeLink } from './screeningExample.ts';
 import { cashSettings } from './cashSettings.ts';
@@ -66,6 +67,8 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     screeningRuleChangeLink.title + ' · https://flowworkshop.vercel.app' + screeningRuleChangeLink.url,
     'Check uninvested cash · ' + guide + '#' + cashSettings.id,
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
+    'Printable interview card in English · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough).path,
+    'Printable interview card in Bengali · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'bn').path,
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',
     'PRIMARY SOURCES',

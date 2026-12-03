@@ -20,7 +20,8 @@ import {
   screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
-import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
+import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
+import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
@@ -48,7 +49,7 @@ import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestH
 import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
-type Link = { title: string; url: string; download?: string };
+type Link = { title: string; url: string; download?: string; language?: ScreeningCardLanguage };
 type SectionContent = { details: readonly string[]; sources: readonly Link[]; action?: Link };
 type ResearchContent = {
   details: readonly string[];
@@ -273,13 +274,13 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, character => entities[character]);
 }
 
-function screeningOptionsMarkup() {
-  return screeningOptions.map(option =>
+function screeningOptionsMarkup(options: typeof screeningOptions = screeningOptions) {
+  return options.map(option =>
     '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
 }
 
-function screeningOfferExampleMarkup(printable = false) {
-  const { summary, context, free, monthly, alert, limit } = screeningOfferExample;
+function screeningOfferExampleMarkup(printable = false, example: typeof screeningOfferExample | typeof screeningBengali.example = screeningOfferExample) {
+  const { summary, context, free, monthly, alert, limit } = example;
   const content = `<p>${escapeHtml(context)}</p>
     <dl>
       <dt>${escapeHtml(free.label)}</dt><dd>${escapeHtml(free.text)}</dd>
@@ -293,8 +294,11 @@ function screeningOfferExampleMarkup(printable = false) {
     </section>` : disclosure;
 }
 
-function screeningCollectionMarkup(borough: AtlasBoroughId) {
-  return `<p><strong>${escapeHtml(collectionLocation(borough))}</strong><br>Count only interviews held in this borough. Participants may live anywhere.</p>`;
+function screeningCollectionMarkup(borough: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
+  const { location, locationScope } = screeningBengali.card;
+  const label = language === 'bn' ? location + ' · ' + bengaliBoroughNames[borough] : collectionLocation(borough);
+  const scope = language === 'bn' ? locationScope : 'Count only interviews held in this borough. Participants may live anywhere.';
+  return `<p><strong>${escapeHtml(label)}</strong><br>${escapeHtml(scope)}</p>`;
 }
 
 function screeningPromptMarkup(borough?: AtlasBoroughId) {
@@ -307,16 +311,49 @@ function screeningPromptMarkup(borough?: AtlasBoroughId) {
     </section>`;
 }
 
-export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
+const screeningFieldCardEnglish = {
+  question: screeningQuestion,
+  scenario: screeningScenario,
+  options: screeningOptions,
+  example: screeningOfferExample,
+  card: {
+    title: 'stock screening field card · Flow',
+    description: 'A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.',
+    context: 'New York City · Stock screening interview',
+    instructions: 'You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.',
+    tallyHeading: 'Facilitator tally',
+    tallyInstructions: `Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.`,
+    tallyLabel: 'Anonymous answer totals',
+    blankTally: 'Blank tally',
+    scope: 'These choices measure stated preference. Paid demand requires a separate test.',
+    offline: 'This card works offline once saved. To record totals on paper, choose Print in your browser.',
+    priceSource: 'The $5 price is a proposal. The free option is based on',
+    sourceTitle: 'Zoya’s published free and Pro features',
+  },
+};
+
+function screeningBengaliLinks(borough?: AtlasBoroughId) {
+  const { path, filename } = screeningFieldCardFor(borough, 'bn');
+  const { openLabel, saveLabel } = screeningBengali.card;
+  return `<nav class="flow-screening-card-bengali" aria-label="Bengali field card">
+    ${linkMarkup({ title: openLabel, url: path, language: 'bn' })}
+    ${linkMarkup({ title: saveLabel, url: path, download: filename, language: 'bn' })}
+  </nav>`;
+}
+
+export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
+  const { question, scenario, options, example, card } = language === 'bn' ? screeningBengali : screeningFieldCardEnglish;
   const boroughName = boroughGeography.find(({ id }) => id === borough)?.name;
-  const title = (boroughName ?? 'NYC') + ' stock screening field card · Flow';
+  const title = language === 'bn'
+    ? (borough ? bengaliBoroughNames[borough] + ' · ' : '') + card.title
+    : (boroughName ?? 'NYC') + ' ' + card.title;
   const marks = '<i></i>'.repeat(screeningLimit);
-  const tally = screeningOptions.map(option =>
-    '<tr><th scope="row">' + escapeHtml(option.label) + '</th><td aria-label="Blank tally"><span class="marks" aria-hidden="true">' + marks + '</span></td></tr>').join('\n');
+  const tally = options.map(option =>
+    `<tr><th scope="row">${escapeHtml(option.label)}</th><td aria-label="${escapeHtml(card.blankTally)}"><span class="marks" aria-hidden="true">${marks}</span></td></tr>`).join('\n');
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="${language}"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.">
+  <meta name="description" content="${escapeHtml(card.description)}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="data:,">
   <style>
@@ -325,6 +362,8 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
     main { max-width: 40rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
     .context { margin: 0 0 .6rem; color: #42604f; font-weight: 650; }
     h1 { margin: 0; font: 600 clamp(2rem, 6vw, 3rem)/1.1 Georgia, serif; }
+    html:lang(bn) body { font-family: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", system-ui, sans-serif; }
+    html:lang(bn) h1 { font-family: inherit; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.3; }
     p { margin: .55rem 0; }
     .options { list-style: none; padding: 0; margin: 1.2rem 0; border-block: 1px solid #8eaa9b; }
     .options li { padding: .8rem 0; }
@@ -343,6 +382,7 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
       body { background: white; color: black; font: 11pt/1.35 sans-serif; }
       main { max-width: none; padding: 0; }
       h1 { font-size: 24pt; }
+      html:lang(bn) h1 { font-size: 22pt; }
       .options { margin: 12pt 0; }
       .options li { padding: 6pt 0; }
       .screen, .flow-screening-offer { display: none; }
@@ -353,6 +393,9 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
       .flow-screening-offer-print dd { margin: 0; }
       .tally { display: block; margin-top: 18pt; padding-top: 8pt; border-top: 1px dashed #666; break-inside: avoid; }
       .tally h2 { font-size: 14pt; margin: 0; }
+      html:lang(bn) .options { margin-block: 8pt; }
+      html:lang(bn) .options li { padding-block: 4pt; }
+      html:lang(bn) .tally { margin-top: 12pt; padding-top: 6pt; }
       table { border-collapse: collapse; margin: 6pt 0; }
       th { text-align: left; padding-right: 12pt; }
       td { padding: 3pt 0; }
@@ -361,24 +404,25 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
       footer { font-size: 9pt; margin-top: 8pt; }
     }
   </style></head><body><main>
-  <p class="context">New York City · Stock screening interview</p>${borough ? '\n  ' + screeningCollectionMarkup(borough) : ''}
-  <h1>${escapeHtml(screeningQuestion)}</h1>
-  <p>${escapeHtml(screeningScenario)} You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.</p>
-  ${screeningOfferExampleMarkup(true)}
-  <ul class="options">${screeningOptionsMarkup()}</ul>
+  <p class="context">${escapeHtml(card.context)}</p>${borough ? '\n  ' + screeningCollectionMarkup(borough, language) : ''}
+  <h1>${escapeHtml(question)}</h1>
+  <p>${escapeHtml(scenario)} ${escapeHtml(card.instructions)}</p>
+  ${screeningOfferExampleMarkup(true, example)}
+  <ul class="options">${screeningOptionsMarkup(options)}</ul>
   <section class="tally" aria-labelledby="tally-heading">
-    <h2 id="tally-heading">Facilitator tally</h2>
-    <p>Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.</p>
-    <table aria-label="Anonymous answer totals"><tbody>${tally}</tbody></table>
-    <p>These choices measure stated preference. Paid demand requires a separate test.</p>
+    <h2 id="tally-heading">${escapeHtml(card.tallyHeading)}</h2>
+    <p>${escapeHtml(card.tallyInstructions)}</p>
+    <table aria-label="${escapeHtml(card.tallyLabel)}"><tbody>${tally}</tbody></table>
+    <p>${escapeHtml(card.scope)}</p>
   </section>
-  <footer><p class="screen">This card works offline once saved. To record totals on paper, choose Print in your browser.</p>
-    <p>The $5 price is a proposal. The free option is based on <a href="${escapeHtml(screeningSource.url)}">Zoya’s published free and Pro features</a>.</p>
+  <footer><p class="screen">${escapeHtml(card.offline)}</p>
+    <p>${escapeHtml(card.priceSource)} <a href="${escapeHtml(screeningSource.url)}">${escapeHtml(card.sourceTitle)}</a>${language === 'bn' ? '।' : '.'}</p>
   </footer></main></body></html>`;
 }
 
 function linkMarkup(link: Link, active = false) {
-  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+  const language = link.language ? ` lang="${link.language}" hreflang="${link.language}"` : '';
+  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${language}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
 }
 
 function linkList(links: readonly Link[]) {
@@ -696,6 +740,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
   const paidPilotBorough = readPaidPilotBorough(page.path);
+  const isScreeningPilot = page.path === screeningPilotPath() || Boolean(page.screeningBorough);
   const [, ...shareTags] = getNycResearchHeadTags(page);
   const shareMarkup = shareTags.map(({ tag, keyAttribute, key, valueAttribute, value }) =>
     `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`,
@@ -705,7 +750,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a, .flow-screening-card-bengali a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
       :is(.flow-borough-choices, .flow-industry-choices) a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
@@ -760,8 +805,9 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
+    ${isScreeningPilot ? screeningBengaliLinks(page.screeningBorough) : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
-    ${page.path === screeningPilotPath() || page.screeningBorough ? screeningPromptMarkup(page.screeningBorough) : ''}
+    ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
@@ -793,9 +839,9 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
-    ...pilotLocations.map(borough => [screeningFieldCardFor(borough).path, {
-      source: renderScreeningFieldCard(borough), contentType: 'text/html; charset=utf-8',
-    }] as const),
+    ...screeningCardLanguages.flatMap(language => pilotLocations.map(borough => [screeningFieldCardFor(borough, language).path, {
+      source: renderScreeningFieldCard(borough, language), contentType: 'text/html; charset=utf-8',
+    }] as const)),
     ...pilotLocations.map(borough => [paidPilotRoute(borough).worksheetPath, {
       source: formatPaidPilotWorksheet(borough), contentType: 'text/plain; charset=utf-8',
     }] as const),

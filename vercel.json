@@ -2,6 +2,30 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
+      "source": "/nyc/investing/pilot/field-card-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-bronx-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx-bn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-brooklyn-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn-bn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-manhattan-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan-bn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-queens-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens-bn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-staten-island-bn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island-bn.html\"" }]
+    },
+    {
       "source": "/nyc/investing/pilot/field-card.html",
       "headers": [
         {

@@ -1,9 +1,12 @@
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { screeningBengali } from './screeningBengali.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { screeningOfferExample } from './screeningOfferExample.ts';
 import { paidPilotRoute } from './paidPilotGuide.ts';
 
 export type ScreeningChoice = 'free' | 'monthly' | 'neither';
+const screeningLanguages = ['en', 'bn'] as const;
+export type ScreeningLanguage = typeof screeningLanguages[number];
 
 export const screeningQuestion = 'Which stock screening option would you choose?';
 export const screeningScenario = 'Imagine you want to check whether a stock meets your Shariah criteria.';
@@ -13,12 +16,15 @@ export const screeningFieldCard = {
 } as const;
 
 type ChoiceCounts = Record<ScreeningChoice, number>;
+type LanguageCounts = Partial<Record<ScreeningLanguage, ChoiceCounts>>;
 
 export type ScreeningTally = {
   counts: ChoiceCounts;
   last: ScreeningChoice | null;
   // The optional example was available for these answers. Opening it is not tracked.
   sampleCounts?: ChoiceCounts;
+  languageCounts?: LanguageCounts;
+  lastLanguage?: ScreeningLanguage;
 };
 
 export const screeningOptions: readonly { id: ScreeningChoice; label: string; detail: string }[] = [
@@ -83,13 +89,16 @@ export function screeningFinding(tally: ScreeningTally): string {
   return `${paid} “${leaders[0].label}” received the most choices (${highest} of ${total}).`;
 }
 
-export function countAnswer(tally: ScreeningTally, choice: ScreeningChoice): ScreeningTally {
+export function countAnswer(tally: ScreeningTally, choice: ScreeningChoice, language: ScreeningLanguage = 'en'): ScreeningTally {
   if (tallyTotal(tally) >= screeningLimit) return tally;
   const sampleCounts = tally.sampleCounts ?? emptyCounts();
+  const instrumentCounts = tally.languageCounts?.[language] ?? emptyCounts();
   return {
     counts: { ...tally.counts, [choice]: tally.counts[choice] + 1 },
     last: choice,
     sampleCounts: { ...sampleCounts, [choice]: sampleCounts[choice] + 1 },
+    languageCounts: { ...tally.languageCounts, [language]: { ...instrumentCounts, [choice]: instrumentCounts[choice] + 1 } },
+    lastLanguage: language,
   };
 }
 
@@ -102,6 +111,15 @@ export function undoAnswer(tally: ScreeningTally): ScreeningTally {
     const sampleCounts = { ...tally.sampleCounts, [choice]: tally.sampleCounts[choice] - 1 };
     if (countTotal(sampleCounts)) result.sampleCounts = sampleCounts;
   }
+  const language = tally.lastLanguage;
+  const languageCounts = { ...tally.languageCounts };
+  const mostRecentGroup = language && languageCounts[language];
+  if (language && mostRecentGroup) {
+    const remaining = { ...mostRecentGroup, [choice]: mostRecentGroup[choice] - 1 };
+    if (countTotal(remaining)) languageCounts[language] = remaining;
+    else delete languageCounts[language];
+  }
+  if (languageCounts.en || languageCounts.bn) result.languageCounts = languageCounts;
   return result;
 }
 
@@ -111,6 +129,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isChoice(value: unknown): value is ScreeningChoice {
   return value === 'free' || value === 'monthly' || value === 'neither';
+}
+
+function isLanguage(value: unknown): value is ScreeningLanguage {
+  return value === 'en' || value === 'bn';
 }
 
 function parseCounts(value: unknown): ChoiceCounts {
@@ -124,10 +146,33 @@ function parseCounts(value: unknown): ChoiceCounts {
   return counts;
 }
 
+function recordedLanguageCount(languageCounts: LanguageCounts, choice: ScreeningChoice): number {
+  return (languageCounts.en?.[choice] ?? 0) + (languageCounts.bn?.[choice] ?? 0);
+}
+
+function parseLanguageCounts(value: unknown, sampleCounts?: ChoiceCounts): LanguageCounts {
+  if (!sampleCounts || !isRecord(value) || Object.keys(value).some(key => !isLanguage(key))) {
+    throw new Error('Invalid screening language counts.');
+  }
+  const languages: LanguageCounts = {};
+  for (const language of screeningLanguages) {
+    if (value[language] === undefined) continue;
+    const counts = parseCounts(value[language]);
+    if (!countTotal(counts)) throw new Error('Invalid screening language counts.');
+    languages[language] = counts;
+  }
+  if ((!languages.en && !languages.bn) || screeningOptions.some(({ id }) => recordedLanguageCount(languages, id) > sampleCounts[id])) {
+    throw new Error('Invalid screening language counts.');
+  }
+  return languages;
+}
+
+const tallyFields = ['counts', 'last', 'sampleCounts', 'languageCounts', 'lastLanguage'];
+
 export function parseScreeningTally(value: string | null): ScreeningTally {
   if (value === null) return freshTally();
   const saved: unknown = JSON.parse(value);
-  if (!isRecord(saved) || Object.keys(saved).some(key => key !== 'counts' && key !== 'last' && key !== 'sampleCounts')) {
+  if (!isRecord(saved) || Object.keys(saved).some(key => !tallyFields.includes(key))) {
     throw new Error('Invalid screening tally.');
   }
   const tally: ScreeningTally = { counts: parseCounts(saved.counts), last: null };
@@ -137,9 +182,19 @@ export function parseScreeningTally(value: string | null): ScreeningTally {
     const { counts, sampleCounts } = tally;
     if (screeningOptions.some(({ id }) => sampleCounts[id] > counts[id])) throw new Error('Invalid example answer count.');
   }
+  if (saved.languageCounts !== undefined) tally.languageCounts = parseLanguageCounts(saved.languageCounts, tally.sampleCounts);
   if (saved.last !== null) {
     if (!isChoice(saved.last) || !(tally.sampleCounts ?? tally.counts)[saved.last]) throw new Error('Invalid last answer.');
     tally.last = saved.last;
+  }
+  if (saved.lastLanguage !== undefined) {
+    const { lastLanguage } = saved;
+    if (!isLanguage(lastLanguage) || tally.last === null || !tally.languageCounts?.[lastLanguage]?.[tally.last]) {
+      throw new Error('Invalid last answer language.');
+    }
+    tally.lastLanguage = lastLanguage;
+  } else if (tally.last !== null && tally.languageCounts) {
+    throw new Error('Missing last answer language.');
   }
   return tally;
 }
@@ -162,10 +217,46 @@ export function spokenScreeningChoice(text: string): ScreeningChoice | null {
   return null;
 }
 
+function instrumentLanguageLines(tally: ScreeningTally): string[] {
+  if (tallyTotal(tally) === 0) return [];
+  const languages = tally.languageCounts ?? {};
+  const unknown = emptyCounts();
+  for (const { id } of screeningOptions) unknown[id] = tally.counts[id] - recordedLanguageCount(languages, id);
+  const groups = [
+    { title: 'English', counts: languages.en },
+    { title: 'Bengali', counts: languages.bn },
+    { title: 'Language unrecorded', counts: unknown },
+  ];
+  return [
+    '', 'Interview language', 'Counts describe the language of the question and choices when each answer was counted. Volunteers could switch languages before confirming.',
+    ...groups.flatMap(({ title, counts }) => {
+      if (!counts) return [];
+      const total = countTotal(counts);
+      return total ? [
+        `${title} · ${total} ${total === 1 ? 'answer' : 'answers'}`,
+        screeningOptions.map(({ id, label }) => label + ' ' + counts[id]).join(' · '),
+      ] : [];
+    }),
+  ];
+}
+
+function exampleLines(example: {
+  summary: string; context: string; free: { label: string; text: string };
+  monthly: { label: string; text: string }; alert: string; limit: string;
+}) {
+  return [
+    example.summary, example.context,
+    example.free.label + ' · ' + example.free.text,
+    example.monthly.label + ' · ' + example.monthly.text,
+    example.alert, example.limit,
+  ];
+}
+
 export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBoroughId): string {
   const total = tallyTotal(tally);
   const { counts, sampleCounts } = tally;
   const sampleTotal = sampleCounts ? countTotal(sampleCounts) : 0;
+  const includesBengali = Boolean(tally.languageCounts?.bn);
   return [
     'NYC stock screening preference test',
     collectionLocation(borough),
@@ -174,6 +265,7 @@ export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBorough
     total + ' of ' + screeningLimit + ' volunteer answers counted',
     screeningFinding(tally),
     '',
+    ...(includesBengali ? ['English reference wording'] : []),
     screeningScenario,
     screeningQuestion,
     'The free and monthly options alternate first place after each counted answer. Neither stays last.',
@@ -188,12 +280,14 @@ export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBorough
       ...screeningOptions.map(({ id, label }) => label + ' · ' + (counts[id] - sampleCounts[id])),
     ] : []),
     ...(sampleTotal ? [
-      '', screeningOfferExample.summary,
-      screeningOfferExample.context,
-      screeningOfferExample.free.label + ' · ' + screeningOfferExample.free.text,
-      screeningOfferExample.monthly.label + ' · ' + screeningOfferExample.monthly.text,
-      screeningOfferExample.alert,
-      screeningOfferExample.limit,
+      '', ...(includesBengali ? ['Optional example · English reference wording'] : []),
+      ...exampleLines(screeningOfferExample),
+    ] : []),
+    ...instrumentLanguageLines(tally),
+    ...(includesBengali ? [
+      '', 'Bengali interview wording', screeningBengali.scenario, screeningBengali.question,
+      ...screeningBengali.options.map(option => option.label + '\n' + option.detail),
+      '', ...exampleLines(screeningBengali.example),
     ] : []),
     '',
     screeningScope,

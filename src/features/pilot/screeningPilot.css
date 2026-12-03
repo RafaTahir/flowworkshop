@@ -1,4 +1,11 @@
 .fs-pilot { max-width: 48rem; }
+.fs-language { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fs-language button {
+  min-height: 44px; padding-inline: .85rem; border: 1px solid var(--fe-line); border-radius: .5rem; background: white;
+}
+.fs-language button[aria-pressed="true"] { color: white; background: var(--fe-ink); border-color: var(--fe-ink); }
+.fs-voice-help { margin-block: .75rem; color: var(--fe-muted); }
+.fs-pilot[lang="bn"] { line-height: 1.6; }
 .fs-pilot .fs-prompt { font-size: clamp(2rem, 4vw, 3rem); margin-top: .65rem; }
 .fs-pilot .fs-options { display: grid; gap: .625rem; margin: 1.25rem 0 .75rem; }
 .fs-pilot .fs-option {

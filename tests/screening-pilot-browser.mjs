@@ -250,6 +250,7 @@ try {
     expectExportedExample(downloaded);
     assert.deepEqual(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), tallyKey), {
       counts: { free: 1, monthly: 1, neither: 0 }, last: null, sampleCounts: { free: 1, monthly: 1, neither: 0 },
+      languageCounts: { en: { free: 1, monthly: 1, neither: 0 } },
     });
     assert.equal(await page.evaluate(key => localStorage.getItem(key), tallyKey), null);
     assert.doesNotMatch(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])), new RegExp(testId));
