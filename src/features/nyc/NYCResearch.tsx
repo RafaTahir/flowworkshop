@@ -2,9 +2,10 @@ import { useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import {
-  NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
+  NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
+  NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
   formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief,
-  type NYCBoroughFips, type NYCFinanceEvent, type NYCResearchView, type NYCSectorBrief, type NYCSource,
+  type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
 } from './index';
 import { NYC_MAP_BOROUGHS, NYC_MAP_FINANCE_VENUES, NYC_MAP_SCHOOLS, NYC_MAP_VIEWBOX } from './mapGeometry';
 import '../voice/answers.css';
@@ -20,6 +21,7 @@ type Props = {
 const wholeNumber = new Intl.NumberFormat('en-US');
 const compactNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const compactUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 
 function numeric(value: number | null, formatter = wholeNumber): string {
   return value === null ? 'Unavailable' : formatter.format(value);
@@ -71,12 +73,54 @@ function IndustryTable({ brief }: { brief: NYCSectorBrief }) {
       <tbody>{brief.rows.map(row => <tr key={row.borough.id}>
         <th scope="row"><a href={row.url} target="_blank" rel="noopener noreferrer" aria-label={`BLS annual data for ${row.borough.name}`}>{row.borough.name}</a></th>
         <td>{row.establishments === null ? 'No row' : numeric(row.establishments)}</td>
-        <td>{row.status === 'partly withheld' ? 'Withheld' : numeric(row.jobs)}</td>
-        <td>{row.status === 'partly withheld' ? 'Withheld' : numeric(row.annualWages, usd)}</td>
+        <td>{row.jobs === null && row.status === 'partly withheld' ? 'Withheld' : numeric(row.jobs)}</td>
+        <td>{row.annualWages === null && row.status === 'partly withheld' ? 'Withheld' : numeric(row.annualWages, usd)}</td>
       </tr>)}</tbody>
       <tfoot><tr><th scope="row">Five boroughs</th><td>{numeric(brief.totals.establishments)}</td><td>{numeric(brief.totals.jobs)}</td><td>{numeric(brief.totals.annualWages, usd)}</td></tr></tfoot>
     </table>
   </div>;
+}
+
+function BroadbandShare({ row }: { row: NYCHouseholdRow }) {
+  return <>{row.broadbandPercent.estimate.toFixed(1)}% <small>±{row.broadbandPercent.marginOfError.toFixed(1)} percentage points</small></>;
+}
+
+function Estimate({ value, formatter = wholeNumber }: { value: NYCHouseholdRow['medianIncome']; formatter?: Intl.NumberFormat }) {
+  return <>{formatter.format(value.estimate)} <small>±{formatter.format(value.marginOfError)}</small></>;
+}
+
+function HouseholdTable({ rows, selected, onChoose }: {
+  rows: readonly NYCHouseholdRow[];
+  selected?: NYCBoroughFips;
+  onChoose?: (fips: NYCBoroughFips) => void;
+}) {
+  return <div className="nyc-table-wrap nyc-household-table" tabIndex={0} role="region" aria-label={onChoose ? 'Compare the NYC boroughs' : 'Borough household estimates'}>
+    <table>
+      <caption>U.S. Census Bureau · {NYC_HOUSEHOLD_PERIOD} · 90% margins of error</caption>
+      <thead><tr>
+        <th scope="col">Borough</th><th scope="col">Median household income<small>2025 inflation-adjusted USD</small></th>
+        <th scope="col">Broadband share<small>Approximate margin of error</small></th>
+        <th scope="col">Households with broadband<small>of all households</small></th>
+      </tr></thead>
+      <tbody>{rows.map(row => <tr key={row.geoid}>
+        <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
+        <td><Estimate value={row.medianIncome} formatter={usd} /></td>
+        <td><BroadbandShare row={row} /></td>
+        <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function HouseholdNotes() {
+  return <>
+    <p className="nyc-subtle">{NYC_HOUSEHOLD_NOTE}</p>
+    <ul className="nyc-inline-sources">
+      <li>{sourceLink(NYC_SOURCES.acsIncome)}</li>
+      <li>{sourceLink(NYC_SOURCES.acsBroadband)}</li>
+      <li>{sourceLink(NYC_SOURCES.acsPrecision)}</li>
+    </ul>
+  </>;
 }
 
 const SPOKEN_ALIASES: Record<string, string> = {
@@ -160,6 +204,11 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
         {sourceLink(NYC_SOURCES.sales)}
       </aside>
     </section>
+    <details className="nyc-sources nyc-household-details">
+      <summary>Household income and broadband by borough</summary>
+      <HouseholdTable rows={brief.households} />
+      <HouseholdNotes />
+    </details>
     <h3 className="nyc-section-title">What to verify</h3>
     <div className="nyc-checks">
       {sections.map(([label, action]) => <section key={label} className="nyc-note">
@@ -180,6 +229,7 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
 const atlas = getNYCAtlasBrief();
 const layers = {
   finance: { label: 'Finance activity', description: 'Borough color shows all private Finance and Insurance establishments in 2025. Pins mark documented, in-person Islamic finance events at published venues.' },
+  households: { label: 'Household context', description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
   counseling: { label: 'Financial counseling', description: 'Select a borough for one verified free financial counseling location and its provider links.' },
   schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
   restaurants: { label: 'Restaurant establishments', description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
@@ -189,6 +239,7 @@ type Layer = keyof typeof layers;
 
 function mapValue(row: typeof atlas.activity[number], layer: Layer): number | null {
   if (layer === 'finance') return row.finance.establishments;
+  if (layer === 'households') return row.households.medianIncome.estimate;
   if (layer === 'population') return row.borough.population;
   return layer === 'restaurants' ? row.restaurants : null;
 }
@@ -205,7 +256,7 @@ function BoroughAtlas() {
   const station = atlas.activity.find(row => row.borough.fips === selected)!;
   const financeEvents = atlas.financeEvents.filter(event => event.boroughFips === selected);
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
-  const showsCounts = layer !== 'schools' && layer !== 'counseling';
+  const showsMapValue = layer !== 'schools' && layer !== 'counseling';
 
   function chooseBorough(fips: NYCBoroughFips) {
     setSelected(fips);
@@ -255,7 +306,7 @@ function BoroughAtlas() {
             const value = mapValue(row, layer);
             return <div key={fips}>
               <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
-                {label}{showsCounts && <small>{numeric(value, compactNumber)}</small>}
+                {label}{showsMapValue && <small>{numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
               {layer === 'schools' && <button className="nyc-map-point" type="button" style={place(NYC_MAP_SCHOOLS[row.school.id])}
                 aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
@@ -311,7 +362,16 @@ function BoroughAtlas() {
           </ul>
           <p className="nyc-subtle">Listings checked {NYC_CHECKED_ON}.</p>
           {sourceLink(NYC_SOURCES.counseling)}
-        </div> : <>
+        </div> : layer === 'households' ? <>
+          <h3 className="nyc-profile-title">Household income and broadband</h3>
+          <p className="nyc-subtle">{NYC_HOUSEHOLD_PERIOD} · 90% margins of error</p>
+          <dl className="nyc-household-profile">
+            <div><dt>Median household income · 2025 USD</dt><dd><Estimate value={station.households.medianIncome} formatter={usd} /></dd></div>
+            <div><dt>Households with broadband · approximate margin</dt><dd><BroadbandShare row={station.households} /></dd></div>
+            <div><dt>Households with broadband · count</dt><dd><Estimate value={station.households.broadbandHouseholds} /></dd></div>
+            <div><dt>All households · count</dt><dd><Estimate value={station.households.totalHouseholds} /></dd></div>
+          </dl>
+        </> : <>
           <dl>
             <div><dt>Residents · July 2025</dt><dd>{numeric(station.borough.population)}</dd></div>
             <div><dt>Restaurant establishments · 2025</dt><dd>{numeric(station.restaurants)}</dd></div>
@@ -327,7 +387,10 @@ function BoroughAtlas() {
       </section>
     </div>
     <h3 className="nyc-section-title">Compare the five boroughs</h3>
-    <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
+    {layer === 'households' ? <>
+      <HouseholdTable rows={atlas.activity.map(row => row.households)} selected={selected} onChoose={chooseBorough} />
+      <HouseholdNotes />
+    </> : <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
         <caption>{layer === 'finance' ? `General Finance and Insurance · NAICS 52 · ${NYC_QCEW_PERIOD}`
           : layer === 'counseling' ? 'General community services · One example per borough'
@@ -350,7 +413,7 @@ function BoroughAtlas() {
           </>}
         </tr>)}</tbody>
       </table>
-    </div>
+    </div>}
     <section className="nyc-affiliation">
       <h3>{atlas.religion.title}</h3>
       <p>{atlas.religion.methodology}</p>

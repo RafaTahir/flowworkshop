@@ -16,7 +16,7 @@ for (const file of built.outputFiles) {
 }
 const { cityResearchBrief } = modules['cityResearchBrief.js'];
 const { CITY_MARKET_CONTEXT, marketContextCreditLines } = modules['cityMarketContext.js'];
-const origin = 'https://flow-workshop.rafaeitahirmy.chatgpt.site/';
+const origin = 'https://flowworkshop.vercel.app/';
 
 test('city brief exports preserve every context observation, scope and reuse notice', () => {
   for (const city of GLOBE_CITIES) {

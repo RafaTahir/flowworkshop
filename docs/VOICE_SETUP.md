@@ -6,7 +6,7 @@ The English model is Alpha Cephei's Apache-2.0 `vosk-model-small-en-us-0.15`. Wi
 
 ## Optional loopback service
 
-The development service uses Python 3.12, `vosk==0.3.45` and the same unpacked model. Install the dependency in a virtual environment. Download the upstream English model, unpack it, and run `python scripts/voice_local.py /path/to/vosk-model-small-en-us-0.15`. Set `VITE_FLOW_VOICE_URL=http://127.0.0.1:5174/answer` in `.env.development.local`. Start Vite on port 5173. The service accepts local site origins and the Flow Workshop review origin, binds only to loopback, and never writes recordings or transcripts. Its in-process quota resets on service restart; it is intended for a single local developer.
+The development service uses Python 3.12, `vosk==0.3.45` and the same unpacked model. Install the dependency in a virtual environment. Download the upstream English model, unpack it, and run `python scripts/voice_local.py /path/to/vosk-model-small-en-us-0.15`. Set `VITE_FLOW_VOICE_URL=http://127.0.0.1:5174/answer` in `.env.development.local`. Start Vite on port 5173. The service accepts the local development origin on port 5173, binds only to loopback, and never writes recordings or transcripts. Its in-process quota resets on service restart; it is intended for a single local developer.
 
 ## Optional hosted transcription
 

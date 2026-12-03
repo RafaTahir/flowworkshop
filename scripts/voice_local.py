@@ -11,7 +11,7 @@ import time
 from vosk import KaldiRecognizer, Model, SetLogLevel
 
 MAX_BYTES = 44 + 30 * 16000 * 2
-ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173", "https://flow-workshop.rafaeitahirmy.chatgpt.site"}
+ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
 
 
 def audio_samples(data):

@@ -1,4 +1,14 @@
-// Public-source snapshot retrieved 2026-12-03. See source metadata in index.ts.
+// Public-source snapshot retrieved 2026-12-03. See source metadata in sources.ts.
+// ACS 2025 1-year detailed tables B19013 and B28002, GEO_ID 0500000US plus the county code.
+// Each row is median income (2025 USD), all households, and broadband households, with each estimate followed by its 90% MOE.
+export const ACS_HOUSEHOLDS_2025 = {
+  '36005': [48029, 2373, 551255, 3829, 504342, 5668],
+  '36047': [84688, 2398, 994702, 6980, 919277, 9597],
+  '36061': [115464, 4195, 827511, 9477, 786770, 9946],
+  '36081': [88018, 2537, 864508, 6241, 815778, 8616],
+  '36085': [96050, 7522, 174613, 2594, 162622, 3502],
+} as const;
+
 // QCEW county area slices, 2025. Rows: annual average establishments, jobs, and total annual wages in USD.
 // Null jobs/wages were withheld. Sector 92 is keyed by federal, state and local ownership.
 export const QCEW_2025 = {

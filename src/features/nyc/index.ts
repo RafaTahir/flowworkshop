@@ -1,5 +1,5 @@
 import { NYC_SECTORS } from './sectors.ts';
-import { QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
+import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
 import type { NYCSector } from './sectors.ts';
 
@@ -13,6 +13,8 @@ export const NYC_CHECKED_ON = '2026-12-03';
 export const NYC_QCEW_PERIOD = '2025 annual averages';
 export const NYC_POPULATION_PERIOD = 'July 1, 2025';
 export const NYC_TAX_PERIOD = 'June–August 2026';
+export const NYC_HOUSEHOLD_PERIOD = '2025 ACS 1-year estimates';
+export const NYC_HOUSEHOLD_NOTE = 'The broadband share uses all households as its denominator and includes cellular data plans. The figures describe general household conditions. Test price and digital access with your intended customers.';
 
 export const NYC_BOROUGHS = [
   { id: 'bronx', fips: '36005', name: 'Bronx', county: 'Bronx County', population: 1406332 },
@@ -24,6 +26,34 @@ export const NYC_BOROUGHS = [
 
 type Borough = typeof NYC_BOROUGHS[number];
 export type NYCBoroughFips = Borough['fips'];
+
+type ACSEstimate = Readonly<{ estimate: number; marginOfError: number }>;
+export type NYCHouseholdRow = Readonly<{
+  borough: Borough;
+  geoid: `0500000US${NYCBoroughFips}`;
+  medianIncome: ACSEstimate;
+  totalHouseholds: ACSEstimate;
+  broadbandHouseholds: ACSEstimate;
+  broadbandPercent: ACSEstimate;
+}>;
+
+const HOUSEHOLD_SOURCE_KEYS = ['acsIncome', 'acsBroadband', 'acsGeo', 'acsPrecision', 'acsLicense'] as const;
+const HOUSEHOLD_ROWS: readonly NYCHouseholdRow[] = NYC_BOROUGHS.map(borough => {
+  const [income, incomeMoe, total, totalMoe, broadband, broadbandMoe] = ACS_HOUSEHOLDS_2025[borough.fips];
+  const share = broadband / total;
+  // Census handbook formula 6. Use the ratio formula if the radicand for the proportion is negative.
+  const denominatorTerm = (share * totalMoe) ** 2;
+  const radicand = broadbandMoe ** 2 - denominatorTerm;
+  const shareMoe = Math.sqrt(radicand >= 0 ? radicand : broadbandMoe ** 2 + denominatorTerm) / total;
+  return {
+    borough,
+    geoid: `0500000US${borough.fips}`,
+    medianIncome: { estimate: income, marginOfError: incomeMoe },
+    totalHouseholds: { estimate: total, marginOfError: totalMoe },
+    broadbandHouseholds: { estimate: broadband, marginOfError: broadbandMoe },
+    broadbandPercent: { estimate: share * 100, marginOfError: shareMoe * 100 },
+  };
+});
 
 type QCEWRecord = readonly [establishments: number, jobs: number | null, wages: number | null];
 type GovernmentRecords = Readonly<Record<'1' | '2' | '3', QCEWRecord>>;
@@ -45,6 +75,7 @@ export type NYCSectorBrief = NYCSector & {
   cohort: 'Private employers' | 'Federal, state and local government';
   rows: readonly NYCBoroughRow[];
   totals: IndustryTotals;
+  households: readonly NYCHouseholdRow[];
   taxableSales: {
     code: string;
     title: string;
@@ -136,6 +167,7 @@ export const NYC_COUNSELING_SCOPE = 'These are general community services for pe
 export type NYCMarketActivity = {
   borough: Borough;
   finance: NYCBoroughRow;
+  households: NYCHouseholdRow;
   counseling: NYCFinancialCounseling;
   restaurants: number | null;
   cateringGroup: number | null;
@@ -213,7 +245,7 @@ function sectorRow(borough: Borough, industry: string): NYCBoroughRow {
   };
 }
 
-const BASE_SECTOR_SOURCES = ['naics', 'qcew', 'qcewDisclosure', 'blsRights', 'sales', 'salesMethods', 'stateRights', 'cbp', 'nes', 'censusRights'] as const;
+const BASE_SECTOR_SOURCES = ['naics', 'qcew', 'qcewDisclosure', 'blsRights', 'sales', 'salesMethods', 'stateRights', 'cbp', 'nes', 'censusRights', ...HOUSEHOLD_SOURCE_KEYS] as const;
 const SECTOR_LIMITS = [
   'QCEW measures jobs and establishments in covered employment. A business can have multiple locations, and nonemployer firms have a separate Census source.',
   'Establishments and jobs are annual averages. Annual wages add the published total pay across that year in nominal USD. Borough averages may have rounding differences.',
@@ -243,6 +275,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
       jobs: sumComplete(rows.map(row => row.jobs)),
       annualWages: sumComplete(rows.map(row => row.annualWages)),
     },
+    households: HOUSEHOLD_ROWS,
     taxableSales: { code: sector.taxGroup, title, amount, status: status === 'F' ? 'final' : 'preliminary', period: NYC_TAX_PERIOD, unit: 'USD' },
     sources: [...sourceKeys].map(key => NYC_SOURCES[key]),
     limitations: SECTOR_LIMITS,
@@ -258,11 +291,12 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
     scope: `Halal breakfast and lunch options were listed on ${NYC_CHECKED_ON}. Check the school’s menus for current service.`,
     use: 'Reference' as const,
   }));
-  const activity = SCHOOLS.map(school => {
-    const borough = NYC_BOROUGHS.find(item => item.fips === school.boroughFips)!;
+  const activity = HOUSEHOLD_ROWS.map(households => {
+    const { borough } = households;
     return {
       borough,
-      school,
+      households,
+      school: SCHOOLS.find(school => school.boroughFips === borough.fips)!,
       finance: sectorRow(borough, '52'),
       counseling: FINANCIAL_COUNSELING[borough.fips],
       restaurants: qcewRow(borough.fips, '7225')?.[0] ?? null,
@@ -274,11 +308,12 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
     'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
     'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'counseling', 'arivaCounseling', 'arivaLocations',
     'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
+    ...HOUSEHOLD_SOURCE_KEYS,
   ] as const;
   const keySources = new Set<NYCSourceKey>([...relevant, ...MARKET_OPPORTUNITIES.flatMap(item => item.sources)]);
   return {
     title: 'Muslim markets in New York',
-    scope: 'Five New York City boroughs. Explore finance and food-sector activity, documented Islamic finance programs, general financial counseling, halal school meals and adult religious affiliation research.',
+    scope: 'Five New York City boroughs. Explore finance and food-sector activity, household income and broadband, documented Islamic finance programs, financial counseling, halal school meals and adult religious affiliation research.',
     boroughs: NYC_BOROUGHS,
     activity,
     financeEvents: FINANCE_EVENTS,
@@ -307,6 +342,20 @@ function prettySources(sources: readonly NYCSource[]) {
   return sources.map(item => `- ${item.title} · ${item.publisher} [${item.use}]\n  ${item.scope}\n  ${item.url}`).join('\n');
 }
 
+function householdExport(rows: readonly NYCHouseholdRow[]): string[] {
+  return [
+    `HOUSEHOLD CONTEXT · U.S. Census Bureau · ${NYC_HOUSEHOLD_PERIOD}`,
+    'Median household income is in 2025 inflation-adjusted USD. All ± values are 90% margins of error. Broadband shares and their percentage-point margins are calculated from the published household counts.',
+    NYC_HOUSEHOLD_NOTE,
+    ...rows.map(({ borough, geoid, medianIncome, totalHouseholds, broadbandHouseholds, broadbandPercent }) => [
+      `${borough.name} · ${borough.county} · ${geoid}`,
+      `${usd.format(medianIncome.estimate)} ±${usd.format(medianIncome.marginOfError)} median income`,
+      `${number.format(broadbandHouseholds.estimate)} ±${number.format(broadbandHouseholds.marginOfError)} with broadband of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} total households`,
+      `${broadbandPercent.estimate.toFixed(1)}% ±${broadbandPercent.marginOfError.toFixed(1)} percentage points (approximate margin)`,
+    ].join(' · ')),
+  ];
+}
+
 export function formatNYCSectorBrief(code: string): string {
   const brief = getNYCSectorBrief(code);
   if (brief === null) return '';
@@ -323,6 +372,8 @@ export function formatNYCSectorBrief(code: string): string {
     `Five-borough totals · ${formatNumber(brief.totals.establishments)} establishments · ${formatNumber(brief.totals.jobs)} jobs · ${formatNumber(brief.totals.annualWages, true)} annual wages`,
     '',
     `Taxable sales and purchases · ${brief.taxableSales.title} (NAICS ${brief.taxableSales.code}) · ${brief.taxableSales.period} · ${formatNumber(brief.taxableSales.amount, true)} USD · ${brief.taxableSales.status}`,
+    '',
+    ...householdExport(brief.households),
     '',
     `Demand · ${brief.demand.text}`,
     `Competition · ${brief.competition.text}`,
@@ -360,6 +411,8 @@ export function formatNYCAtlasBrief(): string {
       counseling.offering,
       ...counseling.sources.map(item => item.url),
     ].join('\n')),
+    '',
+    ...householdExport(brief.activity.map(row => row.households)),
     '',
     `FOOD AND GROCERY · Population as of ${NYC_POPULATION_PERIOD} · ${NYC_QCEW_PERIOD}`,
     ...brief.activity.map(row => [

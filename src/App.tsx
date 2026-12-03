@@ -26,8 +26,10 @@ export default function App() {
           return;
         }
         setRoute(window.location.hash);
-        const sectorPicker = '#/nyc/industries';
-        if (!(new URL(event.oldURL).hash.startsWith(sectorPicker) && window.location.hash.startsWith(sectorPicker))) {
+        const previousPath = new URL(event.oldURL).hash.split('?')[0];
+        const nextPath = window.location.hash.split('?')[0];
+        const sameSectorPicker = [previousPath, nextPath].every(path => path.startsWith('#/nyc/industries'));
+        if (previousPath !== nextPath && !sameSectorPicker) {
           window.scrollTo(0, 0);
         }
       }

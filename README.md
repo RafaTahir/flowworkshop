@@ -4,6 +4,8 @@ Flow opens a public New York market-entry action plan in one tap. Choose another
 
 ## Local development
 
+Use Vercel exclusively for hosting and previews. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.
+
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
 
 The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific briefs can be shared, for example `#/entry/new-york?industry=52`. The borough map is at `#/nyc/muslim-markets` and public investing research is at `#/nyc/investing`. `#/saved` reopens bookmarks, decision workspaces and notebooks.

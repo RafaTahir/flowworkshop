@@ -152,6 +152,9 @@ html.light .nyc-research {
 .nyc-table-wrap th a { display: inline-flex; align-items: center; min-height: 44px; }
 .nyc-table-select { min-height: 40px; color: var(--nyc-accent); text-align: left; }
 .nyc-table-select[aria-pressed="true"], .nyc-table-select:hover { text-decoration: underline; text-underline-offset: .2em; }
+.nyc-household-table :is(th small, td > span), .nyc-household-profile dd small { display: block; }
+.nyc-household-profile dd small { font-size: .8125rem; font-weight: 500; }
+.nyc-household-details .nyc-table-wrap { margin-bottom: .75rem; }
 .nyc-tax-value, .nyc-note, .nyc-borough-profile, .nyc-atlas-map, .nyc-sources {
   min-width: 0;
   padding: 1.25rem;

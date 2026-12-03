@@ -2,9 +2,17 @@ import { CITY_BUSINESS } from '../../data/cityBusiness';
 import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMarketContext';
 import type { GlobeCity } from '../../data/globeCities';
 import { getNYCSectorBrief, formatNYCSectorBrief, NYC_SOURCES } from '../nyc';
+import type { ActionStepId } from './actionProgress';
 
 export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
-export type Phase = { day: number; title: string; action: string; deliverable: string };
+type Step = { id: ActionStepId; title: string; detail: string };
+export type Phase = { day: number; title: string; deliverable: string; steps: Step[] };
+
+export function checklistStatus(phases: Phase[], completed: readonly ActionStepId[]) {
+  const tasks = phases.flatMap(phase => phase.steps.map(step => ({ ...step, day: phase.day })));
+  const done = tasks.filter(step => completed.includes(step.id)).length;
+  return { done, total: tasks.length, next: tasks.find(step => !completed.includes(step.id)) };
+}
 
 export function buildActionPlan(city: GlobeCity, industry: string, industryName: string) {
   const ny = city.id === 'new-york';
@@ -36,9 +44,18 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
       period: population?.observedPeriod ?? 'Local evidence needed' },
   ];
   const phases: Phase[] = [
-    { day: 30, title: 'Find the first customers', action: sector?.pilot ?? ('Talk with prospective customers in ' + city.name + ' about their most recent purchase relevant to ' + subject + '. Compare three alternatives they actually use.'), deliverable: 'A customer profile, dated competitor prices, and a testable demand hypothesis.' },
-    { day: 60, title: 'Run one small pilot', action: 'Test a specific offer through one opt-in channel. Check the requirements for the activity first and track qualified responses, price objections, and delivery cost.', deliverable: 'One measured experiment with its cost, sample size, and conversion denominator.' },
-    { day: 90, title: 'Decide whether to expand', action: 'Compare repeat use or renewal, acquisition cost, and delivery cost with the target set before the pilot. Record the strongest contrary evidence.', deliverable: 'A continue, revise, or stop decision with an owner and review date.' },
+    { day: 30, title: 'Find the first customers', deliverable: 'A customer profile and a dated comparison of three alternatives.', steps: [
+      { id: 'customers', title: 'Talk to potential customers', detail: sector?.demand.text ?? ('Ask prospective customers in ' + city.name + ' about the last time they paid for ' + subject + '. Record who made the decision and what they paid.') },
+      { id: 'alternatives', title: 'Compare three alternatives', detail: sector?.competition.text ?? 'Choose three alternatives those customers mentioned. Record the price, terms, and date for each.' },
+    ] },
+    { day: 60, title: 'Run one small pilot', deliverable: 'A measured trial with a clear success threshold.', steps: [
+      { id: 'requirements', title: 'Confirm the pilot requirements', detail: sector?.regulation.text ?? ('Before you test, ask the responsible agency which permissions apply to this activity in ' + city.name + '. Keep the source and the date checked.') },
+      { id: 'pilot', title: 'Test one offer', detail: (sector?.pilot ?? 'Try the offer through one opt-in channel and record how many people respond, buy, or decline.') + ' Set the success threshold before you start.' },
+    ] },
+    { day: 90, title: 'Decide whether to expand', deliverable: 'A written decision with an owner and review date.', steps: [
+      { id: 'results', title: 'Review the results', detail: 'Compare your pilot results with the threshold you set. Record the number who took part, cost per response, and the strongest reason to reconsider.' },
+      { id: 'decision', title: 'Choose your next move', detail: 'Choose whether to expand, revise, or stop. Write down why, who owns the decision, and when you will review it.' },
+    ] },
   ];
   if (sector) {
     const sales = sector.taxableSales;
@@ -63,11 +80,17 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
     sectorDetail: sector ? formatNYCSectorBrief(industry) : '' };
 }
 
-export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>) {
+export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>, completed: readonly ActionStepId[] = []) {
+  const status = checklistStatus(plan.phases, completed);
   return [
-    'FLOW • MARKET-ENTRY ACTION PLAN', plan.city + ' / ' + plan.industry, '', 'START HERE', plan.phases[0].action, '',
+    'FLOW • MARKET-ENTRY ACTION PLAN', plan.city + ' / ' + plan.industry, '',
+    'CHECKLIST PROGRESS', status.done + ' of ' + status.total + ' tasks complete',
+    status.next ? 'Next action by day ' + status.next.day + ': ' + status.next.title : 'All checklist tasks complete.', '',
+    ...plan.phases.flatMap(phase => ['DAY ' + phase.day + ' · ' + phase.title,
+      ...phase.steps.flatMap(step => [(completed.includes(step.id) ? '[x] ' : '[ ] ') + step.title, '    ' + step.detail]),
+      'Deliverable: ' + phase.deliverable, '']),
+    'MARKET EVIDENCE', '',
     ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action, item.source + ' — ' + item.url, '']),
-    ...plan.phases.flatMap(phase => ['DAY ' + phase.day + ' · ' + phase.title, phase.action, 'Deliverable: ' + phase.deliverable, '']),
     ...plan.contextCredits, '', plan.sectorDetail,
   ].join('\n').trimEnd() + '\n';
 }

@@ -112,7 +112,7 @@ test('free general financial counseling has a sourced provider for every borough
   const atlas = getNYCAtlasBrief();
   const exportText = formatNYCAtlasBrief();
   const eventSection = exportText.split('DOCUMENTED ISLAMIC FINANCE PROGRAMS')[1].split('FREE FINANCIAL COUNSELING')[0];
-  const counselingSection = exportText.split('FREE FINANCIAL COUNSELING · GENERAL COMMUNITY SERVICES')[1].split('FOOD AND GROCERY')[0];
+  const counselingSection = exportText.split('FREE FINANCIAL COUNSELING · GENERAL COMMUNITY SERVICES')[1].split('HOUSEHOLD CONTEXT')[0];
   assert.ok(counselingSection.includes('people age 18 or older who live or work in NYC'));
   assert.ok(counselingSection.includes('https://access.nyc.gov/programs/nyc-financial-empowerment-centers/'));
   assert.deepEqual(atlas.activity.map(({ counseling }) => counseling.address), [
@@ -130,5 +130,41 @@ test('free general financial counseling has a sourced provider for every borough
     assert.ok(counseling.sources.every(source => source.use === 'Reference' && counselingSection.includes(source.url)));
     assert.ok(atlas.financeEvents.every(event => event.title !== counseling.venue));
     assert.ok(!eventSection.includes(counseling.venue));
+  }
+});
+
+test('2025 ACS household context matches the county files and preserves uncertainty in both exports', () => {
+  const atlas = getNYCAtlasBrief();
+  const finance = getNYCSectorBrief('52');
+  const rows = atlas.activity.map(({ households }) => households);
+  assert.deepEqual(finance.households, rows);
+  const published = [
+    ['0500000US36005', 'Bronx County', 48029, 2373, 551255, 3829, 504342, 5668, '91.5', '0.8'],
+    ['0500000US36047', 'Kings County', 84688, 2398, 994702, 6980, 919277, 9597, '92.4', '0.7'],
+    ['0500000US36061', 'New York County', 115464, 4195, 827511, 9477, 786770, 9946, '95.1', '0.5'],
+    ['0500000US36081', 'Queens County', 88018, 2537, 864508, 6241, 815778, 8616, '94.4', '0.7'],
+    ['0500000US36085', 'Richmond County', 96050, 7522, 174613, 2594, 162622, 3502, '93.1', '1.5'],
+  ];
+  assert.deepEqual(rows.map(row => [
+    row.geoid, row.borough.county,
+    row.medianIncome.estimate, row.medianIncome.marginOfError,
+    row.totalHouseholds.estimate, row.totalHouseholds.marginOfError,
+    row.broadbandHouseholds.estimate, row.broadbandHouseholds.marginOfError,
+    row.broadbandPercent.estimate.toFixed(1), row.broadbandPercent.marginOfError.toFixed(1),
+  ]), published);
+
+  for (const sources of [atlas.sources, finance.sources]) {
+    assert.match(sources.find(source => source.id === 'acs-2025-b19013').url, /\/acsdt1y2025-b19013\.dat$/);
+    assert.match(sources.find(source => source.id === 'acs-2025-b28002').url, /\/acsdt1y2025-b28002\.dat$/);
+    assert.match(sources.find(source => source.id === 'acs-2025-rights').scope, /CC0/);
+  }
+
+  for (const exported of [formatNYCAtlasBrief(), formatNYCSectorBrief('52')]) {
+    assert.match(exported, /HOUSEHOLD CONTEXT · U\.S\. Census Bureau · 2025 ACS 1-year estimates/);
+    assert.match(exported, /2025 inflation-adjusted USD/);
+    assert.match(exported, /90% margins of error/);
+    assert.match(exported, /Brooklyn · Kings County · 0500000US36047 · \$84,688 ±\$2,398 median income/);
+    assert.match(exported, /919,277 ±9,597 with broadband of 994,702 ±6,980 total households · 92\.4% ±0\.7 percentage points/);
+    assert.match(exported, /ACS margins of error for derived estimates/);
   }
 });
