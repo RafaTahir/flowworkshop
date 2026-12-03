@@ -21,7 +21,7 @@ const providers = {
 const proposal = 'Proposed $5 screening plan';
 const spusProspectus = 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm';
 const feeScope = /Each amount covers the service named/i;
-const amounts = { 1000: '4.50', 10000: '45', 25000: '112.50' };
+const amounts = { 100: '0.45', 1000: '4.50', 10000: '45', 25000: '112.50' };
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const browser = await chromium.launch({
   headless: true,
@@ -117,7 +117,7 @@ try {
     assert.ok(originalPrices.every(price => price.trim()));
     await summary(page).press('Enter');
     await expectBalance(page, 10000);
-    assert.deepEqual(await presets(page).getByRole('button').allTextContents(), [1000, 10000, 25000].map(value => money.format(value)));
+    assert.deepEqual(await presets(page).getByRole('button').allTextContents(), [100, 1000, 10000, 25000].map(value => money.format(value)));
     await panel(page).getByText(feeScope).waitFor();
     await expectCategory(page, 'all');
     await expectWidth(page, 390);
@@ -126,7 +126,7 @@ try {
     await expectCategory(page, 'fund');
     await expectBalance(page, 10000);
     await expectCost(page, 'SPUS', amounts[10000]);
-    for (const [balance, key] of [[1000, 'Space'], [10000, 'Enter'], [25000, 'Space']]) {
+    for (const [balance, key] of [[100, 'Enter'], [1000, 'Space'], [10000, 'Enter'], [25000, 'Space']]) {
       await balanceButton(page, balance).press(key);
       await expectBalance(page, balance);
       await expectCost(page, 'SPUS', amounts[balance]);
@@ -161,7 +161,7 @@ try {
         start() {}
         abort() {}
         stop() {
-          this.onresult({ results: [[{ transcript: 'pick my own stocks' }]] });
+          this.onresult({ results: [[{ transcript: window.testTranscript ?? 'pick my own stocks' }]] });
           this.onend();
         }
       };
@@ -173,7 +173,7 @@ try {
     await expectCategory(page, 'fund');
     await expectBalance(page, 25000);
     await expectCost(page, 'SPUS', amounts[25000]);
-    for (const balance of [1000, 10000, 25000]) {
+    for (const balance of [100, 1000, 10000, 25000]) {
       await balanceButton(page, balance).tap();
       await expectBalance(page, balance);
       await expectCost(page, 'SPUS', amounts[balance]);
@@ -217,6 +217,18 @@ try {
     await page.getByRole('button', { name: 'All products', exact: true }).tap();
     await expectCategory(page, 'all');
     await expectBalance(page, 25000);
+    await page.evaluate(() => { window.testTranscript = 'a hundred dollars'; });
+    await page.getByRole('button', { name: 'Speak a balance', exact: true }).tap();
+    await page.getByRole('button', { name: 'Finish speaking', exact: true }).tap();
+    await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+    await expectBalance(page, 100);
+    await feeRow(page, 'Musaffa Managed').getByText('Below $500 minimum', { exact: true }).waitFor();
+    const starter = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
+    assert.match(starter, /Annual fees at \$100\n/);
+    assert.match(starter, /60% of this example balance/);
+    assert.match(starter, /Musaffa Managed[^\n]*Below \$500 minimum/);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectBalance(page, 100);
     await expectWidth(page, 320);
   });
   console.log('320px shared balance, touch presets, reload, fee scope and actual full and filtered downloads passed.');

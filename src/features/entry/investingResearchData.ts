@@ -81,7 +81,7 @@ export function spokenAnnualBalance(answer: string): AnnualBalance | null {
     .replace(/^(?:please )?(?:show me |choose |use )?/, '').replace(/\s+dollars?$/, '').trim();
   if (!amount || /[%£€]|\b(?:percent|months?)\b/.test(amount)) return null;
   const thousands = amount.match(/^\$?(1|10|25)\s*(?:k|thousand)$/);
-  return readAnnualBalance(thousands ? thousands[1] + '000' : spokenNumber(amount));
+  return readAnnualBalance(thousands ? thousands[1] + '000' : spokenNumber(amount === 'a hundred' ? 'one hundred' : amount));
 }
 
 export function annualFeeHeading(balance: AnnualBalance) {

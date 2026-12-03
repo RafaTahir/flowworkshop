@@ -34,7 +34,7 @@ export function spokenInvestingFilter(text: string): InvestingFilter | null {
   return null;
 }
 
-export const annualBalances = [1000, 10000, 25000] as const;
+export const annualBalances = [100, 1000, 10000, 25000] as const;
 export type AnnualBalance = typeof annualBalances[number];
 export const defaultAnnualBalance: AnnualBalance = 10000;
 

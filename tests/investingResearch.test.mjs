@@ -12,6 +12,7 @@ test('spoken example balances accept one supported dollar amount', () => {
   for (const [answer, balance] of [
     ['Please show me twenty-five thousand dollars.', 25000], ['$10,000', 10000],
     ['use 25k', 25000], ['1 thousand', 1000], ['one thousand or ten thousand', null],
+    ['one hundred dollars', 100], ['a hundred dollars', 100], ['$100', 100], ['100 or 1000', null],
     ['one thousand percent', null], ['£1000', null], ['five hundred dollars', null],
   ]) assert.equal(spokenAnnualBalance(answer), balance, answer);
 });

@@ -6,7 +6,7 @@ import { investingProducts } from '../src/features/entry/investingResearchData.t
 
 test('annual costs share the route presets and cover each product plus a marked proposed price', () => {
   assert.equal(annualBalances, routeBalances);
-  assert.deepEqual(annualBalances, [1000, 10000, 25000]);
+  assert.deepEqual(annualBalances, [100, 1000, 10000, 25000]);
   assert.match(annualCostsCheckedOn, /^\d{4}-\d{2}-\d{2}$/);
   for (const balance of annualBalances) {
     const rows = annualCostRows(balance);
@@ -18,7 +18,7 @@ test('annual costs share the route presets and cover each product plus a marked 
     assert.equal(otherProposals.length, 0);
     assert.equal(proposed.kind, 'screening');
     assert.equal(proposed.amount, '$60');
-    const shares = { 1000: '6%', 10000: '0.6%', 25000: '0.24%' };
+    const shares = { 100: '60%', 1000: '6%', 10000: '0.6%', 25000: '0.24%' };
     assert.ok(proposed.basis.includes(shares[balance] + ' of this example balance'));
     assert.match(proposed.basis, /Twelve \$5 payments.*collects no payments/);
     assert.match(proposed.source.url, /\/nyc\/investing\/pilot$/);
@@ -39,17 +39,19 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   function amounts(name) {
     return examples(name).map(row => row.amount);
   }
-  assert.deepEqual(amounts('Musaffa Self-Directed'), ['$60', '$60', '$62.50']);
-  assert.deepEqual(amounts('Manzil Trading'), ['$52', '$88', '$148']);
-  assert.deepEqual(amounts('Musaffa Managed'), ['$60', '$120', '$187.50']);
-  assert.deepEqual(amounts('Wahed Invest'), ['$60–$64.90', '$60–$109', '$60–$182.50']);
-  assert.deepEqual(amounts('SPUS'), ['$4.50', '$45', '$112.50']);
-  assert.deepEqual(amounts('Zoya Pro'), Array(3).fill('$59.99–$119.99 yearly'));
-  assert.deepEqual(amounts('Musaffa Premium'), Array(3).fill('$200 or $240'));
-  assert.deepEqual(amounts('Robinhood self-directed cash account'), Array(3).fill('$0'));
-  assert.deepEqual(amounts('Robinhood Gold'), Array(3).fill('$50 or $60'));
+  assert.deepEqual(amounts('Musaffa Self-Directed'), ['$60', '$60', '$60', '$62.50']);
+  assert.deepEqual(amounts('Manzil Trading'), ['$48.40', '$52', '$88', '$148']);
+  assert.deepEqual(amounts('Musaffa Managed'), ['Below $500 minimum', '$60', '$120', '$187.50']);
+  assert.deepEqual(amounts('Wahed Invest'), ['$60–$60.49', '$60–$64.90', '$60–$109', '$60–$182.50']);
+  assert.deepEqual(amounts('SPUS'), ['$0.45', '$4.50', '$45', '$112.50']);
+  assert.deepEqual(amounts('Zoya Pro'), annualBalances.map(() => '$59.99–$119.99 yearly'));
+  assert.deepEqual(amounts('Musaffa Premium'), annualBalances.map(() => '$200 or $240'));
+  assert.deepEqual(amounts('Robinhood self-directed cash account'), annualBalances.map(() => '$0'));
+  assert.deepEqual(amounts('Robinhood Gold'), annualBalances.map(() => '$50 or $60'));
+  assert.match(examples('Musaffa Self-Directed')[0].basis, /\$100.*\$15.*cash for fees/);
+  assert.match(examples('Musaffa Managed')[0].basis, /\$500 to start.*may waive/);
 
-  const direct = examples('Musaffa Self-Directed')[2];
+  const direct = examples('Musaffa Self-Directed').at(-1);
   assert.match(direct.basis, /0\.25%.*\$24,000–\$99,999 advised.*Apple separately lists Invest Monthly at \$15/);
   assert.match(direct.source.url, /Form-ADV-Part-2A\.pdf#page=11$/);
   const manzil = examples('Manzil Trading')[1];
@@ -63,7 +65,7 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   const manzilProduct = investingProducts.find(product => product.name === manzil.name);
   assert.equal(manzilProduct.price, '$48/year + 0.40% of invested assets on Core');
   assert.match(manzilProduct.cost, /\$100 in assets.*fully invested.*\$88 a year.*\$48 fixed fee billed at \$4 a month.*waived at \$100,000/);
-  assert.match(examples('Musaffa Managed')[2].basis, /0\.75%.*\$15,000–\$99,999 managed.*Fund expenses/);
+  assert.match(examples('Musaffa Managed').at(-1).basis, /0\.75%.*\$15,000–\$99,999 managed.*Fund expenses/);
   const wahed = examples('Wahed Invest')[0];
   assert.match(wahed.basis, /0%–100% fee-eligible holdings.*combined balance.*net liquidation value.*exempts Wahed-fund holdings.*Fund and some custody expenses/);
   assert.match(wahed.source.url, /BRCHR_VRSN_ID=1060902#page=6$/);

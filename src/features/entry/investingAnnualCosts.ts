@@ -41,6 +41,10 @@ export const manzilTrading = {
 };
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const musaffaAccountMinimums = {
+  title: 'Musaffa account minimums, Form ADV Item 7',
+  url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=16',
+};
 
 function dollars(amount: number) {
   return currency.format(amount).replace(/\.00$/, '');
@@ -51,7 +55,7 @@ export function manzilTradingAnnualAmount(fullyInvestedBalance: AnnualBalance) {
 }
 
 export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
-  if (!annualBalances.includes(balance)) throw new RangeError('Choose one of the three example balances.');
+  if (!annualBalances.includes(balance)) throw new RangeError('Choose one of the example balances.');
 
   const selfDirectedAssetFee = balance >= 24000;
   const managedAssetFee = balance >= 15000;
@@ -84,18 +88,21 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
       name: 'Musaffa Self-Directed', kind: 'selfDirected',
       amount: dollars(selfDirectedAssetFee ? balance * 0.0025 : 5 * 12),
       basis: (selfDirectedAssetFee ? 'Direct advisory fee of 0.25% a year on $24,000–$99,999 advised.' : 'Direct advisory fee of $5 a month below $24,000 advised.')
+        + (balance === 100 ? ' The standard opening minimum is $100. Of that, $15 is initially held as cash for fees. That cash remains yours.' : '')
         + ' Apple separately lists Invest Monthly at $15, or $180 for twelve payments. Confirm which charges apply to your account.',
       source: { title: 'Musaffa adviser brochure, Item 5', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=11' },
       references: [
         { title: 'Musaffa direct self-directed pricing and exclusions', url: 'https://musaffa.com/halal-investing-pricing/' },
         { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
+        musaffaAccountMinimums,
       ],
     },
     {
       name: manzilTrading.name,
       kind: 'selfDirected',
       amount: manzilTradingAnnualAmount(balance),
-      basis: `Standard Core plan with the full example balance invested. ${dollars(manzilTrading.annualFixedFee)} a year plus ${manzilTrading.assetFeeLabel} of invested assets. The percentage fee excludes uninvested cash. Account terms and separate broker or fund fees can vary.`,
+      basis: `Standard Core plan with the full example balance invested. ${dollars(manzilTrading.annualFixedFee)} a year plus ${manzilTrading.assetFeeLabel} of invested assets. The percentage fee excludes uninvested cash. Account terms and separate broker or fund fees can vary.`
+        + (balance === manzilTrading.minimumAssets ? ' This balance meets the $100 Core minimum.' : ''),
       source: manzilTrading.feeSource,
       references: [manzilTrading.relationshipSource, manzilTrading.billingSource],
     },
@@ -109,17 +116,21 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: 'Wahed Invest', kind: 'managed',
       amount: `$60–${dollars(60 + balance * 0.0049)}`,
-      basis: 'Wrap bounds at 0%–100% fee-eligible holdings. $60 fixed plus 0.49% on the eligible portion of the combined balance. Wahed uses the greater of portfolio or net liquidation value and exempts Wahed-fund holdings from the percentage charge. Fund and some custody expenses are separate.',
+      basis: 'Wrap bounds at 0%–100% fee-eligible holdings. $60 fixed plus 0.49% on the eligible portion of the combined balance. Wahed uses the greater of portfolio or net liquidation value and exempts Wahed-fund holdings from the percentage charge. Fund and some custody expenses are separate.'
+        + (balance === 100 ? ' This balance meets Wahed’s $100 U.S. starting minimum.' : ''),
       source: { title: 'Wahed October 2026 wrap brochure (SEC IAPD)', url: 'https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1060902#page=6' },
-      references: [{ title: 'Wahed U.S. pricing and holdings calculator', url: 'https://www.wahed.com/pricing' }],
+      references: [{ title: 'Wahed U.S. pricing and holdings calculator', url: 'https://www.wahed.com/pricing' },
+        { title: 'Wahed U.S. account minimum and eligibility', url: 'https://www.wahed.com/us/faqs' }],
     },
     {
       name: 'Musaffa Managed', kind: 'managed',
-      amount: dollars(managedAssetFee ? balance * 0.0075 : managedMonthlyFee * 12),
-      basis: (managedAssetFee ? 'Annual wrap fee of 0.75% on $15,000–$99,999 managed.' : `Wrap fee of ${dollars(managedMonthlyFee)} a month at this balance.`)
-        + ' Fund expenses and certain custody charges can apply separately.',
+      amount: balance < 500 ? 'Below $500 minimum' : dollars(managedAssetFee ? balance * 0.0075 : managedMonthlyFee * 12),
+      basis: balance < 500
+        ? 'Musaffa lists $500 to start its managed portfolio. It may waive the minimum individually. This example uses the published terms.'
+        : (managedAssetFee ? 'Annual wrap fee of 0.75% on $15,000–$99,999 managed.' : `Wrap fee of ${dollars(managedMonthlyFee)} a month at this balance.`)
+          + ' Fund expenses and certain custody charges can apply separately.',
       source: { title: 'Musaffa managed wrap brochure, Item 4', url: 'https://musaffa.com/assets/20260518_Musaffa-Wrap-Fee-Program-Brochure.pdf#page=5' },
-      references: [{ title: 'Musaffa managed pricing tiers', url: 'https://musaffa.com/managed-investing-pricing/' }],
+      references: [{ title: 'Musaffa managed pricing tiers', url: 'https://musaffa.com/managed-investing-pricing/' }, musaffaAccountMinimums],
     },
     {
       name: 'SPUS', kind: 'fund',

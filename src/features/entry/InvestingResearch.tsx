@@ -178,7 +178,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           {costsOpen && <SpeakAnswer localOnly label="Speak a balance" maxLength={80} onAnswer={answer => {
             const next = spokenAnnualBalance(answer);
             if (next !== null) chooseBalance(next);
-            else setVoiceHint('Choose $1,000, $10,000 or $25,000.');
+            else setVoiceHint('Choose $100, $1,000, $10,000 or $25,000.');
           }}/>}
           {voiceHint && <p className="fi-note" role="status">{voiceHint}</p>}
           <h3 aria-live="polite" aria-atomic="true">{annualFeeHeading(balance)}</h3>
