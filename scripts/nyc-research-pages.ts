@@ -21,11 +21,12 @@ import {
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
+import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
-import { screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
@@ -180,7 +181,6 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   const location = boroughGeography.find(({ id }) => id === borough);
   const links: Link[] = [
     { title: 'Open the field card', url: fieldCard.path },
-    { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
     { title: 'Compare paid pilots', url: paidPilotRoute(borough).path },
   ];
   if (location) {
@@ -189,11 +189,12 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   } else links.push({ title: 'Choose a borough for your launch plan', url: boroughInvestingPlansPath });
   return researchPage(screeningPilotPath(borough), {
     screeningBorough: borough,
+    briefDownload: { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
     details: [
       'Invite up to ten volunteers, one at a time, to choose between a free stock status, a proposed $5 monthly plan with explanations and alerts, or neither.',
       'The interactive test counts choices in this tab. For a visit without internet, save the one-question field card before you leave. The printout includes an anonymous tally. Participation is voluntary and involves no purchase.',
     ],
-    sources: [screeningSource],
+    sources: [screeningSource, screeningReportingSource],
     disclosure: recruitmentDisclosure,
     linksHeading: 'Facilitator tools',
     links,
@@ -273,15 +274,31 @@ function screeningOptionsMarkup() {
     '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
 }
 
+function screeningOfferExampleMarkup(printable = false) {
+  const { summary, context, free, monthly, alert, limit } = screeningOfferExample;
+  const content = `<p>${escapeHtml(context)}</p>
+    <dl>
+      <dt>${escapeHtml(free.label)}</dt><dd>${escapeHtml(free.text)}</dd>
+      <dt>${escapeHtml(monthly.label)}</dt><dd>${escapeHtml(monthly.text)}</dd>
+    </dl>
+    <p>${escapeHtml(alert)}</p><p>${escapeHtml(limit)}</p>`;
+  const disclosure = `<details class="flow-screening-offer"><summary>${escapeHtml(summary)}</summary>${content}</details>`;
+  return printable ? `${disclosure}
+    <section class="flow-screening-offer-print" aria-labelledby="flow-screening-offer-heading">
+      <h2 id="flow-screening-offer-heading">${escapeHtml(summary)}</h2>${content}
+    </section>` : disclosure;
+}
+
 function screeningCollectionMarkup(borough: AtlasBoroughId) {
   return `<p><strong>${escapeHtml(collectionLocation(borough))}</strong><br>Count only interviews held in this borough. Participants may live anywhere.</p>`;
 }
 
-function screeningPromptMarkup(borough: AtlasBoroughId) {
-  return `${screeningCollectionMarkup(borough)}
+function screeningPromptMarkup(borough?: AtlasBoroughId) {
+  return `${borough ? screeningCollectionMarkup(borough) : ''}
     <section aria-labelledby="flow-screening-question">
       <h2 id="flow-screening-question">${escapeHtml(screeningQuestion)}</h2>
       <p>${escapeHtml(screeningScenario)}</p>
+      ${screeningOfferExampleMarkup()}
       <ul>${screeningOptionsMarkup()}</ul>
     </section>`;
 }
@@ -310,6 +327,10 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
     .options li + li { border-top: 1px solid #c8d6cb; }
     .options strong { font-size: 1.16rem; }
     .options p { margin: .15rem 0 0; }
+    .flow-screening-offer summary { min-height: 44px; padding-block: .6rem; cursor: pointer; font-weight: 650; }
+    .flow-screening-offer dt { font-weight: 650; }
+    .flow-screening-offer dd { margin: 0 0 .5rem; }
+    .flow-screening-offer-print { display: none; }
     footer { margin-top: 1.3rem; color: #405449; font-size: .87rem; }
     a { color: #21553a; text-underline-offset: .18em; }
     .tally { display: none; }
@@ -320,7 +341,12 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
       h1 { font-size: 24pt; }
       .options { margin: 12pt 0; }
       .options li { padding: 6pt 0; }
-      .screen { display: none; }
+      .screen, .flow-screening-offer { display: none; }
+      .flow-screening-offer-print { display: block; border: 1px solid #999; margin: 8pt 0; padding: 6pt 8pt; break-inside: avoid; }
+      .flow-screening-offer-print h2 { font-size: 12pt; margin: 0; }
+      .flow-screening-offer-print p, .flow-screening-offer-print dl { margin: 3pt 0; }
+      .flow-screening-offer-print dt { font-weight: bold; }
+      .flow-screening-offer-print dd { margin: 0; }
       .tally { display: block; margin-top: 18pt; padding-top: 8pt; border-top: 1px dashed #666; break-inside: avoid; }
       .tally h2 { font-size: 14pt; margin: 0; }
       table { border-collapse: collapse; margin: 6pt 0; }
@@ -334,6 +360,7 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
   <p class="context">New York City · Stock screening interview</p>${borough ? '\n  ' + screeningCollectionMarkup(borough) : ''}
   <h1>${escapeHtml(screeningQuestion)}</h1>
   <p>${escapeHtml(screeningScenario)} You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.</p>
+  ${screeningOfferExampleMarkup(true)}
   <ul class="options">${screeningOptionsMarkup()}</ul>
   <section class="tally" aria-labelledby="tally-heading">
     <h2 id="tally-heading">Facilitator tally</h2>
@@ -662,6 +689,9 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
+      .flow-screening-offer summary { min-height: 44px; font-weight: 650; }
+      .flow-screening-offer dt { font-weight: 650; }
+      .flow-screening-offer dd { margin: 0 0 .5rem; }
       :is(.flow-borough-plans, .flow-atlas-notes, .flow-paid-pilot-locations) summary { min-height: 44px; font-weight: 650; }
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
@@ -697,7 +727,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
-    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>${page.screeningBorough ? '\n    ' + screeningPromptMarkup(page.screeningBorough) : ''}
+    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
+    ${page.path === screeningPilotPath() || page.screeningBorough ? screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}

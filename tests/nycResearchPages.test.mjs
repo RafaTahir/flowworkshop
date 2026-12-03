@@ -18,8 +18,9 @@ import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
   screeningExampleOptions, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
-import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
+import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
+import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { paidPilotPath, paidPilotPaymentSource, paidPilotResultFilename, paidPilotRoute, paidPilotWorksheetFilename, paidPilotWorksheetPath, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
@@ -162,6 +163,44 @@ test('scoped pilot documents pair the same question with their own blank offline
     assert.deepEqual(getNycResearchMetadata('#' + path + '/?test=ignored'), getNycResearchMetadata(path));
   }
   assert.equal(getNycResearchMetadata('/nyc/investing/pilot/unknown'), null);
+});
+
+test('every static screening pilot and printable field card use the same optional offer example', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const paths = ['/nyc/investing/pilot', ...scopedPilots.map(({ path }) => path)];
+  const offer = /<details class="flow-screening-offer"><summary>([^<]+)<\/summary>([\s\S]+?)<\/details>/g;
+  const { context, free, monthly, alert, limit } = screeningOfferExample;
+  for (const [index, path] of paths.entries()) {
+    const pilot = renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+    const card = fieldCards[index].content;
+    const [pilotOffer, ...extraPilotOffers] = pilot.matchAll(offer);
+    const [cardOffer, ...extraCardOffers] = card.matchAll(offer);
+    assert.ok(pilotOffer && cardOffer, path);
+    assert.equal(extraPilotOffers.length + extraCardOffers.length, 0, path);
+    assert.equal(pilotOffer[1], 'See what each option includes', path);
+    assert.equal(cardOffer[0], pilotOffer[0], path);
+    for (const text of [context, free.label, free.text, monthly.label, monthly.text, alert, limit]) {
+      assert.ok(pilotOffer[2].includes(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')), text);
+    }
+    assert.doesNotMatch(pilotOffer[2], /<(?:a|form|input|button|script)\b|\?/i);
+    for (const [document, example] of [[pilot, pilotOffer], [card, cardOffer]]) {
+      const scenarioIndex = document.indexOf(screeningScenario);
+      assert.ok(scenarioIndex >= 0 && scenarioIndex < example.index, path);
+      const remaining = document.slice(example.index + example[0].length);
+      assert.ok(remaining.includes('<li><strong>' + screeningOptions[0].label + '</strong>'), path);
+      assert.equal(document.split(screeningQuestion).length - 1, 1, path);
+    }
+    const saveCard = `<a href="${fieldCards[index].path}" download="${fieldCards[index].filename}">Save for offline use</a>`;
+    const saveCardIndex = pilot.indexOf(saveCard);
+    assert.ok(saveCardIndex >= 0 && saveCardIndex < pilot.indexOf(screeningQuestion), path);
+    const printExample = card.match(/<section class="flow-screening-offer-print"[^>]*>\s*<h2[^>]*>([^<]+)<\/h2>([\s\S]+?)\s*<\/section>/);
+    assert.ok(printExample, path);
+    assert.deepEqual(printExample.slice(1), pilotOffer.slice(1), path);
+    assert.match(card, /@media print\s*\{[\s\S]*?\.flow-screening-offer \{ display: none; \}[\s\S]*?\.flow-screening-offer-print \{ display: block;/);
+    assert.ok(card.indexOf('class="tally"') > printExample.index, path);
+    assert.equal([...card.matchAll(/<i><\/i>/g)].length, screeningLimit * screeningOptions.length, path);
+    assert.ok(card.includes(`href="${screeningSource.url}"`), path);
+  }
 });
 
 test('paid pilot documents keep worksheets, next steps and collection scope with their borough', async () => {

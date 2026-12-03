@@ -1,5 +1,6 @@
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
+import { screeningOfferExample } from './screeningOfferExample.ts';
 import { paidPilotRoute } from './paidPilotGuide.ts';
 
 export type ScreeningChoice = 'free' | 'monthly' | 'neither';
@@ -11,9 +12,13 @@ export const screeningFieldCard = {
   filename: 'flow-nyc-screening-field-card.html',
 } as const;
 
+type ChoiceCounts = Record<ScreeningChoice, number>;
+
 export type ScreeningTally = {
-  counts: Record<ScreeningChoice, number>;
+  counts: ChoiceCounts;
   last: ScreeningChoice | null;
+  // The optional example was available for these answers. Opening it is not tracked.
+  sampleCounts?: ChoiceCounts;
 };
 
 export const screeningOptions: readonly { id: ScreeningChoice; label: string; detail: string }[] = [
@@ -26,16 +31,37 @@ export const screeningSource = {
   title: 'Zoya free and Pro feature comparison',
   url: 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription',
 };
+export const screeningReportingSource = {
+  title: 'AAPOR guidance on reporting survey results',
+  url: 'https://aapor.org/standards-and-ethics/disclosure-standards/',
+};
 export const screeningLimit = 10;
 export const screeningScope = 'No payment was collected. These are stated preferences in a small convenience sample. Paid conversion and citywide demand require separate evidence.';
 export const screeningPaidTest = 'In a separate opt-in pilot, offer the $5 monthly plan alongside the free option. Count first payments among eligible people who saw the offer. Count month-two renewals among subscribers due to renew.';
 
+function emptyCounts(): ChoiceCounts {
+  return { free: 0, monthly: 0, neither: 0 };
+}
+
+function countTotal(counts: ChoiceCounts): number {
+  return counts.free + counts.monthly + counts.neither;
+}
+
 export function freshTally(): ScreeningTally {
-  return { counts: { free: 0, monthly: 0, neither: 0 }, last: null };
+  return { counts: emptyCounts(), last: null };
 }
 
 export function tallyTotal({ counts }: ScreeningTally): number {
-  return counts.free + counts.monthly + counts.neither;
+  return countTotal(counts);
+}
+
+export function screeningMethodNote(tally: ScreeningTally): string {
+  const total = tallyTotal(tally);
+  const sampleTotal = tally.sampleCounts ? countTotal(tally.sampleCounts) : 0;
+  if (!total) return 'An optional example is available before each answer.';
+  if (!sampleTotal) return 'All counted answers came from the earlier version, before the optional example was available.';
+  if (sampleTotal === total) return 'The optional example was available for every counted answer.';
+  return `The optional example was available for ${sampleTotal} of ${total} counted answers. The remaining answers came from the earlier version.`;
 }
 
 export function screeningFinding(tally: ScreeningTally): string {
@@ -59,13 +85,24 @@ export function screeningFinding(tally: ScreeningTally): string {
 
 export function countAnswer(tally: ScreeningTally, choice: ScreeningChoice): ScreeningTally {
   if (tallyTotal(tally) >= screeningLimit) return tally;
-  return { counts: { ...tally.counts, [choice]: tally.counts[choice] + 1 }, last: choice };
+  const sampleCounts = tally.sampleCounts ?? emptyCounts();
+  return {
+    counts: { ...tally.counts, [choice]: tally.counts[choice] + 1 },
+    last: choice,
+    sampleCounts: { ...sampleCounts, [choice]: sampleCounts[choice] + 1 },
+  };
 }
 
 export function undoAnswer(tally: ScreeningTally): ScreeningTally {
   const choice = tally.last;
   if (choice === null) return tally;
-  return { counts: { ...tally.counts, [choice]: tally.counts[choice] - 1 }, last: null };
+  const result: ScreeningTally = { counts: { ...tally.counts, [choice]: tally.counts[choice] - 1 }, last: null };
+  if (tally.sampleCounts) {
+    // Once the tally includes the example, any undoable answer is from the current version.
+    const sampleCounts = { ...tally.sampleCounts, [choice]: tally.sampleCounts[choice] - 1 };
+    if (countTotal(sampleCounts)) result.sampleCounts = sampleCounts;
+  }
+  return result;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -76,22 +113,32 @@ function isChoice(value: unknown): value is ScreeningChoice {
   return value === 'free' || value === 'monthly' || value === 'neither';
 }
 
+function parseCounts(value: unknown): ChoiceCounts {
+  if (!isRecord(value) || Object.keys(value).length !== screeningOptions.length) throw new Error('Invalid screening tally.');
+  const counts = emptyCounts();
+  for (const { id } of screeningOptions) {
+    const count = value[id];
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('Invalid answer count.');
+    counts[id] = count;
+  }
+  return counts;
+}
+
 export function parseScreeningTally(value: string | null): ScreeningTally {
   if (value === null) return freshTally();
   const saved: unknown = JSON.parse(value);
-  if (!isRecord(saved) || Object.keys(saved).length !== 2 || !isRecord(saved.counts) ||
-      Object.keys(saved.counts).length !== screeningOptions.length) {
+  if (!isRecord(saved) || Object.keys(saved).some(key => key !== 'counts' && key !== 'last' && key !== 'sampleCounts')) {
     throw new Error('Invalid screening tally.');
   }
-  const tally = freshTally();
-  for (const { id } of screeningOptions) {
-    const count = saved.counts[id];
-    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('Invalid answer count.');
-    tally.counts[id] = count;
-  }
+  const tally: ScreeningTally = { counts: parseCounts(saved.counts), last: null };
   if (tallyTotal(tally) > screeningLimit) throw new Error('Screening tally exceeds the volunteer limit.');
+  if (saved.sampleCounts !== undefined) {
+    tally.sampleCounts = parseCounts(saved.sampleCounts);
+    const { counts, sampleCounts } = tally;
+    if (screeningOptions.some(({ id }) => sampleCounts[id] > counts[id])) throw new Error('Invalid example answer count.');
+  }
   if (saved.last !== null) {
-    if (!isChoice(saved.last) || tally.counts[saved.last] === 0) throw new Error('Invalid last answer.');
+    if (!isChoice(saved.last) || !(tally.sampleCounts ?? tally.counts)[saved.last]) throw new Error('Invalid last answer.');
     tally.last = saved.last;
   }
   return tally;
@@ -117,14 +164,37 @@ export function spokenScreeningChoice(text: string): ScreeningChoice | null {
 
 export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBoroughId): string {
   const total = tallyTotal(tally);
+  const { counts, sampleCounts } = tally;
+  const sampleTotal = sampleCounts ? countTotal(sampleCounts) : 0;
   return [
     'NYC stock screening preference test',
     collectionLocation(borough),
-    ...(borough ? ['The location identifies where the interviews were held. Participants may live elsewhere.'] : []),
-    total + ' of ' + screeningLimit + (borough ? ' volunteer answers counted' : ' NYC volunteers counted'),
+    borough ? 'The location identifies where the interviews were held. Participants may live elsewhere.'
+      : 'The collection borough and participants’ places of residence are unknown.',
+    total + ' of ' + screeningLimit + ' volunteer answers counted',
     screeningFinding(tally),
     '',
+    screeningScenario,
+    screeningQuestion,
+    'The free and monthly options alternate first place after each counted answer. Neither stays last.',
+    '',
     ...screeningOptions.map(option => option.label + ' · ' + tally.counts[option.id] + '\n' + option.detail),
+    '',
+    screeningMethodNote(tally),
+    ...(sampleCounts && sampleTotal > 0 && sampleTotal < total ? [
+      '', 'Optional example available',
+      ...screeningOptions.map(({ id, label }) => label + ' · ' + sampleCounts[id]),
+      '', 'Earlier version',
+      ...screeningOptions.map(({ id, label }) => label + ' · ' + (counts[id] - sampleCounts[id])),
+    ] : []),
+    ...(sampleTotal ? [
+      '', screeningOfferExample.summary,
+      screeningOfferExample.context,
+      screeningOfferExample.free.label + ' · ' + screeningOfferExample.free.text,
+      screeningOfferExample.monthly.label + ' · ' + screeningOfferExample.monthly.text,
+      screeningOfferExample.alert,
+      screeningOfferExample.limit,
+    ] : []),
     '',
     screeningScope,
     ...(total === screeningLimit ? ['', 'Next paid test', screeningPaidTest,
@@ -132,5 +202,7 @@ export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBorough
       'Compare paid pilots · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path, ''] : []),
     'The free option is based on Zoya’s published screening tier. The $5 price is a proposal for this pilot.',
     screeningSource.title, screeningSource.url,
+    '', 'When sharing results, add when and how the volunteers were recruited.',
+    screeningReportingSource.title, screeningReportingSource.url,
   ].join('\n');
 }

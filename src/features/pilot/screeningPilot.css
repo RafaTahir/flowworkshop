@@ -24,4 +24,9 @@
 .fs-feedback:not(:empty) { margin-block: .75rem; }
 .fs-pilot .fs-copy { display: block; width: 100%; min-height: 12rem; padding: .75rem; border: 1px solid var(--fe-line); }
 .fs-pilot .fe-disclosure { margin-block: .6rem; }
+.fs-offer-example summary { min-height: 44px; align-content: center; cursor: pointer; }
+.fs-offer-example dl { margin: .75rem 0; }
+.fs-offer-example dt { font-weight: 650; }
+.fs-offer-example dt:not(:first-child) { margin-top: .7rem; }
+.fs-offer-example dd { margin: .2rem 0; }
 .fs-recruitment > summary { padding-block: .55rem; }

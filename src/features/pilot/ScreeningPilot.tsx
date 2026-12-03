@@ -7,9 +7,10 @@ import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
+import { screeningOfferExample as example } from './screeningOfferExample';
 import {
-  countAnswer, freshTally, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest, screeningQuestion, screeningScenario, screeningScope, screeningSource,
-  screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
+  countAnswer, freshTally, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest, screeningQuestion, screeningReportingSource, screeningScenario, screeningScope, screeningSource,
+  screeningMethodNote, screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
 } from './screeningTally';
 import { screeningFieldCardFor } from './screeningFieldCards';
 import { collectionLocation, screeningTallyFilename } from './screeningPilotRoute';
@@ -94,7 +95,17 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
   if (screen === 'interview') return <article className="fe-wrap fe-page fs-pilot">
     <h1 className="sr-only">Stock screening interview</h1>
     <h2 className="fs-prompt" ref={heading} tabIndex={-1}>{screeningQuestion}</h2>
-    <p className="fe-lede">{screeningScenario} This is voluntary. Your choice adds one answer to a tally on this device. There’s no purchase.</p>
+    <p className="fe-lede">{screeningScenario} Tap or say a choice, then confirm to count it on this device. Taking part is voluntary. There’s no purchase.</p>
+    <details className="fe-disclosure fs-offer-example">
+      <summary>{example.summary}</summary>
+      <p>{example.context}</p>
+      <dl>
+        <dt>{example.free.label}</dt><dd>{example.free.text}</dd>
+        <dt>{example.monthly.label}</dt><dd>{example.monthly.text}</dd>
+        <dd>{example.alert}</dd>
+      </dl>
+      <p>{example.limit}</p>
+    </details>
     <div className="fs-options" role="group" aria-label="Stock screening options">
       {options.map(option => <button key={option.id} type="button" className="fs-option" aria-pressed={choice === option.id}
         aria-labelledby={'fs-' + option.id} aria-describedby={'fs-detail-' + option.id}
@@ -135,7 +146,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       <section className="fs-summary" aria-labelledby="fs-totals">
         <h2 id="fs-totals">{total} of {screeningLimit} answers</h2>
         <dl>{screeningOptions.map(option => <div key={option.id}><dt>{option.label}</dt><dd>{tally.counts[option.id]}</dd></div>)}</dl>
-        {total > 0 && <p>{screeningScope}</p>}
+        {total > 0 && <><p>{screeningMethodNote(tally)}</p><p>{screeningScope} <a href={screeningReportingSource.url} target="_blank" rel="noreferrer">{screeningReportingSource.title}</a></p></>}
         <div className="fs-actions">
           <button type="button" className="fe-button" disabled={!total} onClick={download}><Download size={16} aria-hidden="true"/>Download tally</button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
@@ -150,7 +161,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     {storage === 'memory' ? <div className="fs-storage" role="status">
       <p>This browser couldn’t save the latest tally. Reloading may restore earlier counts. Download any results before leaving the page.</p>
       {hasPendingTally(borough) && <button type="button" className="fe-button" onClick={() => update(tally, 'Storage checked.')}>Retry saving</button>}
-    </div> : !invalid && <p className="fs-storage">Only the counts and the last choice for Undo are saved in this tab. Download the tally before closing it. A shared link contains the question only.</p>}
+    </div> : !invalid && <p className="fs-storage">This tab saves counts and the last choice for Undo. Your counts stay here when you share the pilot link. Download them before closing the tab.</p>}
     {(total > 0 || invalid) && (clearing ? <div className="fs-reset" role="group" aria-label="Confirm new tally">
       <p>Starting over clears this location’s tally in this tab. Download any results you want to keep first.</p>
       <div className="fs-actions">
