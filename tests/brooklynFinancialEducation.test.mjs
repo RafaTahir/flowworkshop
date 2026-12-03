@@ -17,7 +17,7 @@ test('Brooklyn budgeting education informs the local pilot outside the Islamic f
   assert.equal(atlas.financeEvents.filter(event => event.boroughFips === brooklyn.borough.fips).length, 1);
   const note = boroughLayerNote(brooklyn, 'finance', atlas);
   assert.equal(note.evidence[0], '1 documented program in this atlas');
-  assert.equal(note.localEvidence, brooklynFinancialEducation);
+  assert.deepEqual(note.localEvidence, [brooklynFinancialEducation]);
 
   const { title, period, finding, question, sources } = brooklynFinancialEducation;
   assert.equal(period, 'April 16, 2026 · Brooklyn');

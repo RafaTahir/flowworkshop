@@ -119,6 +119,8 @@
 .fe-findings section,.fe-phases section { padding: 20px; background: white; border: 1px solid var(--fe-line); border-radius: 8px; overflow-wrap: anywhere; }
 .fe-findings p,.fe-phases p { margin: 8px 0; }
 .fe-findings a,.fe-disclosure a,.fe-status button,.fe-page p a { color: #275f41; text-decoration: underline; }
+.fe-finding-sources { margin: 0; padding: 0; list-style: none; }
+.fe-finding-sources a { display: inline-flex; align-items: center; min-height: 44px; }
 .fe-findings details,.fe-disclosure { margin: 12px 0; }
 .fe-findings summary,.fe-disclosure summary { cursor: pointer; font-weight: 620; }
 .fe-phases { grid-template-columns: repeat(3,1fr); }

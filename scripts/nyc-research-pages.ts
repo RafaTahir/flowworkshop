@@ -43,6 +43,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
+import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
 import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
@@ -152,6 +153,7 @@ const hubs: readonly ResearchPage[] = [
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
       `${brooklynFinancialEducation.title} · ${brooklynFinancialEducation.period}. ${brooklynFinancialEducation.finding}`,
+      `${statenIslandInvestHalal.title} · ${statenIslandInvestHalal.period}. ${statenIslandInvestHalal.finding}`,
       `${statenIslandFinancialEducation.title} · ${statenIslandFinancialEducation.period}. ${statenIslandFinancialEducation.finding}`,
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
@@ -159,7 +161,7 @@ const hubs: readonly ResearchPage[] = [
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
-      NYC_SOURCES.meals, NYC_SOURCES.counseling, ...brooklynFinancialEducation.sources, NYC_SOURCES.statenIslandFinancialEducation,
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, ...brooklynFinancialEducation.sources, ...statenIslandInvestHalal.sources, NYC_SOURCES.statenIslandFinancialEducation,
       NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
@@ -412,9 +414,9 @@ function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
     }</li>`);
     return `<h3>Day ${phase.day} · ${escapeHtml(phase.title)}</h3><ul>${tasks.join('\n')}</ul><p>${escapeHtml(phase.deliverable)}</p>`;
   });
-  const findings = plan.findings.map(({ title, period, reading, gap, action, source, url }) => `<li><h3>${escapeHtml(title)}</h3>
+  const findings = plan.findings.map(({ title, period, reading, gap, action, source, url, relatedSources = [] }) => `<li><h3>${escapeHtml(title)}</h3>
     ${paragraphs([period, reading, gap, action])}
-    ${linkMarkup({ title: source, url })}</li>`);
+    ${linkList([{ title: source, url }, ...relatedSources])}</li>`);
   return `<section aria-labelledby="flow-borough-checklist"><h2 id="flow-borough-checklist">Launch checklist</h2>
     ${phases.join('\n')}</section>
     <section aria-labelledby="flow-borough-evidence"><h2 id="flow-borough-evidence">Local evidence and limits</h2>

@@ -40,10 +40,10 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     action: 'Use the published program to understand the topics people encountered. Recruit your own opt-in sample.',
     source: event.source.title, url: event.source.url,
   }));
-  if (finance.localEvidence) {
-    const local = finance.localEvidence;
+  for (const local of finance.localEvidence) {
     findings.push({ title: local.title, reading: local.finding, period: local.period, gap: 'Demand for paid stock screening in ' + location + ' remains unmeasured.',
-      action: 'Ask volunteers which investing decision they last needed help with.', source: local.sources[0].title, url: local.sources[0].url });
+      action: local.question,
+      source: local.sources[0].title, url: local.sources[0].url, relatedSources: local.sources.slice(1) });
   }
   findings.push({
     title: 'Muslim affiliation in ' + location, reading: affiliation.evidence[0], period: 'PRRI county estimates · 2023',
@@ -72,8 +72,8 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     ...[screeningSource, ...investingServiceChecks.flatMap(check => check.sources), ...nycBankingBarriers.sources].map(source => source.title + ' · ' + source.url),
   ];
   const sectorDetail = [formatBoroughBrief(borough, 'finance'), '', ...planLinks,
-    ...(affiliation.localEvidence ? ['', affiliation.localEvidence.title, affiliation.localEvidence.period, affiliation.localEvidence.finding,
-      ...affiliation.localEvidence.sources.map(source => source.title + ' · ' + source.url)] : []),
+    ...affiliation.localEvidence.flatMap(local => ['', local.title, local.period, local.finding,
+      ...local.sources.map(source => source.title + ' · ' + source.url)]),
   ].join('\n');
   return { city: name + ', New York City', industry: 'Halal investing launch plan', phases, findings,
     contextCredits: ['Borough finance map · https://flowworkshop.vercel.app' + atlasPath({ borough, layer: 'finance' })], sectorDetail };

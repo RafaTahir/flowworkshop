@@ -710,14 +710,14 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </div>
         <AtlasDownload key={borough + '/' + layer} file={boroughNoteDownload(borough, layer)} content={() => formatBoroughBrief(borough, layer)}
           label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'} topic={atlasLayerLabels[layer]} />
-        {note.localEvidence && <details className="nyc-employer-context">
-          <summary>{note.localEvidence.title}</summary>
-          <p className="nyc-subtle">{note.localEvidence.period}</p>
-          <p>{note.localEvidence.finding}</p>
-          <ul className="nyc-inline-sources">{note.localEvidence.sources.map(source => <li key={source.url}>
+        {note.localEvidence.map(evidence => <details key={evidence.title} className="nyc-employer-context">
+          <summary>{evidence.title}</summary>
+          <p className="nyc-subtle">{evidence.period}</p>
+          <p>{evidence.finding}</p>
+          <ul className="nyc-inline-sources">{evidence.sources.map(source => <li key={source.url}>
             <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={13} aria-hidden="true" /></a>
           </li>)}</ul>
-        </details>}
+        </details>)}
         <details className="nyc-employer-context">
           <summary>Congregational data for {station.borough.name}</summary>
           <p className="nyc-subtle">{station.religionReport.scope}</p>

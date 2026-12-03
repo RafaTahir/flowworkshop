@@ -24,8 +24,7 @@ test('each borough and layer exports a focused note with one buyer question and 
       assert.match(demographicContext, /Congregational adherents.*per 1,000 people in the county’s total population/);
       assert.ok(brief.endsWith(origin + atlasPath({ borough: borough.id, layer })));
       assert.equal(brief.includes(origin + '/nyc/investing/launch-plans/' + borough.id), layer === 'finance' || layer === 'affiliation');
-      const local = boroughLayerNote(row, layer, atlas).localEvidence;
-      if (local) {
+      for (const local of boroughLayerNote(row, layer, atlas).localEvidence) {
         for (const detail of [local.period, local.finding, ...local.sources.map(item => item.url)]) {
           assert.ok(entireAtlas.includes(detail) && brief.includes(detail));
         }
@@ -49,10 +48,13 @@ test('each affiliation note compares the selected county to the same 2023 city e
 });
 
 test('only Queens affiliation adds the separate local survey and its sources to the field note', () => {
+  const atlas = getNYCAtlasBrief();
   const { title, period, finding, sources, question } = queensLanguageAccess;
-  for (const { id } of boroughGeography) for (const layer of atlasLayers) {
+  for (const row of atlas.activity) for (const layer of atlasLayers) {
+    const { id } = row.borough;
     const text = formatBoroughBrief(id, layer);
     const expected = id === 'queens' && layer === 'affiliation';
+    assert.equal(boroughLayerNote(row, layer, atlas).localEvidence.includes(queensLanguageAccess), expected, id + '/' + layer);
     for (const field of [title, period, finding, ...sources.map(source => source.url)]) {
       assert.equal(text.includes(field), expected, id + '/' + layer + ' · ' + field);
     }
@@ -68,7 +70,7 @@ test('the Baruch manual belongs to Manhattan finance notes and the citywide pilo
     const id = row.borough.id;
     const expected = id === 'manhattan' && layer === 'finance';
     const { localEvidence } = boroughLayerNote(row, layer, atlas);
-    assert.equal(localEvidence?.title === title, expected, id + '/' + layer);
+    assert.equal(localEvidence.includes(baruchScreeningPractice), expected, id + '/' + layer);
 
     const text = formatBoroughBrief(id, layer);
     for (const field of [title, period, finding, ...sources.map(source => source.url)]) {

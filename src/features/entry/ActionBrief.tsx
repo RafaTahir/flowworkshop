@@ -100,33 +100,43 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     }
   }
 
+  const nextTask = next ?
+    <button type="button" className="fe-next-task" aria-labelledby="next-action-day next-action-title"
+      aria-describedby={borough ? undefined : 'next-action-detail'} onClick={() => tiles.current.get(next.id)?.focus()}>
+      <span className="fe-next-task-text">
+        <span id="next-action-day" className="fe-next-task-day">View next task · By day {next.day}</span>
+        <strong id="next-action-title">{next.title}</strong>
+        {!borough && <span id="next-action-detail" className="fe-next-task-detail">{next.detail}</span>}
+      </span>
+      <ArrowDown size={18} aria-hidden="true"/>
+    </button> :
+    <p className="fe-next-task fe-finished"><Check size={18} aria-hidden="true"/>
+      <strong>{borough ? 'Plan complete.' : 'Plan complete. Download your checklist and market evidence.'}</strong>
+    </p>;
+
   return <article className="fe-wrap fe-page fe-brief">
     <a className="fe-back" href="#/">‹ Home</a>
     <header>
-      <p className="fe-overline">Market-entry action plan</p><h1>{borough ? boroughPlanTitle(borough) : city.name}</h1>
-      <p className="fe-lede">{!borough && plan.industry + ' · '}{status.overview}</p>
+      {!borough && <p className="fe-overline">Market-entry action plan</p>}
+      <h1>{borough ? boroughPlanTitle(borough) : city.name}</h1>
+      <p className="fe-lede">{borough
+        ? 'Download a 90-day checklist with local evidence, pilot steps and your current progress.'
+        : plan.industry + ' · ' + status.overview}</p>
     </header>
-    {next ?
-      <button type="button" className="fe-next-task" aria-labelledby="next-action-day next-action-title"
-        aria-describedby="next-action-detail" onClick={() => tiles.current.get(next.id)?.focus()}>
-        <span className="fe-next-task-text">
-          <span id="next-action-day" className="fe-next-task-day">View next task · By day {next.day}</span>
-          <strong id="next-action-title">{next.title}</strong>
-          <span id="next-action-detail" className="fe-next-task-detail">{next.detail}</span>
-        </span>
-        <ArrowDown size={18} aria-hidden="true"/>
-      </button> :
-      <p className="fe-next-task fe-finished"><Check size={18} aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
+    {!borough && nextTask}
     <div className="fe-actions">
       <button className="fe-button fe-ink" onClick={() => download('header')}><Download size={17} aria-hidden="true"/>Download plan</button>
       <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
         {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
       </button>
       <button type="button" className="fe-small-link" onClick={() => void copyLink()}><Link2 size={15} aria-hidden="true"/>Copy public link</button>
-      <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
+      <a className="fe-small-link" href={borough ? boroughInvestingPlansPath : '#/markets/' + city.id}>
+        <SlidersHorizontal size={15} aria-hidden="true"/>{borough ? 'Choose another borough' : 'Change industry'}
+      </a>
     </div>
     {downloadFeedback('header')}
     {showLink && <a className="fe-copyable-link" href={publicLink}>{publicLink}</a>}
+    {borough && nextTask}
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">
@@ -185,12 +195,13 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     <div className="fe-findings">{plan.findings.map(item => <section key={item.title}>
       <h3>{item.title}</h3><p>{item.reading}</p><small>{item.period}</small>
       <details><summary>Open question and next action</summary><p>{item.gap}</p><p>{item.action}</p></details>
-      <a href={item.url} target="_blank" rel="noreferrer">{item.source}</a>
+      <ul className="fe-finding-sources" aria-label="Sources">{[{ title: item.source, url: item.url }, ...(item.relatedSources ?? [])].map(source =>
+        <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>
+      )}</ul>
     </section>)}</div>
     {plan.sectorDetail && <details className="fe-disclosure"><summary>{borough ? 'Borough evidence and pilot resources' : 'Industry evidence included in this download'}</summary><p className="fe-preserve">{plan.sectorDetail}</p></details>}
     {plan.contextCredits.length > 0 && <details className="fe-disclosure"><summary>Sources and reuse notes</summary>{plan.contextCredits.map(line => <p key={line}>{line}</p>)}</details>}
     <div className="fe-crosslinks"><a href={'#/city/' + city.id + '/launch-path'}>Read the {city.name} launch guide</a>
-      {borough && <a href={boroughInvestingPlansPath}>Choose another borough</a>}
       <a href="#/markets">Choose another market</a>{chosen !== 'all' && <a href={entryHref(city.id)}>All-industry plan</a>}
     </div>
   </article>;

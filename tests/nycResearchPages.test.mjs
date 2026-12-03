@@ -296,14 +296,14 @@ test('the borough chooser serves five native plan links in geographic order and 
     brooklyn: 'Housing finance at the Habibi Tech Summit',
     manhattan: 'Stock screening at Baruch College',
     queens: 'Investing workshop at the Queens Museum',
-    'staten-island': 'College financial education',
+    'staten-island': 'Adviser-led halal investing in 2019',
   });
   const evidenceSources = {
     bronx: NYC_SOURCES.mcn.url,
     brooklyn: NYC_SOURCES.habibiTech.url,
     manhattan: baruchScreeningPractice.sources[0].url,
     queens: NYC_SOURCES.queensMuseumRecap.url,
-    'staten-island': NYC_SOURCES.statenIslandFinancialEducation.url,
+    'staten-island': 'https://thehajdarigroup.com/the-hajdari-group-opens-new-branch-on-staten-island/',
   };
   const options = [...navContents('Borough plans').matchAll(/<a href="([^"]+)" aria-labelledby="([^"]+)" aria-describedby="([^"]+)">([\s\S]*?)<\/a>/g)];
   assert.equal(options.length, boroughPlans.length);
