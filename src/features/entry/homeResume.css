@@ -1,3 +1,14 @@
+.fe-home .fe-hero-copy { max-width: 760px; }
+.fe-home-plan-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.fe-home-plan-actions > a { max-width: 100%; text-align: left; }
+.fe-home-plan-actions svg { flex: none; }
+.fe-home .fe-home-investing-link { justify-content: space-between; }
+.fe-home-investing-link :is(strong, small) { display: block; }
+.fe-home-investing-link small { margin-top: 2px; color: var(--fe-muted); font-size: .8rem; font-weight: 400; }
+.fe-home-plan-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 4px; }
+.fe-home .fe-home-plan-links .fe-hero-secondary { display: inline-flex; min-height: 44px; margin: 0; }
+.fe-home .fe-hero-copy a:focus-visible { outline-color: var(--fe-accent); }
+
 .fe-shell .fe-home-resume {
   display: flex;
   align-items: center;
@@ -17,5 +28,6 @@
 .fe-home-resume small { color: var(--fe-muted); font-size: .88rem; }
 .fe-home-resume > span:last-child { font-size: 1.25rem; }
 @media (max-width: 500px) {
+  .fe-home .fe-hero-copy { padding-top: 48px; }
   .fe-home-resume > span:first-child { flex-direction: column; }
 }

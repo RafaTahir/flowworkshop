@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
-import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath, homeInvestingPlanLink } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -587,6 +587,8 @@ function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildAc
     .flow-public-entry a { display: inline-flex; align-items: center; min-height: 44px; color: #164932; text-decoration: underline; text-underline-offset: .18em; }
     .flow-public-entry a:focus-visible { outline: 3px solid #247540; outline-offset: 3px; }
     .flow-public-entry a[download] { box-sizing: border-box; max-width: 100%; padding: .55rem .9rem; border-radius: .4rem; background: #163d2c; color: #fff; font-weight: 650; text-decoration: none; }
+    .flow-public-entry .flow-home-investing a { font-weight: 650; }
+    .flow-public-entry .flow-home-investing p { margin-top: 0; }
     .flow-public-entry ol { margin: .5rem 0 0; padding-inline-start: 1.4rem; list-style: decimal; }
     .flow-public-entry nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
   </style>`;
@@ -596,6 +598,10 @@ function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildAc
     <p>Use a 90-day checklist to find your first customers, run a small pilot and decide whether to expand. The checklist includes New York market evidence and links to the original sources.</p>
     <p>${download}</p>
     <p>The file is a citywide starting plan across all industries. Every task starts unchecked, and the file contains no saved selections or progress.</p>
+    <div class="flow-home-investing">
+      <a href="${escapeHtml(homeInvestingPlanLink.url)}" aria-describedby="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.title)}</a>
+      <p id="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.description)}</p>
+    </div>
     <h2>What to do in your first 90 days</h2>
     <ol>${plan.phases.map(phase => `<li>Day ${phase.day} · ${escapeHtml(phase.title)}</li>`).join('')}</ol>
     <h2 id="flow-public-entry-research">Explore NYC research</h2>

@@ -2,8 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
+import { boroughInvestingPlanPath, boroughInvestingPlansPath, spokenBoroughInvestingPlan } from '../src/features/entry/boroughInvestingRoute.ts';
 import { actionStepIds } from '../src/features/entry/planMetadata.ts';
 import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+
+test('an explicit NYC investing request opens the right launch plan after voice review', () => {
+  for (const phrase of ['halal investing', 'a Shariah-compliant investing app', 'I want a New York City halal investing launch plan']) {
+    assert.equal(spokenBoroughInvestingPlan(phrase), boroughInvestingPlansPath, phrase);
+  }
+  for (const { borough } of getNYCAtlasBrief().activity) {
+    assert.equal(spokenBoroughInvestingPlan('a halal investing launch plan for ' + borough.name), boroughInvestingPlanPath(borough.id));
+    assert.equal(spokenBoroughInvestingPlan('open my ' + borough.name + ' Islamic investment plan'), boroughInvestingPlanPath(borough.id));
+  }
+  assert.equal(spokenBoroughInvestingPlan("I'd like a Shariah-compliant stock trading app for Queens"), boroughInvestingPlanPath('queens'));
+  for (const phrase of ['finance', 'stock screening', 'not a halal investing app', 'halal investing in Queens or Brooklyn',
+    'a halal investing plan for Albany', 'Islamic banking', 'retail or halal investing', 'Brooklyn', '']) {
+    assert.equal(spokenBoroughInvestingPlan(phrase), null, phrase);
+  }
+});
 
 test('every investing checklist carries its own borough evidence, commercial test and regulator sources', () => {
   const atlas = getNYCAtlasBrief();

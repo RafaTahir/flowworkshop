@@ -11,6 +11,10 @@ const planPath = '/#/entry/new-york';
 const financePlan = planPath + '?industry=52&day=60';
 const homeTitle = 'Flow — Market-entry plans';
 const downloadName = 'Download the unfilled citywide NYC checklist';
+const boroughChooserPath = '/nyc/investing/launch-plans';
+const boroughs = [
+  ['Bronx', 'bronx'], ['Brooklyn', 'brooklyn'], ['Manhattan', 'manhattan'], ['Queens', 'queens'], ['Staten Island', 'staten-island'],
+];
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
@@ -20,9 +24,13 @@ function directDownload(page) {
   return page.getByRole('link', { name: downloadName, exact: true });
 }
 
-async function captureDownload(page, action) {
+function investingPlanLink(page) {
+  return page.getByRole('link', { name: 'Get a halal investing launch plan', exact: true });
+}
+
+async function captureDownload(page, action, expectedFilename = filename) {
   const [download] = await Promise.all([page.waitForEvent('download'), action()]);
-  assert.equal(download.suggestedFilename(), filename);
+  assert.equal(download.suggestedFilename(), expectedFilename);
   return readFile(await download.path());
 }
 
@@ -61,7 +69,7 @@ try {
   assert.equal((unfilled.toString().match(/^\[ \]/gm) || []).length, 6);
 
   for (const width of [320, 1440]) {
-    await withPage({ javaScriptEnabled: false, viewport: { width, height: 780 } }, async page => {
+    await withPage({ javaScriptEnabled: false, hasTouch: width === 320, viewport: { width, height: 780 } }, async page => {
       for (const route of ['/', planPath, financePlan]) {
         await page.goto(origin + '/?from=test' + route.slice(1), { waitUntil: 'domcontentloaded' });
         assert.equal(await page.title(), homeTitle);
@@ -73,8 +81,10 @@ try {
         }
         assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        const bounds = await directDownload(page).boundingBox();
-        assert.ok(bounds && bounds.height >= 44 && bounds.y + bounds.height <= 780);
+        for (const link of [directDownload(page), investingPlanLink(page)]) {
+          const bounds = await link.boundingBox();
+          assert.ok(bounds && bounds.y >= 0 && bounds.height >= 44 && bounds.y + bounds.height <= 780);
+        }
       }
       await page.keyboard.press('Tab');
       assert.equal(await directDownload(page).evaluate(link => link === document.activeElement), true);
@@ -83,6 +93,25 @@ try {
       await page.getByRole('link', { name: 'NYC industries', exact: true }).click();
       await page.getByRole('heading', { name: 'New York City industry research', exact: true, level: 1 }).waitFor();
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://flowworkshop.vercel.app/nyc/industries');
+
+      const activate = link => width === 320 ? link.tap() : link.press('Enter');
+      for (const [name, borough] of boroughs) {
+        await page.goto(origin, { waitUntil: 'domcontentloaded' });
+        await activate(investingPlanLink(page));
+        await page.waitForURL(origin + boroughChooserPath);
+        await page.getByRole('heading', { level: 1, name: 'Choose a borough for your investing launch', exact: true }).waitFor();
+        await activate(page.getByRole('link', { name, exact: true }));
+        await page.waitForURL(origin + boroughChooserPath + '/' + borough);
+        await page.getByRole('heading', { level: 1, name: name + ' halal investing launch plan', exact: true }).waitFor();
+        const planDownload = page.getByRole('link', { name: 'Download the unfilled ' + name + ' plan', exact: true });
+        const boroughFilename = `flow-nyc-${borough}-halal-investing-plan.txt`;
+        assert.equal(await planDownload.getAttribute('href'), boroughChooserPath + '/' + boroughFilename);
+        const planBytes = await captureDownload(page, () => activate(planDownload), boroughFilename);
+        const planText = planBytes.toString('utf8');
+        assert.ok(planText.includes(name + ', New York City / Halal investing launch plan'));
+        assert.match(planText, /^0 of 6 tasks complete$/m);
+        assert.equal((planText.match(/^\[ \]/gm) || []).length, 6);
+      }
     });
   }
 
@@ -127,7 +156,7 @@ try {
     assert.equal(await directDownload(page).count(), 0);
     assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
   });
-  console.log(`Public home, no-script hashes, keyboard downloads, default parity and saved progress verified (${unfilled.length} bytes).`);
+  console.log(`Public home, all five no-script borough plan downloads by touch and keyboard, native starter parity and saved progress verified (${unfilled.length} starter bytes).`);
 } finally {
   await browser.close();
 }

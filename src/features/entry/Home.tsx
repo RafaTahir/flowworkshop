@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Building2, LibraryBig, MapPinned, MapPin } from '
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { actionStepIds, usePlanTracking } from './actionProgress';
 import { boroughPlanTitle, entryHref } from './planBookmarks';
-import { boroughInvestingPlanPath } from './boroughInvestingRoute';
+import { boroughInvestingPlanPath, homeInvestingPlanLink } from './boroughInvestingRoute';
 import { nycStarterChecklist } from './planMetadata';
 import './homeResume.css';
 
@@ -27,12 +27,21 @@ export default function Home() {
     <section className="fe-hero" aria-labelledby="fe-home-title">
       <img className="fe-hero-image" src="/cities/nyc-east-river.webp" alt="" fetchPriority="high"/>
       <div className="fe-hero-copy">
-        <p className="fe-overline"><span className="fe-rule"/> Featured market</p>
         <h1 id="fe-home-title">Enter New York<br/><em>with a plan.</em></h1>
-        <p>Get a downloadable 90-day checklist with New York market evidence and source links. Use it to find customers and compare competitors.</p>
-        <a className="fe-button fe-primary" href="#/entry/new-york"><BookOpen size={18}/>Open the New York market-entry plan</a>
-        <a className="fe-hero-secondary" href={nycStarterChecklist.path} download={nycStarterChecklist.filename}>{nycStarterChecklist.label}</a>
-        <a className="fe-hero-secondary" href="#/markets">Explore another market</a>
+        <p>Get a downloadable 90-day checklist with local evidence and a first offer to test.</p>
+        <div className="fe-home-plan-actions">
+          <a className="fe-button fe-primary" href="#/entry/new-york"><BookOpen size={18} aria-hidden="true"/>Open the New York market-entry plan</a>
+          <a className="fe-button fe-home-investing-link" href={homeInvestingPlanLink.url}
+            aria-labelledby="fe-home-investing-title" aria-describedby="fe-home-investing-description">
+            <span><strong id="fe-home-investing-title">{homeInvestingPlanLink.title}</strong>
+              <small id="fe-home-investing-description">{homeInvestingPlanLink.description}</small></span>
+            <ArrowRight size={17} aria-hidden="true"/>
+          </a>
+        </div>
+        <div className="fe-home-plan-links">
+          <a className="fe-hero-secondary" href={nycStarterChecklist.path} download={nycStarterChecklist.filename}>{nycStarterChecklist.label}</a>
+          <a className="fe-hero-secondary" href="#/markets">Explore another market</a>
+        </div>
       </div>
       <a className="fe-photo-credit" aria-label="Lower Manhattan photo credit and source" href="https://commons.wikimedia.org/wiki/File:Lower_Manhattan-East_River.jpg" target="_blank" rel="noreferrer"><MapPin size={13}/> Lower Manhattan</a>
     </section>
