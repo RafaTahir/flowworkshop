@@ -1,9 +1,11 @@
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute.ts';
 import { boroughGeography } from '../features/nyc/boroughAtlasRoute.ts';
 import { isNYCSectorCode, NYC_SECTOR_NAMES } from '../features/nyc/sectorNames.ts';
+import { readPilotBorough, screeningPilotPath } from '../features/pilot/screeningPilotRoute.ts';
 
 const productionOrigin = 'https://flowworkshop.vercel.app';
 const shareImage = productionOrigin + '/cities/nyc-east-river.webp';
+const screeningPilotHeading = 'Test a $5 screening subscription';
 
 export const FLOW_DEFAULT_DESCRIPTION = 'Open your New York market-entry plan. Explore evidence across five boroughs and twenty industries and see what to do in your first 90 days.';
 
@@ -21,8 +23,8 @@ const hubs = [
     description: 'Compare first payments, acquisition cost and month-two renewals for two NYC screening pilots. Enter aggregate totals in this tab and download the comparison.',
   },
   {
-    path: '/nyc/investing/pilot',
-    heading: 'Test a $5 screening subscription',
+    path: screeningPilotPath(),
+    heading: screeningPilotHeading,
     description: 'Ask NYC volunteers one question about free stock screening and a proposed $5 monthly plan. Collect their choices in this tab and download the totals.',
   },
   {
@@ -47,6 +49,18 @@ export function getNycResearchMetadata(route: string): NycResearchMetadata | nul
   const path = pathname.replace(/\/$/, '');
   const hub = hubs.find(candidate => candidate.path === path);
   if (hub) return { ...hub, title: hub.heading + ' · Flow' };
+
+  const pilotBoroughId = readPilotBorough(path);
+  const pilotBorough = boroughGeography.find(({ id }) => id === pilotBoroughId);
+  if (pilotBorough) {
+    const location = pilotBorough.id === 'bronx' ? 'the Bronx' : pilotBorough.name;
+    return {
+      path: screeningPilotPath(pilotBorough.id),
+      heading: screeningPilotHeading,
+      title: pilotBorough.name + ' screening pilot · Flow',
+      description: `Ask volunteers interviewed in ${location} one question about free stock screening and a proposed $5 monthly plan. Collect their choices or save the blank field card for offline use.`,
+    };
+  }
 
   let boroughId: string | null = readBoroughInvestingPath(pathname);
   if (path === '/entry/new-york') {
