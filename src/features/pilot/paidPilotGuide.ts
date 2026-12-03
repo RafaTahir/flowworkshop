@@ -1,7 +1,38 @@
+import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+
 export const paidPilotPath = '/nyc/investing/paid-pilots';
 export const paidPilotResultFilename = 'flow-paid-pilot-comparison.txt';
 export const paidPilotWorksheetFilename = 'flow-paid-pilot-worksheet.txt';
 export const paidPilotWorksheetPath = paidPilotPath + '/' + paidPilotWorksheetFilename;
+
+export function paidPilotRoute(borough?: AtlasBoroughId) {
+  if (!borough) {
+    return {
+      path: paidPilotPath,
+      resultFilename: paidPilotResultFilename,
+      worksheetFilename: paidPilotWorksheetFilename,
+      worksheetPath: paidPilotWorksheetPath,
+    };
+  }
+  const path = paidPilotPath + '/' + borough;
+  const worksheetFilename = `flow-nyc-${borough}-paid-pilot-worksheet.txt`;
+  return {
+    path,
+    resultFilename: `flow-nyc-${borough}-paid-pilot-comparison.txt`,
+    worksheetFilename,
+    worksheetPath: path + '/' + worksheetFilename,
+  };
+}
+
+export function readPaidPilotBorough(pathname: string): AtlasBoroughId | undefined {
+  return boroughGeography.find(({ id }) => pathname === paidPilotPath + '/' + id)?.id;
+}
+
+export function paidPilotCollectionNote(borough?: AtlasBoroughId) {
+  return borough
+    ? 'Use results collected in this borough. Participants may live anywhere.'
+    : 'Collection location stays unassigned.';
+}
 
 export const paidPilotPaymentSource = {
   title: 'Stripe · What a paid invoice records',

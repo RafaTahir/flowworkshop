@@ -21,10 +21,11 @@ import {
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
-import { paidPilotChannelFinding, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
+import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
@@ -70,6 +71,7 @@ const sectorLinks = NYC_SECTORS.map(sector => ({
   url: '/nyc/industries/' + sector.code,
 }));
 const atlas = getNYCAtlasBrief();
+const pilotLocations = [undefined, ...boroughGeography.map(({ id }) => id)];
 const boroughPlanDownloads = boroughGeography.map(({ id, name }) => ({
   id,
   name,
@@ -144,6 +146,7 @@ const hubs: readonly ResearchPage[] = [
       NYC_SOURCES.usbcci.scope,
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
+      `${brooklynFinancialEducation.title} · ${brooklynFinancialEducation.period}. ${brooklynFinancialEducation.finding}`,
       `${statenIslandFinancialEducation.title} · ${statenIslandFinancialEducation.period}. ${statenIslandFinancialEducation.finding}`,
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
@@ -151,7 +154,8 @@ const hubs: readonly ResearchPage[] = [
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
-      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.statenIslandFinancialEducation, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, ...brooklynFinancialEducation.sources, NYC_SOURCES.statenIslandFinancialEducation,
+      NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
       { title: 'Open the investing guide', url: '/nyc/investing' },
@@ -171,7 +175,7 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   const links: Link[] = [
     { title: 'Open the field card', url: fieldCard.path },
     { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
-    { title: 'Compare paid pilots', url: paidPilotPath },
+    { title: 'Compare paid pilots', url: paidPilotRoute(borough).path },
   ];
   if (location) {
     const name = location.id === 'bronx' ? 'the Bronx' : location.name;
@@ -190,10 +194,14 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   });
 }
 
-export const nycResearchPages: readonly ResearchPage[] = [
-  ...hubs,
-  screeningPilotPage(),
-  researchPage(paidPilotPath, {
+function paidPilotPage(borough?: AtlasBoroughId) {
+  const { path, worksheetFilename, worksheetPath } = paidPilotRoute(borough);
+  const links: Link[] = [
+    { title: 'Back to the screening test', url: screeningPilotPath(borough) },
+  ];
+  if (borough) links.push({ title: 'Back to the launch plan', url: boroughInvestingPlanPath(borough) });
+  return researchPage(path, {
+    briefDownload: { title: 'Download blank worksheet', url: worksheetPath, download: worksheetFilename },
     details: [
       'After making the offer to two groups, use payment records to enter each group’s totals. Keep volunteer interview choices in the one-question test.',
       ...paidPilotMethods,
@@ -201,12 +209,15 @@ export const nycResearchPages: readonly ResearchPage[] = [
       paidPilotPaymentNote,
     ],
     sources: [paidPilotPaymentSource],
-    linksHeading: 'Work offline',
-    links: [
-      { title: 'Download blank worksheet', url: paidPilotWorksheetPath, download: paidPilotWorksheetFilename },
-      { title: 'Back to the screening test', url: '/nyc/investing/pilot' },
-    ],
-  }),
+    linksHeading: 'Continue your pilot',
+    links,
+  });
+}
+
+export const nycResearchPages: readonly ResearchPage[] = [
+  ...hubs,
+  screeningPilotPage(),
+  paidPilotPage(),
   ...NYC_SECTORS.map((sector, index) => {
     const suppliers = getCertifiedSupplierLookup(sector.code);
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
@@ -225,13 +236,14 @@ export const nycResearchPages: readonly ResearchPage[] = [
     linksHeading: 'Use this plan',
     links: [
       { title: 'Run the one-question screening test', url: screeningPilotPath(id) },
-      { title: 'Compare paid pilot results', url: paidPilotPath },
+      { title: 'Compare paid pilot results', url: paidPilotRoute(id).path },
       { title: 'View ' + name + ' on the borough atlas', url: atlasPath({ borough: id, layer: 'finance' }) },
       { title: 'Choose another borough', url: boroughInvestingPlansPath },
     ],
     sources: [screeningSource, ...brokerIdentityCheck.sources],
   })),
   ...boroughGeography.map(({ id }) => screeningPilotPage(id)),
+  ...boroughGeography.map(({ id }) => paidPilotPage(id)),
   researchPage(boroughInvestingPlansPath, { details: [], sources: [] }),
 ];
 
@@ -452,6 +464,20 @@ function paidPilotTermsMarkup() {
     ${paragraphs([exemptions])}${linkList(sources)}</details>`;
 }
 
+function paidPilotStartMarkup(path: string, borough?: AtlasBoroughId) {
+  const scope = collectionLocation(borough) + (borough ? '. ' + paidPilotCollectionNote(borough) : '');
+  const locations = [
+    { title: 'Borough unspecified', url: paidPilotPath },
+    ...boroughGeography.map(({ id, name }) => ({ title: name, url: paidPilotRoute(id).path })),
+  ];
+  return `${paragraphs([scope])}
+    ${paidPilotTermsMarkup()}
+    <details class="flow-paid-pilot-locations"><summary>Change collection location</summary>
+      <p>Open Borough unspecified for the unassigned worksheet or for earlier unassigned comparisons in the interactive app.</p>
+      <nav class="flow-guide-nav" aria-label="Collection locations">${locations.map(link => linkMarkup(link, link.url === path)).join('\n')}</nav>
+    </details>`;
+}
+
 function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
@@ -534,6 +560,7 @@ function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildAc
 export function renderNycResearchPage(template: string, page: ResearchPage) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
+  const paidPilotBorough = readPaidPilotBorough(page.path);
   const [, ...shareTags] = getNycResearchHeadTags(page);
   const shareMarkup = shareTags.map(({ tag, keyAttribute, key, valueAttribute, value }) =>
     `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`,
@@ -557,7 +584,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
-      :is(.flow-borough-plans, .flow-atlas-notes) summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-borough-plans, .flow-atlas-notes, .flow-paid-pilot-locations) summary { min-height: 44px; font-weight: 650; }
+      .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
       .flow-demand-group summary { min-height: 44px; }
@@ -589,8 +617,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>${page.screeningBorough ? '\n    ' + screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
+    ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
-    ${page.path === paidPilotPath ? paidPilotTermsMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
@@ -616,10 +644,12 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
-    ...[undefined, ...boroughGeography.map(({ id }) => id)].map(borough => [screeningFieldCardFor(borough).path, {
+    ...pilotLocations.map(borough => [screeningFieldCardFor(borough).path, {
       source: renderScreeningFieldCard(borough), contentType: 'text/html; charset=utf-8',
     }] as const),
-    [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
+    ...pilotLocations.map(borough => [paidPilotRoute(borough).worksheetPath, {
+      source: formatPaidPilotWorksheet(borough), contentType: 'text/plain; charset=utf-8',
+    }] as const),
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
     [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],
     ...boroughGeography.flatMap(({ id }) => atlasLayers.map(layer => [boroughNoteDownload(id, layer).path, {

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { investingPlanBorough } from '../../lib/publicResearchLocation';
-import { screeningPilotPath } from './screeningPilotRoute';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute';
+import { boroughPlanTitle } from '../entry/planBookmarks';
+import { collectionLocation, screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
-import { paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetPath } from './paidPilotGuide';
+import { paidPilotCollectionNote, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
 import { PaidPilotTerms } from './PaidPilotTerms';
+import { PilotLocationPicker } from './PilotLocationPicker';
+import { openPaidPilotSession, savePaidPilotSession } from './paidPilotSession';
 import {
-  blankPaidPilotResults, formatPaidPilotResults, paidPilotArms, paidPilotChannels, paidPilotFields,
-  paidPilotIssue, paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotReading, paidPilotResultFilename, paidPilotStorageKey,
-  paidPilotToday, parsePaidPilotResults, serializePaidPilotResults,
+  blankPaidPilotResults, formatPaidPilotResults, hasPaidPilotObservations, paidPilotArms, paidPilotChannels, paidPilotFields,
+  paidPilotIssue, paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotReading, paidPilotToday,
   type PaidPilotArm, type PaidPilotCohort, type PaidPilotKey, type PaidPilotResults,
 } from './paidPilotResults';
 import '../voice/answers.css';
@@ -21,52 +24,6 @@ const measures = [
   { id: 'acquisition', label: 'Acquisition cost', fields: ['spend', 'paid'], instruction: 'Use this group’s acquisition spend and the same first-month paying subscribers counted under First payments.' },
   { id: 'renewal', label: 'Month-two renewals', fields: ['eligible', 'renewed'], instruction: 'Count only subscribers whose second payment was due by your observation date. Then count how many of those payments completed.' },
 ] as const;
-
-type Session = {
-  results: PaidPilotResults;
-  storage: 'tab' | 'memory' | 'protected';
-  original?: string | null;
-  replacementAuthorized?: boolean;
-};
-// Survives navigation within this document when browser storage refuses a read or write.
-let memorySession: Session | undefined;
-
-function openSession(): Session {
-  if (memorySession) return memorySession;
-  let original: string | null;
-  try { original = window.sessionStorage.getItem(paidPilotStorageKey); }
-  catch { return { results: blankPaidPilotResults(), storage: 'memory' }; }
-  try { return { results: parsePaidPilotResults(original), storage: 'tab', original }; }
-  catch { return { results: blankPaidPilotResults(), storage: 'protected', original }; }
-}
-
-function saveSession(session: Session, results: PaidPilotResults, reset = false): Session {
-  const replacementAuthorized = reset || session.replacementAuthorized;
-  try {
-    const store = window.sessionStorage;
-    // If the original was unreadable or changed, preserve it until an explicit reset.
-    if (!replacementAuthorized) {
-      const current = store.getItem(paidPilotStorageKey);
-      if (session.storage === 'protected' || (current !== null && current !== session.original)) {
-        memorySession = { ...session, results, storage: 'protected' };
-        return memorySession;
-      }
-    }
-    const empty = !hasObservations(results);
-    const original = empty ? null : serializePaidPilotResults(results);
-    if (original === null) store.removeItem(paidPilotStorageKey);
-    else store.setItem(paidPilotStorageKey, original);
-    memorySession = undefined;
-    return { results, storage: 'tab', original };
-  } catch {
-    memorySession = { ...session, results, storage: session.storage === 'protected' && !reset ? 'protected' : 'memory', replacementAuthorized };
-    return memorySession;
-  }
-}
-
-function hasObservations(results: PaidPilotResults) {
-  return paidPilotArms.some(arm => Object.values(results[arm]).some(value => value !== undefined));
-}
 
 function amountField(key: PaidPilotKey) {
   return paidPilotFields.find(field => field.key === key)!;
@@ -118,8 +75,9 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
   </table>;
 }
 
-export default function PaidPilotPage() {
-  const [session, setSession] = useState(openSession);
+export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId }) {
+  const route = paidPilotRoute(borough);
+  const [session, setSession] = useState(() => openPaidPilotSession(borough));
   const [arm, setArm] = useState<PaidPilotArm>('A');
   const [measureIndex, setMeasureIndex] = useState(0);
   const [draft, setDraft] = useState<Partial<Record<PaidPilotKey, number | undefined>>>({});
@@ -146,7 +104,7 @@ export default function PaidPilotPage() {
   const dirty = amountFields.some(key => edited[key] !== cohort[key] || Boolean(keypads[key]?.text));
   const voiceField = amountFields.find(key => keypads[key]?.voiceActive);
   const unsaved = dirty || voiceField !== undefined;
-  const observed = hasObservations(session.results);
+  const observed = hasPaidPilotObservations(session.results);
   const reading = paidPilotReading(session.results);
 
   useEffect(() => {
@@ -170,7 +128,7 @@ export default function PaidPilotPage() {
   }, [unsaved]);
 
   function record(results: PaidPilotResults) {
-    const next = saveSession(session, results);
+    const next = savePaidPilotSession(session, results);
     setSession(next); setCopy(false);
     return next;
   }
@@ -279,23 +237,25 @@ export default function PaidPilotPage() {
     const results = saveMeasure(false);
     if (!results) return;
     try {
-      downloadText(paidPilotResultFilename, formatPaidPilotResults(results));
+      downloadText(route.resultFilename, formatPaidPilotResults(results, undefined, borough));
       setCopy(false); setMessage('Comparison sent to downloads.');
     } catch {
       setCopy(true); setMessage('Copy the comparison below to keep your results.');
     }
   }
   function clear() {
-    const next = saveSession(session, blankPaidPilotResults(), true);
+    const next = savePaidPilotSession(session, blankPaidPilotResults(), true);
     setSession(next); setKeypads({}); setDraft({}); setArm('A'); setMeasureIndex(0); setEditorVersion(version => version + 1);
     setClearing(false); setCopy(false); setProblem(null); setDetailProblem(''); setEditMessage('');
     setMessage(next.storage === 'tab' ? 'Results cleared from this tab.' : 'Results cleared in memory. Retry saving to clear the stored copy.');
   }
 
   return <article className="fe-wrap fe-page pp-page">
-    <a href={screeningPilotPath(investingPlanBorough(window.history.state?.flowAtlasReturn))} className="fe-back">‹ Back to the screening test</a>
-    <h1 ref={heading} tabIndex={-1}>Compare paid pilots</h1>
-    <p className="fe-lede">Compare two groups offered a paid subscription. Tap or speak their totals to see how many paid, what it cost to gain a subscriber and how many renewed. Download the comparison to keep it.</p>
+    <a href={screeningPilotPath(borough)} className="fe-back">‹ Back to the screening test</a>
+    <p className="fs-location" id="pp-location">{collectionLocation(borough)}</p>
+    <h1 ref={heading} tabIndex={-1} aria-describedby="pp-location">Compare paid pilots</h1>
+    <p className="fe-lede">Tap or speak totals for two groups offered a subscription. See how many paid, what it cost to gain a subscriber and how many renewed. Download the comparison to keep it.</p>
+    <PilotLocationPicker kind="paid" borough={borough}/>
     <section className="pp-editor" aria-label="Enter cohort observations">
       <div className="pp-choices" role="group" aria-label="Choose a cohort">{paidPilotArms.map(item =>
         <button type="button" key={item} aria-pressed={arm === item} onClick={() => choose(item, measureIndex)}>Cohort {item}</button>
@@ -350,9 +310,9 @@ export default function PaidPilotPage() {
         <button className="fe-button fe-ink" type="button" disabled={!unsaved && !observed} onClick={download}>
           <Download size={16} aria-hidden="true"/>Download results
         </button>
-        <a className="fe-button" href={paidPilotWorksheetPath} download>Download blank worksheet</a>
+        <a className="fe-button" href={route.worksheetPath} download={route.worksheetFilename}>Download blank worksheet</a>
       </div>
-      {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results)}/>}
+      {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results, undefined, borough)}/>}
       <p className="pp-feedback" role="status">{message}</p>
       <CohortComparison results={session.results}/>
       <details className="fe-disclosure"><summary>How the measures are calculated</summary>
@@ -361,7 +321,7 @@ export default function PaidPilotPage() {
       </details>
       <PaidPilotTerms/>
     </section>
-    {session.storage === 'tab' ? <p className="pp-storage">Only aggregate observations are saved in this tab. Download your results before closing it.</p> :
+    {session.storage === 'tab' ? <p className="pp-storage">{paidPilotCollectionNote(borough)} Only aggregate observations are saved in this tab. Download your results before closing it.</p> :
       <div className="pp-storage pp-warning" role="status">
         <p>{session.storage === 'protected'
           ? 'This tab’s saved results could not be safely restored. You can use the comparison in memory. Reset results to replace the stored copy.'
@@ -370,11 +330,14 @@ export default function PaidPilotPage() {
           const next = record(session.results); setMessage(next.storage === 'tab' ? 'Storage restored.' : 'Storage is still unavailable.');
         }}>Retry saving</button>}
       </div>}
-    {(hasObservations(session.results) || unsaved || session.storage === 'protected') && (clearing ?
+    {(observed || unsaved || session.storage === 'protected') && (clearing ?
       <div className="pp-reset" role="group" aria-label="Confirm reset">
         <p>Clear both cohorts and any unsaved entries? Download any results you want to keep first.</p>
         <div className="pp-actions"><button ref={keep} type="button" className="fe-button" onClick={() => setClearing(false)}>Keep results</button>
           <button type="button" className="fe-button" onClick={clear}>Clear results</button></div>
       </div> : <button ref={resetTrigger} className="fe-small-link pp-reset-trigger" type="button" onClick={() => setClearing(true)}>Reset results</button>)}
+    {borough && <nav className="fe-crosslinks" aria-label="Launch plan">
+      <a href={boroughInvestingPlanPath(borough) + '?day=90'}>Return to the {boroughPlanTitle(borough)}</a>
+    </nav>}
   </article>;
 }

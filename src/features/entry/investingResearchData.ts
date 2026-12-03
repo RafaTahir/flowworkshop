@@ -5,6 +5,7 @@ import { formatScreeningExample, screeningExampleViews } from './screeningExampl
 import { formatDividendPurification } from './dividendPurification.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
+import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
@@ -194,6 +195,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: habibiTechSummit.scope,
       question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',
       sources: [habibiTechSummit.source] },
+    brooklynFinancialEducation,
     { title: 'Financial-literacy workshop in the Bronx', period: 'May 17, 2026 · The Bronx',
       finding: 'Muslim Community Network reports a cohort workshop that covered saving, debt and riba. Its recap records the topics taught. Retail investing interest and subscription intent remain open questions.',
       question: 'Which real decisions do participants already seek help with, and where do they get that help?',

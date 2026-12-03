@@ -1,6 +1,8 @@
 import { blankPilot, channels, fields, metricText, pilotIssue, pilotMetrics, type PilotKey } from './pilotMath.ts';
-import { paidPilotPaymentNote, paidPilotPaymentSource } from './paidPilotGuide.ts';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { paidPilotCollectionNote, paidPilotPaymentNote, paidPilotPaymentSource } from './paidPilotGuide.ts';
 import { formatPaidPilotTerms } from './paidPilotRenewal.ts';
+import { collectionLocation } from './screeningPilotRoute.ts';
 
 export { paidPilotResultFilename, paidPilotWorksheetFilename } from './paidPilotGuide.ts';
 
@@ -55,6 +57,10 @@ export const paidPilotMethods = [
 
 export function blankPaidPilotResults(): PaidPilotResults {
   return { A: {}, B: {} };
+}
+
+export function hasPaidPilotObservations(results: PaidPilotResults) {
+  return paidPilotArms.some(arm => Object.values(results[arm]).some(value => value !== undefined));
 }
 
 export function paidPilotToday(now = new Date()): string {
@@ -269,11 +275,12 @@ const methods = [
   '', paidPilotPaymentNote, paidPilotPaymentSource.title, paidPilotPaymentSource.url, '',
 ];
 
-export function formatPaidPilotResults(results: PaidPilotResults, today = paidPilotToday()): string {
+export function formatPaidPilotResults(results: PaidPilotResults, today = paidPilotToday(), borough?: AtlasBoroughId): string {
   const cohorts = requirePaidPilotResults(results, today);
   const reading = paidPilotReading(cohorts, today);
   return [
     'NYC paid pilot cohort comparison',
+    collectionLocation(borough), paidPilotCollectionNote(borough),
     '', 'Reading so far', ...reading.lines, ...reading.context,
     ...(reading.next ? ['Next measure · ' + reading.next.label] : []),
     ...paidPilotArms.flatMap(arm => [
@@ -285,10 +292,11 @@ export function formatPaidPilotResults(results: PaidPilotResults, today = paidPi
   ].join('\n');
 }
 
-export function formatPaidPilotWorksheet(): string {
+export function formatPaidPilotWorksheet(borough?: AtlasBoroughId): string {
   const metricLines = pilotMetrics(blankPilot()).map(({ name }) => name + ' · ________');
   return [
     'NYC paid pilot cohort worksheet',
+    collectionLocation(borough), paidPilotCollectionNote(borough),
     'Use aggregate counts and amounts for two opt-in cohorts.',
     ...paidPilotArms.flatMap(arm => ['', 'Cohort ' + arm, ...cohortInputLines(), ...metricLines]),
     ...methods,

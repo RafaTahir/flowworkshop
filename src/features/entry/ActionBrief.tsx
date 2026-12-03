@@ -8,6 +8,7 @@ import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan
 import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
 import { boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { boroughPlanTitle } from './planBookmarks';
+import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
 import { actionPlanFilename, allIndustriesOption } from './planMetadata';
@@ -161,7 +162,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
           {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
             <a className="fe-button" href={borough ? '/nyc/investing#fi-checks' : '/nyc/investing/pilot'}>{borough ? 'Review the launch requirements' : 'Test stock screening with NYC volunteers'}</a>}
           {borough && phase.day === 30 && <a className="fe-button" href={screeningPilotPath(borough)}>Run the one-question screening test</a>}
-          {borough && phase.day === 90 && <a className="fe-button" href="/nyc/investing/paid-pilots">Compare paid pilot results</a>}
+          {borough && phase.day === 90 && <a className="fe-button" href={paidPilotRoute(borough).path}>Compare paid pilot results</a>}
         </li>)}
       </ol>
       {!next && <div className="fe-completed-export">
