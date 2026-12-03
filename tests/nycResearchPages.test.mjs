@@ -12,6 +12,13 @@ import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadat
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
+
+test('Vercel serves the field card inline with the same filename offered by the download link', async () => {
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const route = config.headers.find(rule => rule.source === screeningFieldCard.path);
+  const disposition = route?.headers.find(header => header.key.toLowerCase() === 'content-disposition');
+  assert.equal(disposition?.value, `inline; filename="${screeningFieldCard.filename}"`);
+});
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
