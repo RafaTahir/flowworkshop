@@ -254,6 +254,17 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
         <h4>{label}</h4>
         <p>{action.text}</p>
         <ul className="nyc-inline-sources">{action.sources.map(key => <li key={key}>{sourceLink(NYC_SOURCES[key])}</li>)}</ul>
+        {label === 'Competition' && <div className="mt-4">
+          <h5 className="font-semibold">{brief.certifiedSuppliers.title}</h5>
+          <p>{brief.certifiedSuppliers.coverage} {brief.certifiedSuppliers.scope}</p>
+          <ul className="nyc-inline-sources">
+            <li><a href={brief.certifiedSuppliers.example.url} target="_blank" rel="noopener noreferrer">
+              {brief.certifiedSuppliers.example.title}<ExternalLink size={13} aria-hidden="true" />
+            </a></li>
+            <li>{sourceLink(brief.certifiedSuppliers.directory)}</li>
+          </ul>
+          <p>{brief.certifiedSuppliers.instructions} {brief.certifiedSuppliers.limit}</p>
+        </div>}
       </section>)}
     </div>
     <section className="nyc-pilot">

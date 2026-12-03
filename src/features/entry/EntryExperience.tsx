@@ -10,6 +10,7 @@ const MarketPicker = lazy(() => import('./MarketPicker'));
 const SavedWork = lazy(() => import('./SavedWork'));
 const NYCResearch = lazy(() => import('../nyc/NYCResearch'));
 const InvestingResearch = lazy(() => import('./InvestingResearch'));
+const ScreeningPilot = lazy(() => import('../pilot/ScreeningPilot'));
 const ResearchLibrary = lazy(() => import('../resources/ResearchLibrary'));
 const IndustryComparison = lazy(() => import('../comparison/IndustryComparison'));
 const ClientWorkspace = lazy(() => import('../client/ClientWorkspace'));
@@ -24,7 +25,8 @@ export default function EntryExperience({route}: {route:string}) {
   if (section === 'saved') content = <SavedWork/>;
   else if (section === 'entry' && city) content = <ActionBrief key={path + query} city={city} industry={params.get('industry') || 'all'} day={params.get('day')}/>;
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
-  else if (section === 'nyc' && id === 'investing') content = <InvestingResearch selected={params.get('filter')}/>;
+  else if (path === 'nyc/investing/pilot') content = <ScreeningPilot/>;
+  else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')}/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;
   else if (section === 'nyc' && ((id === 'industries' && (!detail || isNYCSectorCode(detail))) || id === 'muslim-markets')) {

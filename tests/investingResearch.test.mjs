@@ -61,6 +61,29 @@ test('research download retains dated local and national evidence plus the regul
   }
 });
 
+test('research notes separate paid publishing and personalized advice from trade execution and custody', () => {
+  const advice = investingChecks.find(row => row.title === 'Does a paid stock screen give investment advice?');
+  const trading = investingChecks.find(row => row.title === 'Who handles trades and holds the assets?');
+  assert.ok(advice && trading);
+  assert.match(advice.period, /Federal and New York law · checked December 3, 2026/);
+  assert.match(advice.finding, /can cover a business paid to publish stock analysis/);
+  assert.match(advice.finding, /impersonal newsletters.*public.*market events/);
+  assert.match(advice.finding, /in or from the state.*bona fide newspapers and news magazines/);
+  assert.match(advice.question, /same scheduled stock report.*buy or sell based on their holdings or goals/);
+  assert.match(trading.period, /SEC guidance, September 4, 2024/);
+  assert.match(trading.finding, /fees tied to a transaction’s size or outcome.*handling customer funds or securities as factors/);
+  assert.match(trading.question, /which broker executes it, who holds the assets/);
+  const notes = investingResearchText();
+  for (const [row, urls] of [
+    [advice, ['https://uscode.house.gov/us/usc/t15/s80b-2/', 'https://www.govinfo.gov/content/pkg/USREPORTS-472/pdf/USREPORTS-472-181.pdf#page=29', 'https://www.nysenate.gov/legislation/laws/GBS/359-EEE']],
+    [trading, ['https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers', 'https://brokercheck.finra.org/']],
+  ]) {
+    for (const url of urls) assert.ok(row.sources.some(source => source.url === url) && notes.includes(url));
+    assert.ok(notes.includes(row.finding) && notes.includes(row.question));
+    assert.ok(!investingComparisonText('selfDirected').includes(row.finding));
+  }
+});
+
 test('Brooklyn summit proceedings and their limits appear in the investing guide and research notes', () => {
   const group = investingEvidence.find(item => item.title === 'Activity in New York City');
   const row = group.findings.find(item => item.title === 'Housing finance at the Habibi Tech Summit');

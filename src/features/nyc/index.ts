@@ -1,5 +1,6 @@
 import { NYC_SECTORS } from './sectors.ts';
 import { boroughGeography } from './boroughAtlasRoute.ts';
+import { getCertifiedSupplierLookup } from './certifiedSuppliers.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
@@ -75,6 +76,7 @@ export type NYCSectorBrief = NYCSector & {
   totals: IndustryTotals;
   households: readonly NYCHouseholdRow[];
   nonemployer: NYCNesSector & { totals: { establishments: number | null; annualReceiptsUsd: number | null } };
+  certifiedSuppliers: ReturnType<typeof getCertifiedSupplierLookup>;
   taxableSales: {
     code: string;
     title: string;
@@ -273,6 +275,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
   const nonemployer = getNYCNonemployerSector(sector.code);
   const sourceKeys = new Set<NYCSourceKey>([
     ...BASE_SECTOR_SOURCES,
+    'sbsSuppliers', 'sbsDirectory',
     ...sector.demand.sources,
     ...sector.competition.sources,
     ...sector.regulation.sources,
@@ -288,6 +291,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
       annualWages: sumComplete(rows.map(row => row.annualWages)),
     },
     households: HOUSEHOLD_ROWS,
+    certifiedSuppliers: getCertifiedSupplierLookup(sector.code),
     nonemployer: {
       ...nonemployer,
       totals: {
@@ -416,6 +420,15 @@ export function formatNYCSectorBrief(code: string): string {
     '',
     `Demand · ${brief.demand.text}`,
     `Competition · ${brief.competition.text}`,
+    '',
+    brief.certifiedSuppliers.title,
+    brief.certifiedSuppliers.coverage,
+    brief.certifiedSuppliers.scope,
+    brief.certifiedSuppliers.instructions,
+    brief.certifiedSuppliers.limit,
+    `${brief.certifiedSuppliers.example.title} · ${brief.certifiedSuppliers.example.url}`,
+    `${brief.certifiedSuppliers.directory.title} · ${brief.certifiedSuppliers.directory.url}`,
+    '',
     `Regulation · ${brief.regulation.text}`,
     `Customers and buyers · ${brief.audience.text}`,
     `Pilot · ${brief.pilot}`,
