@@ -4,6 +4,7 @@ import { GLOBE_CITIES, type GlobeCity } from '../../data/globeCities';
 import { NYC_SECTORS } from '../nyc/sectors';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { allIndustriesOption } from './planMetadata';
+import { homeInvestingPlanLink, spokenBoroughInvestingPlan } from './boroughInvestingRoute';
 import { cityChoices, entryHref, industryChoices, resolveNycIndustryChoice, resolveSpokenChoice, type Choice } from './selection';
 
 const nycExamples = new Map<string, string>([
@@ -21,6 +22,11 @@ export default function MarketPicker({ city }: { city?: GlobeCity }) {
   const href = (id: string) => city ? entryHref(city.id, id) : '#/markets/' + id;
   useEffect(() => { if (response) feedback.current?.focus(); }, [response]);
   const onAnswer = (text: string) => {
+    const launchPlan = isNycPicker && spokenBoroughInvestingPlan(text);
+    if (launchPlan) {
+      window.location.hash = launchPlan;
+      return;
+    }
     const result = isNycPicker ? resolveNycIndustryChoice(text, choices) : resolveSpokenChoice(text, choices);
     if (result.certain) window.location.hash = href(result.choices[0].id);
     else { setRegion(''); setResponse({ text, matches: result.choices }); }
@@ -35,6 +41,7 @@ export default function MarketPicker({ city }: { city?: GlobeCity }) {
     <p className="fe-overline">{city ? city.name + ' / Step 2 of 2' : 'Custom plan / Step 1 of 2'}</p>
     <h1>{city ? 'Which industry?' : 'Which market?'}</h1>
     <p className="fe-lede">{intro}</p>
+    {isNycPicker && <a className="fe-button" href={homeInvestingPlanLink.url}>{homeInvestingPlanLink.title}</a>}
     <SpeakAnswer onAnswer={onAnswer}/>
     {response && <div className="fe-status" role="status" tabIndex={-1} ref={feedback}>
       {suggested ? <>For “{response.text}”, {response.matches.length === 1 ? 'tap the suggested choice to continue' : 'tap the choice you meant'}. <button onClick={() => setResponse(null)}>Show all choices</button></> :
