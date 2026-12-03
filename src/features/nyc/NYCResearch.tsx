@@ -530,6 +530,14 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </div>
         <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
           file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
+        {note.localSurvey && <details className="nyc-employer-context">
+          <summary>{note.localSurvey.title}</summary>
+          <p className="nyc-subtle">{note.localSurvey.period}</p>
+          <p>{note.localSurvey.finding}</p>
+          <ul className="nyc-inline-sources">{note.localSurvey.sources.map(source => <li key={source.url}>
+            <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={13} aria-hidden="true" /></a>
+          </li>)}</ul>
+        </details>}
         <details className="nyc-employer-context">
           <summary>Congregational data for {station.borough.name}</summary>
           <p className="nyc-subtle">{station.religionReport.scope}</p>

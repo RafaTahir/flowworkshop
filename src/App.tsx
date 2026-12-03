@@ -61,6 +61,14 @@ export default function App() {
       if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
       const target = new URL(anchor.href);
       if (target.origin !== location.origin) return;
+      // Keep the map return link when crossing from the pilot to a section of the guide.
+      if (target.hash && !target.hash.startsWith('#/') && target.pathname !== location.pathname &&
+        isPublicResearchPath(target.pathname.replace(/\/$/, ''))) {
+        event.preventDefault();
+        history.pushState(null, '', flowLocation(target).address);
+        navigate();
+        return;
+      }
       const cleanResearch = !target.hash && isPublicResearchPath(target.pathname.replace(/\/$/, ''));
       const leavingResearch = target.pathname === '/' && !target.search && target.hash.startsWith('#/') && isPublicResearchPath(location.pathname);
       if (!cleanResearch && !leavingResearch) return;

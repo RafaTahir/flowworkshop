@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { NYC_MAP_BOROUGHS } from '../src/features/nyc/mapGeometry.ts';
+import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:5173').origin;
@@ -113,6 +114,16 @@ try {
       const originalMap = profile(page).getByRole('link', { name: 'PRRI’s Muslim affiliation map', exact: true });
       assert.equal(await original.getAttribute('href'), article);
       assert.equal(await originalMap.getAttribute('href'), publisherMap);
+      const disclosure = profile(page).locator('details').filter({ has: page.getByText(queensLanguageAccess.title, { exact: true }) });
+      const surveyToggle = disclosure.locator('summary');
+      assert.equal(await disclosure.getAttribute('open'), null);
+      assert.ok(await profile(page).getByRole('link', { name: 'Run the one-question screening test' }).isVisible());
+      if (mobile) await surveyToggle.tap(); else await surveyToggle.press('Enter');
+      await disclosure.getByText(queensLanguageAccess.finding, { exact: true }).waitFor();
+      for (const source of queensLanguageAccess.sources) {
+        assert.equal(await disclosure.getByRole('link', { name: source.title }).getAttribute('href'), source.url);
+      }
+      assert.ok(await page.evaluate(viewport => document.documentElement.scrollWidth <= viewport + 1, width));
       const noteButton = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
       const [download] = await Promise.all([page.waitForEvent('download'), mobile ? noteButton.tap() : noteButton.press('Enter')]);
       assert.equal(download.suggestedFilename(), 'flow-nyc-queens-affiliation.txt');
@@ -120,11 +131,15 @@ try {
       assert.match(text, /Queens County \(36081\)[\s\S]*Queens was above the citywide estimate of 3%/);
       assert.match(text, /surveys from 2014 through 2023[\s\S]*uncertainty/i);
       assert.ok(text.includes(article) && text.includes(publisherMap));
+      for (const field of [queensLanguageAccess.period, queensLanguageAccess.finding, ...queensLanguageAccess.sources.map(source => source.url)]) {
+        assert.ok(text.includes(field));
+      }
       assert.ok(text.includes(canonical + '?borough=queens&layer=affiliation'));
 
       const change = mapLabel(page, bronx);
       await change.press('Enter');
       await expectSelection(page, bronx);
+      assert.equal(await surveyToggle.count(), 0);
       assert.equal(await change.evaluate(el => el === document.activeElement), true);
       await page.goBack();
       await expectSelection(page, queens);

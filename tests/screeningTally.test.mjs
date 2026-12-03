@@ -95,4 +95,6 @@ test('the results describe the actual group, report completed ties and carry the
   assert.match(screeningPaidTest, /first payments among eligible people who saw the offer/i);
   assert.match(screeningPaidTest, /renewals among subscribers due to renew/);
   assert.doesNotMatch(screeningTallyText(result(3, 3, 3)), /tied|most choices|Next paid test/);
+  assert.ok(screeningTallyText(result(4, 4, 2)).includes('https://flowworkshop.vercel.app/nyc/investing#fi-example-report'));
+  assert.ok(!screeningTallyText(result(3, 3, 3)).includes('#fi-example-report'));
 });

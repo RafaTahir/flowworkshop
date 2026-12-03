@@ -6,6 +6,10 @@ import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote,
   investingDemandNote, investingProducts, investingReview,
 } from '../src/features/entry/investingResearchData.ts';
+import {
+  formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
+  screeningExampleOptions, screeningExamplePlan, screeningExampleSources, screeningExampleViews,
+} from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
@@ -14,6 +18,7 @@ import { businessDynamicsHeading, businessDynamicsReading } from '../src/feature
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { halalInvestingInterest } from '../src/features/nyc/halalInvestingInterest.ts';
 import { investorMobileTrading } from '../src/features/nyc/investorParticipation.ts';
+import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
@@ -74,9 +79,10 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
       [halalInvestingInterest.period, halalInvestingInterest.finding, halalInvestingInterest.limit].join(' · '),
       [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
       [investorMobileTrading.scope, investorMobileTrading.period, investorMobileTrading.finding, investorMobileTrading.limit].join(' · '),
+      [queensLanguageAccess.title, queensLanguageAccess.period, queensLanguageAccess.finding].join(' · ') + ' ' + queensLanguageAccess.question,
       investingDemandNote,
     ],
-    sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology],
+    sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology, ...queensLanguageAccess.sources],
   },
   'fi-checks': {
     details: [
@@ -251,6 +257,31 @@ function annualCostMarkup() {
     ${balances.join('\n')}</details>`;
 }
 
+function screeningExampleMarkup() {
+  const samples = screeningExampleViews.map(view => {
+    const example = getScreeningExample(view);
+    const option = screeningExampleOptions[view];
+    const measures = example.measures.map(({ label, value, detail }) =>
+      `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(value)}</strong> · ${escapeHtml(detail)}</dd></div>`).join('\n');
+    return `<details class="flow-screening-view"><summary>${escapeHtml(option.label)}</summary>
+      <h2 id="fi-example-${view}" tabindex="-1">${escapeHtml(example.heading)}</h2>
+      ${paragraphs([example.company, example.period, example.summary])}
+      <dl>${measures}</dl>
+      <p><strong>${escapeHtml(example.status)}.</strong> ${escapeHtml(example.scope)}</p>
+      ${example.delivery ? paragraphs([example.delivery]) : ''}
+      ${linkMarkup({ title: option.downloadLabel, url: screeningExampleDownloadPath(view), download: option.filename })}
+    </details>`;
+  });
+  const sources = screeningExampleSources.map(source => `<li>${linkMarkup(source)} · ${escapeHtml(source.detail)}</li>`).join('');
+  return `<details class="flow-screening-example"><summary>Preview the $5 screening plan</summary>
+    <div id="fi-example" tabindex="-1">
+      <p>${escapeHtml(screeningExamplePlan)} · Fictional company and figures</p>
+      ${samples.join('\n')}
+      ${paragraphs([getScreeningExample('report').sourceNote])}
+      <ul>${sources}</ul>
+    </div></details>`;
+}
+
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const nav = sections.map(section => linkMarkup({ title: section.label, url: '#' + section.id })).join('\n');
   const content = sections.map(section => {
@@ -296,6 +327,12 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-annual-rows > li { margin-block: .75rem 1rem; }
       .flow-annual-rows > li p { margin-block: .25rem; }
       .flow-annual-rows a { display: inline-block; min-height: 40px; align-content: center; }
+      .flow-screening-example { margin-block: 1rem; }
+      .flow-screening-example summary { min-height: 44px; font-weight: 650; }
+      #fi-example { padding-inline-start: .75rem; scroll-margin-top: .75rem; }
+      .flow-screening-view dl > div + div { margin-block-start: .55rem; }
+      .flow-screening-view dd { margin-inline-start: 0; }
+      .flow-screening-view a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-business-dynamics summary { min-height: 44px; font-weight: 650; }
       .flow-business-dynamics table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
       .flow-business-dynamics :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
@@ -306,6 +343,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     <p>${description}</p>
     ${paragraphs(page.details)}
+    ${page.path === '/nyc/investing' ? screeningExampleMarkup() : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
@@ -324,13 +362,23 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
 
 export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
+  const standaloneFiles = new Map([
+    [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
+    ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), {
+      source: formatScreeningExample(view), contentType: 'text/plain; charset=utf-8',
+    }] as const),
+  ]);
   return {
     name: 'flow-nyc-research-html',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        if ((request.method !== 'GET' && request.method !== 'HEAD') || request.url?.split('?', 1)[0] !== screeningFieldCard.path) return next();
-        response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        response.end(request.method === 'HEAD' ? undefined : renderScreeningFieldCard());
+        if (request.method !== 'GET' && request.method !== 'HEAD') return next();
+        const path = request.url?.split('?', 1)[0];
+        const file = path && standaloneFiles.get(path);
+        if (!file) return next();
+        response.setHeader('Content-Type', file.contentType);
+        response.setHeader('Content-Length', Buffer.byteLength(file.source));
+        response.end(request.method === 'HEAD' ? undefined : file.source);
       });
     },
     configurePreviewServer(server) {
@@ -357,7 +405,9 @@ export function nycResearchHtml(): Plugin {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
         }
         const template = index.source;
-        this.emitFile({ type: 'asset', fileName: screeningFieldCard.path.slice(1), source: renderScreeningFieldCard() });
+        for (const [path, { source }] of standaloneFiles) {
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source });
+        }
         for (const { page, fileName } of documents.values()) {
           this.emitFile({
             type: 'asset',

@@ -3,14 +3,19 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, preview } from 'vite';
+import { build, createServer, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading } from '../src/features/entry/investingResearchData.ts';
+import {
+  formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
+  screeningExampleOptions, screeningExampleViews,
+} from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
+import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
@@ -114,6 +119,17 @@ test('initial HTML supplies a separate optional recruiting disclosure and exclud
   }
 });
 
+test('static NYC demand uses the shared Southeast Queens language access evidence and caveats', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = renderNycResearchPage(template, nycResearchPages[0]);
+  const demand = guide.split('<section aria-labelledby="fi-demand">')[1].split('</section>')[0];
+  const { title, period, finding, question, sources } = queensLanguageAccess;
+  for (const text of [title, period, finding, question]) assert.ok(demand.includes(text));
+  for (const source of sources) assert.ok(demand.includes(`href="${source.url}">${source.title}</a>`));
+  const pilot = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/investing/pilot'));
+  assert.ok(!pilot.includes(title));
+});
+
 test('each sector download and static page show the same Census counts, flags, period and scope', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   for (const { code } of NYC_SECTORS) {
@@ -155,6 +171,36 @@ test('the initial investing HTML has closed annual-cost examples with every fee 
       }
     }
   }
+});
+
+test('static screening examples use closed disclosures and direct links to the enclosed views and downloads', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = renderNycResearchPage(template, nycResearchPages[0]);
+  const panel = html.match(/<details class="flow-screening-example"><summary>Preview the \$5 screening plan<\/summary>\s*<div id="fi-example" tabindex="-1">([\s\S]*?)<\/div><\/details>/)?.[1];
+  assert.ok(panel);
+  assert.match(panel, /Proposed \$5 monthly plan · Fictional company and figures/);
+
+  const views = [...panel.matchAll(/<details class="flow-screening-view"><summary>([^<]+)<\/summary>\s*<h2 id="([^"]+)" tabindex="-1">([^<]+)<\/h2>([\s\S]*?)<\/details>/g)];
+  assert.equal(views.length, screeningExampleViews.length);
+  for (const [index, view] of screeningExampleViews.entries()) {
+    const [, label, id, heading, content] = views[index];
+    const option = screeningExampleOptions[view];
+    const example = getScreeningExample(view);
+    assert.equal(label, option.label);
+    assert.equal(id, 'fi-example-' + view);
+    assert.equal(heading, example.heading);
+    assert.ok(content.includes(`href="${screeningExampleDownloadPath(view)}" download="${option.filename}">${option.downloadLabel}</a>`));
+    for (const text of [example.company, example.summary, example.period, example.status, example.scope]) assert.ok(content.includes(text));
+    assert.equal(content.match(/Fictional reporting dates?/g)?.length, 1);
+    for (const { label, value, detail } of example.measures) {
+      assert.ok(content.includes(`<dt>${label}</dt><dd><strong>${value}</strong> · ${detail}</dd>`));
+    }
+    if (view === 'alert') assert.ok(content.includes(example.delivery));
+  }
+
+  const { sourceNote, sources } = getScreeningExample('report');
+  assert.ok(panel.includes(sourceNote));
+  for (const source of sources) assert.ok(panel.includes(`href="${source.url}">${source.title}</a> · ${source.detail}`));
 });
 
 test('in-app research navigation replaces previous tags and restores default metadata for private routes', () => {
@@ -215,6 +261,12 @@ test('Vite emits all twenty-four public research documents with crawlable conten
     ]);
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
+    const samples = output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt'));
+    assert.deepEqual(samples.map(file => file.fileName).sort(), screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1)).sort());
+    for (const view of screeningExampleViews) {
+      const sample = samples.find(file => '/' + file.fileName === screeningExampleDownloadPath(view));
+      assert.equal(sample.source, formatScreeningExample(view));
+    }
     assert.deepEqual([...documents.keys()].sort(), ['index.html', screeningFieldCard.path.slice(1), ...targets.map(path => path.slice(1) + '/index.html')].sort());
     assert.equal(documents.get(screeningFieldCard.path.slice(1)), renderScreeningFieldCard());
     const card = documents.get(screeningFieldCard.path.slice(1));
@@ -255,15 +307,55 @@ test('Vite emits all twenty-four public research documents with crawlable conten
   }
 });
 
+async function assertScreeningDownloads(base) {
+  for (const view of screeningExampleViews) {
+    const url = base + screeningExampleDownloadPath(view) + '?source=fixture';
+    const expected = formatScreeningExample(view);
+    const headers = { 'Accept-Encoding': 'identity' };
+    const [get, head] = await Promise.all([fetch(url, { headers }), fetch(url, { headers, method: 'HEAD' })]);
+    for (const response of [get, head]) {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /^text\/plain(?:;|$)/);
+      assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(expected));
+    }
+    assert.equal(await get.text(), expected);
+    assert.equal(await head.text(), '');
+  }
+}
+
+test('Vite development serves exact sample downloads and keeps the printable field card', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'flow-research-dev-'));
+  let server;
+  try {
+    server = await createServer({
+      root, configFile: false, logLevel: 'silent', appType: 'custom',
+      plugins: [nycResearchHtml()], optimizeDeps: { noDiscovery: true, include: [] },
+      server: { host: '127.0.0.1', port: 0, hmr: false },
+    });
+    await server.listen();
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    await assertScreeningDownloads(base);
+    const card = await fetch(base + screeningFieldCard.path);
+    assert.match(card.headers.get('content-type'), /^text\/html/);
+    assert.equal(await card.text(), renderScreeningFieldCard());
+    const post = await fetch(base + screeningExampleDownloadPath('report'), { method: 'POST' });
+    assert.equal(post.status, 404);
+  } finally {
+    await server?.close();
+    await rmdir(root);
+  }
+});
+
 test('Vite preview serves the published NYC documents on both slash variants and leaves ordinary assets alone', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
   const outDir = join(root, 'published');
-  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/industries', 'nyc/industries/31-33'];
+  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', 'nyc/industries', 'nyc/industries/31-33'];
   const files = {
     'index.html': '<h1>Root SPA</h1>',
     'nyc/investing/index.html': '<h1>Halal investing in New York City</h1>',
     'nyc/industries/31-33/index.html': '<h1>Manufacturing in New York City</h1>',
     'assets/entry.js': 'void "Existing JavaScript asset";',
+    ...Object.fromEntries(screeningExampleViews.map(view => [screeningExampleDownloadPath(view).slice(1), formatScreeningExample(view)])),
   };
   let server;
   try {
@@ -279,6 +371,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
       preview: { host: '127.0.0.1', port: 0, strictPort: true },
     });
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    await assertScreeningDownloads(base);
     for (const route of ['/nyc/investing', '/nyc/industries/31-33']) {
       const html = files[route.slice(1) + '/index.html'];
       for (const variant of ['', '/', '?test=hidden', '/?test=hidden']) {
