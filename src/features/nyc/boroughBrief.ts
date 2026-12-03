@@ -2,6 +2,7 @@ import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasR
 import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
+import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import {
@@ -39,6 +40,7 @@ const eventVenueSources = new Map([
   ['queens-museum-bilalian-night', NYC_SOURCES.queensMuseumMap],
 ]);
 const financeResources: Partial<Record<AtlasBoroughId, LayerNote['localEvidence']>> = {
+  brooklyn: brooklynFinancialEducation,
   manhattan: baruchScreeningPractice,
   'staten-island': statenIslandFinancialEducation,
 };
@@ -67,7 +69,8 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
         [amount(establishments, 'establishments'), amount(jobs, 'jobs'), amount(annualWages, 'total annual wages in USD', usd)].join(' · '),
       ],
       limit: 'Programs identify where past activity took place. Participant residence and willingness to pay for an investing subscription require separate evidence. General finance and insurance employment covers the whole private NAICS 52 sector.',
-      question: 'The last time you checked whether an investment met your standards, what did you use and what did it cost?',
+      question: row.borough.id === 'brooklyn' ? brooklynFinancialEducation.question
+        : 'The last time you checked whether an investment met your standards, what did you use and what did it cost?',
       sources: [
         ...events.flatMap(event => {
           const venue = eventVenueSources.get(event.id);

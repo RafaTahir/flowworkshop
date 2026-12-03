@@ -10,6 +10,7 @@ import {
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
+import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
 import '../voice/answers.css';
@@ -108,7 +109,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <a className="fe-button fe-ink" href={screeningPilotPath(originBorough)}>Run a customer test</a>
           <span>Ask one question. See how many choose free screening, $5 monthly or neither.</span>
         </div>
-        <p className="fi-paid-link">Already made a paid offer? <a href="/nyc/investing/paid-pilots">Compare paid pilots</a></p>
+        <p className="fi-paid-link">Already made a paid offer? <a href={paidPilotRoute(originBorough).path}>{boroughName ? 'Compare ' + boroughName + ' paid pilots' : 'Compare paid pilots'}</a></p>
       </div>
       <div>
         <InvestingDownload key={balance} balance={balance}/>

@@ -1,11 +1,13 @@
 import { boroughInvestingChooser, boroughInvestingPlanPath, boroughInvestingPlansPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute.ts';
 import { boroughGeography } from '../features/nyc/boroughAtlasRoute.ts';
 import { isNYCSectorCode, NYC_SECTOR_NAMES } from '../features/nyc/sectorNames.ts';
+import { paidPilotPath, paidPilotRoute, readPaidPilotBorough } from '../features/pilot/paidPilotGuide.ts';
 import { readPilotBorough, screeningPilotPath } from '../features/pilot/screeningPilotRoute.ts';
 
 const productionOrigin = 'https://flowworkshop.vercel.app';
 const shareImage = productionOrigin + '/cities/nyc-east-river.webp';
 const screeningPilotHeading = 'Test a $5 screening subscription';
+const paidPilotHeading = 'Compare paid pilots';
 
 export const FLOW_DEFAULT_DESCRIPTION = 'Open your New York market-entry plan. Explore evidence across five boroughs and twenty industries and see what to do in your first 90 days.';
 
@@ -18,8 +20,8 @@ export type NycResearchMetadata = {
 
 const hubs = [
   {
-    path: '/nyc/investing/paid-pilots',
-    heading: 'Compare paid pilots',
+    path: paidPilotPath,
+    heading: paidPilotHeading,
     description: 'Compare first payments, acquisition cost and month-two renewals for two NYC screening pilots. Enter aggregate totals in this tab and download the comparison.',
   },
   {
@@ -54,6 +56,18 @@ export function getNycResearchMetadata(route: string): NycResearchMetadata | nul
   const path = pathname.replace(/\/$/, '');
   const hub = hubs.find(candidate => candidate.path === path);
   if (hub) return { ...hub, title: hub.heading + ' · Flow' };
+
+  const paidBoroughId = readPaidPilotBorough(path);
+  const paidBorough = boroughGeography.find(({ id }) => id === paidBoroughId);
+  if (paidBorough) {
+    const location = paidBorough.id === 'bronx' ? 'the Bronx' : paidBorough.name;
+    return {
+      path: paidPilotRoute(paidBorough.id).path,
+      heading: paidPilotHeading,
+      title: paidBorough.name + ' paid pilot comparison · Flow',
+      description: `Compare first payments, acquisition cost and month-two renewals using pilot results collected in ${location}. Enter aggregate totals or download a blank worksheet.`,
+    };
+  }
 
   const pilotBoroughId = readPilotBorough(path);
   const pilotBorough = boroughGeography.find(({ id }) => id === pilotBoroughId);

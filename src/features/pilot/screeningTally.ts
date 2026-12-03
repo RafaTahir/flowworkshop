@@ -1,5 +1,6 @@
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
+import { paidPilotRoute } from './paidPilotGuide.ts';
 
 export type ScreeningChoice = 'free' | 'monthly' | 'neither';
 
@@ -128,7 +129,7 @@ export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBorough
     screeningScope,
     ...(total === screeningLimit ? ['', 'Next paid test', screeningPaidTest,
       'Sample screening report · https://flowworkshop.vercel.app/nyc/investing#fi-example-report',
-      'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots', ''] : []),
+      'Compare paid pilots · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path, ''] : []),
     'The free option is based on Zoya’s published screening tier. The $5 price is a proposal for this pilot.',
     screeningSource.title, screeningSource.url,
   ].join('\n');

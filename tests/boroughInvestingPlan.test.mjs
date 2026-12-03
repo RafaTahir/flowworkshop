@@ -18,7 +18,7 @@ test('every investing checklist carries its own borough evidence, commercial tes
     assert.match(text, /53\.9%.*unbanked NYC households/s);
     assert.match(text, /sec\.gov\/resources-small-businesses\/capital-raising-building-blocks\/broker-dealers/);
     assert.match(text, /nysenate\.gov\/legislation\/laws\/GBS\/359-EEE/);
-    assert.ok(text.includes('https://flowworkshop.vercel.app/nyc/investing/paid-pilots'));
+    assert.ok(text.split('\n').includes('Compare paid pilot results · https://flowworkshop.vercel.app/nyc/investing/paid-pilots/' + borough.id));
     for (const event of atlas.financeEvents) {
       assert.equal(text.includes(event.title), event.boroughFips === borough.fips, borough.name + ' · ' + event.title);
       if (event.boroughFips === borough.fips) assert.ok(text.includes(event.source.url));

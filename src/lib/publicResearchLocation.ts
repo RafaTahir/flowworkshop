@@ -5,6 +5,7 @@ import { atlasBasePath, atlasPath, readAtlasSelection } from '../features/nyc/bo
 import { industryMeasurePath, readIndustryMeasure } from '../features/nyc/sectorNames';
 import { getNycResearchMetadata } from './nycResearchMetadata';
 import { readPilotBorough } from '../features/pilot/screeningPilotRoute';
+import { readPaidPilotBorough } from '../features/pilot/paidPilotGuide';
 
 /** Only these public routes have a corresponding static document on Vercel. */
 export function isPublicResearchPath(path: string) {
@@ -35,9 +36,9 @@ function boroughInPlanRoute(route: string) {
 export function investingAtlasReturn(next: string, previous: string, previousMap: string | null, saved: unknown) {
   const path = next.split('?')[0];
   const map = savedAtlasPath(saved) ?? savedAtlasPath(previous.slice(1)) ?? savedAtlasPath(previousMap);
-  const targetBorough = boroughInPlanRoute(next) ?? readPilotBorough(path.slice(1));
+  const targetBorough = boroughInPlanRoute(next) ?? readPilotBorough(path.slice(1)) ?? readPaidPilotBorough(path.slice(1));
   if (targetBorough) return investingPlanBorough(map) === targetBorough ? map : atlasPath({ borough: targetBorough, layer: 'finance' });
-  if (!['#/nyc/investing', '#/nyc/investing/paid-pilots'].includes(path)) return null;
+  if (path !== '#/nyc/investing') return null;
   const previousBorough = boroughInPlanRoute(previous);
   return map ?? (previousBorough ? atlasPath({ borough: previousBorough, layer: 'finance' }) : null);
 }

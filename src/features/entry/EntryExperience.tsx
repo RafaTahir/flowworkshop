@@ -3,6 +3,7 @@ import { GLOBE_CITIES } from '../../data/globeCities';
 import { isNYCSectorCode, readIndustryMeasure } from '../nyc/sectorNames';
 import { readAtlasSelection } from '../nyc/boroughAtlasRoute';
 import { readPilotBorough } from '../pilot/screeningPilotRoute';
+import { paidPilotPath, readPaidPilotBorough } from '../pilot/paidPilotGuide';
 import { boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { readPlanBorough } from './planBookmarks';
 import Home from './Home';
@@ -26,6 +27,7 @@ export default function EntryExperience({route}: {route:string}) {
   const city = GLOBE_CITIES.find(item => item.id === id);
   const params = new URLSearchParams(query);
   const pilotBorough = readPilotBorough('/' + path);
+  const paidBorough = readPaidPilotBorough('/' + path);
   let content;
   if (section === 'client') return <Suspense fallback={<main role="status">Opening private workspace…</main>}><ClientWorkspace/></Suspense>;
   if (section === 'saved') content = <SavedWork/>;
@@ -37,7 +39,7 @@ export default function EntryExperience({route}: {route:string}) {
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
   else if ('/' + path === boroughInvestingPlansPath) content = <BoroughInvestingChooser/>;
   else if (path === 'nyc/investing/pilot' || pilotBorough) content = <ScreeningPilot key={path} borough={pilotBorough}/>;
-  else if (path === 'nyc/investing/paid-pilots') content = <PaidPilotPage/>;
+  else if ('/' + path === paidPilotPath || paidBorough) content = <PaidPilotPage key={path} borough={paidBorough}/>;
   else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')}/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;

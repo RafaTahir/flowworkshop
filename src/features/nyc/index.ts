@@ -7,6 +7,7 @@ import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLa
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
+import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
@@ -566,7 +567,7 @@ export function formatNYCAtlasBrief(): string {
     ].join('\n')),
     '',
     'LOCAL RESEARCH FOR AN INVESTING PILOT',
-    ...[baruchScreeningPractice, queensLanguageAccess, statenIslandFinancialEducation].flatMap(resource => [
+    ...[brooklynFinancialEducation, baruchScreeningPractice, queensLanguageAccess, statenIslandFinancialEducation].flatMap(resource => [
       '', resource.title, resource.period, resource.finding,
       ...resource.sources.map(source => source.title + ' · ' + source.url),
     ]),

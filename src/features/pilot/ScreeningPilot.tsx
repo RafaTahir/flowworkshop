@@ -3,8 +3,7 @@ import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { boroughPlanTitle } from '../entry/planBookmarks';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute';
-import { resolveSpokenChoice } from '../entry/selection';
-import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
@@ -13,7 +12,9 @@ import {
   screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
 } from './screeningTally';
 import { screeningFieldCardFor } from './screeningFieldCards';
-import { collectionLocation, screeningPilotPath, screeningTallyFilename } from './screeningPilotRoute';
+import { collectionLocation, screeningTallyFilename } from './screeningPilotRoute';
+import { paidPilotRoute } from './paidPilotGuide';
+import { PilotLocationPicker } from './PilotLocationPicker';
 import { hasPendingTally, openTally, saveTally, type TallySession } from './screeningSession';
 import '../voice/answers.css';
 import './screeningPilot.css';
@@ -24,36 +25,6 @@ function restoredScreen(session: TallySession): Screen {
   if (saved === 'interview' && session.storage !== 'invalid' && tallyTotal(session.tally) < screeningLimit) return 'interview';
   return saved === 'interview' || saved === 'counted' || saved === 'skipped' ? 'handback' : 'tally';
 }
-const locations = [
-  { id: 'unspecified', label: 'Borough unspecified', href: screeningPilotPath() },
-  ...boroughGeography.map(row => ({ id: row.id, label: row.name, href: screeningPilotPath(row.id) })),
-];
-
-function CollectionPicker({ borough }: { borough?: AtlasBoroughId }) {
-  const [open, setOpen] = useState(false);
-  const [hint, setHint] = useState('');
-  const links = useRef<HTMLElement>(null);
-  function chooseSpokenLocation(text: string) {
-    const answer = text.trim().replace(/[.?!]+$/, '');
-    const match = resolveSpokenChoice(/^(?:citywide|no borough|unspecified)$/i.test(answer) ? 'Borough unspecified' : answer, locations);
-    const id = match.certain && match.choices[0]?.id;
-    if (!id) { setHint('Choose one borough, or say “borough unspecified”.'); return; }
-    setHint('');
-    const link = links.current?.querySelector<HTMLAnchorElement>('[data-location="' + id + '"]');
-    link?.focus();
-    link?.click();
-  }
-  return <details className="fe-disclosure fs-location-picker" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Change collection location</summary>
-    <p>Choose where you’re running the interviews. Each location has its own tally in this tab. Earlier tallies without a recorded borough are under Borough unspecified.</p>
-    <nav ref={links} aria-label="Collection locations" className="fs-actions">{locations.map(location =>
-      <a key={location.id} data-location={location.id} href={location.href} className="fe-button"
-        aria-current={location.id === (borough ?? 'unspecified') ? 'page' : undefined}>{location.label}</a>)}</nav>
-    {open && <SpeakAnswer localOnly label="Speak a collection location" maxLength={80} onAnswer={chooseSpokenLocation}/>}
-    {hint && <p role="status">{hint}</p>}
-  </details>;
-}
-
 export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }) {
   const [session, setSession] = useState(() => openTally(borough));
   const [screen, setScreen] = useState<Screen>(() => restoredScreen(session));
@@ -159,7 +130,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     <h1 ref={heading} tabIndex={-1} aria-describedby="fs-location">{full ? 'Screening test results' : 'Test a $5 screening subscription'}</h1>
     <p className="fe-lede">{total ? screeningFinding(tally) : 'Invite up to ten NYC volunteers, one at a time. Each person can tap or say which stock screening option they’d choose. You get a tally you can download.'}</p>
     {!invalid && !full && <button type="button" className="fe-button fe-ink" onClick={() => show('interview')}>Start an interview</button>}
-    <CollectionPicker borough={borough}/>
+    <PilotLocationPicker kind="screening" borough={borough}/>
     {invalid ? <p role="alert">This location’s saved tally could not be read. Start a new tally to replace it.</p> : <>
       <section className="fs-summary" aria-labelledby="fs-totals">
         <h2 id="fs-totals">{total} of {screeningLimit} answers</h2>
@@ -211,7 +182,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       </ul>
     </details>
     <nav aria-label="Next research steps" className="fe-crosslinks">
-      <a href="/nyc/investing/paid-pilots">Compare paid pilots</a>
+      <a href={paidPilotRoute(borough).path}>Compare paid pilots</a>
       <a href="/nyc/investing?filter=screening">Compare screening services</a>
       {borough ? <a href={boroughInvestingPlanPath(borough) + '?day=90'}>Open the {boroughPlanTitle(borough)}</a> :
         <a href={boroughInvestingPlansPath}>Choose a borough for your launch plan</a>}

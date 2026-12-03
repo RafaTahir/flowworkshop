@@ -1,7 +1,4 @@
 .fs-pilot { max-width: 48rem; }
-.fs-location { color: var(--fe-muted); font-size: .95rem; font-weight: 650; margin-block: .8rem .25rem; }
-.fs-location-picker .fs-actions { margin-block: .65rem; }
-.fs-location-picker [aria-current="page"] { border-color: var(--fe-ink); font-weight: 700; }
 .fs-pilot .fs-prompt { font-size: clamp(2rem, 4vw, 3rem); margin-top: .65rem; }
 .fs-pilot .fs-options { display: grid; gap: .625rem; margin: 1.25rem 0 .75rem; }
 .fs-pilot .fs-option {

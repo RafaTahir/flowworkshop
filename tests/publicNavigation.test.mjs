@@ -17,8 +17,11 @@ test('guide history can restore only a canonical borough map, including after fi
   const queensPilot = '#/nyc/investing/pilot/queens';
   assert.equal(investingAtlasReturn('#/nyc/investing?filter=fund', queensPilot, map), map);
   assert.equal(investingAtlasReturn(queensPilot, '#/nyc/investing', null, map), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', queensPilot, map, null), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing', '#/nyc/investing/paid-pilots', map, null), map);
+  const queensPaid = '#/nyc/investing/paid-pilots/queens';
+  assert.equal(investingAtlasReturn(queensPaid, queensPilot, map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing', queensPaid, map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots/bronx', queensPaid, map, map), '/nyc/muslim-markets?borough=bronx');
+  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', queensPilot, map, map), null);
   assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
   assert.equal(investingPlanBorough(map), 'queens');
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing', '#/nyc/muslim-markets', null)), 'manhattan');
@@ -65,6 +68,8 @@ test('shared research addresses keep supported filters and keep private links in
     ['/nyc/investing/pilot/staten-island/index.html?choice=free', '#/nyc/investing/pilot/staten-island', '/nyc/investing/pilot/staten-island'],
     ['/nyc/investing/paid-pilots?spend=595&paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
     ['/#/nyc/investing/paid-pilots?paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
+    ['/nyc/investing/paid-pilots/queens/index.html?paid=4&cohort=A', '#/nyc/investing/paid-pilots/queens', '/nyc/investing/paid-pilots/queens'],
+    ['/#/nyc/investing/paid-pilots/bronx?eligible=5', '#/nyc/investing/paid-pilots/bronx', '/nyc/investing/paid-pilots/bronx'],
     ['/nyc/investing/pilot/?choice=monthly&count=9', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
     ['/#/nyc/investing/pilot?participant=test', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
     ['/#/nyc/muslim-markets?access_token=test', '#/nyc/muslim-markets', '/nyc/muslim-markets'],

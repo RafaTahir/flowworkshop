@@ -19,13 +19,15 @@ import {
 } from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
-import { paidPilotPath, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
+import { paidPilotPath, paidPilotPaymentSource, paidPilotResultFilename, paidPilotRoute, paidPilotWorksheetFilename, paidPilotWorksheetPath, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
+import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
+import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
@@ -72,17 +74,24 @@ const scopedPilots = boroughPlans.map(({ borough, name, documentPath }) => ({
   cardPath: `/nyc/investing/pilot/field-card-${borough}.html`,
   cardFilename: `flow-nyc-screening-field-card-${borough}.html`,
 }));
+const scopedPaidPilots = scopedPilots.map(({ borough, name, path: screeningPath, launchPlanPath }) => {
+  const path = '/nyc/investing/paid-pilots/' + borough;
+  const resultFilename = `flow-nyc-${borough}-paid-pilot-comparison.txt`;
+  const worksheetFilename = `flow-nyc-${borough}-paid-pilot-worksheet.txt`;
+  return { borough, name, path, screeningPath, launchPlanPath, resultFilename, worksheetFilename, worksheetPath: path + '/' + worksheetFilename };
+});
 const fieldCards = [
   { ...screeningFieldCard, content: renderScreeningFieldCard() },
   ...scopedPilots.map(({ borough, cardPath, cardFilename }) => ({ path: cardPath, filename: cardFilename, content: renderScreeningFieldCard(borough) })),
 ];
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath,
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
-  ...scopedPilots.map(({ path }) => path), boroughPlanDirectory];
+  ...scopedPilots.map(({ path }) => path), ...scopedPaidPilots.map(({ path }) => path), boroughPlanDirectory];
 const textDownloads = [
   [checklistPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
+  ...scopedPaidPilots.map(({ borough, worksheetPath }) => [worksheetPath, formatPaidPilotWorksheet(borough)]),
   [investingResearchDownloadPath, investingResearchText()],
   [atlasBriefPath, formatNYCAtlasBrief()],
   ...boroughNotes.map(({ path, content }) => [path, content]),
@@ -101,6 +110,9 @@ const missingBriefPaths = [
   '/nyc/muslim-markets/flow-nyc-queens-households.txt',
   '/nyc/investing/pilot/field-card-unknown.html',
   '/nyc/investing/pilot/queens/field-card-queens.html',
+  '/nyc/investing/paid-pilots/unknown/flow-nyc-unknown-paid-pilot-worksheet.txt',
+  '/nyc/investing/paid-pilots/queens/flow-paid-pilot-worksheet.txt',
+  '/nyc/investing/paid-pilots/flow-nyc-queens-paid-pilot-worksheet.txt',
 ];
 
 test('Vercel serves all six field cards inline with their exact offline filenames', async () => {
@@ -145,9 +157,85 @@ test('scoped pilot documents pair the same question with their own blank offline
   assert.equal(getNycResearchMetadata('/nyc/investing/pilot/unknown'), null);
 });
 
+test('paid pilot documents keep worksheets, next steps and collection scope with their borough', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+  assert.deepEqual(paidPilotRoute(), {
+    path: paidPilotPath,
+    resultFilename: paidPilotResultFilename,
+    worksheetFilename: paidPilotWorksheetFilename,
+    worksheetPath: paidPilotWorksheetPath,
+  });
+  assert.equal(readPaidPilotBorough(paidPilotPath), undefined);
+  const generic = render(paidPilotPath);
+  assert.ok(generic.includes('Collection location · Borough unspecified'));
+  assert.ok(generic.includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
+  assert.ok(generic.includes('href="/nyc/investing/pilot">Back to the screening test</a>'));
+  assert.ok(render('/nyc/investing/pilot').includes(`href="${paidPilotPath}">Compare paid pilots</a>`));
+  assert.doesNotMatch(generic, /flow-nyc-[a-z-]+-paid-pilot-worksheet\.txt/);
+
+  for (const { borough, name, path, resultFilename, worksheetFilename, worksheetPath, screeningPath, launchPlanPath } of scopedPaidPilots) {
+    assert.deepEqual(paidPilotRoute(borough), { path, resultFilename, worksheetFilename, worksheetPath });
+    assert.equal(readPaidPilotBorough(path), borough);
+    assert.equal(readPaidPilotBorough(worksheetPath), undefined);
+    assert.equal(getNycResearchMetadata(worksheetPath), null);
+    assert.deepEqual(getNycResearchMetadata('#' + path + '/?marker=ignored'), getNycResearchMetadata(path));
+    const html = render(path);
+    const worksheet = formatPaidPilotWorksheet(borough);
+    assert.ok(html.includes(`<title>${name} paid pilot comparison · Flow</title>`));
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}" />`));
+    assert.ok(html.includes('<h1 id="flow-research-heading">Compare paid pilots</h1>'));
+    assert.ok(html.includes(`Collection location · ${name}. Use results collected in this borough. Participants may live anywhere.`));
+    assert.ok(worksheet.includes(`Collection location · ${name}`));
+    assert.match(worksheet, /Participants may live anywhere/);
+    assert.notEqual(worksheet, formatPaidPilotWorksheet());
+    assert.ok(html.includes(`href="${worksheetPath}" download="${worksheetFilename}">Download blank worksheet</a>`));
+    assert.ok(html.includes(`href="${screeningPath}">Back to the screening test</a>`));
+    assert.ok(html.includes(`href="${launchPlanPath}">Back to the launch plan</a>`));
+    assert.ok(render(screeningPath).includes(`href="${path}">Compare paid pilots</a>`));
+    assert.ok(render(launchPlanPath).includes(`href="${path}">Compare paid pilot results</a>`));
+    assert.ok(html.includes(`<summary>${paidPilotTerms.title}</summary>`));
+    for (const source of [...paidPilotTerms.sources, paidPilotPaymentSource]) {
+      assert.ok(html.includes(`href="${source.url}"`), source.title);
+      assert.ok(worksheet.includes(source.url), source.title);
+    }
+  }
+
+  for (const invalid of ['hempstead', 'Queens', 'queens//', 'queens/extra']) {
+    const path = paidPilotPath + '/' + invalid;
+    assert.equal(readPaidPilotBorough(path), undefined);
+    assert.equal(getNycResearchMetadata(path), null);
+  }
+  assert.equal(readPaidPilotBorough(paidPilotPath + '/queens?borough=bronx'), undefined);
+  assert.deepEqual(getNycResearchMetadata(paidPilotPath + '/queens?borough=bronx'), getNycResearchMetadata(paidPilotPath + '/queens'));
+});
+
+test('static paid pilots link to every collection location without obscuring the worksheet or payment terms', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+  const locations = [{ name: 'Borough unspecified', path: paidPilotPath }, ...scopedPaidPilots];
+  for (const { path } of locations) {
+    const html = render(path);
+    const locationPicker = /<details class="flow-paid-pilot-locations"><summary>Change collection location<\/summary>([\s\S]*?)<\/details>/.exec(html);
+    assert.ok(locationPicker, path);
+    assert.ok(locationPicker[1].includes('aria-label="Collection locations"'));
+    const links = [...locationPicker[1].matchAll(/<a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(([, href, current, name]) => [name, href, Boolean(current)]),
+      locations.map(location => [location.name, location.path, location.path === path]));
+    const worksheet = html.indexOf('>Download blank worksheet</a>');
+    const terms = html.indexOf(`<summary>${paidPilotTerms.title}</summary>`);
+    assert.ok(worksheet > 0 && worksheet < terms && terms < locationPicker.index);
+    assert.ok(locationPicker.index < html.indexOf('After making the offer to two groups'));
+  }
+  assert.doesNotMatch(render('/nyc/investing/pilot/queens'), /Change collection location/);
+});
+
 test('the static atlas offers a citywide brief and all 35 field notes through native download links', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const atlas = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/muslim-markets'));
+  assert.ok(atlas.includes(`${brooklynFinancialEducation.title} · ${brooklynFinancialEducation.period}`));
+  assert.match(atlas, /saving and budgeting/i);
+  for (const { url } of brooklynFinancialEducation.sources) assert.ok(atlas.includes(`href="${url}"`));
   const citywideLink = `<a href="${atlasBriefPath}" download="${atlasBriefFilename}">Download citywide brief</a>`;
   const citywideIndex = atlas.indexOf(citywideLink);
   const notesStart = atlas.indexOf('<details class="flow-atlas-notes" id="borough-field-notes">');
@@ -258,7 +346,7 @@ test('each borough document shows all six tasks, local evidence and native next 
     }
     assert.ok(html.includes(`<a href="${path}" download="${filename}">Download the unfilled ${name} plan</a>`));
     assert.ok(html.includes(`href="/nyc/investing/pilot/${borough}"`));
-    assert.ok(html.includes(`href="${paidPilotPath}"`));
+    assert.ok(html.includes(`href="${paidPilotPath}/${borough}"`));
     const atlasQuery = borough === 'manhattan' ? '' : '?borough=' + borough;
     assert.ok(html.includes(`href="/nyc/muslim-markets${atlasQuery}">View ${name} on the borough atlas</a>`));
     assert.ok(html.includes(`<a href="${boroughPlanDirectory}">Choose another borough</a>`));
@@ -679,7 +767,9 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       const url = origin + page.path;
       const heading = page.heading.replaceAll('&', '&amp;');
       const pilot = scopedPilots.find(candidate => candidate.path === page.path);
-      const title = pilot ? `${pilot.name} screening pilot · Flow` : heading + ' · Flow';
+      const comparison = scopedPaidPilots.find(candidate => candidate.path === page.path);
+      const title = pilot ? `${pilot.name} screening pilot · Flow`
+        : comparison ? `${comparison.name} paid pilot comparison · Flow` : heading + ' · Flow';
       assert.ok(html.includes(`<title>${title}</title>`));
       assert.ok(html.includes(`<h1 id="flow-research-heading">${heading}</h1>`));
       assert.ok(html.includes(`<link rel="canonical" href="${url}" />`));
@@ -748,7 +838,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     await assertTextDownloads(base);
     await assertFieldCardResponses(base);
     for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path,
-      atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath]) {
+      atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath, scopedPaidPilots[0].worksheetPath]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
     }
@@ -804,7 +894,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     }
     const asset = await fetch(base + '/assets/entry.js?test=hidden');
     assert.equal(await asset.text(), files['assets/entry.js']);
-    for (const route of ['/nyc/industries/31', boroughPlanDirectory + '/unknown', '/nyc/investing/pilot/unknown', ...missingBriefPaths]) {
+    for (const route of ['/nyc/industries/31', boroughPlanDirectory + '/unknown', '/nyc/investing/pilot/unknown', paidPilotPath + '/unknown', ...missingBriefPaths]) {
       const unknown = await fetch(base + route, { headers: { Accept: 'text/html' }, redirect: 'manual' });
       assert.equal(unknown.status, 200, route);
       assert.match(unknown.headers.get('content-type'), /^text\/html/);

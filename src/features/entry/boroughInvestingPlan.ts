@@ -2,7 +2,7 @@ import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { boroughLayerNote, formatBoroughBrief } from '../nyc/boroughBrief.ts';
 import { formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_HOUSEHOLD_PERIOD, NYC_SOURCES } from '../nyc/index.ts';
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
-import { paidPilotPath } from '../pilot/paidPilotGuide.ts';
+import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
@@ -62,7 +62,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'Compare products and fees · ' + guide + '#fi-products',
     'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
-    'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotPath,
+    'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',
     'PRIMARY SOURCES',
     ...[screeningSource, ...investingServiceChecks.flatMap(check => check.sources), ...nycBankingBarriers.sources].map(source => source.title + ' · ' + source.url),
