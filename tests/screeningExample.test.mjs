@@ -51,6 +51,7 @@ test('both text exports preserve the model and identify source links as backgrou
       assert.ok(output.includes(content));
     }
     assert.equal(output.match(/Fictional reporting dates?/g)?.length, 1);
+    assert.equal(output.match(/A stock can pass a Shariah screen and still lose value\./g)?.length, 1);
     if (view === 'report') assert.doesNotMatch(output, /March 31, 2026/);
     for (const { label, value, detail } of model.measures) {
       assert.ok(output.includes(`${label} · ${value} · ${detail}`));

@@ -1,6 +1,6 @@
 import { NYC_SOURCES } from '../nyc/sources';
 import { baruchEquitiesManual, baruchScreeningPractice } from '../nyc/baruchScreeningPractice';
-import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation';
+import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
 import { queensMuseumWorkshop } from '../nyc/queensMuseumWorkshop';
@@ -23,6 +23,7 @@ export type Resource = {
   period: string;
   question: string;
   limit: string;
+  references?: readonly { title: string; url: string }[];
 };
 
 export const bankAccessReport = {
@@ -61,8 +62,8 @@ export const researchSources: Resource[] = [
   { topic: 'customers', ...NYC_SOURCES.sales, scope: 'NYC tax jurisdiction', period: 'Quarterly',
     question: 'Which taxable categories already generate sales in the city?', limit: 'Taxable sales and purchases cover only part of the market. Choose the matching industry and compare the same quarter across years.' },
   { topic: 'customers', ...investorParticipation.summary, publisher: investorParticipation.publisher,
-    scope: investorParticipation.scope, period: investorParticipation.period, question: 'How common is investing outside retirement accounts in New York State?',
-    limit: investorParticipation.finding + ' ' + investorParticipation.limit },
+    scope: investorParticipation.scope, period: investorParticipation.period, question: 'What do New York State adults report about investing and risk?',
+    limit: investorParticipationReading, references: investorParticipation.riskReferences },
   { topic: 'customers', title: investorMobileTrading.title, url: investorMobileTrading.report.url, publisher: investorMobileTrading.publisher,
     scope: investorMobileTrading.scope, period: investorMobileTrading.period, question: investorMobileTrading.question,
     limit: [investorMobileTrading.finding, investorMobileTrading.method, investorMobileTrading.limit].join(' ') },
@@ -111,7 +112,11 @@ export function isResearchTopic(value: string | null): value is ResearchTopic {
 export function resourceNotes(topic?: ResearchTopic) {
   const rows = researchSources.filter(row => !topic || row.topic === topic);
   const lines = ['FLOW / NYC RESEARCH SOURCES', topic ? researchTopics[topic] : 'All topics', 'References checked 3 December 2026.', ''];
-  for (const row of rows) lines.push(row.title, row.publisher + ' · ' + row.scope + ' · ' + row.period, row.question, row.limit, row.url, '');
+  for (const row of rows) {
+    lines.push(row.title, row.publisher + ' · ' + row.scope + ' · ' + row.period, row.question, row.limit, row.url);
+    for (const reference of row.references ?? []) lines.push(reference.title, reference.url);
+    lines.push('');
+  }
   if (!topic || topic === 'households') {
     lines.push('HOUSEHOLDS WITHOUT A BANK ACCOUNT · 2023', ...[bankAccessReport.city, ...bankAccessReport.boroughs].map(row =>
       row.name + ' · ' + row.households.toLocaleString('en-US') + ' households · ' + row.percent.toFixed(1) + '% of households in this area'),

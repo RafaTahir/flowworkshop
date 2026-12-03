@@ -40,7 +40,7 @@ const debtShareChange = latestDebtShare - earlierDebtShare;
 const sharedExample = {
   company: 'Example Company',
   status: 'Pending human review',
-  scope: 'This example illustrates one financial measure. A full review also checks business activity and applies the other criteria in the chosen rulebook.',
+  scope: 'This example illustrates one financial measure. A full review also checks business activity and applies the other criteria in the chosen rulebook. A stock can pass a Shariah screen and still lose value.',
   sourceNote: 'These references explain the concepts. Flow created the company, dates, and figures for this example.',
   sources: screeningExampleSources,
 } as const;

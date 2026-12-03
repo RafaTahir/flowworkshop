@@ -63,7 +63,9 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
     <ul className="fr-list">{rows.map(row => <li key={row.url}>
       <div><small>{researchTopics[row.topic]}</small><h2>{row.question}</h2><p>{row.limit}</p></div>
       <div className="fr-citation"><span>{row.scope} · {row.period}</span>
-        <a href={row.url} target="_blank" rel="noreferrer">{row.title} <ArrowUpRight size={15}/></a><small>{row.publisher}</small></div>
+        <a href={row.url} target="_blank" rel="noreferrer">{row.title} <ArrowUpRight size={15}/></a>
+        {row.references?.map(reference => <a key={reference.url} href={reference.url} target="_blank" rel="noreferrer">{reference.title} <ArrowUpRight size={15}/></a>)}
+        <small>{row.publisher}</small></div>
     </li>)}</ul>
     <div className="fe-crosslinks"><a href="#/entry/new-york">Open the NYC plan</a><a href="/nyc/muslim-markets">Explore the borough map</a><a href="#/nyc/compare">Compare two industries</a><a href="/nyc/investing">Compare investing services</a></div>
   </article>;

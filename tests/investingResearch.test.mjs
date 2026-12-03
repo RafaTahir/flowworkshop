@@ -171,16 +171,20 @@ test('the bank-account barrier comparison retains its citywide denominator and s
   assert.deepEqual(sources.map(item => new URL(item.url).hash), ['#page=8', '#page=19']);
 });
 
-test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {
+test('the investing guide and download distinguish statewide ownership from understanding of investment risk', () => {
   const group = investingEvidence.find(item => item.title === 'What New York State respondents reported');
-  const row = group?.findings.find(item => item.title === 'Investing outside retirement accounts in New York State');
+  const row = group?.findings.find(item => item.title === 'Investment ownership and risk in New York State');
   assert.ok(row);
   assert.match(row.period, /June–October 2024 · New York State · 500 adults, state-weighted online survey/);
   assert.match(row.finding, /38% reported that they or their household held.*outside retirement accounts/);
+  assert.match(row.finding, /separate question.*single company’s stock.*safer return than a stock mutual fund.*45% correctly answered false, 44% answered “don’t know,” and 10% answered true/);
+  assert.match(row.finding, /opt-in online panels using quotas.*State weights adjust for age and gender together, ethnicity, and education/);
   assert.match(row.finding, /local pilot would need to measure how many NYC Muslim investors would pay/);
   assert.match(row.question, /who already invest.*paid screening.*free option/);
-  assert.ok(row.sources.some(item => item.url.endsWith('/2024-NFCS-State-Summaries.zip')));
+  assert.ok(row.sources.some(item => item.url.endsWith('/2024-NFCS-State-Summaries.zip') && item.title.endsWith('New York, pp. 2 and 4')));
   assert.ok(row.sources.some(item => item.url.endsWith('/nfcs/data-and-downloads')));
+  assert.ok(row.sources.some(item => item.url.endsWith('/NFCS-2024-State-by-State-Questionnaire.pdf#page=33')));
+  assert.ok(row.sources.some(item => item.url.endsWith('/NFCS-2024-State-by-State-Methodology.pdf#page=2')));
   const research = investingResearchText();
   for (const field of [row.title, row.period, row.finding, row.question, ...row.sources.map(item => item.url)]) {
     assert.ok(research.includes(field));

@@ -39,16 +39,22 @@ test('each topic exports its complete source notes and only its selected publica
   for (const invalid of [null, '', 'unknown', '__proto__', 'constructor']) assert.equal(isResearchTopic(invalid), false);
 });
 
-test('customer notes preserve the FINRA statewide benchmark, survey population and local demand question', () => {
+test('the same FINRA state source includes ownership, investment risk and survey citations in customer notes', () => {
   const source = researchSources.find(row => row.title.includes('state summaries (ZIP) · New York'));
   assert.ok(source);
   assert.equal(source.topic, 'customers');
   assert.equal(source.publisher, 'FINRA Investor Education Foundation');
-  assert.match(source.title, /state summaries \(ZIP\) · New York, p\. 2/);
+  assert.match(source.title, /state summaries \(ZIP\) · New York, pp\. 2 and 4/);
   assert.equal(source.url, 'https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/2024-NFCS-State-Summaries.zip');
   const notes = resourceNotes('customers');
   assert.match(notes, /New York State · 500 adults, state-weighted online survey · June–October 2024/);
   assert.match(notes, /38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts/);
+  assert.match(notes, /separate question.*45% correctly answered false, 44% answered “don’t know,” and 10% answered true/);
+  assert.deepEqual(Array.from(source.references, reference => new URL(reference.url).hash), ['#page=33', '#page=2']);
+  for (const { title, url } of source.references) {
+    assert.ok(notes.includes(title + '\n' + url));
+    assert.ok(!resourceNotes('households').includes(url));
+  }
   assert.match(notes, /local pilot would need to measure how many NYC Muslim investors would pay/);
   assert.doesNotMatch(resourceNotes('households'), /National Financial Capability Study/);
 });

@@ -367,6 +367,10 @@ test('the non-interactive guide opens with the local takeaway and preserves each
   const groups = [...html.matchAll(/<details class="flow-demand-group">([\s\S]*?)<\/details>/g)];
   assert.equal(groups.length, investingEvidence.length);
   assert.equal(investingEvidence[0].title, 'Activity in New York City');
+  const statePanel = groups.find(match => match[1].includes('What New York State respondents reported'))?.[1];
+  assert.match(statePanel, /38% reported.*outside retirement accounts.*separate question.*45% correctly answered false, 44% answered “don’t know,” and 10% answered true/);
+  assert.ok(statePanel.includes('NFCS-2024-State-by-State-Questionnaire.pdf#page=33'));
+  assert.ok(statePanel.includes('NFCS-2024-State-by-State-Methodology.pdf#page=2'));
   for (const [index, group] of investingEvidence.entries()) {
     const section = groups[index][1];
     assert.ok(section.includes('<summary><h3>' + group.title));
@@ -505,6 +509,7 @@ test('static screening examples use closed disclosures and direct links to the e
     assert.equal(heading, example.heading);
     assert.ok(content.includes(`href="${screeningExampleDownloadPath(view)}" download="${option.filename}">${option.downloadLabel}</a>`));
     for (const text of [example.company, example.summary, example.period, example.status, example.scope]) assert.ok(content.includes(text));
+    assert.equal(content.match(/A stock can pass a Shariah screen and still lose value\./g)?.length, 1);
     assert.equal(content.match(/Fictional reporting dates?/g)?.length, 1);
     for (const { label, value, detail } of example.measures) {
       assert.ok(content.includes(`<dt>${label}</dt><dd><strong>${value}</strong> · ${detail}</dd>`));
