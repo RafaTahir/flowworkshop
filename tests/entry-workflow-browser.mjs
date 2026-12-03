@@ -46,7 +46,7 @@ try {
       const createObjectURL = await page.evaluateHandle(() => URL.createObjectURL);
       await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('Downloads unavailable'); }; });
       await page.getByRole('button', {name:'Download plan', exact:true}).click();
-      assert.match(await page.locator('pre.fe-copyable-text').innerText(), /DAY 90/);
+      assert.match(await page.getByRole('textbox', { name: 'Plan text for copying' }).inputValue(), /DAY 90/);
       await page.evaluate(original => { URL.createObjectURL = original; }, createObjectURL);
       await createObjectURL.dispose();
       await noOverflow();

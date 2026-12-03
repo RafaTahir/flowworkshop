@@ -8,6 +8,9 @@ import { ProgressNotice } from './ProgressNotice';
 import { entryHref, industryChoices } from './selection';
 import './actionProgress.css';
 
+type DownloadLocation = 'header' | 'checklist';
+type PlanDownload = { location: DownloadLocation; copyText?: string };
+
 export default function ActionBrief({ city, industry, day }: { city: GlobeCity; industry: string; day?: string | null }) {
   const option = industryChoices(city).find(item => item.id === industry);
   const chosen = option?.id ?? 'all';
@@ -28,11 +31,22 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
     return () => window.cancelAnimationFrame(frame);
   }, [day]);
   const [message, setMessage] = useState('');
-  const [showText, setShowText] = useState(false);
+  const [planDownload, setPlanDownload] = useState<PlanDownload | null>(null);
+  const copyText = useRef<HTMLTextAreaElement>(null);
   const [showLink, setShowLink] = useState(false);
   const publicLink = 'https://flowworkshop.vercel.app/' + entryHref(city.id, chosen);
+  const progressKey = completed.join(',');
+
+  useEffect(() => { setPlanDownload(null); }, [progressKey]);
+  useEffect(() => {
+    const output = copyText.current;
+    if (!planDownload?.copyText || !output) return;
+    output.focus();
+    output.select();
+  }, [planDownload]);
 
   function toggleSaved() {
+    setPlanDownload(null);
     planTracker.set(selection, 'bookmark', !saved);
     const state = planTracker.getSnapshot();
     if (state.pending || !state.readable) { setMessage(''); return; }
@@ -41,19 +55,31 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
       : 'Saved on this device.');
   }
 
-  function download() {
+  function download(location: DownloadLocation) {
     const filename = 'flow-' + city.id + '-' + chosen.replace(/[^a-zA-Z0-9-]/g, '-') + '-plan.txt';
+    const text = formatActionPlan(plan, completed);
+    setMessage('');
     try {
-      downloadText(filename, formatActionPlan(plan, completed));
-      setShowText(false);
-      setMessage('Your plan is ready to download.');
+      downloadText(filename, text);
+      setPlanDownload({ location });
     } catch {
-      setShowText(true);
-      setMessage('The download could not start. Select and copy the plan text below.');
+      setPlanDownload({ location, copyText: text });
     }
   }
 
+  function downloadFeedback(location: DownloadLocation) {
+    const result = planDownload?.location === location ? planDownload : null;
+    let notice = location === 'header' ? message : '';
+    if (result) notice = result.copyText ? 'The download could not start. Copy the plan text below.' : 'Download requested.';
+    return <>
+      <p className="fe-feedback" role="status">{notice}</p>
+      {result?.copyText && <textarea ref={copyText} className="fe-copyable-text" rows={8} readOnly
+        aria-label="Plan text for copying" value={result.copyText}/>}
+    </>;
+  }
+
   async function copyLink() {
+    setPlanDownload(null);
     try {
       await navigator.clipboard.writeText(publicLink);
       setShowLink(false);
@@ -82,16 +108,15 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
       </button> :
       <p className="fe-next-task fe-finished"><Check size={18} aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
     <div className="fe-actions">
-      <button className="fe-button fe-ink" onClick={download}><Download size={17} aria-hidden="true"/>Download plan</button>
+      <button className="fe-button fe-ink" onClick={() => download('header')}><Download size={17} aria-hidden="true"/>Download plan</button>
       <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
         {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
       </button>
       <button type="button" className="fe-small-link" onClick={() => void copyLink()}><Link2 size={15} aria-hidden="true"/>Copy public link</button>
       <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
     </div>
-    <p className="fe-feedback" role="status">{message}</p>
+    {downloadFeedback('header')}
     {showLink && <a className="fe-copyable-link" href={publicLink}>{publicLink}</a>}
-    {showText && <details className="fe-disclosure" open><summary>Plan text for copying</summary><pre className="fe-preserve fe-copyable-text" tabIndex={0}>{formatActionPlan(plan, completed)}</pre></details>}
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">
@@ -128,6 +153,13 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
             <a className="fe-button" href="/nyc/investing/pilot">Test stock screening with NYC volunteers</a>}
         </li>)}
       </ol>
+      {!next && <div className="fe-completed-export">
+        <button type="button" className="fe-button fe-ink" onClick={() => download('checklist')}>
+          <Download size={17} aria-hidden="true"/>Download completed checklist
+        </button>
+        <p>Includes your checked tasks, market evidence and source links.</p>
+        {downloadFeedback('checklist')}
+      </div>}
     </section>
 
     <h2>What the evidence says</h2>
