@@ -40,6 +40,7 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
     return examples(name).map(row => row.amount);
   }
   assert.deepEqual(amounts('Musaffa Self-Directed'), ['$60', '$60', '$62.50']);
+  assert.deepEqual(amounts('Manzil Trading'), ['$52', '$88', '$148']);
   assert.deepEqual(amounts('Musaffa Managed'), ['$60', '$120', '$187.50']);
   assert.deepEqual(amounts('Wahed Invest'), ['$60–$64.90', '$60–$109', '$60–$182.50']);
   assert.deepEqual(amounts('SPUS'), ['$4.50', '$45', '$112.50']);
@@ -51,12 +52,25 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   const direct = examples('Musaffa Self-Directed')[2];
   assert.match(direct.basis, /0\.25%.*\$24,000–\$99,999 advised.*Apple separately lists Invest Monthly at \$15/);
   assert.match(direct.source.url, /Form-ADV-Part-2A\.pdf#page=11$/);
+  const manzil = examples('Manzil Trading')[1];
+  assert.equal(manzil.kind, 'selfDirected');
+  assert.match(manzil.basis, /Standard Core plan with the full example balance invested.*\$48 a year plus 0\.40% of invested assets.*excludes uninvested cash.*separate broker or fund fees/);
+  assert.equal(manzil.source.url, 'https://www.manzil.co/halal-invest/trading');
+  assert.deepEqual(manzil.references.map(reference => reference.url), [
+    'https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf',
+    'https://www.manzil.co/services-agreement#page=9',
+  ]);
+  const manzilProduct = investingProducts.find(product => product.name === manzil.name);
+  assert.equal(manzilProduct.price, '$48/year + 0.40% of invested assets on Core');
+  assert.match(manzilProduct.cost, /\$100 in assets.*fully invested.*\$88 a year.*\$48 fixed fee billed at \$4 a month.*waived at \$100,000/);
   assert.match(examples('Musaffa Managed')[2].basis, /0\.75%.*\$15,000–\$99,999 managed.*Fund expenses/);
   const wahed = examples('Wahed Invest')[0];
   assert.match(wahed.basis, /0%–100% fee-eligible holdings.*combined balance.*net liquidation value.*exempts Wahed-fund holdings.*Fund and some custody expenses/);
   assert.match(wahed.source.url, /BRCHR_VRSN_ID=1060902#page=6$/);
   assert.match(examples('SPUS')[0].basis, /0\.45%.*full balance is held in SPUS.*bid–ask spread/);
   assert.match(examples('Zoya Pro')[0].basis, /one-year Pro listings.*Twelve monthly payments.*\$119\.88 or \$179\.88.*checkout/);
+  assert.match(examples('Zoya Pro')[0].basis, /help center lists \$14\.99\/month or \$119\.99\/year/);
+  assert.equal(examples('Zoya Pro')[0].references[0].url, 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost');
   assert.match(investingProducts.find(product => product.name === 'Zoya Pro').cost, /one-year plans from \$59\.99 to \$119\.99.*\$119\.88 or \$179\.88/);
   const premium = examples('Musaffa Premium')[0];
   assert.equal(premium.kind, 'screening');

@@ -1,6 +1,6 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
-import { annualCostRows, musaffaPremium } from './investingAnnualCosts.ts';
+import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
@@ -88,13 +88,13 @@ export const investingDemandNote = 'The local activity helps identify places to 
 export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
-    summary: 'Stock status is free. Pro adds screening reports and alerts when a status changes.',
-    service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Zoya tracks the portfolio. A connected broker executes trades and holds assets.',
-    cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Check your offer at checkout and any separate broker charges.',
+    summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.',
+    service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
+    cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
     question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
-    sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'),
+    sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
-      source('Zoya brokerage connections', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
+      source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
   },
   {
     name: 'Musaffa Premium', kind: 'screening',
@@ -116,6 +116,19 @@ export const investingProducts: InvestingProduct[] = [
     sources: [source('Musaffa direct pricing and excluded fees', 'https://musaffa.com/halal-investing-pricing/'),
       source('US App Store prices', 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'),
       source('Musaffa trading account agreement', 'https://musaffa.com/trading-customer-agreement/'), musaffaCRS, alpacaReport],
+  },
+  {
+    name: manzilTrading.name, kind: 'selfDirected',
+    price: `$${manzilTrading.annualFixedFee}/year + ${manzilTrading.assetFeeLabel} of invested assets on Core`,
+    period: 'U.S. Trading plan · September 2026 Form CRS',
+    summary: 'Choose and trade U.S. stocks and ETFs screened using Zoya’s AAOIFI methodology.',
+    service: 'You choose which stocks to buy from Manzil’s screened list. Alpaca Securities LLC executes trades and holds the assets. SEC records show a New York adviser notice filing effective March 25, 2026. Account opening depends on your eligibility and the applicable brokerage agreement.',
+    cost: `The published Core minimum is $${manzilTrading.minimumAssets} in assets. At a steady $10,000 fully invested, the standard fee is ${manzilTradingAnnualAmount(10000)} a year. The relationship summary shows the $${manzilTrading.annualFixedFee} fixed fee billed at $${manzilTrading.annualFixedFee / 12} a month. The fixed fee is waived at $${manzilTrading.subscriptionWaiverAssets.toLocaleString('en-US')}. Check your written fee schedule and any separate broker or fund fees.`,
+    question: 'Will the screened list cover what I want to buy, and how do the account fees compare with keeping my current broker?',
+    sources: [manzilTrading.feeSource, manzilTrading.relationshipSource, manzilTrading.billingSource,
+      source('Manzil direct investing and Zoya screening', 'https://salaam.manzil.us/post/direct-investing-vs.-managed-investing'),
+      source('Manzil’s self-directed execution and custody agreement', 'https://www.manzil.co/services-agreement#page=2'),
+      source('Manzil Investment Advisors and New York notice filing (SEC IAPD)', 'https://adviserinfo.sec.gov/firm/summary/308500'), alpacaReport],
   },
   {
     name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',

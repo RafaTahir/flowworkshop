@@ -72,10 +72,7 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
       'US provider and storefront prices checked ' + investingReview.label + '. Zoya offers a free stock status. Pro adds screening explanations and status alerts.',
       investingCostNote,
     ],
-    sources: investingProducts.map(product => ({
-      title: product.name + ' · ' + product.price + ' (' + product.period + ')',
-      url: product.sources[0].url,
-    })).concat(screeningSource),
+    sources: [],
   },
   'fi-demand': {
     action: { title: 'Test the $5 option with NYC volunteers', url: '/nyc/investing/pilot' },
@@ -317,6 +314,13 @@ function screeningExampleMarkup() {
     </div></details>`;
 }
 
+function investingProductsMarkup() {
+  return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
+    <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
+    ${paragraphs([product.service, product.cost, product.question])}
+    ${linkList(product.sources)}</details>`).join('\n');
+}
+
 function demandEvidenceMarkup() {
   return investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
@@ -335,7 +339,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
-      ${section.id === 'fi-products' ? annualCostMarkup() : ''}
+      ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}
       ${section.id === 'fi-demand' ? demandEvidenceMarkup() : ''}
       ${section.sources.length ? linkList(section.sources) : ''}</section>`;
   });
@@ -373,6 +377,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
       .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }
       .flow-annual-costs { margin-block: 1rem; }
+      .flow-investing-product { border-bottom: 1px solid #ccdad1; }
+      .flow-investing-product summary { min-height: 44px; font-weight: 650; }
       .flow-annual-costs summary { font-weight: 650; scroll-margin-top: .75rem; }
       .flow-annual-balance { margin-inline-start: .75rem; }
       .flow-research-document .flow-annual-rows { list-style: none; padding: 0; overflow-wrap: anywhere; }

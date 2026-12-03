@@ -10,7 +10,7 @@ const canonical = 'https://flowworkshop.vercel.app/nyc/investing';
 const researchFilename = 'flow-nyc-halal-investing-research.txt';
 const sections = { Products: 'fi-products', 'NYC demand': 'fi-demand', 'Launch checks': 'fi-checks' };
 const zoyaPrice = '$9.99 or $14.99 for one month';
-const zoyaSummary = 'Stock status is free. Pro adds screening reports and alerts when a status changes.';
+const zoyaSummary = 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.';
 const storeUrl = 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610';
 const customerPaths = {
   'Run a customer test': '/nyc/investing/pilot',

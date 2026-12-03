@@ -15,6 +15,25 @@ export const investingGuideSections = [
 
 export type InvestingFilter = keyof typeof investingFilters;
 
+const servicePhrases: Record<InvestingFilter, readonly string[]> = {
+  all: ['all', 'everything'],
+  screening: ['screen stocks', 'stock screening', 'check a stock'],
+  selfDirected: ['trade stocks', 'pick my own stocks', 'choose my own stocks', 'self directed trading'],
+  managed: ['managed investing', 'managed portfolio', 'have someone manage my investments'],
+  fund: ['funds', 'etf', 'etfs', 'invest in a fund'],
+  mainstream: ['mainstream', 'brokerage membership'],
+};
+
+export function spokenInvestingFilter(text: string): InvestingFilter | null {
+  const phrase = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/[-‐‑–]/g, ' ')
+    .replace(/^(?:please )?(?:show me |compare |i want to )?/, '').replace(/\s+please$/, '').replace(/\s+/g, ' ').trim();
+  for (const key of Object.keys(investingFilters) as InvestingFilter[]) {
+    const label = investingFilters[key].toLowerCase().replace(/-/g, ' ');
+    if (phrase === label || servicePhrases[key].includes(phrase)) return key;
+  }
+  return null;
+}
+
 export const annualBalances = [1000, 10000, 25000] as const;
 export type AnnualBalance = typeof annualBalances[number];
 export const defaultAnnualBalance: AnnualBalance = 10000;

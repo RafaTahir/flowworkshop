@@ -5,7 +5,7 @@ import { savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath } from '../nyc/boroughAtlasRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, type AnnualBalance, type InvestingFilter,
+  isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
@@ -62,6 +62,12 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const costs = useRef<HTMLDetailsElement>(null);
   const [costsOpen, setCostsOpen] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
+  const [serviceHint, setServiceHint] = useState('');
+  const serviceTiles = useRef<HTMLDivElement>(null);
+  function chooseService(next: InvestingFilter) {
+    setServiceHint('');
+    if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
+  }
   function chooseBalance(next: AnnualBalance) {
     setVoiceHint('');
     if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
@@ -115,13 +121,22 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       </div>
       <fieldset className="fi-filter">
         <legend>Filter by service</legend>
-        <div className="fe-tabs">
+        <div className="fe-tabs" ref={serviceTiles}>
           {(Object.keys(investingFilters) as InvestingFilter[]).map(option => <button
-            type="button" key={option} aria-pressed={filter === option} aria-controls="fi-results" onClick={() => {
-              if (option !== filter || invalid) window.location.hash = investingFilterHref(option, explicitBalance);
-            }}
+            type="button" key={option} value={option} aria-pressed={filter === option} aria-controls="fi-results"
+            onClick={() => chooseService(option)}
           >{investingFilters[option]}</button>)}
         </div>
+        <SpeakAnswer localOnly label="Speak a service" maxLength={100} onAnswer={answer => {
+          const next = spokenInvestingFilter(answer);
+          if (!next) {
+            setServiceHint('Say one service, such as “screen stocks” or “pick my own stocks”.');
+            return;
+          }
+          chooseService(next);
+          serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${next}"]`)?.focus();
+        }}/>
+        {serviceHint && <p className="fi-note" role="status">{serviceHint}</p>}
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>

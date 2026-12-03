@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
-import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
+import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
   screeningExampleOptions, screeningExampleViews,
@@ -105,7 +105,7 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   const nav = html.match(/<nav[^>]*aria-label="In this guide"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(nav);
   for (const [id, label, heading, finding, source] of [
-    ['fi-products', 'Products', 'Compare US products', 'Zoya Pro · $9.99 or $14.99 for one month (US iPhone listing)', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'],
+    ['fi-products', 'Products', 'Compare US products', '<summary>Zoya Pro</summary>', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'],
     ['fi-demand', 'NYC demand', 'What the evidence says about NYC demand', '12.7% of a 2014 US Muslim consumer spending estimate', NYC_SOURCES.mcn.url],
     ['fi-checks', 'Launch checks', 'What to check before launch', 'Which firm would execute trades and hold customer assets?', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'],
   ]) {
@@ -260,6 +260,20 @@ test('the initial investing HTML has closed annual-cost examples with every fee 
       }
     }
   }
+});
+
+test('before JavaScript loads every provider has a readable service, fee and primary sources', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = renderNycResearchPage(template, nycResearchPages[0]);
+  const panels = [...html.matchAll(/<details class="flow-investing-product">([\s\S]*?)<\/details>/g)];
+  assert.equal(panels.length, investingProducts.length);
+  const escape = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&#39;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  investingProducts.forEach((product, index) => {
+    const panel = panels[index][1];
+    assert.ok(panel.startsWith('<summary>' + escape(product.name) + '</summary>'));
+    for (const detail of [product.price, product.service, product.cost, product.question]) assert.ok(panel.includes(escape(detail)));
+    for (const item of product.sources) assert.ok(panel.includes(`href="${escape(item.url)}"`));
+  });
 });
 
 test('static screening examples use closed disclosures and direct links to the enclosed views and downloads', async () => {
