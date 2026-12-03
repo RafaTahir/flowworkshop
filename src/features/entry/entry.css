@@ -98,6 +98,11 @@
 .fe-tabs button,.fe-crosslinks a { min-height: 42px; padding: 8px 14px; background: white; border: 1px solid var(--fe-line); border-radius: 24px; font-weight: 550; font-size: .9rem; }
 .fe-tabs [aria-pressed="true"],.fe-shell .fe-ink { color: white; background: #214f3b; border-color: #214f3b; }
 .fe-picker .fe-choice-grid { margin-top: 16px; }
+.fe-industry-choices { gap: 8px; }
+.fe-shell .fe-industry-choices .fe-choice { gap: 10px; padding: 8px 12px; }
+.fe-industry-choices .fe-choice > svg { width: 18px; flex-basis: 18px; }
+.fe-industry-choices strong { display: block; line-height: 1.2; }
+.fe-industry-choices small { margin-top: 2px; font-size: .8125rem; line-height: 1.25; }
 .fe-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 24px; }
 .fe-feedback,.fe-date { color: var(--fe-muted); font-size: .875rem; margin: 12px 0; }
 .fe-start,.fe-status { background: #e4efdd; border: 1px solid #c6dabd; border-radius: 9px; padding: 21px 24px; }
