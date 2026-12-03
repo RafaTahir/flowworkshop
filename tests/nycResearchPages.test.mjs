@@ -42,6 +42,7 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.equal(paid.heading, 'Compare paid pilots');
   assert.ok(paid.sources.some(source => source.url === paidPilotPaymentSource.url));
   assert.ok(pilot.links.some(link => link.url === paid.path));
+  assert.ok(investing.links.some(link => link.url === paid.path));
   assert.equal(pilot.heading, 'Test a $5 screening subscription');
   assert.ok(investing.links.some(link => link.url === pilot.path));
   assert.ok(investing.sources.some(source => source.url === 'https://ag.ny.gov/investment-advisers-faq'));

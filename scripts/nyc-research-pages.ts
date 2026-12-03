@@ -87,7 +87,6 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
     sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology, ...queensLanguageAccess.sources],
   },
   'fi-checks': {
-    action: { title: 'Compare paid pilots', url: paidPilotPath },
     details: [
       'Would everyone see the same stock report, or would the app recommend trades based on someone’s holdings? Paid stock analysis can raise federal and New York adviser-registration questions.',
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
@@ -105,7 +104,10 @@ const hubs: readonly ResearchPage[] = [
     details: [],
     sources: [...investingRegulators, screeningSource, NYC_SOURCES.mcn, householdSpending.source],
     linksHeading: 'Test the proposed price',
-    links: [{ title: 'Run a customer test', url: '/nyc/investing/pilot' }],
+    links: [
+      { title: 'Run a customer test', url: '/nyc/investing/pilot' },
+      { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
+    ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
   }),
   researchPage('/nyc/muslim-markets', {

@@ -43,6 +43,8 @@
 .fi-example-sources a { color: var(--fi-link); text-decoration: underline; text-underline-offset: .15rem; }
 .fi-run-test { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
 .fi-run-test span { color: var(--fi-muted); font-size: .9rem; }
+.fi-paid-link { margin-top: .25rem; color: var(--fi-muted); font-size: .9rem; }
+.fi-paid-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fe-ink); text-decoration: underline; text-underline-offset: .2em; }
 .fi-intro > div, .fi-section-head > .fi-export { min-width: 0; max-width: 100%; }
 .fi-export-status { color: var(--fi-muted); font-size: .875rem; margin: .4rem 0 0; }
 .fi-export-status:empty { margin: 0; }

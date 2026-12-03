@@ -194,8 +194,16 @@ try {
   console.log('JavaScript-disabled public page and genuine blank worksheet GET/download passed at 320px.');
 
   await inBrowser({}, async (page, context) => {
+    await load(page, origin + '/nyc/investing');
+    const shortcut = link(page, editorTitle);
+    await shortcut.waitFor();
+    const bounds = await shortcut.boundingBox();
+    assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, 'Both pilot paths should be visible on the first phone screen');
+    await touch(shortcut);
+    await expectFresh(page);
+    await keyboard(page.getByRole('link', { name: /Back to the screening test/ }));
+    await page.waitForURL(interview);
     // Nine fixture answers put the next public interview one answer away from facilitator results.
-    await load(page, interview);
     await button(page, 'Start an interview').waitFor();
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({
       counts: { free: 3, monthly: 4, neither: 2 }, last: 'neither',
