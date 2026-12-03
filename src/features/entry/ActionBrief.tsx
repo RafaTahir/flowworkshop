@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
+import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
+import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
+import { boroughInvestingFilename, boroughInvestingPlanPath } from './boroughInvestingRoute';
+import { boroughPlanTitle } from './planBookmarks';
+import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
 import { actionPlanFilename, allIndustriesOption } from './planMetadata';
 import { ProgressNotice } from './ProgressNotice';
@@ -12,17 +17,19 @@ import './actionProgress.css';
 type DownloadLocation = 'header' | 'checklist';
 type PlanDownload = { location: DownloadLocation; copyText?: string };
 
-export default function ActionBrief({ city, industry, day }: { city: GlobeCity; industry: string; day?: string | null }) {
+export default function ActionBrief({ city, industry, day, borough }: { city: GlobeCity; industry: string; day?: string | null; borough?: AtlasBoroughId }) {
   const option = industryChoices(city).find(item => item.id === industry);
   const { id: chosen, label: industryLabel } = option ?? allIndustriesOption;
-  const plan = useMemo(() => buildActionPlan(city, chosen, industryLabel), [city, chosen, industryLabel]);
+  const plan = useMemo(() => borough ? buildBoroughInvestingPlan(borough) : buildActionPlan(city, chosen, industryLabel), [city, chosen, industryLabel, borough]);
   const workspace = usePlanTracking();
-  const tracked = workspace.plans.find(row => row.cityId === city.id && row.industry === chosen);
+  const tracked = workspace.plans.find(row => row.cityId === city.id && row.industry === chosen && row.borough === borough);
   const completed = tracked?.completed ?? [];
   const saved = tracked?.bookmarked ?? false;
   const status = checklistStatus(plan.phases, completed);
   const next = status.next;
-  const selection = { cityId: city.id, industry: chosen };
+  const mapOrigin = window.history.state?.flowAtlasReturn;
+  const boroughEvidence = borough && (investingPlanBorough(mapOrigin) === borough ? savedAtlasPath(mapOrigin) : null);
+  const selection = { cityId: city.id, industry: chosen, borough };
   const tiles = useRef(new Map<ActionStepId, HTMLButtonElement>());
   const phaseHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -34,7 +41,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
   const [planDownload, setPlanDownload] = useState<PlanDownload | null>(null);
   const copyText = useRef<HTMLTextAreaElement>(null);
   const [showLink, setShowLink] = useState(false);
-  const publicLink = 'https://flowworkshop.vercel.app/' + entryHref(city.id, chosen);
+  const publicLink = 'https://flowworkshop.vercel.app' + (borough ? boroughInvestingPlanPath(borough) : '/' + entryHref(city.id, chosen));
   const progressKey = completed.join(',');
 
   useEffect(() => { setPlanDownload(null); }, [progressKey]);
@@ -59,7 +66,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
     const text = formatActionPlan(plan, completed);
     setMessage('');
     try {
-      downloadText(actionPlanFilename(city.id, chosen), text);
+      downloadText(borough ? boroughInvestingFilename(borough) : actionPlanFilename(city.id, chosen), text);
       setPlanDownload({ location });
     } catch {
       setPlanDownload({ location, copyText: text });
@@ -92,8 +99,8 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
   return <article className="fe-wrap fe-page fe-brief">
     <a className="fe-back" href="#/">‹ Home</a>
     <header>
-      <p className="fe-overline">Market-entry action plan</p><h1>{city.name}</h1>
-      <p className="fe-lede">{plan.industry} · {status.overview}</p>
+      <p className="fe-overline">Market-entry action plan</p><h1>{borough ? boroughPlanTitle(borough) : city.name}</h1>
+      <p className="fe-lede">{!borough && plan.industry + ' · '}{status.overview}</p>
     </header>
     {next ?
       <button type="button" className="fe-next-task" aria-labelledby="next-action-day next-action-title"
@@ -119,8 +126,9 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">
-      <a href="/nyc/muslim-markets"><MapPinned aria-hidden="true"/>Muslim markets in New York</a>
-      <a href={'/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>
+      <a href={boroughEvidence ?? (borough ? atlasPath({ borough, layer: 'finance' }) : '/nyc/muslim-markets')}><MapPinned aria-hidden="true"/>{borough ? 'Open the borough evidence' : 'Muslim markets in New York'}</a>
+      {borough ? <a href="/nyc/investing#fi-products"><Building2 aria-hidden="true"/>Compare investing products</a>
+        : <a href={'/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>}
     </div>}
 
     <section className="fe-tracker" aria-labelledby="checklist-heading">
@@ -149,7 +157,9 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
           })}</ul>
           <p className="fe-outcome"><strong>What you’ll create</strong> {phase.deliverable}</p>
           {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
-            <a className="fe-button" href="/nyc/investing/pilot">Test stock screening with NYC volunteers</a>}
+            <a className="fe-button" href={borough ? '/nyc/investing#fi-checks' : '/nyc/investing/pilot'}>{borough ? 'Review the launch requirements' : 'Test stock screening with NYC volunteers'}</a>}
+          {borough && phase.day === 30 && <a className="fe-button" href="/nyc/investing/pilot">Run the one-question screening test</a>}
+          {borough && phase.day === 90 && <a className="fe-button" href="/nyc/investing/paid-pilots">Compare paid pilot results</a>}
         </li>)}
       </ol>
       {!next && <div className="fe-completed-export">
@@ -167,7 +177,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
       <details><summary>Open question and next action</summary><p>{item.gap}</p><p>{item.action}</p></details>
       <a href={item.url} target="_blank" rel="noreferrer">{item.source}</a>
     </section>)}</div>
-    {plan.sectorDetail && <details className="fe-disclosure"><summary>Industry evidence included in this download</summary><p className="fe-preserve">{plan.sectorDetail}</p></details>}
+    {plan.sectorDetail && <details className="fe-disclosure"><summary>{borough ? 'Borough evidence and pilot resources' : 'Industry evidence included in this download'}</summary><p className="fe-preserve">{plan.sectorDetail}</p></details>}
     {plan.contextCredits.length > 0 && <details className="fe-disclosure"><summary>Sources and reuse notes</summary>{plan.contextCredits.map(line => <p key={line}>{line}</p>)}</details>}
     <div className="fe-crosslinks"><a href={'#/city/' + city.id + '/launch-path'}>Read the {city.name} launch guide</a>
       <a href="#/markets">Choose another market</a>{chosen !== 'all' && <a href={entryHref(city.id)}>All-industry plan</a>}

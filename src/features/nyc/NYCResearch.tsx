@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin 
 import { downloadText } from '../../lib/downloadText';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
+import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
@@ -438,6 +439,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const programToFocus = useRef<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
   const profileHeading = useRef<HTMLHeadingElement>(null);
+  const planChoices = useRef<HTMLDetailsElement>(null);
   const station = atlas.activity.find(row => row.borough.id === borough)!;
   const selected = station.borough.fips;
   const financeEvents = programsFor(selected);
@@ -445,6 +447,19 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const comparison = layer === 'households' ? null : comparisons[layer];
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
   const showsMapValue = layer !== 'schools' && layer !== 'counseling';
+
+  useEffect(() => {
+    function showPlanChoices() {
+      if (window.location.hash !== '#' + boroughInvestingPlansFragment || !planChoices.current) return;
+      planChoices.current.open = true;
+      const summary = planChoices.current.querySelector('summary');
+      summary?.focus({ preventScroll: true });
+      summary?.scrollIntoView({ block: 'start' });
+    }
+    showPlanChoices();
+    window.addEventListener('hashchange', showPlanChoices);
+    return () => window.removeEventListener('hashchange', showPlanChoices);
+  }, []);
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
@@ -486,7 +501,13 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
     <section className="nyc-investing-intro">
       <div>
         <h2>Research Islamic investing</h2>
-        <p>Compare US investing products and fees, review the evidence on NYC demand and download the research.</p>
+        <p>Compare US investing services or choose a borough for a 90-day launch checklist with local evidence.</p>
+        <details ref={planChoices} className="nyc-plan-choices">
+          <summary id={boroughInvestingPlansFragment}>Choose a borough investing plan</summary>
+          <ul aria-label="Borough launch plans">{NYC_BOROUGHS.map(item => <li key={item.id}>
+            <a href={boroughInvestingPlanPath(item.id)} className="nyc-button">{item.name}</a>
+          </li>)}</ul>
+        </details>
       </div>
       <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
     </section>
@@ -542,6 +563,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
           <span className="nyc-meta">{station.borough.county}</span>
           <h2 tabIndex={-1} ref={profileHeading}>{station.borough.name}</h2>
         </div>
+        {(layer === 'finance' || layer === 'affiliation') &&
+          <a className="nyc-button nyc-primary" href={boroughInvestingPlanPath(borough)}>Open the {station.borough.name} investing plan<ArrowRight size={17} aria-hidden="true"/></a>}
         {layer === 'finance' ? <>
           <div className="nyc-school-note">
             <h3>Documented Islamic finance programs</h3>

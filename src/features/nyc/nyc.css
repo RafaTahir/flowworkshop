@@ -136,6 +136,8 @@ html.light .nyc-research {
 .nyc-sector-summary > div, .nyc-investing-intro > div { flex: 1 1 24rem; min-width: 0; }
 .nyc-investing-intro { border-color: var(--nyc-accent); background: color-mix(in srgb, var(--nyc-accent) 7%, var(--nyc-card)); }
 .nyc-investing-intro h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); }
+.nyc-plan-choices summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--nyc-accent); font-weight: 650; scroll-margin-block-start: 5rem; }
+.nyc-plan-choices ul { display: flex; flex-wrap: wrap; gap: .45rem; list-style: none; margin: .25rem 0; padding: 0; }
 .nyc-sector-summary h2, .nyc-borough-profile h2 { margin-top: .35rem; }
 .nyc-sector-summary p, .nyc-pilot p, .nyc-investing-intro p { max-width: 65ch; margin-top: .55rem; color: var(--nyc-muted); }
 .nyc-meta { color: var(--nyc-accent); font-size: .8rem; font-weight: 650; }

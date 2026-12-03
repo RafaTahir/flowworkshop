@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { savedAtlasPath } from '../../lib/publicResearchLocation';
-import { atlasBasePath } from '../nyc/boroughAtlasRoute';
+import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
+import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
+import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
   isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
@@ -56,6 +57,8 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
 export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
   const atlasReturn = savedAtlasPath(window.history.state?.flowAtlasReturn) ?? atlasBasePath;
+  const originBorough = investingPlanBorough(window.history.state?.flowAtlasReturn);
+  const boroughName = boroughGeography.find(item => item.id === originBorough)?.name;
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
   const explicitBalance = readAnnualBalance(balanceParam);
@@ -213,6 +216,9 @@ export default function InvestingResearch({ selected = null, balanceParam = null
 
     <section className="fi-findings" aria-labelledby={launch.id}>
       <h2 id={launch.id} tabIndex={-1}>{launch.heading}</h2>
+      <a className="fe-button" href={originBorough ? boroughInvestingPlanPath(originBorough) : atlasBasePath + '#' + boroughInvestingPlansFragment}>
+        {boroughName ? 'Open the ' + boroughName + ' investing plan' : 'Choose a borough investing plan'}
+      </a>
       <details className="fi-purification">
         <summary>{dividendPurification.heading}</summary>
         <p id="fi-purification" tabIndex={-1}>{dividendPurification.description}</p>
