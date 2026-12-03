@@ -1,6 +1,7 @@
 import { NYC_SOURCES } from '../nyc/sources';
-import { investorParticipation } from '../nyc/investorParticipation';
+import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
+import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
 import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
@@ -38,6 +39,10 @@ export const bankAccessReport = {
 };
 
 export const researchSources: Resource[] = [
+  { topic: 'customers', title: halalInvestingInterest.dataset.title, url: halalInvestingInterest.dataset.url,
+    publisher: halalInvestingInterest.publisher, scope: halalInvestingInterest.scope, period: halalInvestingInterest.period,
+    question: halalInvestingInterest.question,
+    limit: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit + ' Flow summarizes the NY row under CC BY 4.0.' },
   { topic: 'customers', title: 'Commercial District Needs Assessments', publisher: 'NYC Small Business Services',
     url: 'https://www.nyc.gov/site/sbs/neighborhoods/commercial-district-needs-assessments.page', scope: 'Commercial corridors', period: 'Varies by district report',
     question: 'What do shoppers and merchants in a specific neighborhood say is missing?', limit: 'Each report covers selected corridors and survey participants. Check fieldwork dates and the number of respondents.' },
@@ -46,6 +51,9 @@ export const researchSources: Resource[] = [
   { topic: 'customers', ...investorParticipation.summary, publisher: investorParticipation.publisher,
     scope: investorParticipation.scope, period: investorParticipation.period, question: 'How common is investing outside retirement accounts in New York State?',
     limit: investorParticipation.finding + ' ' + investorParticipation.limit },
+  { topic: 'customers', title: investorMobileTrading.title, url: investorMobileTrading.report.url, publisher: investorMobileTrading.publisher,
+    scope: investorMobileTrading.scope, period: investorMobileTrading.period, question: investorMobileTrading.question,
+    limit: [investorMobileTrading.finding, investorMobileTrading.method, investorMobileTrading.limit].join(' ') },
   { topic: 'customers', title: 'Employment discrimination reported by Muslim New Yorkers', publisher: 'NYC Commission on Human Rights',
     url: 'https://www.nyc.gov/assets/cchr/downloads/pdf/publications/MASAJS_Report.pdf#page=12',
     scope: 'Five boroughs · residents age 16 and older', period: 'Survey fielded October 12–December 4, 2017',

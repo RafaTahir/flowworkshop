@@ -4,7 +4,7 @@ import { ANSWER_SECONDS, answerWav, localRecognizer } from './capture';
 import { loadOfflineModel, transcribeOffline } from './offline';
 import type { Model } from 'vosk-browser';
 
-type Phase = 'idle' | 'checking' | 'consent' | 'loading-model' | 'recording' | 'transcribing' | 'review' | 'device';
+type Phase = 'idle' | 'checking' | 'consent' | 'loading-model' | 'recording' | 'transcribing' | 'review' | 'device' | 'recovery';
 interface Props {
   onAnswer: (text: string) => void;
   label?: string;
@@ -36,6 +36,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
   const controls = useRef<HTMLSpanElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const onDeviceChoice = useRef<HTMLButtonElement>(null);
+  const closeVoice = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const restoreOpener = useRef(false);
   const endpoint = localOnly ? null : configuredEndpoint();
@@ -64,6 +65,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     const focused = document.activeElement;
     if (focused !== document.body && !controls.current?.contains(focused)) return;
     if (phase === 'consent') onDeviceChoice.current?.focus();
+    if (phase === 'recovery') closeVoice.current?.focus();
     if (phase === 'device' || phase === 'review') editor.current?.focus();
   }, [phase]);
 
@@ -75,10 +77,10 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     setPhase('idle');
     setMessage('');
   }
-  function fallback(reason: string) {
+  function fallback(reason: string, next: 'device' | 'recovery' = 'recovery') {
     resetSession(session.current);
     session.current = {};
-    setPhase('device');
+    setPhase(next);
     setMessage(reason);
   }
   function review(text: string) {
@@ -96,7 +98,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     if (attempt !== version.current) return;
     if (!recognition) {
       if (typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined' && typeof OfflineAudioContext !== 'undefined') setPhase('consent');
-      else fallback('Use your device’s dictation in the answer below, or return to the tiles.');
+      else fallback('Use your device’s dictation in the answer below, or return to the tiles.', 'device');
       return;
     }
     let text = '';
@@ -116,7 +118,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
       session.current = {};
       review(text);
     };
-    recognition.onerror = event => { if (attempt === version.current) fallback(event.error === 'not-allowed' ? 'Microphone access was declined. You can use a tile or your device keyboard.' : 'Local speech recognition was interrupted. You can use device dictation.'); };
+    recognition.onerror = event => { if (attempt === version.current) fallback(event.error === 'not-allowed' ? 'Microphone access was declined. Choose a tile or use device dictation.' : 'Local speech recognition was interrupted. Choose a tile or use device dictation.'); };
     try {
       recognition.start();
       setPhase('recording');
@@ -131,17 +133,12 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     let model: Model | undefined;
     const disposeModel = () => { model?.terminate(); model = undefined; };
     session.current = { cancel: () => { controller.abort(); disposeModel(); } };
-    setPhase(mode === 'offline' ? 'loading-model' : 'checking');
+    setPhase('checking');
     let stream: MediaStream | undefined;
     let recorder: MediaRecorder | undefined;
     let chunks: Blob[] = [];
     const release = () => { stream?.getTracks().forEach(track => track.stop()); };
     try {
-      if (mode === 'offline') {
-        model = await loadOfflineModel(controller.signal);
-        if (attempt !== version.current) { disposeModel(); return; }
-        setPhase('checking');
-      }
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 }, video: false });
       if (attempt !== version.current) { release(); return; }
       recorder = new MediaRecorder(stream);
@@ -164,13 +161,28 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
         release();
         window.clearTimeout(session.current.timer);
         if (attempt !== version.current) return;
-        setPhase('transcribing');
-        session.current = { cancel: () => { controller.abort(); disposeModel(); }, timer: window.setTimeout(() => controller.abort(), mode === 'offline' ? 50000 : 25000) };
+        let wav: Blob | undefined;
+        setPhase(mode === 'offline' ? 'loading-model' : 'transcribing');
+        session.current = { cancel: () => {
+          chunks = [];
+          wav = undefined;
+          controller.abort();
+          disposeModel();
+        } };
+        if (mode === 'server') session.current.timer = window.setTimeout(() => controller.abort(), 25000);
         try {
-          const wav = await answerWav(new Blob(chunks, { type: activeRecorder.mimeType }));
+          wav = await answerWav(new Blob(chunks, { type: activeRecorder.mimeType }));
           chunks = [];
           if (attempt !== version.current) return;
-          if (model) {
+          if (mode === 'offline') {
+            try { model = await loadOfflineModel(controller.signal); }
+            catch {
+              if (attempt === version.current) fallback('On-device English could not load. Choose a tile, use device dictation, or try voice again when connected.');
+              return;
+            }
+            if (attempt !== version.current) return;
+            setPhase('transcribing');
+            session.current.timer = window.setTimeout(() => controller.abort(), 50000);
             const text = await transcribeOffline(model, wav, controller.signal);
             if (attempt === version.current) review(text);
             return;
@@ -184,6 +196,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
           if (attempt === version.current) fallback(error instanceof Error && error.message.startsWith('Voice service') ? error.message : 'Transcription could not finish. Try device dictation.');
         } finally {
           chunks = [];
+          wav = undefined;
           disposeModel();
           if (attempt === version.current) { window.clearTimeout(session.current.timer); session.current = {}; }
         }
@@ -191,10 +204,12 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
       activeRecorder.start();
       setPhase('recording');
       session.current.timer = window.setTimeout(stop, ANSWER_SECONDS * 1000);
-    } catch {
+    } catch (error) {
       release();
       disposeModel();
-      if (attempt === version.current) fallback('Voice could not start. Check your connection and microphone permission, or use device dictation.');
+      if (attempt === version.current) fallback(error instanceof DOMException && error.name === 'NotAllowedError'
+        ? 'Microphone access was declined. Choose a tile or use device dictation.'
+        : 'The microphone could not start. Choose a tile or use device dictation.');
     }
   }
 
@@ -205,13 +220,18 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     onAnswer(answer);
   }
 
+  function close() {
+    restoreOpener.current = true;
+    clear();
+  }
+
   return <span className="flow-voice" ref={controls}>
     {phase === 'idle' && <button ref={opener} type="button" onClick={() => void begin()}><Mic size={15} aria-hidden="true"/>{label}</button>}
-    {phase === 'consent' && <><span>Speak for up to 30 seconds. On-device English downloads a 41 MB model the first time. Your audio stays on this device. <a href="/licenses/voice-vosk.txt" target="_blank" rel="noreferrer">Model license</a></span><button ref={onDeviceChoice} type="button" onClick={() => void record('offline')}>Use on-device English</button>
+    {phase === 'consent' && <><span>Speak for up to 30 seconds. The first time you use on-device English, a 41 MB model downloads after you finish speaking. Your audio stays on this device. <a href="/licenses/voice-vosk.txt" target="_blank" rel="noreferrer">Model license</a></span><button ref={onDeviceChoice} type="button" onClick={() => void record('offline')}>Use on-device English</button>
       {endpoint && <><span>{['localhost','127.0.0.1'].includes(new URL(endpoint).hostname) ? 'Alternatively, let the local Flow speech service transcribe this recording on your computer.' : 'Alternatively, send this recording through Flow to Deepgram for transcription. The audio is discarded after processing.'}</span>
         <button type="button" onClick={() => void record('server')}>Allow this one recording</button></>}
-      <button type="button" onClick={() => fallback('Use your keyboard’s dictation option.')}>Use device dictation</button></>}
-    {phase === 'loading-model' && <span role="status">Preparing on-device English…</span>}
+      <button type="button" onClick={() => fallback('Use your keyboard’s dictation option.', 'device')}>Use device dictation</button></>}
+    {phase === 'loading-model' && <span role="status">Microphone off. Preparing on-device English…</span>}
     {phase === 'checking' && <span role="status">Checking microphone…</span>}
     {phase === 'recording' && <><span role="status">Listening…</span><button type="button" onClick={() => session.current.stop?.()}>Finish speaking</button></>}
     {phase === 'transcribing' && <span role="status">Transcribing…</span>}
@@ -221,8 +241,12 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
       <button type="button" disabled={!draft.trim()} onClick={accept}>Use this answer</button>
       <button type="button" onClick={() => void begin()}>Try again</button>
     </>}
-    {phase !== 'idle' && <button type="button" onClick={() => { restoreOpener.current = true; clear(); }}>Cancel</button>}
+    {phase !== 'idle' && phase !== 'recovery' && <button type="button" onClick={close}>Cancel</button>}
     {message && <span role="status">{message}</span>}
+    {phase === 'recovery' && <>
+      <button type="button" ref={closeVoice} onClick={close}>Close voice input</button>
+      <button type="button" onClick={() => fallback('', 'device')}>Use device dictation</button>
+    </>}
   </span>;
 }
 

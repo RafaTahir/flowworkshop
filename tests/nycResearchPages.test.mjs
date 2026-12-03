@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
-import { nycResearchHtml, nycResearchPages, renderNycResearchPage } from '../scripts/nyc-research-pages.ts';
+import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
+import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -69,6 +70,9 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   }
   assert.match(html, /nearly \$17 billion in total consumer spending by NYC Muslim households in 2016/);
   assert.match(html, /Current spending on investing tools requires separate local evidence/);
+  assert.match(html, /United States · 2,861 adults.*46% reported sometimes or frequently placing buy or sell orders/s);
+  assert.match(html, /NFCS_Investor_Survey_Report_White_Paper\.pdf#page=14/);
+  assert.match(html, /Among 39 responses labeled New York.*23% selected halal investing/);
   assert.match(html, /href="\/nyc\/investing\/pilot">Run a customer test</);
   assert.match(html, /<h2>Primary sources<\/h2>/);
   for (const page of otherPages) {
@@ -152,7 +156,15 @@ test('Vite emits all twenty-four public research documents with crawlable conten
     ]);
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
-    assert.deepEqual([...documents.keys()].sort(), ['index.html', ...targets.map(path => path.slice(1) + '/index.html')].sort());
+    assert.deepEqual([...documents.keys()].sort(), ['index.html', screeningFieldCard.path.slice(1), ...targets.map(path => path.slice(1) + '/index.html')].sort());
+    assert.equal(documents.get(screeningFieldCard.path.slice(1)), renderScreeningFieldCard());
+    const card = documents.get(screeningFieldCard.path.slice(1));
+    assert.ok(card.includes(screeningQuestion) && card.includes(screeningScenario));
+    for (const { label, detail } of screeningOptions) assert.ok(card.includes(label) && card.includes(detail));
+    assert.equal((card.match(/<i><\/i>/g) || []).length, screeningOptions.length * screeningLimit);
+    assert.doesNotMatch(card, /<script\b|<input\b|<iframe\b|<form\b|<link rel="stylesheet"/i);
+    const pilot = documents.get('nyc/investing/pilot/index.html');
+    assert.ok(pilot.includes(`href="${screeningFieldCard.path}" download="${screeningFieldCard.filename}"`));
 
     const assets = html => [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
     const shared = assets(documents.get('index.html'));

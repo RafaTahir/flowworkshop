@@ -121,7 +121,7 @@ test('Brooklyn summit proceedings and their limits appear in the investing guide
 });
 
 test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {
-  const group = investingEvidence.find(item => item.title === 'Demographic and US product context');
+  const group = investingEvidence.find(item => item.title === 'What New York State respondents reported');
   const row = group?.findings.find(item => item.title === 'Investing outside retirement accounts in New York State');
   assert.ok(row);
   assert.match(row.period, /June–October 2024 · New York State · 500 adults, state-weighted online survey/);
@@ -135,6 +135,27 @@ test('the investing guide and research download share the statewide benchmark an
     assert.ok(research.includes(field));
   }
   assert.ok(!investingComparisonText('all').includes(row.title));
+});
+
+test('mobile trading evidence preserves FINRA’s national investor base, answer categories, and limits', () => {
+  const group = investingEvidence.find(item => item.title === 'Demographic and US product context');
+  const row = group?.findings.find(item => item.title === 'Mobile app trading among U.S. investors');
+  assert.ok(row);
+  assert.match(row.period, /July–December 2024 · Published December 2025 · United States · 2,861 adults age 18 and older with non-retirement investments/);
+  assert.match(row.finding, /46% reported sometimes or frequently placing buy or sell orders through a mobile app for their non-retirement accounts/);
+  assert.match(row.finding, /C22_4.*primary or shared household investment decision-makers.*full sample, weighted by age and education/);
+  assert.match(row.finding, /national survey measures self-reported trading methods.*Local use of Shariah screening and willingness to pay/);
+  assert.match(row.question, /last considered buying a stock on your phone.*where did you check/);
+  assert.deepEqual(row.sources.map(item => item.url), [
+    'https://www.finrafoundation.org/sites/finrafoundation/files/2025-11/NFCS_Investor_Survey_Report_White_Paper.pdf#page=14',
+    'https://finrafoundation.org/sites/finrafoundation/files/2025-11/NFCS-2024-Investor-Questionnaire.pdf#page=7',
+    'https://finrafoundation.org/sites/finrafoundation/files/2025-11/NFCS-2024-Investor-Methodology.pdf#page=2',
+  ]);
+  const notes = investingResearchText();
+  for (const field of [row.title, row.period, row.finding, row.question, ...row.sources.map(item => item.url)]) {
+    assert.ok(notes.includes(field));
+  }
+  assert.doesNotMatch(investingComparisonText('all'), /46% reported/);
 });
 
 test('screening comparison and full research preserve Zoya’s free baseline, paid features and provider interpretation', () => {
@@ -171,4 +192,14 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   }
   assert.doesNotMatch(exported, /Robinhood Gold ·/);
   assert.ok(investingComparisonText('mainstream').includes('Robinhood Gold ·'));
+});
+test('HalalWallet interest keeps the New York response base, commercial setting and source in the research download', () => {
+  const finding = investingEvidence.flatMap(section => section.findings).find(row => row.finding.includes('HalalWallet'));
+  assert.ok(finding);
+  assert.match(finding.period, /March 7–April 26, 2026.*New York State.*39 responses/);
+  assert.match(finding.finding, /23% selected halal investing/);
+  assert.match(finding.finding, /commercial comparison site.*no borough breakdown, stock trades or paid subscriptions/);
+  const download = investingResearchText();
+  for (const source of finding.sources) assert.ok(download.includes(source.url));
+  assert.ok(download.includes(finding.question));
 });

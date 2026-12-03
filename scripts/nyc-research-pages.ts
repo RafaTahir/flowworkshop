@@ -4,17 +4,19 @@ import type { Plugin } from 'vite';
 import { investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingChecks, investingCostNote, investingDemandNote, investingProducts, investingReview } from '../src/features/entry/investingResearchData.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
-import { screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
+import { halalInvestingInterest } from '../src/features/nyc/halalInvestingInterest.ts';
+import { investorMobileTrading } from '../src/features/nyc/investorParticipation.ts';
 import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
-type Link = { title: string; url: string };
-type SectionContent = { details: readonly string[]; sources: readonly Link[] };
+type Link = { title: string; url: string; download?: string };
+type SectionContent = { details: readonly string[]; sources: readonly Link[]; action?: Link };
 type ResearchContent = {
   details: readonly string[];
   sources: readonly Link[];
@@ -60,12 +62,15 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
     })).concat(screeningSource),
   },
   'fi-demand': {
+    action: { title: 'Test the $5 option with NYC volunteers', url: '/nyc/investing/pilot' },
     details: [
       NYC_SOURCES.mcn.scope,
+      [halalInvestingInterest.period, halalInvestingInterest.finding, halalInvestingInterest.limit].join(' · '),
       [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
+      [investorMobileTrading.scope, investorMobileTrading.period, investorMobileTrading.finding, investorMobileTrading.limit].join(' · '),
       investingDemandNote,
     ],
-    sources: [NYC_SOURCES.mcn, householdSpending.source],
+    sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology],
   },
   'fi-checks': {
     details: [
@@ -110,10 +115,15 @@ export const nycResearchPages: readonly ResearchPage[] = [
   researchPage('/nyc/investing/pilot', {
     details: [
       'Invite up to ten volunteers, one at a time, to choose between a free stock status, a proposed $5 monthly plan with explanations and alerts, or neither.',
-      'Open the interactive test to tally choices on this device. Participation is voluntary. The result measures stated preference and involves no purchase.',
+      'The interactive test counts choices in this tab. For a visit without internet, save the one-question field card before you leave. The printout includes an anonymous tally. Participation is voluntary and involves no purchase.',
     ],
     sources: [screeningSource],
     disclosure: recruitmentDisclosure,
+    linksHeading: 'Take the interview offline',
+    links: [
+      { title: 'Open the field card', url: screeningFieldCard.path },
+      { title: 'Save for offline use', url: screeningFieldCard.path, download: screeningFieldCard.filename },
+    ],
   }),
   ...NYC_SECTORS.map((sector, index) => {
     const suppliers = getCertifiedSupplierLookup(sector.code);
@@ -131,8 +141,68 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, character => entities[character]);
 }
 
+export function renderScreeningFieldCard() {
+  const options = screeningOptions.map(option =>
+    '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
+  const marks = '<i></i>'.repeat(screeningLimit);
+  const tally = screeningOptions.map(option =>
+    '<tr><th scope="row">' + escapeHtml(option.label) + '</th><td aria-label="Blank tally"><span class="marks" aria-hidden="true">' + marks + '</span></td></tr>').join('\n');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.">
+  <title>NYC stock screening field card · Flow</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f8faf6; color: #162e23; font: 1.05rem/1.5 system-ui, sans-serif; }
+    main { max-width: 40rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
+    .context { margin: 0 0 .6rem; color: #42604f; font-weight: 650; }
+    h1 { margin: 0; font: 600 clamp(2rem, 6vw, 3rem)/1.1 Georgia, serif; }
+    p { margin: .55rem 0; }
+    .options { list-style: none; padding: 0; margin: 1.2rem 0; border-block: 1px solid #8eaa9b; }
+    .options li { padding: .8rem 0; }
+    .options li + li { border-top: 1px solid #c8d6cb; }
+    .options strong { font-size: 1.16rem; }
+    .options p { margin: .15rem 0 0; }
+    footer { margin-top: 1.3rem; color: #405449; font-size: .87rem; }
+    a { color: #21553a; text-underline-offset: .18em; }
+    .tally { display: none; }
+    @page { margin: .55in; }
+    @media print {
+      body { background: white; color: black; font: 11pt/1.35 sans-serif; }
+      main { max-width: none; padding: 0; }
+      h1 { font-size: 24pt; }
+      .options { margin: 12pt 0; }
+      .options li { padding: 6pt 0; }
+      .screen { display: none; }
+      .tally { display: block; margin-top: 18pt; padding-top: 8pt; border-top: 1px dashed #666; break-inside: avoid; }
+      .tally h2 { font-size: 14pt; margin: 0; }
+      table { border-collapse: collapse; margin: 6pt 0; }
+      th { text-align: left; padding-right: 12pt; }
+      td { padding: 3pt 0; }
+      .marks { display: flex; gap: 6pt; }
+      .marks i { width: 10pt; height: 10pt; border: 1pt solid black; border-radius: 50%; }
+      footer { font-size: 9pt; margin-top: 8pt; }
+    }
+  </style></head><body><main>
+  <p class="context">New York City · Stock screening interview</p>
+  <h1>${escapeHtml(screeningQuestion)}</h1>
+  <p>${escapeHtml(screeningScenario)} You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.</p>
+  <ul class="options">${options}</ul>
+  <section class="tally" aria-labelledby="tally-heading">
+    <h2 id="tally-heading">Facilitator tally</h2>
+    <p>Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.</p>
+    <table aria-label="Anonymous answer totals"><tbody>${tally}</tbody></table>
+    <p>These choices measure stated preference. Paid demand requires a separate test.</p>
+  </section>
+  <footer><p class="screen">This card works offline once saved. To record totals on paper, choose Print in your browser.</p>
+    <p>The $5 price is a proposal. The free option is based on <a href="${escapeHtml(screeningSource.url)}">Zoya’s published free and Pro features</a>.</p>
+  </footer></main></body></html>`;
+}
+
 function linkMarkup(link: Link, active = false) {
-  return `<a href="${escapeHtml(link.url)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
 }
 
 function linkList(links: readonly Link[]) {
@@ -148,6 +218,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const content = sections.map(section => {
     const id = escapeHtml(section.id);
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
+      ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
       ${linkList(section.sources)}</section>`;
   });
@@ -204,7 +275,13 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   return {
     name: 'flow-nyc-research-html',
-    apply: (_config, { command, isPreview }) => command === 'build' || isPreview === true,
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if ((request.method !== 'GET' && request.method !== 'HEAD') || request.url?.split('?', 1)[0] !== screeningFieldCard.path) return next();
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(request.method === 'HEAD' ? undefined : renderScreeningFieldCard());
+      });
+    },
     configurePreviewServer(server) {
       const outDir = resolve(server.config.root, server.config.build.outDir);
       server.middlewares.use((request, response, next) => {
@@ -229,6 +306,7 @@ export function nycResearchHtml(): Plugin {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
         }
         const template = index.source;
+        this.emitFile({ type: 'asset', fileName: screeningFieldCard.path.slice(1), source: renderScreeningFieldCard() });
         for (const { page, fileName } of documents.values()) {
           this.emitFile({
             type: 'asset',

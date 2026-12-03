@@ -1,7 +1,8 @@
 import { investingFilters, type InvestingFilter } from './investingFilters.ts';
-import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
+import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
 
@@ -118,6 +119,16 @@ export const investingProducts: InvestingProduct[] = [
 ];
 
 export const investingEvidence: InvestingEvidenceGroup[] = [
+  { title: 'What New York State respondents reported', findings: [
+    { title: halalInvestingInterest.title, period: halalInvestingInterest.period + ' · ' + halalInvestingInterest.scope,
+      finding: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit,
+      question: halalInvestingInterest.question,
+      sources: [halalInvestingInterest.dataset, halalInvestingInterest.table, halalInvestingInterest.license] },
+    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
+      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
+      question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
+      sources: [investorParticipation.summary, investorParticipation.data] },
+  ] },
   { title: 'Activity in New York City', findings: [
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
@@ -140,10 +151,10 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
     { title: householdSpending.title, period: householdSpending.period,
       finding: [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
       question: householdSpending.question, sources: [householdSpending.source] },
-    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
-      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
-      question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
-      sources: [investorParticipation.summary, investorParticipation.data] },
+    { title: investorMobileTrading.title, period: investorMobileTrading.period + ' · ' + investorMobileTrading.scope,
+      finding: [investorMobileTrading.finding, investorMobileTrading.method, investorMobileTrading.limit].join(' '),
+      question: investorMobileTrading.question,
+      sources: [investorMobileTrading.report, investorMobileTrading.questionnaire, investorMobileTrading.methodology] },
     { title: 'New York metro religious affiliation', period: '2023–24 survey · NYC metro and United States',
       finding: 'Pew estimates 3% of metro adults identified as Muslim and 1.2% of US adults did nationally. Pew gives a ±3.0 percentage-point margin for its overall metro figures. The survey geography extends beyond the five boroughs.',
       question: 'How would a borough-level pilot measure actual investing activity and willingness to pay?',

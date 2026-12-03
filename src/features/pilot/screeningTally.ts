@@ -1,5 +1,12 @@
 export type ScreeningChoice = 'free' | 'monthly' | 'neither';
 
+export const screeningQuestion = 'Which stock screening option would you choose?';
+export const screeningScenario = 'Imagine you want to check whether a stock meets your Shariah criteria.';
+export const screeningFieldCard = {
+  path: '/nyc/investing/pilot/field-card.html',
+  filename: 'flow-nyc-screening-field-card.html',
+} as const;
+
 export type ScreeningTally = {
   counts: Record<ScreeningChoice, number>;
   last: ScreeningChoice | null;

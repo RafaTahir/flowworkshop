@@ -5,7 +5,7 @@ import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
 import {
-  countAnswer, freshTally, parseScreeningTally, screeningLimit, screeningOptions, screeningSource,
+  countAnswer, freshTally, parseScreeningTally, screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource,
   screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
 } from './screeningTally';
 import '../voice/answers.css';
@@ -103,8 +103,8 @@ export default function ScreeningPilot() {
 
   if (screen === 'interview') return <article className="fe-wrap fe-page fs-pilot">
     <h1 className="sr-only">Stock screening interview</h1>
-    <h2 className="fs-prompt" ref={heading} tabIndex={-1}>Which stock screening option would you choose?</h2>
-    <p className="fe-lede">Imagine you want to check whether a stock meets your Shariah criteria. This is voluntary. Your choice adds one answer to a tally on this device. There’s no purchase.</p>
+    <h2 className="fs-prompt" ref={heading} tabIndex={-1}>{screeningQuestion}</h2>
+    <p className="fe-lede">{screeningScenario} This is voluntary. Your choice adds one answer to a tally on this device. There’s no purchase.</p>
     <div className="fs-options" role="group" aria-label="Stock screening options">
       {options.map(option => <button key={option.id} type="button" className="fs-option" aria-pressed={choice === option.id}
         aria-labelledby={'fs-' + option.id} aria-describedby={'fs-detail-' + option.id}
@@ -162,6 +162,14 @@ export default function ScreeningPilot() {
     <details className="fe-disclosure"><summary>Where the price comparison comes from</summary>
       <p>Zoya publishes a free stock screening status and charges for detailed reports and status alerts. The $5 monthly option here is a proposed price to test.</p>
       <a href={screeningSource.url} target="_blank" rel="noopener noreferrer">{screeningSource.title}</a>
+    </details>
+    <details className="fe-disclosure">
+      <summary>Take the interview offline</summary>
+      <p>Once this pilot is open, you can keep counting taps in this tab if the connection drops. For a visit without internet, save the field card first. Volunteers can point or answer aloud. A printed copy includes a facilitator tally.</p>
+      <div className="fs-actions">
+        <a className="fe-button" href={screeningFieldCard.path} target="_blank" rel="noopener noreferrer">Open the field card</a>
+        <a className="fe-button" href={screeningFieldCard.path} download={screeningFieldCard.filename}>Save for offline use</a>
+      </div>
     </details>
     <details className="fe-disclosure fs-recruitment">
       <summary>{screeningRecruitment.title}</summary>
