@@ -19,6 +19,7 @@ const fields = {
   spend: 'Acquisition spend for this cohort (USD)',
   due: 'Paid subscribers due for month two',
   renewed: 'Successful second-month payments',
+  price: 'Monthly subscription price (USD)',
 };
 const measures = { first: 'First payments', cost: 'Acquisition cost', renewals: 'Month-two renewals' };
 const metrics = { first: 'Paid conversion', cost: 'Acquisition cost', renewals: 'Month-two renewal' };
@@ -93,12 +94,17 @@ function numberTiles(editor, field) {
   return editor.getByRole('group', { name: field, exact: true });
 }
 
-async function enterAmount(page, field, digits, activate = keyboard) {
+async function enterDraftAmount(page, field, digits, activate = keyboard) {
   const tiles = numberTiles(page, field);
   await activate(tiles.getByRole('button', { expanded: false }));
   assert.equal(await button(tiles, 'Use amount').isDisabled(), true);
   await expectFit(page);
   for (const digit of String(digits)) await activate(button(tiles, digit));
+  return tiles;
+}
+
+async function enterAmount(page, field, digits, activate = keyboard) {
+  const tiles = await enterDraftAmount(page, field, digits, activate);
   await activate(button(tiles, 'Use amount'));
   await tiles.getByRole('button', { expanded: false, name: String(Number(digits)), exact: true }).waitFor();
 }
@@ -128,6 +134,9 @@ async function confirmSpokenFour(page, field) {
   assert.equal(await useTranscript.isVisible(), false);
   await expectUnchangedAmount();
   await expectFit(page);
+  await keyboard(button(page, 'Save measure'));
+  await page.getByRole('alert').filter({ hasText: 'Confirm or cancel the spoken amount for Paid subscribers due for month two before continuing.' }).waitFor();
+  await expectUnchangedAmount();
 
   await transcript.fill('for the rest of the group');
   await suggestion.waitFor({ state: 'hidden' });
@@ -182,8 +191,8 @@ async function expectFresh(page) {
 async function enterFirstPayments(page, cohort, offered, paid, activate = keyboard) {
   await choose(page, `Cohort ${cohort}`, activate);
   await choose(page, measures.first, activate);
-  await enterAmount(page, fields.offered, offered, activate);
-  await enterAmount(page, fields.paid, paid, activate);
+  await enterDraftAmount(page, fields.offered, offered, activate);
+  await enterDraftAmount(page, fields.paid, paid, activate);
   await saveMeasure(page, cohort, measures.first, activate);
 }
 
@@ -215,7 +224,7 @@ try {
     assert.match(text, /^Cohort B$/m);
     assert.match(text, /two opt-in cohorts/i);
     const lines = text.split(/\r?\n/);
-    for (const field of ['Acquisition channel', 'Observed through (YYYY-MM-DD)', 'Monthly subscription price (USD)', ...Object.values(fields)]) {
+    for (const field of ['Acquisition channel', 'Observed through (YYYY-MM-DD)', ...Object.values(fields)]) {
       assert.equal(lines.filter(line => line === `${field} · ________`).length, 2);
     }
     assert.match(text, /A denominator of zero leaves the result undefined/i);
@@ -346,11 +355,86 @@ try {
   });
   console.log('320px keypad, explicit spoken-number confirmation, both cohort calculations, validation, facilitator boundary, actual export, reload, separate tab and reset passed.');
 
+  await inBrowser({}, async page => {
+    await load(page, results);
+    await expectFresh(page);
+    const back = page.getByRole('link', { name: /Back to the screening test/ });
+    const offered = await enterDraftAmount(page, fields.offered, '42', touch);
+    const leave = page.waitForEvent('dialog').then(async dialog => {
+      await dialog.dismiss();
+      return dialog.message();
+    });
+    const [prompt] = await Promise.all([leave, keyboard(back)]);
+    assert.match(prompt, /Leave without saving this measure/);
+    await page.waitForURL(results);
+    assert.equal(await offered.getByRole('status', { name: fields.offered + ' draft' }).innerText(), '42');
+    assert.equal(await readSaved(page), null);
+
+    await enterDraftAmount(page, fields.paid, 0, touch);
+    await choose(page, measures.cost, touch);
+    assert.deepEqual((await readSaved(page)).cohorts, { A: { qualified: 42, paid: 0 }, B: {} });
+    await expectMetric(page, 'A', metrics.first, '0%');
+    await expectMetric(page, 'A', metrics.cost, 'Undefined');
+
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    const spend = await enterDraftAmount(page, fields.spend, '65.', touch);
+    const paid = await enterDraftAmount(page, fields.paid, 3, touch);
+    const exporter = button(page, 'Download results');
+    await touch(exporter);
+    const blocked = page.getByRole('alert').filter({ hasText: 'Enter a complete amount' });
+    await blocked.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'pp-amount-spend');
+    await keyboard(button(page, 'Cohort B'));
+    await page.getByRole('button', { name: 'Cohort A', exact: true, pressed: true }).waitFor();
+    assert.equal(await spend.getByRole('status', { name: fields.spend + ' draft' }).innerText(), '65.');
+    assert.equal(await paid.getByRole('status', { name: fields.paid + ' draft' }).innerText(), '3');
+    assert.deepEqual((await readSaved(page)).cohorts.A, { qualified: 42, paid: 0 });
+
+    await touch(button(spend, '5'));
+    await touch(button(spend, '0'));
+    const text = await downloadText(page, exporter, resultsFile);
+    assert.match(text, /Acquisition cost · \$21\.83 · \$65\.50 acquisition spend ÷ 3 first-month paying subscribers/);
+    assert.deepEqual((await readSaved(page)).cohorts.A, { qualified: 42, paid: 3, spend: 65.5 });
+    assert.equal(downloads, 1, 'The incomplete amount must not have started a partial download');
+
+    await enterDraftAmount(page, fields.spend, '100');
+    await keyboard(button(spend, 'Cancel amount'));
+    await spend.getByRole('button', { name: '65.5', exact: true, expanded: false }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'pp-amount-spend');
+    await enterDraftAmount(page, fields.spend, '72');
+    await choose(page, 'Cohort B');
+    assert.deepEqual((await readSaved(page)).cohorts, { A: { qualified: 42, paid: 3, spend: 72 }, B: {} });
+    await expectMetric(page, 'B', metrics.cost, 'Unknown');
+
+    await enterDraftAmount(page, fields.paid, '9');
+    await keyboard(paid.getByRole('button', { expanded: true }));
+    await keyboard(button(page, 'Save measure'));
+    await page.getByText('No changes to save.', { exact: true }).waitFor();
+    assert.deepEqual((await readSaved(page)).cohorts.B, {});
+
+    await enterDraftAmount(page, fields.spend, '10');
+    const details = page.locator('summary').filter({ hasText: /^Cohort details$/ });
+    await keyboard(details);
+    const price = await enterDraftAmount(page, fields.price, '5.');
+    await keyboard(details);
+    await keyboard(button(page, 'Save measure'));
+    await blocked.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'pp-amount-price');
+    assert.deepEqual((await readSaved(page)).cohorts.B, {});
+    await keyboard(button(price, '0'));
+    await saveMeasure(page, 'B', measures.cost);
+    assert.deepEqual((await readSaved(page)).cohorts.B, { spend: 10, price: 5 });
+    await expectMetric(page, 'B', metrics.cost, 'Unknown');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
+  });
+  console.log('Pending entry navigation guard, atomic switch and download, incomplete amounts, cancellation, hidden price and unknown counts passed.');
+
   await inBrowser({ blockedStorage: true }, async page => {
     await load(page, results);
     await expectFresh(page);
-    await enterAmount(page, fields.offered, 3);
-    await enterAmount(page, fields.paid, 0);
+    await enterDraftAmount(page, fields.offered, 3);
+    await enterDraftAmount(page, fields.paid, 0);
     await keyboard(button(page, 'Save measure'));
     await page.getByRole('status').filter({ hasText: 'First payments updated in memory for Cohort A.' }).waitFor();
     await page.getByText('This browser couldn’t save the latest results. Download them before reloading or closing this tab.', { exact: true }).waitFor();

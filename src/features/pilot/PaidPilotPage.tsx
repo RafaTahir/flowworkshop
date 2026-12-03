@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { TileDate, TileNumber, TileSelect } from '../voice/AnswerTiles';
+import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
+import { numericTileValue } from '../voice/spokenValues';
 import { paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetPath } from './paidPilotGuide';
 import {
   blankPaidPilotResults, formatPaidPilotResults, paidPilotArms, paidPilotChannels, paidPilotFields,
-  paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotResultFilename, paidPilotStorageKey,
+  paidPilotIssue, paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotResultFilename, paidPilotStorageKey,
   paidPilotToday, parsePaidPilotResults, serializePaidPilotResults,
   type PaidPilotArm, type PaidPilotCohort, type PaidPilotKey, type PaidPilotResults,
 } from './paidPilotResults';
@@ -64,14 +65,28 @@ function hasObservations(results: PaidPilotResults) {
   return paidPilotArms.some(arm => Object.values(results[arm]).some(value => value !== undefined));
 }
 
-function NumberTile({ fieldKey, value, onChoose }: {
-  fieldKey: PaidPilotKey; value?: number; onChoose: (value: number | undefined) => void;
+function amountField(key: PaidPilotKey) {
+  return paidPilotFields.find(field => field.key === key)!;
+}
+
+function amountLimits(key: PaidPilotKey) {
+  return { min: '0', max: '1000000000', step: amountField(key).unit === 'count' ? '1' : '0.01' };
+}
+
+function amountId(key: PaidPilotKey) {
+  return 'pp-amount-' + key;
+}
+
+function NumberTile({ fieldKey, value, onChoose, keypad, problem }: {
+  fieldKey: PaidPilotKey; value?: number; onChoose: (value: number | undefined) => void; keypad: NumberKeypad; problem?: string;
 }) {
-  const field = paidPilotFields.find(item => item.key === fieldKey)!;
+  const field = amountField(fieldKey);
+  const problemId = problem ? amountId(fieldKey) + '-problem' : undefined;
   return <div className="pp-field">
     {value !== undefined && <span className="pp-field-name">{field.label}</span>}
-    <TileNumber label={field.label} value={String(value ?? '')} min="0" max="1000000000"
-      step={field.unit === 'count' ? '1' : '0.01'} localOnly
+    {problem && <p className="pp-error" id={problemId} role="alert">{problem}</p>}
+    <TileNumber id={amountId(fieldKey)} label={field.label} value={String(value ?? '')} {...amountLimits(fieldKey)}
+      keypad={keypad} describedBy={problemId} localOnly
       onChoose={raw => onChoose(raw === '' ? undefined : Number(raw))}/>
   </div>;
 }
@@ -105,7 +120,8 @@ export default function PaidPilotPage() {
   const [arm, setArm] = useState<PaidPilotArm>('A');
   const [measureIndex, setMeasureIndex] = useState(0);
   const [draft, setDraft] = useState<Partial<Record<PaidPilotKey, number | undefined>>>({});
-  const [problem, setProblem] = useState('');
+  const [keypads, setKeypads] = useState<Partial<Record<PaidPilotKey, { text: string; voiceActive: boolean }>>>({});
+  const [problem, setProblem] = useState<{ message: string; field?: PaidPilotKey } | null>(null);
   const [detailProblem, setDetailProblem] = useState('');
   const [message, setMessage] = useState('');
   const [editMessage, setEditMessage] = useState('');
@@ -118,10 +134,14 @@ export default function PaidPilotPage() {
   const wasClearing = useRef(false);
   const output = useRef<HTMLTextAreaElement>(null);
   const errorNotice = useRef<HTMLParagraphElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
   const measure = measures[measureIndex];
   const cohort = session.results[arm];
   const edited = { ...cohort, ...draft };
-  const dirty = measure.fields.some(key => edited[key] !== cohort[key]);
+  const amountFields = [...measure.fields, 'price'] as const;
+  const dirty = amountFields.some(key => edited[key] !== cohort[key] || Boolean(keypads[key]?.text));
+  const voiceField = amountFields.find(key => keypads[key]?.voiceActive);
+  const unsaved = dirty || voiceField !== undefined;
 
   useEffect(() => {
     if (copy) { output.current?.focus(); output.current?.select(); }
@@ -132,7 +152,7 @@ export default function PaidPilotPage() {
     wasClearing.current = clearing;
   }, [clearing]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!unsaved) return;
     const leave = (event: Event) => { if (!window.confirm('Leave without saving this measure?')) event.preventDefault(); };
     const unload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('flow:before-navigate', leave);
@@ -141,33 +161,89 @@ export default function PaidPilotPage() {
       window.removeEventListener('flow:before-navigate', leave);
       window.removeEventListener('beforeunload', unload);
     };
-  }, [dirty]);
+  }, [unsaved]);
 
   function record(results: PaidPilotResults) {
     const next = saveSession(session, results);
     setSession(next); setCopy(false);
     return next;
   }
+
+  function keypadFor(key: PaidPilotKey): NumberKeypad {
+    return {
+      draft: keypads[key]?.text ?? null,
+      onDraftChange(text) {
+        setKeypads(previous => {
+          const next = { ...previous };
+          if (text === null) delete next[key];
+          else next[key] = { text, voiceActive: previous[key]?.voiceActive ?? false };
+          return next;
+        });
+        setProblem(null);
+        if (text !== null) { setEditMessage(''); setMessage(''); setCopy(false); }
+      },
+      onVoiceActivityChange(voiceActive) {
+        if (keypads[key]?.voiceActive === voiceActive) return;
+        setKeypads(previous => {
+          const entry = previous[key];
+          if (!entry || entry.voiceActive === voiceActive) return previous;
+          return { ...previous, [key]: { ...entry, voiceActive } };
+        });
+      },
+    };
+  }
+
+  function showMeasureProblem(message: string, field?: PaidPilotKey) {
+    setProblem({ message, field }); setEditMessage(''); setMessage(''); setCopy(false);
+    if (field === 'price' && details.current) details.current.open = true;
+    requestAnimationFrame(() => {
+      const input = field === undefined ? null : document.getElementById(amountId(field));
+      (input ?? errorNotice.current)?.focus();
+    });
+  }
+
   function saveMeasure(announce = true): PaidPilotResults | null {
-    if (!dirty) {
+    if (voiceField !== undefined) {
+      showMeasureProblem(`Confirm or cancel the spoken amount for ${amountField(voiceField).label} before continuing.`, voiceField);
+      return null;
+    }
+
+    const proposed = { ...edited };
+    for (const key of amountFields) {
+      const text = keypads[key]?.text;
+      if (!text) continue;
+      const number = text.endsWith('.') ? null : numericTileValue(text, amountLimits(key));
+      if (number === null) {
+        const field = amountField(key);
+        const range = field.unit === 'count' ? 'a whole number from 0 to 1,000,000,000' : 'a complete amount from $0 to $1,000,000,000';
+        showMeasureProblem(`Enter ${range} for ${field.label}, or cancel the amount.`, key);
+        return null;
+      }
+      proposed[key] = number;
+    }
+
+    const changed = amountFields.filter(key => proposed[key] !== cohort[key]);
+    const issue = paidPilotIssue(proposed);
+    if (issue) {
+      const field = issue.field !== undefined && changed.includes(issue.field) ? issue.field : changed[0];
+      showMeasureProblem(issue.message, field);
+      return null;
+    }
+
+    setKeypads({}); setDraft({}); setProblem(null);
+    if (!changed.length) {
       if (announce) setEditMessage('No changes to save.');
       return session.results;
     }
-    const issue = paidPilotProblem(edited);
-    if (issue) {
-      setProblem(issue); setEditMessage('');
-      requestAnimationFrame(() => errorNotice.current?.focus());
-      return null;
-    }
-    const next = record({ ...session.results, [arm]: edited });
-    setDraft({}); setProblem('');
+
+    const next = record({ ...session.results, [arm]: proposed });
     if (announce) setEditMessage(`${measure.label} ${next.storage === 'tab' ? 'saved' : 'updated in memory'} for Cohort ${arm}.`);
     return next.results;
   }
   function choose(nextArm: PaidPilotArm, nextMeasure: number) {
     if ((nextArm === arm && nextMeasure === measureIndex) || !saveMeasure(false)) return;
-    setArm(nextArm); setMeasureIndex(nextMeasure); setDraft({});
-    setProblem(''); setDetailProblem(''); setMessage(''); setEditMessage(''); setCopy(false);
+    setArm(nextArm); setMeasureIndex(nextMeasure);
+    setProblem(null); setDetailProblem(''); setMessage(''); setEditMessage(''); setCopy(false);
   }
   function saveDetail(change: Partial<PaidPilotCohort>) {
     const next = { ...cohort, ...change };
@@ -188,8 +264,8 @@ export default function PaidPilotPage() {
   }
   function clear() {
     const next = saveSession(session, blankPaidPilotResults(), true);
-    setSession(next); setDraft({}); setArm('A'); setMeasureIndex(0); setEditorVersion(version => version + 1);
-    setClearing(false); setCopy(false); setProblem(''); setDetailProblem(''); setEditMessage('');
+    setSession(next); setKeypads({}); setDraft({}); setArm('A'); setMeasureIndex(0); setEditorVersion(version => version + 1);
+    setClearing(false); setCopy(false); setProblem(null); setDetailProblem(''); setEditMessage('');
     setMessage(next.storage === 'tab' ? 'Results cleared from this tab.' : 'Results cleared in memory. Retry saving to clear the stored copy.');
   }
 
@@ -206,16 +282,17 @@ export default function PaidPilotPage() {
       )}</div>
       <div key={`${arm}-${measureIndex}-${editorVersion}`} className="pp-inputs">
         <p>{measure.instruction} Leave unobserved totals blank.</p>
-        <div className="pp-pair">{measure.fields.map(key => <NumberTile key={key} fieldKey={key} value={edited[key]} onChoose={value => {
-          setDraft(previous => ({ ...previous, [key]: value })); setProblem(''); setCopy(false); setMessage(''); setEditMessage('');
-        }}/>)}</div>
-        {problem && <p className="pp-error" ref={errorNotice} tabIndex={-1} role="alert">{problem}</p>}
+        <div className="pp-pair">{measure.fields.map(key => <NumberTile key={key} fieldKey={key} value={edited[key]} keypad={keypadFor(key)}
+          problem={problem?.field === key ? problem.message : undefined} onChoose={value => {
+            setDraft(previous => ({ ...previous, [key]: value })); setProblem(null); setCopy(false); setMessage(''); setEditMessage('');
+          }}/>)}</div>
+        {problem && problem.field === undefined && <p className="pp-error" ref={errorNotice} tabIndex={-1} role="alert">{problem.message}</p>}
         <div className="pp-actions">
           <button className="fe-button fe-ink" type="button" onClick={() => saveMeasure()}>Save measure</button>
-          {dirty && <button className="fe-button" type="button" onClick={() => { setDraft({}); setProblem(''); setEditMessage('Unsaved changes discarded.'); }}>Discard changes</button>}
+          {dirty && <button className="fe-button" type="button" onClick={() => { setKeypads({}); setDraft({}); setProblem(null); setEditMessage('Unsaved changes discarded.'); }}>Discard changes</button>}
         </div>
       </div>
-      <details key={`${arm}-${editorVersion}`} className="pp-cohort-details"><summary>Cohort details</summary>
+      <details key={`${arm}-${editorVersion}`} ref={details} className="pp-cohort-details"><summary>Cohort details</summary>
         <p>Optionally record this group’s channel, actual monthly price and last observation date.</p>
         <div className="pp-detail-field"><strong>Acquisition channel</strong>
           <TileSelect localOnly label="Acquisition channel" value={cohort.channel ?? ''} onChoose={value => {
@@ -225,7 +302,8 @@ export default function PaidPilotPage() {
             {paidPilotChannels.filter(channel => channel !== 'Unassigned').map(channel => <option key={channel}>{channel}</option>)}
           </TileSelect>
         </div>
-        <NumberTile fieldKey="price" value={cohort.price} onChoose={price => saveDetail({ price })}/>
+        <NumberTile fieldKey="price" value={cohort.price} keypad={keypadFor('price')}
+          problem={problem?.field === 'price' ? problem.message : undefined} onChoose={price => saveDetail({ price })}/>
         <div className="pp-detail-field"><strong>Observed through</strong>
           <TileDate localOnly label="Observed through" value={cohort.observedOn ?? ''} max={paidPilotToday()} onChoose={value => saveDetail({ observedOn: value || undefined })}/>
           {cohort.observedOn && <button className="fe-small-link" type="button" onClick={() => saveDetail({ observedOn: undefined })}>Clear date</button>}
@@ -243,7 +321,7 @@ export default function PaidPilotPage() {
         <p>{paidPilotPaymentNote} <a href={paidPilotPaymentSource.url} target="_blank" rel="noopener noreferrer">{paidPilotPaymentSource.title}</a></p>
       </details>
       <div className="pp-actions">
-        <button className="fe-button fe-ink" type="button" disabled={!dirty && !hasObservations(session.results)} onClick={download}>
+        <button className="fe-button fe-ink" type="button" disabled={!unsaved && !hasObservations(session.results)} onClick={download}>
           <Download size={16} aria-hidden="true"/>Download results
         </button>
         <a className="fe-button" href={paidPilotWorksheetPath} download>Download blank worksheet</a>
@@ -260,7 +338,7 @@ export default function PaidPilotPage() {
           const next = record(session.results); setMessage(next.storage === 'tab' ? 'Storage restored.' : 'Storage is still unavailable.');
         }}>Retry saving</button>}
       </div>}
-    {(hasObservations(session.results) || dirty || session.storage === 'protected') && (clearing ?
+    {(hasObservations(session.results) || unsaved || session.storage === 'protected') && (clearing ?
       <div className="pp-reset" role="group" aria-label="Confirm reset">
         <p>Clear both cohorts and any unsaved entries? Download any results you want to keep first.</p>
         <div className="pp-actions"><button ref={keep} type="button" className="fe-button" onClick={() => setClearing(false)}>Keep results</button>

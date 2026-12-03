@@ -1,6 +1,6 @@
 import { Children, isValidElement, useRef, useState, type ReactNode, type RefObject } from 'react';
 import SpeakAnswer from './SpeakAnswer';
-import { spokenDate, spokenDigitSuggestion, spokenNumber } from './spokenValues';
+import { numericTileValue, spokenDate, spokenDigitSuggestion, spokenNumber } from './spokenValues';
 
 interface Field {
   value: number | string;
@@ -83,43 +83,59 @@ export function TileNote({ value, onChoose, label, id, disabled, suggestions = [
   </span>;
 }
 
-export function TileNumber({ value, onChoose, label, id, min, max, step, localOnly, disabled }: Field & {
+export type NumberKeypad = {
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
+  onVoiceActivityChange: (active: boolean) => void;
+};
+
+export function TileNumber({ value, onChoose, label, id, min, max, step, localOnly, disabled, keypad, describedBy }: Field & {
   min?: string; max?: string; step?: string;
+  keypad?: NumberKeypad;
+  describedBy?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [standaloneDraft, setStandaloneDraft] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  function allowed(number: number) {
-    if (min !== undefined && number < Number(min)) return false;
-    if (max !== undefined && number > Number(max)) return false;
-    return Number.isFinite(number) && (step !== '1' || Number.isInteger(number));
+  const summary = useRef<HTMLButtonElement>(null);
+  const draft = keypad ? keypad.draft : standaloneDraft;
+  const open = draft !== null;
+  const setDraft = keypad?.onDraftChange ?? setStandaloneDraft;
+  const limits = { min, max, step };
+  function editDraft(edit: (previous: string) => string) {
+    if (keypad) keypad.onDraftChange(edit(draft ?? ''));
+    else setStandaloneDraft(previous => edit(previous ?? ''));
+  }
+  function close() {
+    setDraft(null);
+    setMessage('');
   }
   function suggestDigit(transcript: string) {
     const digit = spokenDigitSuggestion(transcript);
-    return digit !== null && allowed(Number(digit)) ? digit : null;
+    return digit !== null && numericTileValue(digit, limits) !== null ? digit : null;
   }
   function apply(input: string) {
     if (disabled) return;
-    const numeric = spokenNumber(input) ?? '';
-    const number = Number(numeric);
-    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric) || !allowed(number)) {
+    const number = numericTileValue(input, limits);
+    if (number === null) {
       setMessage('Choose a valid amount' + (min !== undefined ? ' of at least ' + min : '') + (max !== undefined ? ' up to ' + max : '') + '.');
       return;
     }
     onChoose(String(number));
-    setOpen(false);
-    setMessage('');
+    close();
   }
   return <span className="answer-tiles" data-value={String(value)} role="group" aria-label={label}>
-    <button id={id} type="button" className="answer-summary" disabled={disabled} aria-expanded={open && !disabled} onClick={() => { setDraft(''); setOpen(!open); setMessage(''); }}>{String(value) || label}</button>
+    <button ref={summary} id={id} type="button" className="answer-summary" disabled={disabled} aria-expanded={open && !disabled}
+      aria-describedby={describedBy} onClick={() => { setDraft(open ? null : ''); setMessage(''); }}>{String(value) || label}</button>
     {open && !disabled && <span className="answer-picker">
       <output aria-label={label + ' draft'}>{draft || 'Choose digits'}</output>
       <span className="answer-keypad">{['1','2','3','4','5','6','7','8','9','0', ...(step === '1' ? [] : ['.']), ...(min === undefined || Number(min) < 0 ? ['−'] : [])].map(key =>
-        <button key={key} type="button" onClick={() => setDraft(previous => key === '−' ? (previous.startsWith('-') ? previous.slice(1) : '-' + previous) : (previous + key).slice(0, 24))}>{key}</button>)}
-        <button type="button" onClick={() => setDraft(draft.slice(0, -1))}>⌫</button></span>
-      <span className="answer-choices"><button type="button" disabled={!draft} onClick={() => apply(draft)}>Use amount</button>
-        <button type="button" onClick={() => { onChoose(''); setOpen(false); }}>Clear</button>
-        <SpeakAnswer label="Say amount" localOnly={localOnly} suggestAnswer={suggestDigit} onAnswer={apply}/></span>
+        <button key={key} type="button" onClick={() => editDraft(previous => key === '−' ? (previous.startsWith('-') ? previous.slice(1) : '-' + previous) : (previous + key).slice(0, 24))}>{key}</button>)}
+        <button type="button" onClick={() => editDraft(previous => previous.slice(0, -1))}>⌫</button></span>
+      <span className="answer-choices"><button type="button" disabled={!draft} onClick={() => apply(draft ?? '')}>Use amount</button>
+        <button type="button" onClick={() => { onChoose(''); close(); }}>Clear</button>
+        {keypad && <button type="button" onClick={() => { close(); summary.current?.focus(); }}>Cancel amount</button>}
+        <SpeakAnswer label="Say amount" localOnly={localOnly} suggestAnswer={suggestDigit} onAnswer={apply}
+          onActivityChange={keypad?.onVoiceActivityChange}/></span>
       {message && <span role="status">{message}</span>}
     </span>}
   </span>;
