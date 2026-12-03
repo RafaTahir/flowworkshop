@@ -7,6 +7,7 @@ import type { Model } from 'vosk-browser';
 type Phase = 'idle' | 'checking' | 'consent' | 'loading-model' | 'recording' | 'transcribing' | 'review' | 'device' | 'recovery';
 interface Props {
   onAnswer: (text: string) => void;
+  suggestAnswer?: (transcript: string) => string | null;
   label?: string;
   maxLength?: number;
   localOnly?: boolean;
@@ -27,7 +28,7 @@ function resetSession(session: { stop?: () => void; cancel?: () => void; timer?:
   session.cancel?.();
 }
 
-export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', maxLength = 3000, localOnly = false }: Props) {
+export default function SpeakAnswer({ onAnswer, suggestAnswer, label = 'Speak your answer', maxLength = 3000, localOnly = false }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
@@ -40,6 +41,8 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
   const editor = useRef<HTMLTextAreaElement>(null);
   const restoreOpener = useRef(false);
   const endpoint = localOnly ? null : configuredEndpoint();
+  const reviewing = phase === 'device' || phase === 'review';
+  const suggestion = reviewing ? suggestAnswer?.(draft) : null;
   useEffect(() => {
     function interrupt() {
       version.current++;
@@ -213,9 +216,9 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     }
   }
 
-  function accept() {
-    if (!draft.trim()) return;
-    const answer = draft.trim().slice(0, maxLength);
+  function accept(text: string) {
+    const answer = text.trim().slice(0, maxLength);
+    if (!answer) return;
     clear();
     onAnswer(answer);
   }
@@ -235,10 +238,12 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     {phase === 'checking' && <span role="status">Checking microphone…</span>}
     {phase === 'recording' && <><span role="status">Listening…</span><button type="button" onClick={() => session.current.stop?.()}>Finish speaking</button></>}
     {phase === 'transcribing' && <span role="status">Transcribing…</span>}
-    {(phase === 'device' || phase === 'review') && <>
+    {reviewing && <>
       {phase === 'device' && <span>Tap the keyboard microphone on a phone, use Windows + H, or start Mac Dictation. Your device controls how it processes speech.</span>}
       <textarea ref={editor} aria-label="Review your spoken answer" rows={2} maxLength={maxLength} value={draft} onChange={event => setDraft(event.target.value)} />
-      <button type="button" disabled={!draft.trim()} onClick={accept}>Use this answer</button>
+      <button type="button" disabled={!draft.trim()} onClick={() => accept(suggestion ?? draft)}>
+        {suggestion == null ? 'Use this answer' : 'Use ' + suggestion}
+      </button>
       <button type="button" onClick={() => void begin()}>Try again</button>
     </>}
     {phase !== 'idle' && phase !== 'recovery' && <button type="button" onClick={close}>Cancel</button>}

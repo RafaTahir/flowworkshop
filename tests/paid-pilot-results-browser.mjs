@@ -103,13 +103,43 @@ async function enterAmount(page, field, digits, activate = keyboard) {
   await tiles.getByRole('button', { expanded: false, name: String(Number(digits)), exact: true }).waitFor();
 }
 
-async function dictateAmount(editor, field, phrase, value) {
-  const tiles = numberTiles(editor, field);
+async function confirmSpokenFour(page, field) {
+  const tiles = numberTiles(page, field);
+  const saved = await readSaved(page);
+  assert.equal(Object.hasOwn(saved.cohorts.A, 'eligible'), false);
   await keyboard(tiles.getByRole('button', { expanded: false }));
   await keyboard(button(tiles, 'Say amount'));
-  await tiles.getByRole('textbox', { name: 'Review your spoken answer', exact: true }).fill(phrase);
-  await keyboard(button(tiles, 'Use this answer'));
-  await tiles.getByRole('button', { expanded: false, name: String(value), exact: true }).waitFor();
+  const transcript = tiles.getByRole('textbox', { name: 'Review your spoken answer', exact: true });
+  const suggestion = button(tiles, 'Use 4');
+  const useTranscript = button(tiles, 'Use this answer');
+  const keypadDraft = tiles.getByRole('status', { name: `${field} draft`, exact: true });
+
+  async function expectUnchangedAmount() {
+    assert.equal(await keypadDraft.innerText(), 'Choose digits');
+    assert.equal(await button(tiles, 'Use amount').isDisabled(), true);
+    assert.equal(await button(page, 'Discard changes').count(), 0);
+    assert.deepEqual(await readSaved(page), saved);
+  }
+
+  await transcript.fill('for');
+  await suggestion.waitFor();
+  assert.equal(await transcript.isVisible(), true);
+  assert.equal(await transcript.inputValue(), 'for');
+  assert.equal(await useTranscript.isVisible(), false);
+  await expectUnchangedAmount();
+  await expectFit(page);
+
+  await transcript.fill('for the rest of the group');
+  await suggestion.waitFor({ state: 'hidden' });
+  await useTranscript.waitFor();
+  await expectUnchangedAmount();
+
+  await transcript.fill('for');
+  await suggestion.waitFor();
+  await expectUnchangedAmount();
+  await keyboard(suggestion);
+  await tiles.getByRole('button', { expanded: false, name: '4', exact: true }).waitFor();
+  assert.deepEqual(await readSaved(page), saved, 'The confirmed amount is saved only after saving the measure');
 }
 
 function comparison(page) {
@@ -233,7 +263,7 @@ try {
     await enterFirstPayments(page, 'A', 25, 5, touch);
     await enterCost(page, 'A', '65.50', 5);
     await choose(page, measures.renewals);
-    await dictateAmount(page, fields.due, 'four', 4);
+    await confirmSpokenFour(page, fields.due);
     await enterAmount(page, fields.renewed, 3);
     await saveMeasure(page, 'A', measures.renewals);
     await expectMetric(page, 'A', metrics.first, '20%', '5 first-month paying subscribers ÷ 25 qualified offers');
@@ -314,7 +344,7 @@ try {
     await reload(page);
     await expectFresh(page);
   });
-  console.log('320px keypad, local dictation, both cohort calculations, validation, facilitator boundary, actual export, reload, separate tab and reset passed.');
+  console.log('320px keypad, explicit spoken-number confirmation, both cohort calculations, validation, facilitator boundary, actual export, reload, separate tab and reset passed.');
 
   await inBrowser({ blockedStorage: true }, async page => {
     await load(page, results);
