@@ -3,6 +3,7 @@ import { baruchEquitiesManual, baruchScreeningPractice } from '../nyc/baruchScre
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
+import { queensMuseumWorkshop } from '../nyc/queensMuseumWorkshop';
 import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
@@ -44,6 +45,12 @@ export const researchSources: Resource[] = [
     scope: 'Manhattan · Student analyst training', period: 'August 2026',
     question: 'What does a local student analyst record when screening a stock?',
     limit: baruchScreeningPractice.finding + ' The manual provides no figures on paid subscriptions.' },
+  { topic: 'customers', ...NYC_SOURCES.queensMuseumProgram, scope: 'Queens · Historical investing education',
+    period: queensMuseumWorkshop.date, question: 'How did the Queens Museum include investing education in a heritage program?',
+    limit: NYC_SOURCES.queensMuseumProgram.scope + ' Subscription demand requires separate evidence.' },
+  { topic: 'customers', ...NYC_SOURCES.queensMuseumRecap, scope: 'Queens · Historical investing education',
+    period: queensMuseumWorkshop.date, question: 'What happened at the Bilalian Night investing workshop?',
+    limit: NYC_SOURCES.queensMuseumRecap.scope + ' Subscription demand requires separate evidence.' },
   { topic: 'customers', title: halalInvestingInterest.dataset.title, url: halalInvestingInterest.dataset.url,
     publisher: halalInvestingInterest.publisher, scope: halalInvestingInterest.scope, period: halalInvestingInterest.period,
     question: halalInvestingInterest.question,

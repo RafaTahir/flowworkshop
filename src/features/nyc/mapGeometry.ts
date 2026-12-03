@@ -18,8 +18,10 @@ export const NYC_MAP_SCHOOLS = {
   "R450": [189.8, 290.9],
 } as const;
 
-// Same projection and GeoSearch source as the school address points.
+// Same projection as the school address points. IFN and Baruch use GeoSearch.
+// Queens Museum of Art uses NYC Open Data MUSEUM (fn6f-htvy): [-73.8467627581779, 40.7458428647494].
 export const NYC_MAP_FINANCE_VENUES = {
   ifn: [245.9, 232.6],
   baruch: [265.8, 195.1],
+  queensMuseum: [370.9, 189.4],
 } as const;

@@ -77,13 +77,20 @@ test('only Manhattan finance adds the Baruch training manual, with one link per 
 
 test('finance preserves the Queens organizer evidence, with separately scoped private employer figures', () => {
   const brief = formatBoroughBrief('queens', 'finance');
-  assert.match(brief, /1 documented program in this atlas/);
+  assert.match(brief, /2 documented programs in this atlas/);
   assert.match(brief, /USBCCI Islamic home finance panel · May 3, 2025 · Organizer recap/);
   assert.match(brief, /102-05 Ditmars Boulevard/);
   assert.match(brief, /All covered private employers · 2025 annual averages\n1,404 establishments/);
   assert.match(brief, /https:\/\/data\.bls\.gov\/cew\/data\/api\/2025\/a\/area\/36081\.csv/);
   assert.ok(brief.includes(NYC_SOURCES.usbcci.url));
   assert.ok(brief.includes(NYC_SOURCES.usbcciVenue.url));
+  assert.match(brief, /Investing workshop at Bilalian Night · September 23, 2023 · Organizer recap/);
+  assert.match(brief, /Black Muslim heritage.*Amana Mutual Funds Trust.*Subscription demand requires separate evidence/);
+  for (const source of [NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap, NYC_SOURCES.queensMuseumMap]) {
+    assert.equal(brief.split(source.url).length, 2);
+    assert.ok(!formatBoroughBrief('manhattan', 'finance').includes(source.url));
+    assert.ok(!formatBoroughBrief('queens', 'affiliation').includes(source.url));
+  }
   assert.doesNotMatch(brief, /Baruch Islamic Finance Conference|Habibi Tech Summit/);
   assert.match(formatBoroughBrief('staten-island', 'finance'), /Program coverage remains open in these atlas sources/);
 });

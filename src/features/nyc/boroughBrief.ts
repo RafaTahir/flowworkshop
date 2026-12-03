@@ -3,7 +3,7 @@ import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import {
-  getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
+  financeEventSources, getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
   NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SOURCES, type NYCAtlasBrief,
   type NYCMarketActivity, type NYCSource,
 } from './index.ts';
@@ -33,6 +33,7 @@ function qcewSource(row: NYCMarketActivity): SourceLink {
 const eventVenueSources = new Map([
   ['baruch', NYC_SOURCES.baruchVenue],
   ['usbcci', NYC_SOURCES.usbcciVenue],
+  ['queens-museum-bilalian-night', NYC_SOURCES.queensMuseumMap],
 ]);
 
 const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) => LayerNote> = {
@@ -63,7 +64,8 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       sources: [
         ...events.flatMap(event => {
           const venue = eventVenueSources.get(event.id);
-          return venue ? [event.source, venue] : [event.source];
+          const sources = financeEventSources(event);
+          return venue ? [...sources, venue] : sources;
         }),
         qcewSource(row),
         NYC_SOURCES.qcewDisclosure,

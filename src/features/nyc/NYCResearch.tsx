@@ -15,7 +15,7 @@ import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrend
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
-  formatNYCAtlasBrief, getNYCAtlasBrief, getNYCSectorBrief,
+  financeEventSources, formatNYCAtlasBrief, getNYCAtlasBrief, getNYCSectorBrief,
   type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
 } from './index';
 import { NYC_MAP_BOROUGHS, NYC_MAP_FINANCE_VENUES, NYC_MAP_SCHOOLS, NYC_MAP_VIEWBOX } from './mapGeometry';
@@ -551,7 +551,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
               <p>{event.date} · {event.evidenceType}</p>
               <p>{event.venue}</p>
               <p>{event.scope}</p>
-              {sourceLink(event.source)}
+              <div className="nyc-inline-sources">{financeEventSources(event).map(sourceLink)}</div>
             </li>)}</ul>
           </div>
           <details className="nyc-employer-context">

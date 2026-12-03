@@ -128,6 +128,23 @@ test('Brooklyn summit proceedings and their limits appear in the investing guide
   assert.ok(!investingComparisonText('all').includes(row.title));
 });
 
+test('the historical Queens Museum workshop contributes local educational evidence to the guide and full download', () => {
+  const group = investingEvidence.find(item => item.title === 'Activity in New York City');
+  const row = group.findings.find(item => item.title === 'Investing workshop at Bilalian Night');
+  assert.equal(row.period, 'September 23, 2023 · Queens Museum · Organizer recap');
+  assert.match(row.finding, /Black Muslim heritage.*financial literacy and investing workshop from an Islamic perspective/);
+  assert.match(row.finding, /Subscription demand requires separate evidence/);
+  assert.deepEqual(row.sources.map(source => source.url), [
+    'https://nsengaknight.com/2023/09/30/bilalian-night-at-the-museum/',
+    'https://queensmuseum.org/event/bilalian-night-at-the-museum/',
+  ]);
+  const notes = investingResearchText();
+  for (const field of [row.title, row.period, row.finding, row.question, ...row.sources.map(source => source.url)]) {
+    assert.ok(notes.includes(field));
+  }
+  assert.ok(!investingComparisonText('all').includes(row.title));
+});
+
 test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {
   const group = investingEvidence.find(item => item.title === 'What New York State respondents reported');
   const row = group?.findings.find(item => item.title === 'Investing outside retirement accounts in New York State');

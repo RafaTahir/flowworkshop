@@ -7,6 +7,7 @@ import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
+import { queensMuseumWorkshopFinding } from '../nyc/queensMuseumWorkshop.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
@@ -168,6 +169,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
   { title: 'Activity in New York City', findings: [
     baruchScreeningPractice,
     queensLanguageAccess,
+    queensMuseumWorkshopFinding,
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
       question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',

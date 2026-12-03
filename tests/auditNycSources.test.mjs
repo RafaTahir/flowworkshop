@@ -16,6 +16,16 @@ test('the screening sample cites official accounting, market-value and screening
   }
 });
 
+test('both primary references for the Queens Museum workshop appear in the public source catalogs', () => {
+  for (const url of [
+    'https://queensmuseum.org/event/bilalian-night-at-the-museum/',
+    'https://nsengaknight.com/2023/09/30/bilalian-night-at-the-museum/',
+  ]) {
+    const entry = catalog.find(item => item.url === url);
+    assert.deepEqual(new Set(entry?.citations.map(citation => citation.catalog)), new Set(['NYC_SOURCES', 'resourceNotes', 'investing research']));
+  }
+});
+
 test('BDS citations retain the official data file, landing page and methodology', () => {
   const items = catalog.filter(entry => entry.citations.some(item => item.catalog === 'NYC employer locations'));
   assert.equal(items.length, 3);
