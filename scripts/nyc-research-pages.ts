@@ -168,7 +168,7 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   if (location) {
     const name = location.id === 'bronx' ? 'the Bronx' : location.name;
     links.push({ title: 'Back to ' + name + ' launch plan', url: boroughInvestingPlanPath(location.id) });
-  }
+  } else links.push({ title: 'Choose a borough for your launch plan', url: boroughInvestingPlansPath });
   return researchPage(screeningPilotPath(borough), {
     screeningBorough: borough,
     details: [

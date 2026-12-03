@@ -32,7 +32,7 @@ Choose **Change in jobs** or say “change in jobs for finance” to see where p
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.
 
-The [stock screening customer test](https://flowworkshop.vercel.app/nyc/investing/pilot) lets a facilitator ask up to ten NYC volunteers one question. Participants can tap or speak a choice. The facilitator can download the totals before closing the tab. These responses measure stated preference.
+The [halal investing launch plans](https://flowworkshop.vercel.app/nyc/investing/launch-plans) let a researcher choose a borough by tile or voice, download a six-task plan, and open that borough’s volunteer screening test. Each borough keeps a separate tally in the current tab. The [citywide screening test](https://flowworkshop.vercel.app/nyc/investing/pilot) keeps the collection borough unspecified. Up to ten volunteers per tally can tap or speak their answer to one question. The download records their stated preferences.
 
 Once customers have actually paid, use [Compare paid pilots](https://flowworkshop.vercel.app/nyc/investing/paid-pilots) to compare first payments, acquisition cost and eligible renewals across two cohorts. The facilitator enters aggregate counts, sees the totals behind each result and can download the comparison before closing the tab. A blank worksheet is also available for offline use.
 
