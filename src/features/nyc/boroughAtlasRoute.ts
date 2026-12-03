@@ -6,7 +6,7 @@ export const boroughGeography = [
   { id: 'staten-island', fips: '36085', name: 'Staten Island', county: 'Richmond County' },
 ] as const;
 
-const atlasLayers = ['finance', 'households', 'counseling', 'schools', 'restaurants', 'population'] as const;
+export const atlasLayers = ['finance', 'affiliation', 'households', 'counseling', 'schools', 'restaurants', 'population'] as const;
 export type AtlasBoroughId = typeof boroughGeography[number]['id'];
 export type AtlasLayer = typeof atlasLayers[number];
 export type AtlasSelection = { borough: AtlasBoroughId; layer: AtlasLayer };

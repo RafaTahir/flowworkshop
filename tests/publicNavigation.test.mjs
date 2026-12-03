@@ -23,6 +23,7 @@ test('shared research addresses keep supported filters and keep private links in
     ['/#/nyc/muslim-markets?access_token=test', '#/nyc/muslim-markets', '/nyc/muslim-markets'],
     ['/#/nyc/muslim-markets?layer=households&borough=queens&token_hash=omit', '#/nyc/muslim-markets?borough=queens&layer=households', '/nyc/muslim-markets?borough=queens&layer=households'],
     ['/nyc/muslim-markets?borough=brooklyn&layer=invalid', '#/nyc/muslim-markets?borough=brooklyn', '/nyc/muslim-markets?borough=brooklyn'],
+    ['/nyc/muslim-markets?borough=brooklyn&layer=affiliation', '#/nyc/muslim-markets?borough=brooklyn&layer=affiliation', '/nyc/muslim-markets?borough=brooklyn&layer=affiliation'],
     ['/nyc/muslim-markets?borough=invalid&layer=schools', '#/nyc/muslim-markets?layer=schools', '/nyc/muslim-markets?layer=schools'],
     ['/nyc/muslim-markets?borough=manhattan&layer=finance', '#/nyc/muslim-markets', '/nyc/muslim-markets'],
     ['/nyc/investing?filter=managed#/client?token_hash=test', '#/client?token_hash=test', '/#/client?token_hash=test'],

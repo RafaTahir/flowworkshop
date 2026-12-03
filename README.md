@@ -14,6 +14,8 @@ In the investing guide, choose Products, NYC demand or Launch checks and copy th
 
 The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
 
+The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.
+
 `#/client` uses its own Supabase project, one-time access links and server-enforced workspace membership. Client records, credentials and invitation files belong outside this public repository. Keep development overrides in the ignored `.env.development.local`. Public build inputs may contain a publishable database key and HTTPS service URLs only. Keep the private database seed and service-role key on the server or administering machine.
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.

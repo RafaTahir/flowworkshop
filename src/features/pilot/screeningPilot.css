@@ -21,3 +21,4 @@
 .fs-feedback:not(:empty) { margin-block: .75rem; }
 .fs-pilot .fs-copy { display: block; width: 100%; min-height: 12rem; padding: .75rem; border: 1px solid var(--fe-line); }
 .fs-pilot .fe-disclosure { margin-block: .6rem; }
+.fs-recruitment > summary { padding-block: .55rem; }

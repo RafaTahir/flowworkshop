@@ -5,6 +5,7 @@ import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
+import { affiliationComparison } from './boroughAffiliation';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
@@ -280,6 +281,7 @@ const atlas = getNYCAtlasBrief();
 const boroughChoices = NYC_BOROUGHS.map(borough => ({ id: borough.fips, label: borough.name }));
 const layers = {
   finance: { label: 'Islamic finance programs', description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
+  affiliation: { label: 'Muslim affiliation', description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
   households: { label: 'Household context', description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
   counseling: { label: 'Financial counseling', description: 'Select a borough for one verified free financial counseling location and its provider links.' },
   schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
@@ -293,6 +295,8 @@ function programsFor(fips: NYCBoroughFips) {
 
 type AtlasRow = typeof atlas.activity[number];
 const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; columns: string[]; values: (row: AtlasRow) => (string | number)[] }> = {
+  affiliation: { caption: 'PRRI’s 2023 model of adult Muslim affiliation, compared with its rounded NYC estimate.',
+    columns: ['Compared with 3% citywide'], values: row => [affiliationComparison[row.borough.id]] },
   finance: { caption: 'Programs documented in this guide. Attendance and subscription demand require separate evidence.',
     columns: ['Programs listed'], values: row => [programsFor(row.borough.fips).length || 'Awaiting evidence'] },
   counseling: { caption: 'One publicly listed financial counseling service per borough.',
@@ -387,7 +391,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
           <svg viewBox={NYC_MAP_VIEWBOX} role="img" aria-label="Land boundaries for the five New York City boroughs">
             {atlas.activity.map(row => {
               const value = mapValue(row, layer) ?? 0;
-              const shade = layer === 'finance' && value > 0 ? 2 : Math.ceil(value / maximum * 4);
+              let shade = layer === 'finance' && value > 0 ? 2 : Math.ceil(value / maximum * 4);
+              if (layer === 'affiliation') shade = affiliationComparison[row.borough.id] === 'Above' ? 4 : 1;
               return <path key={row.borough.fips} d={NYC_MAP_BOROUGHS[row.borough.fips].path} fillRule="evenodd" data-selected={row.borough.fips === selected} data-shade={shade} />;
             })}
           </svg>
@@ -397,7 +402,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             const value = mapValue(row, layer);
             return <div key={fips}>
               <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
-                {label}{showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
+                {label}{layer === 'affiliation' ? <small>{affiliationComparison[row.borough.id]} 3%</small>
+                  : showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
               {layer === 'schools' && <span className="nyc-map-marker" data-point={row.school.id} style={place(NYC_MAP_SCHOOLS[row.school.id])}>
                 <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>

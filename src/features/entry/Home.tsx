@@ -38,7 +38,7 @@ export default function Home() {
     </nav>
     <div className="fe-section-head"><h2>Explore the research</h2></div>
     <div className="fe-paths">
-      <a className="fe-path fe-path-feature" href="/nyc/muslim-markets"><MapPinned/><div><h3>Muslim markets in New York</h3><p>Explore borough evidence, community programs, and demand for halal investing.</p></div></a>
+      <a className="fe-path fe-path-feature" href="/nyc/muslim-markets?layer=affiliation"><MapPinned/><div><h3>Muslim markets in New York</h3><p>Compare Muslim affiliation across five boroughs and explore local evidence for halal investing.</p></div></a>
       <a className="fe-path" href="/nyc/industries"><Building2/><div><h3>NYC industries</h3><p>Compare demand, competitors, and rules across the city’s economy.</p></div></a>
       <a className="fe-path" href="#/nyc/sources"><LibraryBig/><div><h3>Research sources</h3><p>Find the original datasets and see which questions each one can answer.</p></div></a>
     </div>

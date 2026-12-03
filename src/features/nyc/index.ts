@@ -3,6 +3,7 @@ import { boroughGeography } from './boroughAtlasRoute.ts';
 import { getCertifiedSupplierLookup } from './certifiedSuppliers.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { householdSpending } from './householdSpending.ts';
+import { affiliationSummary } from './boroughAffiliation.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
 import { getNYCNonemployerSector, NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, type NYCNesSector } from './nonemployer.ts';
@@ -294,6 +295,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
   const nonemployer = getNYCNonemployerSector(sector.code);
   const sourceKeys = new Set<NYCSourceKey>([
     ...BASE_SECTOR_SOURCES,
+    ...(sector.marketSources ?? []),
     'sbsSuppliers', 'sbsDirectory',
     ...sector.demand.sources,
     ...sector.competition.sources,
@@ -503,6 +505,7 @@ export function formatNYCAtlasBrief(): string {
     'AFFILIATION RESEARCH',
     brief.religion.cityFinding,
     brief.religion.queensFinding,
+    affiliationSummary,
     brief.religion.methodology,
     brief.religion.reuse,
     NYC_SOURCES.prri.url,

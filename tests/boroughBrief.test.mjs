@@ -1,16 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
-import { atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
-const layers = ['finance', 'households', 'counseling', 'schools', 'restaurants', 'population'];
 
 test('each borough and layer exports a focused note with one buyer question and the matching public atlas link', () => {
   const entireAtlas = formatNYCAtlasBrief();
   for (const borough of boroughGeography) {
-    for (const layer of layers) {
+    for (const layer of atlasLayers) {
       const brief = formatBoroughBrief(borough.id, layer);
       assert.ok(brief.startsWith(`FLOW / NYC BOROUGH FIELD NOTE\n${borough.name} · ${borough.county} (${borough.fips})\n`));
       assert.match(brief, /\nHOW TO READ IT\n[^\n]+/);
@@ -25,6 +24,17 @@ test('each borough and layer exports a focused note with one buyer question and 
   assert.equal(formatNYCAtlasBrief(), entireAtlas);
   assert.throws(() => formatBoroughBrief('unrecognized', 'finance'), /Choose a borough and supported map layer/);
   assert.throws(() => formatBoroughBrief('queens', '__proto__'), /Choose a borough and supported map layer/);
+});
+
+test('each affiliation note compares the selected county to the same 2023 city estimate and cites the publisher', () => {
+  for (const { id } of boroughGeography) {
+    const note = formatBoroughBrief(id, 'affiliation');
+    const comparison = id === 'brooklyn' || id === 'queens' ? 'above' : 'below';
+    assert.ok(note.includes(comparison + ' the citywide estimate of 3%'));
+    assert.match(note, /surveys from 2014 through 2023/);
+    assert.ok(note.includes(NYC_SOURCES.prri.url));
+    assert.ok(note.endsWith(atlasPath({ borough: id, layer: 'affiliation' })));
+  }
 });
 
 test('finance preserves the Queens organizer evidence, with separately scoped private employer figures', () => {

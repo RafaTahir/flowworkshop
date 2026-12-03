@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
@@ -18,6 +18,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
   const completed = tracked?.completed ?? [];
   const saved = tracked?.bookmarked ?? false;
   const status = checklistStatus(plan.phases, completed);
+  const next = status.next;
   const selection = { cityId: city.id, industry: chosen };
   const tiles = useRef(new Map<ActionStepId, HTMLButtonElement>());
   const phaseHeading = useRef<HTMLHeadingElement>(null);
@@ -65,18 +66,28 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
 
   return <article className="fe-wrap fe-page fe-brief">
     <a className="fe-back" href="#/">‹ Home</a>
-    <div className="fe-intro">
-      <div><p className="fe-overline">Market-entry action plan</p><h1>{city.name}</h1>
-        <p className="fe-lede">{plan.industry} · Evidence and actions for your first 90 days.</p>
-      </div>
-      <div className="fe-actions">
-        <button className="fe-button fe-ink" onClick={download}><Download size={17} aria-hidden="true"/>Download plan</button>
-        <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
-          {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
-        </button>
-        <button type="button" className="fe-small-link" onClick={() => void copyLink()}><Link2 size={15} aria-hidden="true"/>Copy public link</button>
-        <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
-      </div>
+    <header>
+      <p className="fe-overline">Market-entry action plan</p><h1>{city.name}</h1>
+      <p className="fe-lede">{plan.industry} · Evidence and actions for your first 90 days.</p>
+    </header>
+    {next ?
+      <button type="button" className="fe-next-task" aria-labelledby="next-action-day next-action-title"
+        aria-describedby="next-action-detail" onClick={() => tiles.current.get(next.id)?.focus()}>
+        <span className="fe-next-task-text">
+          <span id="next-action-day" className="fe-next-task-day">Next action · By day {next.day}</span>
+          <strong id="next-action-title">{next.title}</strong>
+          <span id="next-action-detail" className="fe-next-task-detail">{next.detail}</span>
+        </span>
+        <ArrowDown size={18} aria-hidden="true"/>
+      </button> :
+      <p className="fe-next-task fe-finished"><Check size={18} aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
+    <div className="fe-actions">
+      <button className="fe-button fe-ink" onClick={download}><Download size={17} aria-hidden="true"/>Download plan</button>
+      <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
+        {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
+      </button>
+      <button type="button" className="fe-small-link" onClick={() => void copyLink()}><Link2 size={15} aria-hidden="true"/>Copy public link</button>
+      <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
     </div>
     <p className="fe-feedback" role="status">{message}</p>
     {showLink && <a className="fe-copyable-link" href={publicLink}>{publicLink}</a>}
@@ -98,11 +109,6 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
           <progress aria-label="Action plan progress" value={status.done} max={status.total}/>
         </div>
       </div>
-      {status.next ?
-        <button className="fe-next-task" onClick={() => { if (status.next) tiles.current.get(status.next.id)?.focus(); }}>
-          <span>Next action · By day {status.next.day}</span><strong>{status.next.title}</strong><span aria-hidden="true">↓</span>
-        </button> :
-        <p className="fe-next-task fe-finished"><Check aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
       <ol className="fe-milestones">
         {plan.phases.map(phase => <li key={phase.day}>
           <p className="fe-overline">By day {phase.day}</p><h3 tabIndex={-1}
