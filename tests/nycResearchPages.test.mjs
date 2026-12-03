@@ -20,7 +20,10 @@ import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion
 import { paidPilotPath, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
-import { formatNYCSectorBrief } from '../src/features/nyc/index.ts';
+import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
+import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
+import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
@@ -46,6 +49,13 @@ const sectorBriefs = NYC_SECTORS.map(({ code }) => {
   return { directory, filename, path: directory + '/' + filename, content: formatNYCSectorBrief(code) };
 });
 const boroughPlanDirectory = '/nyc/investing/launch-plans';
+const atlasBriefFilename = 'flow-nyc-muslim-markets.txt';
+const atlasBriefPath = '/nyc/muslim-markets/' + atlasBriefFilename;
+const boroughNoteDirectory = '/nyc/muslim-markets/field-notes';
+const boroughNotes = boroughGeography.flatMap(({ id, name }) => atlasLayers.map(layer => {
+  const filename = `flow-nyc-${id}-${layer}.txt`;
+  return { borough: name, layer, filename, path: boroughNoteDirectory + '/' + filename, content: formatBoroughBrief(id, layer) };
+}));
 const boroughPlans = [
   ['bronx', 'Bronx'],
   ['brooklyn', 'Brooklyn'],
@@ -65,6 +75,8 @@ const textDownloads = [
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   [investingResearchDownloadPath, investingResearchText()],
+  [atlasBriefPath, formatNYCAtlasBrief()],
+  ...boroughNotes.map(({ path, content }) => [path, content]),
   ...boroughPlans.map(({ path, content }) => [path, content]),
   ...sectorBriefs.map(({ path, content }) => [path, content]),
 ];
@@ -75,7 +87,31 @@ const missingBriefPaths = [
   '/nyc/investing/flow-nyc-industry-52.txt',
   boroughPlanDirectory + '/flow-nyc-unknown-halal-investing-plan.txt',
   '/nyc/investing/flow-nyc-queens-halal-investing-plan.txt',
+  boroughNoteDirectory + '/flow-nyc-queens-unknown.txt',
+  boroughNoteDirectory + '/flow-nyc-unknown-households.txt',
+  '/nyc/muslim-markets/flow-nyc-queens-households.txt',
 ];
+
+test('the static atlas offers a citywide brief and all 35 field notes through native download links', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const atlas = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/muslim-markets'));
+  const citywideLink = `<a href="${atlasBriefPath}" download="${atlasBriefFilename}">Download citywide brief</a>`;
+  const citywideIndex = atlas.indexOf(citywideLink);
+  const notesStart = atlas.indexOf('<details class="flow-atlas-notes" id="borough-field-notes">');
+  const launchPlansStart = atlas.indexOf('<details class="flow-borough-plans"');
+  assert.ok(citywideIndex > atlas.indexOf('<h1') && citywideIndex < notesStart && notesStart < launchPlansStart);
+  const notes = atlas.slice(notesStart, launchPlansStart);
+  assert.match(notes, /<summary>Download borough field notes<\/summary>/);
+  const boroughGroups = [...notes.matchAll(/<details><summary>([^<]+)<\/summary><ul>([\s\S]*?)<\/ul><\/details>/g)];
+  assert.deepEqual(boroughGroups.map(group => group[1]), boroughGeography.map(({ name }) => name));
+  assert.equal(boroughNotes.length, 35);
+  assert.equal((notes.match(/ download="/g) || []).length, 35);
+  for (const [, borough, group] of boroughGroups) {
+    const links = [...group.matchAll(/<a href="([^"]+)" download="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
+    assert.deepEqual(links, boroughNotes.filter(note => note.borough === borough)
+      .map(({ path, filename, layer }) => [path, filename, atlasLayerLabels[layer]]));
+  }
+});
 
 test('the static atlas offers exactly five unfilled borough launch plans in a native disclosure', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -558,7 +594,8 @@ test('Vite development serves exact research downloads and keeps the printable f
     const card = await fetch(base + screeningFieldCard.path);
     assert.match(card.headers.get('content-type'), /^text\/html/);
     assert.equal(await card.text(), renderScreeningFieldCard());
-    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path]) {
+    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path,
+      atlasBriefPath, boroughNotes[0].path]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
     }
@@ -573,7 +610,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
   const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
   const outDir = join(root, 'published');
   const folders = [...new Set(['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', boroughPlanDirectory.slice(1), 'nyc/industries',
-    ...targets.map(path => path.slice(1))])];
+    ...targets.map(path => path.slice(1)), boroughNoteDirectory.slice(1)])];
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const files = {
     'index.html': '<h1>Root SPA</h1>',
