@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NYC_BOROUGHS, NYC_SECTORS, getNYCSectorBrief, getNYCAtlasBrief, formatNYCSectorBrief, formatNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { NYC_BOROUGHS, NYC_SECTORS, NYC_SOURCES, getNYCSectorBrief, getNYCAtlasBrief, formatNYCSectorBrief, formatNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { NYC_MAP_BOROUGHS, NYC_MAP_FINANCE_VENUES, NYC_MAP_SCHOOLS } from '../src/features/nyc/mapGeometry.ts';
 
 const officialSectors = ['11', '21', '22', '23', '31-33', '42', '44-45', '48-49', '51', '52', '53', '54', '55', '56', '61', '62', '71', '72', '81', '92'];
@@ -125,7 +125,7 @@ test('finance activity and documented Islamic finance programs retain distinct s
   assert.deepEqual(atlas.activity.map(row => row.finance.establishments), [421, 1709, 8312, 1404, 345]);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.jobs, 331195);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.annualWages, 150598516126);
-  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005', '36081', '36047']);
+  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005', '36081', '36047', '36081']);
   for (const event of atlas.financeEvents) {
     assert.equal(event.format, 'In person');
     assert.equal(event.evidenceType, 'Organizer recap');
@@ -135,13 +135,19 @@ test('finance activity and documented Islamic finance programs retain distinct s
       assert.ok(x > 0 && x < 540 && y > 0 && y < 460);
     }
   }
-  const queens = atlas.financeEvents.find(event => event.boroughFips === '36081');
+  const queens = atlas.financeEvents.find(event => event.id === 'usbcci');
   assert.equal(queens.pin, null);
   assert.equal(queens.date, 'May 3, 2025');
   assert.match(queens.venue, /Marriott, 102-05 Ditmars Boulevard, East Elmhurst/);
   const exported = formatNYCAtlasBrief();
   assert.ok(exported.indexOf('DOCUMENTED ISLAMIC FINANCE PROGRAMS') < exported.indexOf('GENERAL FINANCE AND INSURANCE'));
-  assert.match(exported, /Bronx \(36005\) · 1 documented example\nBrooklyn \(36047\) · 1 documented example\nManhattan \(36061\) · 2 documented examples\nQueens \(36081\) · 1 documented example\nStaten Island \(36085\) · 0 documented examples/);
+  assert.match(exported, /Bronx \(36005\) · 1 documented example\nBrooklyn \(36047\) · 1 documented example\nManhattan \(36061\) · 2 documented examples\nQueens \(36081\) · 2 documented examples\nStaten Island \(36085\) · 0 documented examples/);
+  const museum = atlas.financeEvents.find(event => event.id === 'queens-museum-bilalian-night');
+  assert.equal(museum.boroughFips, '36081');
+  assert.deepEqual(NYC_MAP_FINANCE_VENUES[museum.pin], [370.9, 189.4]);
+  assert.ok(atlas.sources.includes(NYC_SOURCES.queensMuseumMap));
+  assert.match(exported, /Investing workshop at Bilalian Night · September 23, 2023 · In person · Queens · Queens Museum, New York City Building, Flushing Meadows Corona Park, Queens, NY 11368\nOrganizer recap · The program on Black Muslim heritage/);
+  assert.ok(exported.includes(museum.scope + '\n' + NYC_SOURCES.queensMuseumRecap.url + '\n' + NYC_SOURCES.queensMuseumProgram.url));
   const brooklyn = atlas.financeEvents.find(event => event.boroughFips === '36047');
   assert.equal(brooklyn.pin, null);
   assert.equal(brooklyn.venue, 'Industry City, Brooklyn');

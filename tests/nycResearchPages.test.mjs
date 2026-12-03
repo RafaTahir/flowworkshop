@@ -65,6 +65,9 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.ok(investing.links.some(link => link.url === pilot.path));
   assert.ok(investing.sources.some(source => source.url === 'https://ag.ny.gov/investment-advisers-faq'));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.usbcci.url));
+  assert.ok(atlas.sources.includes(NYC_SOURCES.queensMuseumProgram));
+  assert.ok(atlas.sources.includes(NYC_SOURCES.queensMuseumRecap));
+  assert.ok(atlas.details.some(detail => /September 23, 2023.*Queens Museum.*Black Muslim heritage/.test(detail)));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prri.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prriMap.url));
   assert.ok(atlas.details.some(detail => detail.includes('3%') && detail.includes('6%')));

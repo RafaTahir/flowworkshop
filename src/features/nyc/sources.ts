@@ -1,6 +1,7 @@
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { farmProfiles } from './farmCensus.ts';
 import { householdSpending } from './householdSpending.ts';
+import { queensMuseumProgram, queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 
 export type NYCSource = {
   id: string;
@@ -18,6 +19,9 @@ function source(id: string, title: string, publisher: string, url: string, scope
 export const NYC_SOURCES = {
   ...farmProfiles,
   habibiTech: habibiTechSummit.source,
+  queensMuseumProgram,
+  queensMuseumRecap: queensMuseumWorkshop.source,
+  queensMuseumMap: source('queens-museum-map-point', 'Queens Museum of Art map point', 'NYC Open Data', 'https://data.cityofnewyork.us/resource/fn6f-htvy.json?name=Queens%20Museum%20of%20Art&$select=name%2Ccity%2Cthe_geom', 'Official museum location. Flow projects this point onto its atlas map.', 'Data'),
   ispuSpending: householdSpending.source,
   naics: source('naics', '2022 NAICS sectors', 'U.S. Census Bureau', 'https://www.census.gov/programs-surveys/economic-census/year/2022/guidance/understanding-naics.html', 'Twenty official U.S. sectors. Manufacturing, Retail Trade and Transportation and Warehousing use code ranges.', 'Data'),
   qcew: source('qcew', '2025 QCEW annual area data', 'U.S. Bureau of Labor Statistics', 'https://www.bls.gov/cew/additional-resources/open-data/csv-data-slices.htm', 'Annual average private establishments and jobs, and annual wages. Public Administration uses federal, state and local ownership rows.', 'Data'),

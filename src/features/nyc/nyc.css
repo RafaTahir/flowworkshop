@@ -227,6 +227,12 @@ html.light .nyc-research {
 .nyc-map-marker::before, .nyc-map-marker::after { position: absolute; content: ''; pointer-events: none; background: var(--nyc-accent); }
 .nyc-map-marker::before { left: min(0px, var(--marker-shift)); width: max(var(--marker-shift), calc(0px - var(--marker-shift))); height: 1px; }
 .nyc-map-marker::after { width: 6px; height: 6px; border: 1px solid var(--nyc-card); border-radius: 50%; transform: translate(-50%, -50%); }
+.nyc-map-marker[data-point="queensMuseum"] .nyc-map-point { width: 44px; min-height: 44px; }
+@media (max-width: 500px) {
+  .nyc-map-marker[data-point="queensMuseum"] { --marker-shift: 49px; }
+  .nyc-map-marker[data-point="queensMuseum"] .nyc-map-point { top: -20px; }
+  .nyc-map-marker[data-point="queensMuseum"]::before { width: 53px; transform: rotate(-22deg); transform-origin: left center; }
+}
 .nyc-map-point svg { box-sizing: content-box; width: 17px; height: 17px; padding: .25rem; border: 1px solid var(--nyc-accent); border-radius: 50%; background: var(--nyc-card); }
 .nyc-map-point:is(:hover, [aria-pressed="true"]) svg { color: var(--nyc-accent-ink); background: var(--nyc-accent); }
 .nyc-map-foot { justify-content: space-between; margin-top: .5rem; }

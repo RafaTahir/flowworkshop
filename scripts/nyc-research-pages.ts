@@ -20,6 +20,7 @@ import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
+import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
 import { formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
@@ -110,13 +111,15 @@ const hubs: readonly ResearchPage[] = [
   researchPage('/nyc/muslim-markets', {
     details: [
       NYC_SOURCES.usbcci.scope,
+      `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
       atlas.religion.congregations,
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
-    sources: [NYC_SOURCES.usbcci, NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
+    sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
       { title: 'Open the investing guide', url: '/nyc/investing' },

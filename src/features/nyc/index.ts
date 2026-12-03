@@ -5,6 +5,7 @@ import { getBusinessDynamics } from './businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from './businessDynamicsReading.ts';
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
+import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 import { householdSpending } from './householdSpending.ts';
 import { affiliationSummary } from './boroughAffiliation.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
@@ -137,9 +138,14 @@ const FINANCE_EVENTS = [
     source: NYC_SOURCES.usbcci,
   },
   habibiTechSummit,
+  queensMuseumWorkshop,
 ] as const;
 
 export type NYCFinanceEvent = typeof FINANCE_EVENTS[number];
+
+export function financeEventSources(event: NYCFinanceEvent): readonly NYCSource[] {
+  return [event.source, ...('relatedSources' in event ? event.relatedSources : [])];
+}
 
 export type NYCFinancialCounseling = {
   venue: string;
@@ -361,6 +367,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
   const relevant = [
     'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
     'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'usbcci', 'usbcciVenue', 'habibiTech', 'counseling', 'arivaCounseling', 'arivaLocations',
+    'queensMuseumProgram', 'queensMuseumRecap', 'queensMuseumMap',
     'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
     ...HOUSEHOLD_SOURCE_KEYS,
   ] as const;
@@ -507,7 +514,11 @@ export function formatNYCAtlasBrief(): string {
       return `${borough.name} (${borough.fips}) · ${count} documented ${count === 1 ? 'example' : 'examples'}`;
     }),
     '',
-    ...brief.financeEvents.map(event => `${event.title} · ${event.date} · ${event.format} · ${boroughNames.get(event.boroughFips)} · ${event.venue}\n${event.evidenceType} · ${event.scope}\n${event.source.url}`),
+    ...brief.financeEvents.map(event => [
+      `${event.title} · ${event.date} · ${event.format} · ${boroughNames.get(event.boroughFips)} · ${event.venue}`,
+      `${event.evidenceType} · ${event.scope}`,
+      ...financeEventSources(event).map(item => item.url),
+    ].join('\n')),
     '',
     `GENERAL FINANCE AND INSURANCE · NAICS 52 · Private employers · ${NYC_QCEW_PERIOD}`,
     ...brief.activity.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.finance.establishments)} establishments · ${formatNumber(row.finance.jobs)} jobs · ${formatNumber(row.finance.annualWages, true)} annual wages in USD\n${row.finance.url}`),

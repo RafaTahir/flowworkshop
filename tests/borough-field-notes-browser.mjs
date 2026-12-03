@@ -20,6 +20,11 @@ const boroughCodes = {
   'Staten Island': '36085',
 };
 const habibiSource = 'https://www.aisdg.com/initiatives/habibi-tech';
+const museumTitle = 'Investing workshop at Bilalian Night';
+const museumSources = [
+  'https://queensmuseum.org/event/bilalian-night-at-the-museum/',
+  'https://nsengaknight.com/2023/09/30/bilalian-night-at-the-museum/',
+];
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
@@ -46,6 +51,10 @@ function schoolPin(page, borough) {
   return map(page).getByRole('button', { name: new RegExp(', halal school meal example in ' + borough + '$') });
 }
 
+function museumPin(page) {
+  return map(page).getByRole('button', { name: museumTitle + ', September 23, 2023', exact: true });
+}
+
 async function hitCenter(control, action, trial = false) {
   const box = await control.boundingBox();
   assert.ok(box, 'A map control needs a visible hit target');
@@ -56,6 +65,23 @@ async function expectMapCenters(page, layer, action) {
   for (const borough of Object.keys(boroughCodes)) {
     await hitCenter(mapBorough(page, borough), action, true);
     if (layer === 'schools') await hitCenter(schoolPin(page, borough), action, true);
+  }
+  if (layer === 'finance') {
+    const pin = museumPin(page);
+    await hitCenter(pin, action, true);
+    const geometry = await pin.evaluate(button => {
+      const box = button.getBoundingClientRect();
+      const map = button.closest('.nyc-map-canvas');
+      const canvas = map.getBoundingClientRect();
+      const overlaps = [...map.querySelectorAll('button')].filter(other => {
+        if (other === button) return false;
+        const peer = other.getBoundingClientRect();
+        return box.left < peer.right && box.right > peer.left && box.top < peer.bottom && box.bottom > peer.top;
+      }).map(other => other.getAttribute('aria-label') || other.textContent);
+      const inside = box.left >= canvas.left && box.right <= canvas.right && box.top >= canvas.top && box.bottom <= canvas.bottom;
+      return { width: box.width, height: box.height, inside, overlaps };
+    });
+    assert.deepEqual(geometry, { width: 44, height: 44, inside: true, overlaps: [] });
   }
 }
 
@@ -200,6 +226,18 @@ try {
     await layerButton(page, 'finance').tap();
     await expectSelection(page, 'Manhattan', 'finance', '');
     assert.equal(await baruchHeading.evaluate(el => el === document.activeElement), false);
+
+    await hitCenter(museumPin(page), 'tap');
+    await expectSelection(page, 'Queens', 'finance', '?borough=queens');
+    await page.waitForFunction(title => document.activeElement?.textContent.trim() === title, museumTitle);
+    const museumCard = profile(page).getByRole('heading', { name: museumTitle, exact: true }).locator('..');
+    const financeDownload = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
+    const financeText = await downloadText(page, financeDownload, 'flow-nyc-queens-finance.txt', button => button.tap());
+    assert.match(financeText, /2 documented programs in this atlas/);
+    for (const source of museumSources) {
+      assert.equal(await museumCard.locator('a[href="' + source + '"]').count(), 1);
+      assert.ok(financeText.includes(source));
+    }
 
     for (const [input, borough, layer, output] of [
       ['?borough=unknown&layer=missing', 'Manhattan', 'finance', ''],
