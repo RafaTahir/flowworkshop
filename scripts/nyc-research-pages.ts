@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
-import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -125,7 +125,7 @@ const hubs: readonly ResearchPage[] = [
     links: [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
-      { title: 'Download a borough investing plan', url: atlasBasePath + '#' + boroughInvestingPlansFragment },
+      { title: 'Choose a borough investing plan', url: boroughInvestingPlansPath },
       { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
@@ -219,10 +219,12 @@ export const nycResearchPages: readonly ResearchPage[] = [
       { title: 'Run the one-question screening test', url: screeningPilotPath(id) },
       { title: 'Compare paid pilot results', url: paidPilotPath },
       { title: 'View ' + name + ' on the borough atlas', url: atlasPath({ borough: id, layer: 'finance' }) },
+      { title: 'Choose another borough', url: boroughInvestingPlansPath },
     ],
     sources: [screeningSource, ...brokerIdentityCheck.sources],
   })),
   ...boroughGeography.map(({ id }) => screeningPilotPage(id)),
+  researchPage(boroughInvestingPlansPath, { details: [], sources: [] }),
 ];
 
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -319,6 +321,15 @@ function linkList(links: readonly Link[]) {
 
 function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
+}
+
+function boroughPlanChooserMarkup() {
+  const boroughs = boroughPlanDownloads.map(({ name, path }) => ({ title: name, url: path }));
+  return `<nav class="flow-guide-nav" aria-label="Borough plans">${linkList(boroughs)}</nav>
+    <nav class="flow-guide-nav" aria-label="Compare investing options">
+      ${linkMarkup({ title: 'Compare investing products', url: '/nyc/investing#fi-products' })}
+      ${linkMarkup({ title: 'Compare boroughs on the atlas', url: atlasBasePath })}
+    </nav>`;
 }
 
 function boroughPlanDownloadsMarkup() {
@@ -557,8 +568,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
-    <h2>Primary sources</h2>
-    ${linkList(page.sources)}
+    ${page.path === boroughInvestingPlansPath ? boroughPlanChooserMarkup() : ''}
+    ${page.sources.length ? '<h2>Primary sources</h2>\n' + linkList(page.sources) : ''}
     ${page.disclosure ? `<details><summary>${escapeHtml(page.disclosure.title)}</summary>
       ${paragraphs(page.disclosure.details)}
       ${linkList(page.disclosure.sources)}</details>` : ''}
