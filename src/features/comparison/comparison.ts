@@ -62,7 +62,7 @@ export function comparisonHref(pair: Pair) {
 export function comparisonContent(pair: Pair) {
   const side = (code: NYCSectorCode) => {
     const brief = getNYCSectorBrief(code)!;
-    return { brief, question: buyerQuestions[code], evidence: '#/nyc/industries/' + code, plan: '#/entry/new-york?industry=' + code };
+    return { brief, question: buyerQuestions[code], evidence: '/nyc/industries/' + code, plan: '#/entry/new-york?industry=' + code };
   };
   return { left: side(pair.left), right: side(pair.right), measure: pair.measure };
 }

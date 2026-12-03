@@ -65,6 +65,6 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
       <div className="fr-citation"><span>{row.scope} · {row.period}</span>
         <a href={row.url} target="_blank" rel="noreferrer">{row.title} <ArrowUpRight size={15}/></a><small>{row.publisher}</small></div>
     </li>)}</ul>
-    <div className="fe-crosslinks"><a href="#/entry/new-york">Open the NYC plan</a><a href="#/nyc/muslim-markets">Explore the borough map</a><a href="#/nyc/compare">Compare two industries</a><a href="#/nyc/investing">Compare investing services</a></div>
+    <div className="fe-crosslinks"><a href="#/entry/new-york">Open the NYC plan</a><a href="/nyc/muslim-markets">Explore the borough map</a><a href="#/nyc/compare">Compare two industries</a><a href="/nyc/investing">Compare investing services</a></div>
   </article>;
 }

@@ -67,7 +67,7 @@ with sync_playwright() as playwright:
             text = event.value.path().read_text("utf-8")
             assert "2025 annual wage totals" in text and "NAICS 92" in text and "Withheld" in text and "No row" in text
             assert "https://data.bls.gov/cew/data/api/2025/a/area/36005.csv" in text and "industry=92" in text
-            assert page.get_by_role("link", name="Sector evidence for Public Administration").get_attribute("href") == "#/nyc/industries/92"
+            assert page.get_by_role("link", name="Sector evidence for Public Administration").get_attribute("href") == "/nyc/industries/92"
             assert page.get_by_role("link", name="90-day action plan for Public Administration").get_attribute("href") == "#/entry/new-york?industry=92"
             print(f"PASS comparison at {width}px, tile and spoken selections, duplicate recovery, source, different ownership, withheld and missing cells, download and links", flush=True)
             context.close()

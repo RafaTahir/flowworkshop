@@ -38,8 +38,8 @@ export default function Home() {
     </nav>
     <div className="fe-section-head"><h2>Explore the research</h2></div>
     <div className="fe-paths">
-      <a className="fe-path fe-path-feature" href="#/nyc/muslim-markets"><MapPinned/><div><h3>Muslim markets in New York</h3><p>Explore borough evidence, community programs, and demand for halal investing.</p></div></a>
-      <a className="fe-path" href="#/nyc/industries"><Building2/><div><h3>NYC industries</h3><p>Compare demand, competitors, and rules across the city’s economy.</p></div></a>
+      <a className="fe-path fe-path-feature" href="/nyc/muslim-markets"><MapPinned/><div><h3>Muslim markets in New York</h3><p>Explore borough evidence, community programs, and demand for halal investing.</p></div></a>
+      <a className="fe-path" href="/nyc/industries"><Building2/><div><h3>NYC industries</h3><p>Compare demand, competitors, and rules across the city’s economy.</p></div></a>
       <a className="fe-path" href="#/nyc/sources"><LibraryBig/><div><h3>Research sources</h3><p>Find the original datasets and see which questions each one can answer.</p></div></a>
     </div>
     <aside className="fe-home-insight"><div><p className="fe-overline">New York City · Household finances</p><h2>Could customers fund an investing account?</h2><p>The city estimated that 7.0% of households lived without a bank account in 2023. The share varied across the five boroughs.</p></div><a className="fe-button" href="#/nyc/sources?topic=households">Compare the borough estimates</a></aside>

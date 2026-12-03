@@ -74,7 +74,7 @@ try {
     assert.equal(await industryTiles.getByRole('button',{name:/^NAICS 52 /}).getAttribute('aria-pressed'), 'true');
     const restaurantTile = industryTiles.getByRole('button',{name:/^NAICS 72 /});
     await restaurantTile.press('Enter');
-    await page.waitForURL('**/#/nyc/industries/72');
+    await page.waitForURL(url => url.pathname === '/nyc/industries/72' && !url.hash);
     await page.getByRole('heading',{name:'Accommodation and Food Services',exact:true}).waitFor();
     assert.equal(await restaurantTile.getAttribute('aria-pressed'), 'true');
     assert.equal(await restaurantTile.evaluate(element => element === document.activeElement), true);

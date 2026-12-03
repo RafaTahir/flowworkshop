@@ -84,8 +84,8 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">
-      <a href="#/nyc/muslim-markets"><MapPinned aria-hidden="true"/>Muslim markets in New York</a>
-      <a href={'#/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>
+      <a href="/nyc/muslim-markets"><MapPinned aria-hidden="true"/>Muslim markets in New York</a>
+      <a href={'/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>
     </div>}
 
     <section className="fe-tracker" aria-labelledby="checklist-heading">

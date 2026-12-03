@@ -23,6 +23,24 @@
 
 .fi-intro .fe-lede,
 .fi-intro .fe-date { margin-bottom: 0; }
+.fi-intro > div, .fi-section-head > .fi-export { min-width: 0; max-width: 100%; }
+.fi-export-status { color: var(--fi-muted); font-size: .875rem; margin: .4rem 0 0; }
+.fi-export-status:empty { margin: 0; }
+.fi-section-head > .fi-export:has(textarea), .fi-intro > div:has(.fi-export-text) { flex-basis: 100%; }
+.fi-export-text {
+  display: block;
+  width: min(100%, 54rem);
+  min-height: 11rem;
+  margin-top: .4rem;
+  padding: .75rem;
+  border: 1px solid var(--fi-border);
+  border-radius: .4rem;
+  background: var(--fi-panel);
+  color: var(--fi-ink);
+  line-height: 1.5;
+  resize: vertical;
+}
+.fi-export-text:focus-visible { outline: 3px solid var(--fi-link); outline-offset: 2px; }
 
 .fi-section-head { margin: 2rem 0 .75rem; align-items: center; }
 .fi-section-head h2 { margin: 0; }

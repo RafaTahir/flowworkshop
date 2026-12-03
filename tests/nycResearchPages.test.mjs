@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build, preview } from 'vite';
+import { nycResearchHtml, nycResearchPages } from '../scripts/nyc-research-pages.ts';
+import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
+import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
+import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
+
+const origin = 'https://flowworkshop.vercel.app';
+const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
+
+test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
+  assert.equal(targets.length, 23);
+  assert.deepEqual(nycResearchPages.map(page => page.path), targets);
+  assert.equal(new Set(nycResearchPages.map(page => page.description)).size, targets.length);
+  assert.ok(nycResearchPages.every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
+
+  const [investing, atlas, industries, ...sectors] = nycResearchPages;
+  assert.ok(investing.sources.some(source => source.url === 'https://ag.ny.gov/investment-advisers-faq'));
+  assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.usbcci.url));
+  assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prri.url));
+  assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prriMap.url));
+  assert.deepEqual(industries.links.map(link => link.url), targets.slice(3));
+  for (const page of nycResearchPages) {
+    const metadata = getNycResearchMetadata('#' + page.path + '?test=hidden');
+    assert.deepEqual(metadata, { path: page.path, heading: page.heading, title: page.title, description: page.description });
+  }
+  for (const [index, sector] of NYC_SECTORS.entries()) {
+    assert.equal(sectors[index].heading, sector.title + ' in New York City');
+    assert.ok(sectors[index].details.includes(sector.marketReading));
+    assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES[sector.regulation.sources[0]].url));
+  }
+});
+
+test('in-app research navigation replaces previous tags and restores default metadata for private routes', () => {
+  const elements = new Set();
+  const doc = {
+    head: {
+      querySelector(selector) {
+        const [, tag, keyAttribute, key] = /^(\w+)\[(\w+)="([^"]+)"\]$/.exec(selector);
+        return [...elements].find(element => element.tag === tag && element.getAttribute(keyAttribute) === key);
+      },
+      append(element) { elements.add(element); },
+    },
+    createElement(tag) {
+      const attributes = new Map();
+      return {
+        tag,
+        getAttribute: key => attributes.get(key),
+        setAttribute: (key, value) => attributes.set(key, value),
+        remove() { elements.delete(this); },
+      };
+    },
+  };
+  const viewport = doc.createElement('meta');
+  viewport.setAttribute('name', 'viewport');
+  doc.head.append(viewport);
+
+  for (const route of ['/nyc/investing', '#/nyc/industries/31-33/?marker=hidden', '#/nyc/industries/48-49?marker=hidden']) {
+    const metadata = getNycResearchMetadata(route);
+    updateNycResearchHead(route, doc);
+    updateNycResearchHead(route, doc);
+    const expected = getNycResearchHeadTags(metadata);
+    assert.equal(elements.size, expected.length + 1);
+    for (const { tag, keyAttribute, key, valueAttribute, value } of expected) {
+      assert.equal(doc.head.querySelector(`${tag}[${keyAttribute}="${key}"]`).getAttribute(valueAttribute), value);
+      assert.doesNotMatch(value, /hidden|\?/);
+    }
+  }
+
+  for (const other of ['#/client?code=hidden', '#/nyc/industries/31', '/nyc/industries/31-33/extra', '#/nyc/sources?topic=buyers']) {
+    assert.equal(getNycResearchMetadata(other), null);
+    updateNycResearchHead(other, doc);
+    assert.equal(elements.size, 2);
+    assert.equal(doc.head.querySelector('meta[name="viewport"]'), viewport);
+    assert.equal(doc.head.querySelector('meta[name="description"]').getAttribute('content'), FLOW_DEFAULT_DESCRIPTION);
+  }
+  updateNycResearchHead('#/nyc/muslim-markets', doc);
+  assert.equal(doc.head.querySelector('link[rel="canonical"]').getAttribute('href'), origin + '/nyc/muslim-markets');
+});
+
+test('Vite emits twenty-three index documents with crawlable content and the built SPA entry assets', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'flow-research-html-'));
+  try {
+    const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+    await Promise.all([
+      writeFile(join(root, 'index.html'), template.replace('/src/main.tsx', '/main.js')),
+      writeFile(join(root, 'main.js'), "import './main.css'; document.querySelector('#root').textContent = 'Interactive Flow';"),
+      writeFile(join(root, 'main.css'), 'body { color: navy; }'),
+    ]);
+    const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
+    const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
+    assert.deepEqual([...documents.keys()].sort(), ['index.html', ...targets.map(path => path.slice(1) + '/index.html')].sort());
+
+    const assets = html => [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
+    const shared = assets(documents.get('index.html'));
+    assert.ok(shared.some(asset => asset.endsWith('.js')));
+    assert.ok(shared.some(asset => asset.endsWith('.css')));
+    assert.doesNotMatch(documents.get('index.html'), /flow-research-heading|rel="canonical"/);
+    assert.ok(documents.get('index.html').includes(FLOW_DEFAULT_DESCRIPTION));
+    for (const page of nycResearchPages) {
+      const html = documents.get(page.path.slice(1) + '/index.html');
+      const url = origin + page.path;
+      const heading = page.heading.replaceAll('&', '&amp;');
+      assert.ok(html.includes(`<title>${heading} · Flow</title>`));
+      assert.ok(html.includes(`<h1 id="flow-research-heading">${heading}</h1>`));
+      assert.ok(html.includes(`<link rel="canonical" href="${url}" />`));
+      assert.ok(html.includes(`<meta property="og:url" content="${url}" />`));
+      assert.ok(html.includes(`<meta property="og:title" content="${heading} · Flow" />`));
+      assert.match(html, /<meta property="og:description" content="[^"]+"/);
+      assert.match(html, /<meta name="twitter:card" content="summary_large_image"/);
+      assert.equal((html.match(/name="description"/g) ?? []).length, 1);
+      assert.match(html, /<h2>Primary sources<\/h2>\s*<ul><li><a href="https:\/\//);
+      assert.doesNotMatch(html, /\/src\/main\.tsx|\/main\.js|\/client|accessToken/);
+      assert.deepEqual(assets(html), shared);
+    }
+    const sectorDirectory = documents.get('nyc/industries/index.html');
+    for (const link of nycResearchPages[2].links) assert.ok(sectorDirectory.includes(`href="${link.url}"`));
+  } finally {
+    await Promise.all(['index.html', 'main.js', 'main.css'].map(file => rm(join(root, file), { force: true })));
+    await rmdir(root);
+  }
+});
+
+test('Vite preview serves the published NYC documents on both slash variants and leaves ordinary assets alone', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
+  const outDir = join(root, 'published');
+  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/industries', 'nyc/industries/31-33'];
+  const files = {
+    'index.html': '<h1>Root SPA</h1>',
+    'nyc/investing/index.html': '<h1>Halal investing in New York City</h1>',
+    'nyc/industries/31-33/index.html': '<h1>Manufacturing in New York City</h1>',
+    'assets/entry.js': 'void "Existing JavaScript asset";',
+  };
+  let server;
+  try {
+    await mkdir(outDir);
+    for (const folder of folders) await mkdir(join(outDir, folder));
+    await Promise.all(Object.entries(files).map(([file, content]) => writeFile(join(outDir, file), content)));
+    server = await preview({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      build: { outDir },
+      plugins: [nycResearchHtml()],
+      preview: { host: '127.0.0.1', port: 0, strictPort: true },
+    });
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    for (const route of ['/nyc/investing', '/nyc/industries/31-33']) {
+      const html = files[route.slice(1) + '/index.html'];
+      for (const variant of ['', '/', '?test=hidden', '/?test=hidden']) {
+        const response = await fetch(base + route + variant, { redirect: 'manual' });
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get('content-type'), /^text\/html/);
+        assert.equal(await response.text(), html);
+      }
+      const head = await fetch(base + route + '/?test=hidden', { method: 'HEAD', redirect: 'manual' });
+      assert.equal(head.status, 200);
+      assert.equal(Number(head.headers.get('content-length')), Buffer.byteLength(html));
+      assert.equal(await head.text(), '');
+    }
+    const asset = await fetch(base + '/assets/entry.js?test=hidden');
+    assert.equal(await asset.text(), files['assets/entry.js']);
+    const unknown = await fetch(base + '/nyc/industries/31', { headers: { Accept: 'text/html' } });
+    assert.equal(await unknown.text(), files['index.html']);
+    const post = await fetch(base + '/nyc/investing', { method: 'POST' });
+    assert.notEqual(await post.text(), files['nyc/investing/index.html']);
+  } finally {
+    await server?.close();
+    await Promise.all(Object.keys(files).map(file => rm(join(outDir, file), { force: true })));
+    for (const folder of folders.reverse()) await rmdir(join(outDir, folder));
+    await rmdir(outDir);
+    await rmdir(root);
+  }
+});

@@ -1,0 +1,156 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+import { investingChecks } from '../src/features/entry/investingResearchData.ts';
+import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
+import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
+
+type Link = { title: string; url: string };
+type ResearchContent = {
+  details: readonly string[];
+  sources: readonly Link[];
+  links?: readonly Link[];
+};
+type ResearchPage = NycResearchMetadata & ResearchContent;
+
+function researchPage(path: string, content: ResearchContent): ResearchPage {
+  const metadata = getNycResearchMetadata(path);
+  if (!metadata) throw new Error('Missing metadata for public research page: ' + path);
+  return { ...metadata, ...content };
+}
+
+const sectorLinks = NYC_SECTORS.map(sector => ({
+  title: sector.title,
+  url: '/nyc/industries/' + sector.code,
+}));
+
+const investingRegulators = investingChecks.flatMap(check => check.sources).filter(source =>
+  source.url.startsWith('https://ag.ny.gov/') ||
+  source.url === 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers',
+);
+
+const hubs: readonly ResearchPage[] = [
+  researchPage('/nyc/investing', {
+    details: [
+      'Explore stock screeners, self-directed investing, managed portfolios, and Shariah-screened funds. Check each product’s fees, eligibility, and screening disclosures.',
+      'Local financial education provides examples of community activity. Measure willingness to pay for investing tools through voluntary research and actual subscription offers.',
+    ],
+    sources: [...investingRegulators, NYC_SOURCES.mcn],
+  }),
+  researchPage('/nyc/muslim-markets', {
+    details: [
+      NYC_SOURCES.usbcci.scope,
+      'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
+      'PRRI’s borough affiliation estimates describe adults using its 2023 model.',
+    ],
+    sources: [NYC_SOURCES.usbcci, NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap],
+  }),
+  researchPage('/nyc/industries', {
+    details: ['The briefs use Bureau of Labor Statistics employer data and New York State taxable sales. Industry-wide figures help frame a pilot with a specific buyer and offer.'],
+    sources: [NYC_SOURCES.naics, NYC_SOURCES.qcew, NYC_SOURCES.sales],
+    links: sectorLinks,
+  }),
+];
+
+export const nycResearchPages: readonly ResearchPage[] = [
+  ...hubs,
+  ...NYC_SECTORS.map((sector, index) => researchPage(sectorLinks[index].url, {
+    details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot],
+    sources: [...new Set([sector.demand.sources[0], sector.regulation.sources[0], 'qcew' as const])].map(key => NYC_SOURCES[key]),
+  })),
+];
+
+const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, character => entities[character]);
+}
+
+function linkMarkup(link: Link, active = false) {
+  return `<a href="${escapeHtml(link.url)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+}
+
+function linkList(links: readonly Link[]) {
+  return `<ul>${links.map(link => `<li>${linkMarkup(link)}</li>`).join('')}</ul>`;
+}
+
+function replaceTemplate(html: string, token: RegExp, replacement: string) {
+  if (!token.test(html)) throw new Error('NYC research pages could not find an HTML template field: ' + token);
+  return html.replace(token, () => replacement);
+}
+
+export function renderNycResearchPage(template: string, page: ResearchPage) {
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
+  const [, ...shareTags] = getNycResearchHeadTags(page);
+  const shareMarkup = shareTags.map(({ tag, keyAttribute, key, valueAttribute, value }) =>
+    `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`,
+  ).join('\n    ');
+  const social = `
+    ${shareMarkup}
+    <style>
+      .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
+      .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+      .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
+      .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
+      .flow-research-document p { margin: .75rem 0; }
+      .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
+      .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
+    </style>`;
+  const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
+    <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
+    <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
+    <p>${description}</p>
+    ${page.details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n')}
+    ${page.links ? '<h2>Industries</h2>' + linkList(page.links) : ''}
+    <h2>Primary sources</h2>
+    ${linkList(page.sources)}
+  </main>`;
+
+  let html = replaceTemplate(template, /<title>[^<]*<\/title>/i, '<title>' + title + '</title>');
+  html = replaceTemplate(html, /<meta\b[^>]*\bname=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`);
+  html = replaceTemplate(html, /<\/head>/i, social + '\n  </head>');
+  return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');
+}
+
+export function nycResearchHtml(): Plugin {
+  const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
+  return {
+    name: 'flow-nyc-research-html',
+    apply: (_config, { command, isPreview }) => command === 'build' || isPreview === true,
+    configurePreviewServer(server) {
+      const outDir = resolve(server.config.root, server.config.build.outDir);
+      server.middlewares.use((request, response, next) => {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return next();
+        const path = request.url?.split('?', 1)[0].replace(/\/$/, '');
+        const entry = path && documents.get(path);
+        if (!entry) return next();
+
+        // Vite's SPA fallback intercepts slashless directory requests before serving their index.
+        void readFile(resolve(outDir, entry.fileName)).then(html => {
+          response.setHeader('Content-Type', 'text/html; charset=utf-8');
+          response.setHeader('Content-Length', html.length);
+          response.end(request.method === 'HEAD' ? undefined : html);
+        }).catch(next);
+      });
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const index = bundle['index.html'];
+        if (index?.type !== 'asset' || typeof index.source !== 'string') {
+          throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
+        }
+        const template = index.source;
+        for (const { page, fileName } of documents.values()) {
+          this.emitFile({
+            type: 'asset',
+            fileName,
+            source: renderNycResearchPage(template, page),
+          });
+        }
+      },
+    },
+  };
+}

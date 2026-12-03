@@ -8,7 +8,7 @@ Use Vercel exclusively for hosting and previews. Production runs at [flowworksho
 
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
 
-The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific briefs can be shared, for example `#/entry/new-york?industry=52`. The borough map is at `#/nyc/muslim-markets` and public investing research is at `#/nyc/investing`. `#/saved` reopens bookmarks, decision workspaces and notebooks.
+The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
 
 The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices. Public downloads include the selected evidence and its source periods.
 

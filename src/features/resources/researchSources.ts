@@ -1,4 +1,5 @@
 import { NYC_SOURCES } from '../nyc/sources';
+import { investorParticipation } from '../nyc/investorParticipation';
 import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
@@ -41,6 +42,9 @@ export const researchSources: Resource[] = [
     question: 'What do shoppers and merchants in a specific neighborhood say is missing?', limit: 'Each report covers selected corridors and survey participants. Check fieldwork dates and the number of respondents.' },
   { topic: 'customers', ...NYC_SOURCES.sales, scope: 'NYC tax jurisdiction', period: 'Quarterly',
     question: 'Which taxable categories already generate sales in the city?', limit: 'Taxable sales and purchases cover only part of the market. Choose the matching industry and compare the same quarter across years.' },
+  { topic: 'customers', ...investorParticipation.summary, publisher: investorParticipation.publisher,
+    scope: investorParticipation.scope, period: investorParticipation.period, question: 'How common is investing outside retirement accounts in New York State?',
+    limit: investorParticipation.finding + ' ' + investorParticipation.limit },
   { topic: 'customers', title: 'Consumer Complaint Database', publisher: 'Consumer Financial Protection Bureau',
     url: 'https://www.consumerfinance.gov/data-research/consumer-complaints/', scope: 'United States with local filters', period: 'Ongoing',
     question: 'What friction do people describe when using a financial service?', limit: 'Published complaints come from people who reported an issue. Use recurring themes to draft interview questions. Complaint counts cannot establish prevalence.' },

@@ -225,8 +225,8 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
         <p>{brief.marketReading}</p>
       </div>
       <div className="nyc-sector-actions">
-        <a className="nyc-button nyc-primary" href={`#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
-        <a className="nyc-button" href={`#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
+        <a className="nyc-button nyc-primary" href={`/#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
+        <a className="nyc-button" href={`/#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
       </div>
     </section>
     <section className="nyc-evidence" aria-label="Industry measurements">
@@ -256,7 +256,7 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
     <section className="nyc-pilot">
       <h3>First pilot</h3>
       <p>{brief.pilot}</p>
-      <a className="nyc-button" href={`#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
+      <a className="nyc-button" href={`/#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
     </section>
     <Sources sources={brief.sources} limitations={brief.limitations} />
   </>;
@@ -324,7 +324,7 @@ function BoroughAtlas() {
         <h2>Research Islamic investing</h2>
         <p>Explore investment products, provider checks and New York’s public Islamic finance programs.</p>
       </div>
-      <a href="#/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
+      <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
     </section>
     <div className="nyc-atlas-layout">
       <section className="nyc-atlas-map" aria-label="Borough map">
@@ -478,9 +478,9 @@ function BoroughAtlas() {
       </section>)}
     </div>
     <div className="nyc-atlas-actions">
-      <a className="nyc-button" href="#/nyc/industries/52">Read the finance sector brief<ArrowRight size={17} aria-hidden="true" /></a>
-      <a className="nyc-button" href="#/entry/new-york?industry=72">Plan a food-service launch<ArrowRight size={17} aria-hidden="true" /></a>
-      <a className="nyc-button" href="#/nyc/industries/72">Research food services<ArrowRight size={17} aria-hidden="true" /></a>
+      <a className="nyc-button" href="/nyc/industries/52">Read the finance sector brief<ArrowRight size={17} aria-hidden="true" /></a>
+      <a className="nyc-button" href="/#/entry/new-york?industry=72">Plan a food-service launch<ArrowRight size={17} aria-hidden="true" /></a>
+      <a className="nyc-button" href="/nyc/industries/72">Research food services<ArrowRight size={17} aria-hidden="true" /></a>
     </div>
     <Sources sources={atlas.sources} limitations={atlas.limitations} />
   </>;
@@ -492,10 +492,10 @@ export default function NYCResearch({ view, initialSector }: Props) {
   return <section className="nyc-research" aria-label="New York City research">
     <div className="nyc-container">
       <nav className="nyc-nav" aria-label="New York City research">
-        <a href="#/entry/new-york"><ArrowLeft size={15} aria-hidden="true" /> New York action plan</a>
+        <a href="/#/entry/new-york"><ArrowLeft size={15} aria-hidden="true" /> New York action plan</a>
         {view ? <>
-          <a href="#/nyc/industries" aria-current={activeView === 'sectors' ? 'page' : undefined}>NYC industries</a>
-          <a href="#/nyc/muslim-markets" aria-current={activeView === 'boroughs' ? 'page' : undefined}>Muslim markets in New York</a>
+          <a href="/nyc/industries" aria-current={activeView === 'sectors' ? 'page' : undefined}>NYC industries</a>
+          <a href="/nyc/muslim-markets" aria-current={activeView === 'boroughs' ? 'page' : undefined}>Muslim markets in New York</a>
         </> : <>
           <button type="button" aria-pressed={activeView === 'sectors'} onClick={() => setLocalView('sectors')}>NYC industries</button>
           <button type="button" aria-pressed={activeView === 'boroughs'} onClick={() => setLocalView('boroughs')}>Muslim markets in New York</button>

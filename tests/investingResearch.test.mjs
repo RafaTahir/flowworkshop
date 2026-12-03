@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { investingFilterHref, isInvestingFilter } from '../src/features/entry/investingFilters.ts';
 import {
   investingChecks, investingComparisonText, investingEvidence, investingFilters, investingProducts,
   investingProductsFor, investingResearchText, investingReview,
@@ -15,6 +16,17 @@ test('product filters partition the comparison by service', () => {
     return matches;
   });
   assert.deepEqual(new Set(filtered), new Set(investingProducts));
+});
+
+test('shareable category routes accept known filter ids and keep the unfiltered route short', () => {
+  for (const filter of Object.keys(investingFilters)) {
+    assert.ok(isInvestingFilter(filter));
+    const route = investingFilterHref(filter);
+    const selected = new URLSearchParams(route.split('?')[1]).get('filter') ?? 'all';
+    assert.equal(selected, filter);
+  }
+  assert.equal(investingFilterHref('all'), '#/nyc/investing');
+  for (const value of [null, '', 'Self-directed', 'broken', 'constructor', '__proto__']) assert.equal(isInvestingFilter(value), false);
 });
 
 test('comparison download keeps all visible price terms, questions, and primary links for its filter', () => {
@@ -47,6 +59,23 @@ test('research download retains dated local and national evidence plus the regul
       assert.equal(new URL(source.url).protocol, 'https:');
     }
   }
+});
+
+test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {
+  const group = investingEvidence.find(item => item.title === 'Demographic and US product context');
+  const row = group?.findings.find(item => item.title === 'Investing outside retirement accounts in New York State');
+  assert.ok(row);
+  assert.match(row.period, /June–October 2024 · New York State · 500 adults, state-weighted online survey/);
+  assert.match(row.finding, /38% reported that they or their household held.*outside retirement accounts/);
+  assert.match(row.finding, /local pilot would need to measure how many NYC Muslim investors would pay/);
+  assert.match(row.question, /who already invest.*paid screening.*free option/);
+  assert.ok(row.sources.some(item => item.url.endsWith('/2024-NFCS-State-Summaries.zip')));
+  assert.ok(row.sources.some(item => item.url.endsWith('/nfcs/data-and-downloads')));
+  const research = investingResearchText();
+  for (const field of [row.title, row.period, row.finding, row.question, ...row.sources.map(item => item.url)]) {
+    assert.ok(research.includes(field));
+  }
+  assert.ok(!investingComparisonText('all').includes(row.title));
 });
 
 test('self-directed clients can compare a mainstream cash brokerage with paid screening and trading', () => {
