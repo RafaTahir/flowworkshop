@@ -25,6 +25,23 @@
 .fr-history table {font-variant-numeric:tabular-nums}
 .fr-history thead {border-bottom:1px solid #bed0bb}
 .fr-history :is(td,th):not(:first-child) {text-align:right}
+.fr-buyers-page {max-width:74rem}
+.fr-buyers-page .fe-back {margin-bottom:0}
+.fr-buyers .fr-bank {align-items:start}
+.fr-buyers .fr-bank h1 {margin:.6rem 0 1rem;font-size:clamp(2.45rem,4.5vw,4.5rem);line-height:1.03}
+.fr-buyers .fr-bank-copy .fe-button {display:inline-flex;margin-top:1rem;text-decoration:none}
+.fr-buyers .fr-buyer-period {margin-top:.55rem;color:var(--fe-muted);font-size:.9rem}
+.fr-buyers .fr-chart table {table-layout:fixed;margin-top:0}
+.fr-buyers .fr-chart th {width:34%;padding:.5rem .15rem .5rem 0;line-height:1.3;overflow-wrap:anywhere}
+.fr-buyers .fr-chart th:not(:first-child),.fr-buyers .fr-chart td {width:33%;text-align:right}
+.fr-buyers .fr-chart td {padding:.45rem 0 .45rem .2rem;font-variant-numeric:tabular-nums;vertical-align:top}
+.fr-buyers .fr-chart td small {display:block;color:var(--fe-muted);font-size:.76rem;white-space:normal}
+.fr-buyer-method {border:0}
+.fr-buyer-example {max-width:76ch;margin:1.25rem .25rem 1.6rem}
+.fr-buyer-example h2 {font-size:clamp(1.6rem,3vw,2.15rem);margin:0 0 .7rem}
+.fr-buyer-example p + p,.fr-buyers .fr-history p + p {margin-top:.55rem}
+.fr-buyer-links {display:flex;flex-wrap:wrap;gap:0 1rem;list-style:none;padding:0;margin:.4rem 0}
+.fr-buyer-links a {display:inline-flex;align-items:center;min-height:44px;color:#205e40;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
 .fr-track {display:inline-block;width:calc(100% - 4.2rem);height:.6rem;border-radius:2px;background:#d6e3d3}
 .fr-track i {display:block;height:100%;background:#3e7758;border-radius:2px}
 @media(max-width:700px){.fr-list li,.fr-bank {grid-template-columns:1fr}.fr-list li{gap:.65rem}.fr-citation a{padding:.15rem 0}.fr-metrics button{font-size:.82rem;padding:.4rem .62rem}}

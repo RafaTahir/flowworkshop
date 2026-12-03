@@ -39,8 +39,10 @@ import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, type AtlasBoro
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
+import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
+import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
 type Link = { title: string; url: string; download?: string };
@@ -70,6 +72,7 @@ const sectorLinks = NYC_SECTORS.map(sector => ({
   title: sector.title,
   url: '/nyc/industries/' + sector.code,
 }));
+const cityBuyersLink = { title: 'Explore City buyers', url: buyerBriefPath };
 const atlas = getNYCAtlasBrief();
 const pilotLocations = [undefined, ...boroughGeography.map(({ id }) => id)];
 const boroughPlanDownloads = boroughGeography.map(({ id, name }) => ({
@@ -165,7 +168,8 @@ const hubs: readonly ResearchPage[] = [
   researchPage('/nyc/industries', {
     details: ['The briefs use Bureau of Labor Statistics employer data and New York State taxable sales. Industry-wide figures help frame a pilot with a specific buyer and offer.'],
     sources: [NYC_SOURCES.naics, NYC_SOURCES.qcew, NYC_SOURCES.sales],
-    links: sectorLinks,
+    linksHeading: 'Explore industries and city buyers',
+    links: [cityBuyersLink, ...sectorLinks],
   }),
 ];
 
@@ -218,6 +222,15 @@ export const nycResearchPages: readonly ResearchPage[] = [
   ...hubs,
   screeningPilotPage(),
   paidPilotPage(),
+  researchPage(buyerBriefPath, {
+    briefDownload: { title: 'Download city buyer notes', url: buyerBriefDownloadPath, download: buyerBriefFilename },
+    details: [
+      procurementReport.source.scope + ' · ' + procurementReport.source.period,
+      procurementReport.volume + ' · ' + procurementReport.total + ' in awarded procurement value (USD).',
+      procurementReport.source.limit,
+    ],
+    sources: [procurementReport.source, ...procurementReport.references],
+  }),
   ...NYC_SECTORS.map((sector, index) => {
     const suppliers = getCertifiedSupplierLookup(sector.code);
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
@@ -526,6 +539,31 @@ function replaceTemplate(html: string, token: RegExp, replacement: string) {
   return html.replace(token, () => replacement);
 }
 
+function cityBuyersMarkup() {
+  const number = new Intl.NumberFormat('en-US');
+  const rows = procurementReport.categories.map(row => `<tr><th scope="row">${escapeHtml(row.name)}</th>
+    <td>${number.format(row.count)}</td><td>${escapeHtml(row.value)}<br><small>${escapeHtml(row.share)}</small></td></tr>`);
+  return `<table class="flow-city-buyer-table">
+    <caption>FY 2026 procurement by category</caption>
+    <thead><tr><th scope="col">Category</th><th scope="col">Transactions</th><th scope="col">Awarded value</th></tr></thead>
+    <tbody>${rows.join('\n')}</tbody>
+  </table>
+  <p>${escapeHtml(procurementReport.note)}</p>
+  <section aria-labelledby="flow-goods-buyer-heading">
+    <h2 id="flow-goods-buyer-heading">${escapeHtml(goodsBuyerExample.title)}</h2>
+    ${paragraphs([goodsBuyerExample.reading, goodsBuyerExample.action])}
+    ${linkList(goodsBuyerExample.sources)}
+  </section>
+  <details><summary>${escapeHtml(schoolFoodExample.title)}</summary>
+    ${paragraphs([schoolFoodExample.period, schoolFoodExample.reading, schoolFoodExample.action])}
+    ${linkList([schoolFoodExample.source])}
+  </details>
+  <section aria-labelledby="flow-buyer-tools-heading">
+    <h2 id="flow-buyer-tools-heading">Check current opportunities and payments</h2>
+    ${linkList(buyerTools.map(tool => tool.source))}
+  </section>`;
+}
+
 function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildActionPlan>) {
   const styles = `<style>
     .flow-public-entry { box-sizing: border-box; max-width: 44rem; margin-inline: auto; padding: clamp(1rem, 5vw, 3rem); color: #162c23; background: #fff; font: 1rem/1.55 system-ui, sans-serif; }
@@ -549,6 +587,7 @@ function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildAc
     <h2 id="flow-public-entry-research">Explore NYC research</h2>
     <nav aria-labelledby="flow-public-entry-research">
       ${linkMarkup({ title: 'NYC industries', url: '/nyc/industries' })}
+      ${linkMarkup(cityBuyersLink)}
       ${linkMarkup({ title: 'Muslim markets in New York', url: '/nyc/muslim-markets' })}
       ${linkMarkup({ title: 'Halal investing in New York', url: '/nyc/investing' })}
     </nav>
@@ -610,6 +649,10 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       :is(.flow-business-dynamics,.flow-jobs-trend) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
       :is(.flow-business-dynamics,.flow-jobs-trend) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
       :is(.flow-business-dynamics,.flow-jobs-trend) :is(th:first-child,caption) { text-align: left; }
+      .flow-city-buyer-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+      .flow-city-buyer-table caption { margin-top: 1rem; font-weight: 650; text-align: left; }
+      .flow-city-buyer-table :is(th,td) { padding: .35rem; border-bottom: 1px solid #ccdad1; overflow-wrap: anywhere; text-align: right; vertical-align: top; }
+      .flow-city-buyer-table th:first-child { width: 44%; text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
@@ -619,6 +662,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
+    ${page.path === buyerBriefPath ? cityBuyersMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
@@ -651,6 +695,7 @@ export function nycResearchHtml(): Plugin {
       source: formatPaidPilotWorksheet(borough), contentType: 'text/plain; charset=utf-8',
     }] as const),
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
+    [buyerBriefDownloadPath, { source: procurementNotes().join('\n'), contentType: 'text/plain; charset=utf-8' }],
     [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],
     ...boroughGeography.flatMap(({ id }) => atlasLayers.map(layer => [boroughNoteDownload(id, layer).path, {
       source: formatBoroughBrief(id, layer), contentType: 'text/plain; charset=utf-8',

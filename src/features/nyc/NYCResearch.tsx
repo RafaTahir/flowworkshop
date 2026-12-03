@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { buyerBriefPath } from '../resources/procurement';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { resolveSpokenChoice } from '../entry/selection';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
@@ -361,6 +362,7 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
       <div className="nyc-sector-actions">
         <a className="nyc-button nyc-primary" href={`/#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
         <a className="nyc-button" href={`/#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
+        <a className="nyc-button" href={buyerBriefPath}>Explore City buyers</a>
       </div>
     </section>
     <section ref={measurementPanel} className="nyc-evidence" aria-label="Industry measurements">
@@ -649,6 +651,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </div>}
         <div className="nyc-field-question">
           <h3>Ask a prospective customer</h3><p>{note.question}</p>
+          {layer === 'schools' && <a className="nyc-button" href={buyerBriefPath}>Explore City buyers<ArrowRight size={16} aria-hidden="true"/></a>}
           {(layer === 'affiliation' || layer === 'finance') && <>
             <a className="nyc-button" href={screeningPilotPath(borough)}>Run the one-question screening test<ArrowRight size={16} aria-hidden="true" /></a>
             <p className="nyc-subtle">Download a tally of volunteers’ choices between free screening, a proposed $5 monthly plan and neither.</p>

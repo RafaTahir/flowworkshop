@@ -9,6 +9,7 @@ import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
 import { boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { boroughPlanTitle } from './planBookmarks';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
+import { buyerBriefPath } from '../resources/procurement';
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
 import { actionPlanFilename, allIndustriesOption } from './planMetadata';
@@ -159,6 +160,10 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
             </button></li>;
           })}</ul>
           <p className="fe-outcome"><strong>What you’ll create</strong> {phase.deliverable}</p>
+          {phase.buyerEvidence && <div className="fe-buyer-step">
+            <p><strong>{phase.buyerEvidence.title}.</strong> {phase.buyerEvidence.reading}</p>
+            <a className="fe-button" href={buyerBriefPath}>Explore City buyers</a>
+          </div>}
           {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
             <a className="fe-button" href={borough ? '/nyc/investing#fi-checks' : '/nyc/investing/pilot'}>{borough ? 'Review the launch requirements' : 'Test stock screening with NYC volunteers'}</a>}
           {borough && phase.day === 30 && <a className="fe-button" href={screeningPilotPath(borough)}>Run the one-question screening test</a>}

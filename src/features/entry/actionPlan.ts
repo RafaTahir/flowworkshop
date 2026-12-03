@@ -4,10 +4,11 @@ import type { GlobeCity } from '../../data/globeCities';
 import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_SOURCES } from '../nyc/index.ts';
 import type { ActionStepId } from './planMetadata.ts';
 import { boroughInvestingPlansPath } from './boroughInvestingRoute.ts';
+import { buyerBriefPath, cityBuyerFinding } from '../resources/procurement.ts';
 
 export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
 type Step = { id: ActionStepId; title: string; detail: string };
-export type Phase = { day: number; title: string; deliverable: string; steps: Step[] };
+export type Phase = { day: number; title: string; deliverable: string; steps: Step[]; buyerEvidence?: Finding };
 
 export function checklistStatus(phases: Phase[], completed: readonly ActionStepId[]) {
   const tasks = phases.flatMap(phase => phase.steps.map(step => ({ ...step, day: phase.day })));
@@ -60,6 +61,7 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
       { id: 'decision', title: 'Choose your next move', detail: 'Choose whether to expand, revise, or stop. Write down why, who owns the decision, and when you will review it.' },
     ] },
   ];
+  if (ny && industry === 'all') phases[0].buyerEvidence = cityBuyerFinding;
   if (sector) {
     const sales = sector.taxableSales;
     const amount = sales.amount === null ? 'An amount is unavailable' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(sales.amount);
@@ -109,7 +111,10 @@ export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>, compl
     status.next ? 'Next action by day ' + status.next.day + ': ' + status.next.title : 'All checklist tasks complete.', '',
     ...plan.phases.flatMap(phase => ['DAY ' + phase.day + ' · ' + phase.title,
       ...phase.steps.flatMap(step => [(completed.includes(step.id) ? '[x] ' : '[ ] ') + step.title, '    ' + step.detail]),
-      'What you’ll create', phase.deliverable, '']),
+      'What you’ll create', phase.deliverable,
+      ...(phase.buyerEvidence ? ['', phase.buyerEvidence.title, phase.buyerEvidence.reading, phase.buyerEvidence.period,
+        phase.buyerEvidence.gap, phase.buyerEvidence.action, phase.buyerEvidence.source + ' · ' + phase.buyerEvidence.url,
+        'Explore City buyers · https://flowworkshop.vercel.app' + buyerBriefPath] : []), '']),
     'MARKET EVIDENCE', '',
     ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action, item.source + ' — ' + item.url, '']),
     ...plan.contextCredits, '', plan.sectorDetail,

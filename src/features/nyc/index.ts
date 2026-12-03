@@ -8,6 +8,7 @@ import { habibiTechSummit } from './habibiTechSummit.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
+import { schoolFoodExample } from './schoolFoodPurchase.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
@@ -253,7 +254,7 @@ const MARKET_OPPORTUNITIES = [
   },
   {
     title: 'School and institutional meals',
-    body: 'The June 2026 City Record includes a halal chicken procurement extension request, and NYC Public Schools lists meal options at individual schools. The November 2026 executive order gives agencies a route to improve service for dietary needs.',
+    body: schoolFoodExample.period + '. ' + schoolFoodExample.reading + ' NYC Public Schools lists individual school menus. The November 2026 executive order gives agencies a route to improve service for dietary needs.',
     sources: ['mealBuy', 'meals', 'foodAccess'],
   },
   {

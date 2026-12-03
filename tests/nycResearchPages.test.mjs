@@ -32,7 +32,9 @@ import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
+import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
 
@@ -84,7 +86,7 @@ const fieldCards = [
   { ...screeningFieldCard, content: renderScreeningFieldCard() },
   ...scopedPilots.map(({ borough, cardPath, cardFilename }) => ({ path: cardPath, filename: cardFilename, content: renderScreeningFieldCard(borough) })),
 ];
-const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath,
+const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath, buyerBriefPath,
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
   ...scopedPilots.map(({ path }) => path), ...scopedPaidPilots.map(({ path }) => path), boroughPlanDirectory];
 const textDownloads = [
@@ -93,6 +95,7 @@ const textDownloads = [
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   ...scopedPaidPilots.map(({ borough, worksheetPath }) => [worksheetPath, formatPaidPilotWorksheet(borough)]),
   [investingResearchDownloadPath, investingResearchText()],
+  [buyerBriefDownloadPath, procurementNotes().join('\n')],
   [atlasBriefPath, formatNYCAtlasBrief()],
   ...boroughNotes.map(({ path, content }) => [path, content]),
   ...boroughPlans.map(({ path, content }) => [path, content]),
@@ -103,6 +106,8 @@ const missingBriefPaths = [
   '/nyc/industries/31-33/flow-nyc-industry-52.txt',
   '/nyc/industries/flow-nyc-industry-52.txt',
   '/nyc/investing/flow-nyc-industry-52.txt',
+  '/nyc/flow-nyc-city-buyers.txt',
+  buyerBriefPath + '/unknown.txt',
   boroughPlanDirectory + '/flow-nyc-unknown-halal-investing-plan.txt',
   '/nyc/investing/flow-nyc-queens-halal-investing-plan.txt',
   boroughNoteDirectory + '/flow-nyc-queens-unknown.txt',
@@ -373,6 +378,42 @@ test('borough share metadata matches its clean document and scoped legacy entry 
   }
 });
 
+test('static city buyers presents dated, sourced procurement evidence and a native download', async () => {
+  assert.equal(buyerBriefPath, '/nyc/city-buyers');
+  assert.equal(buyerBriefFilename, 'flow-nyc-city-buyers.txt');
+  assert.equal(buyerBriefDownloadPath, '/nyc/city-buyers/flow-nyc-city-buyers.txt');
+  const page = nycResearchPages.find(entry => entry.path === buyerBriefPath);
+  const { path, title, heading, description } = page;
+  assert.equal(heading, 'New York City buyers');
+  assert.equal(title, 'New York City buyers · Flow');
+  assert.deepEqual(getNycResearchMetadata(path + '/?view=other'), { path, title, heading, description });
+  assert.equal(getNycResearchMetadata(buyerBriefDownloadPath), null);
+  assert.equal(getNycResearchMetadata('#/nyc/sources?topic=buyers'), null);
+
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = renderNycResearchPage(template, page);
+  const main = html.match(/<main class="flow-research-document"[^>]*>([\s\S]*?)<\/main>/)[1];
+  assert.ok(main.includes('<h1 id="flow-research-heading">New York City buyers</h1>'));
+  assert.ok(main.includes(`<a href="${buyerBriefDownloadPath}" download="${buyerBriefFilename}">Download city buyer notes</a>`));
+  assert.ok(main.includes('NYC mayoral agencies · July 1, 2025–June 30, 2026'));
+  assert.ok(main.includes('209,352 procurement transactions · $35.9B in awarded procurement value (USD).'));
+  assert.ok(main.includes(procurementReport.source.limit));
+  assert.equal((main.match(/<th scope="row">/g) ?? []).length, 6);
+  assert.match(main, /<th scope="row">Goods<\/th>\s*<td>119,174<\/td><td>\$3\.6B<br><small>10%<\/small><\/td>/);
+  assert.ok(main.includes(goodsBuyerExample.reading));
+  assert.ok(main.includes(goodsBuyerExample.action));
+  assert.match(main, /href="[^"]+\/AppendixC_2026\.xlsx"/);
+  for (const source of [...goodsBuyerExample.sources, ...procurementReport.references]) assert.ok(main.includes(`href="${source.url}"`));
+
+  const school = main.split(`<details><summary>${schoolFoodExample.title}</summary>`)[1]?.split('</details>')[0];
+  assert.ok(school?.includes(`href="${schoolFoodExample.source.url}"`));
+  assert.ok(school.includes(schoolFoodExample.period));
+  const notes = procurementNotes().join('\n');
+  for (const passage of [procurementReport.source.limit, goodsBuyerExample.reading, schoolFoodExample.reading, schoolFoodExample.source.url]) {
+    assert.ok(notes.includes(passage), passage);
+  }
+});
+
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
   assert.equal(targets.length, new Set(targets).size);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
@@ -404,7 +445,7 @@ test('build-time research pages use the fixed public paths and original sector a
   ]);
   assert.ok(atlas.details.some(detail => detail.includes('free screening, a proposed $5 monthly plan and neither')
     && detail.includes('printable tally')));
-  assert.deepEqual(industries.links.map(link => link.url), sectors.map(page => page.path));
+  assert.deepEqual(industries.links.map(link => link.url), [buyerBriefPath, ...sectors.map(page => page.path)]);
   const farmPage = sectors.find(page => page.path === '/nyc/industries/11');
   assert.ok(farmPage.details.some(detail => detail.includes('52 farms across New York City')));
   const countyProfiles = farmPage.sources.filter(source => source.id?.startsWith('nass-farms-2022-'));
@@ -757,7 +798,7 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     assert.ok(home.includes(`<a href="${checklistPath}" download="${checklistFilename}">Download the unfilled citywide NYC checklist</a>`));
     assert.match(home, /citywide starting plan across all industries.*no saved selections or progress/);
     for (const phase of defaultPlan.phases) assert.ok(home.includes(`Day ${phase.day} · ${phase.title}`));
-    for (const path of ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries']) assert.ok(home.includes(`href="${path}"`));
+    for (const path of ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) assert.ok(home.includes(`href="${path}"`));
     const checklist = downloads.get(checklistPath);
     assert.match(checklist, /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
     assert.equal((checklist.match(/^\[ \]/gm) || []).length, 6);
