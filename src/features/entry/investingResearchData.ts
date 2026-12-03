@@ -15,6 +15,7 @@ import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
 import { paidPilotChannelFinding } from '../pilot/paidPilotGuide.ts';
+import { paidPilotTerms } from '../pilot/paidPilotRenewal.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
 
@@ -269,11 +270,11 @@ export const investingServiceChecks: InvestingFinding[] = [
     sources: [source('AAOIFI Shariah Standard 21', 'https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds'),
       source('MSCI Islamic index approaches', 'https://www.msci.com/indexes/group/islamic-indexes'),
       source('SEC 2022 Wahed order', 'https://www.sec.gov/files/litigation/admin/2022/ia-5959.pdf'), ...screeningMethodEvidence.sources] },
-  { title: 'Confirm renewal and cancellation before paying', period: 'US online offers and New York State rules',
-    finding: 'Federal ROSCA requires clear material terms, informed consent and a simple way to stop covered online recurring charges. New York §527-a adds terms, acknowledgments, cancellation and notice rules for covered offers, with specified exemptions.',
+  { title: 'Confirm renewal and cancellation before paying', period: 'US online offers · ' + paidPilotTerms.period,
+    finding: ['Federal ROSCA requires clear material terms, informed consent and a simple way to stop covered online recurring charges.',
+      paidPilotTerms.scope, ...paidPilotTerms.steps, paidPilotTerms.exemptions].join(' '),
     question: 'What will I pay after a trial or discount, when does it renew, and where can I cancel?',
-    sources: [source('Federal statute, 15 U.S.C. §8403', 'https://uscode.house.gov/us/usc/t15/s8403/'),
-      source('New York General Business Law §527-a', 'https://www.nysenate.gov/legislation/laws/GBS/527-A')] },
+    sources: [source('Federal statute, 15 U.S.C. §8403', 'https://uscode.house.gov/us/usc/t15/s8403/'), ...paidPilotTerms.sources] },
 ];
 
 export const investingChecks: InvestingFinding[] = [
