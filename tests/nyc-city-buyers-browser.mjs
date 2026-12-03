@@ -101,7 +101,7 @@ async function exercise(width, javaScriptEnabled = true) {
     for (const from of javaScriptEnabled ? [plan, hub] : [hub]) {
       const response = await page.goto(origin + from, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
-      const handoff = javaScriptEnabled ? link(main, 'Explore City buyers') : byHref(main, buyers).first();
+      const handoff = link(main, 'Explore City buyers');
       assert.equal(await handoff.getAttribute('href'), buyers);
       await activate(handoff);
       await page.waitForURL(origin + buyers);
