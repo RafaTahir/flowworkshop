@@ -4,6 +4,7 @@ import { buildActionPlan, checklistStatus } from './actionPlan';
 import { usePlanTracking } from './actionProgress';
 import { ProgressNotice } from './ProgressNotice';
 import { entryHref, industryChoices } from './selection';
+import { workspaceConfig } from '../client/workspaceConfig';
 import './actionProgress.css';
 
 export default function SavedWork() {
@@ -17,7 +18,7 @@ export default function SavedWork() {
     return [{ ...record, city: city.name, label: choice?.label ?? record.industry, status }];
   });
   return <div className="fe-wrap fe-page"><a className="fe-back" href="#/">‹ Home</a>
-    <h1>Saved work</h1><p className="fe-lede">Pick up a checklist where you left off or reopen a plan you bookmarked.</p>
+    <h1>Saved work</h1><p className="fe-lede">Reopen a bookmark or continue a checklist saved in this browser.</p>
     <h2>Market-entry plans</h2>
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {plans.length ? <div className="fe-choice-grid">{plans.map(plan => <a className="fe-choice fe-saved-plan"
@@ -30,7 +31,7 @@ export default function SavedWork() {
       {plan.bookmarked ? <Bookmark size={18} aria-label="Bookmarked"/> : <ArrowUpRight size={18} aria-hidden="true"/>}
     </a>)}</div> : <p>Save a plan or check off its first task to find it here. <a href="#/entry/new-york">Open the New York plan</a></p>}
     <h2>Existing workspaces</h2><div className="fe-choice-grid">{[
-      ['Shortlisted cities & decisions', '#/plans'], ['Market plans & notes', '#/plan'], ['Evidence notebook', '#/plan/notebook'], ['Private client workspace', '#/client']
+      ['Shortlisted cities & decisions', '#/plans'], ['Market plans & notes', '#/plan'], ['Evidence notebook', '#/plan/notebook'], ...(workspaceConfig ? [['Private client workspace', '#/client']] : [])
     ].map(([label, href]) => <a className="fe-choice" href={href} key={href}><NotebookPen aria-hidden="true"/><strong>{label}</strong></a>)}</div>
   </div>;
 }

@@ -143,6 +143,8 @@ html.light .nyc-research {
 .nyc-evidence, .nyc-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .nyc-borough-table { min-width: 0; }
 .nyc-borough-table h3 { margin-bottom: .5rem; }
+.nyc-table-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.nyc-table-modes button[aria-pressed="true"] { background: var(--nyc-raised); }
 .nyc-table-wrap { overflow-x: auto; border: 1px solid var(--nyc-line); border-radius: .75rem; background: var(--nyc-card); }
 .nyc-table-wrap table { min-width: 100%; font-variant-numeric: tabular-nums; font-size: .875rem; }
 .nyc-table-wrap caption { padding: .875rem 1rem; color: var(--nyc-muted); text-align: left; font-size: .8125rem; }

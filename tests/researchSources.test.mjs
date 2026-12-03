@@ -31,5 +31,6 @@ test('bank access preserves five borough estimates and the separately rounded ci
   assert.equal(bankAccessReport.city.percent, 7);
   assert.match(resourceNotes('households'), /Bronx · 72,500 households · 13.5%/);
   assert.match(resourceNotes('households'), /Staten Island · 7,600 households · 4.5%/);
+  assert.match(resourceNotes('households'), /New York City · 2021: 9.4% · 2023: 7.0% · -2.4 percentage points/);
   assert.doesNotMatch(resourceNotes('rules'), /238,900/);
 });

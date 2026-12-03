@@ -1,0 +1,57 @@
+.flow-comparison { max-width: 1060px; }
+.flow-comparison h2 { margin-bottom: 12px; }
+.flow-compare-selectors, .flow-compare-interviews { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.flow-compare-selector {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: center;
+  gap: 5px 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  text-align: left;
+  color: var(--fe-ink);
+  background: white;
+}
+.flow-compare-selector > :is(span, strong, small) { grid-column: 1; }
+.flow-compare-selector > span { color: var(--fe-muted); font-size: .82rem; }
+.flow-compare-selector > strong { font-size: 1.06rem; line-height: 1.3; }
+.flow-compare-selector > small, .flow-compare-period { color: var(--fe-muted); font-size: .88rem; }
+.flow-compare-selector > svg { grid-area: 1 / 2 / 4 / 3; }
+.flow-compare-selector:hover, .flow-compare-selector[aria-expanded="true"] { border-color: #73977c; background: #f0f5ec; }
+.flow-compare-choices { padding: 16px; margin: 8px 0 0; border: 1px solid var(--fe-line); background: white; border-radius: 8px; }
+.flow-compare-choices > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(185px,100%),1fr)); gap: 6px; margin-top: 10px; }
+.flow-compare-choices > .fe-small-link { padding-inline: 7px; min-height: 44px; text-decoration: underline; }
+.flow-compare-choices a { min-height: 44px; padding: 8px 12px; border: 1px solid var(--fe-line); border-radius: 6px; font-weight: 600; line-height: 1.35; }
+.flow-compare-choices a[aria-current] { background: #e6f0df; border-color: #779d7f; }
+.flow-compare-choices a small, .flow-compare-table small { display: block; color: var(--fe-muted); font-weight: 400; }
+.flow-compare-measures { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.flow-compare-measures > button { padding: 8px 13px; min-height: 44px; border: 1px solid var(--fe-line); border-radius: 6px; font-weight: 600; background: white; color: var(--fe-ink); }
+.flow-compare-measures > button[aria-pressed="true"] { color: white; background: #214f3b; border-color: #214f3b; }
+.flow-compare-period { margin: 10px 0; }
+.flow-compare-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: white; border-block: 1px solid var(--fe-line); }
+.flow-compare-table :is(th,td) { padding: 10px 12px; border-bottom: 1px solid var(--fe-line); vertical-align: top; overflow-wrap: anywhere; }
+.flow-compare-table thead th { color: var(--fe-ink); font-size: .95rem; line-height: 1.35; }
+.flow-compare-table thead th:first-child { width: 25%; }
+.flow-compare-table th { text-align: left; }
+.flow-compare-table :is(td,thead th:not(:first-child)) { text-align: right; font-variant-numeric: tabular-nums; }
+.flow-compare-table tbody th a { text-decoration: underline; text-underline-offset: .16em; }
+.flow-compare-table tfoot { font-weight: 700; color: var(--fe-ink); background: #e8f1e2; }
+.flow-compare-note { margin: 12px 0 0; color: var(--fe-muted); }
+.flow-compare-interviews section { padding: 16px 18px; border: 1px solid var(--fe-line); border-radius: 8px; background: white; }
+.flow-compare-interviews h3 { font-size: 1.05rem; font-weight: 650; }
+.flow-compare-interviews p { margin: 7px 0; }
+.flow-compare-interviews section > div { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.flow-compare-interviews a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; font-size: .9rem; font-weight: 600; }
+.flow-comparison .fe-disclosure ul { list-style: disc; padding-left: 1.25em; }
+@media(max-width:600px) {
+  .flow-compare-selectors, .flow-compare-interviews { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .flow-compare-selector { padding: 10px 12px; gap: 1px; }
+  .flow-compare-table :is(th,td) { padding: 9px 5px; font-size: .82rem; }
+  .flow-compare-table thead th:first-child { width: 23%; }
+}
+@media print {
+  .flow-compare-choices, .flow-compare-measures, .flow-comparison .fe-button, .flow-compare-selector svg { display: none; }
+  .flow-compare-table { break-inside: avoid; }
+}

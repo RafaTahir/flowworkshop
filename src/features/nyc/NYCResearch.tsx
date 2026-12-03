@@ -3,7 +3,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin 
 import SpeakAnswer from '../voice/SpeakAnswer';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
-  NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
+  NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
   formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief,
   type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
 } from './index';
@@ -79,6 +79,44 @@ function IndustryTable({ brief }: { brief: NYCSectorBrief }) {
       <tfoot><tr><th scope="row">Five boroughs</th><td>{numeric(brief.totals.establishments)}</td><td>{numeric(brief.totals.jobs)}</td><td>{numeric(brief.totals.annualWages, usd)}</td></tr></tfoot>
     </table>
   </div>;
+}
+
+function IndustryCompetition({ brief }: { brief: NYCSectorBrief }) {
+  const [showNonemployers, setShowNonemployers] = useState(false);
+  return <div className="nyc-borough-table">
+    <h3>Business activity by borough</h3>
+    <div className="nyc-table-modes" role="group" aria-label="Business activity measures">
+      <button type="button" className="nyc-button" aria-pressed={!showNonemployers} onClick={() => setShowNonemployers(false)}>Payroll employers</button>
+      <button type="button" className="nyc-button" aria-pressed={showNonemployers} onClick={() => setShowNonemployers(true)}>Nonemployers</button>
+    </div>
+    {showNonemployers ? <NonemployerTable brief={brief} /> : <IndustryTable brief={brief} />}
+  </div>;
+}
+
+function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief }) {
+  const outsideScope = nonemployer.rows.every(row => row.status === 'outside scope');
+  return <>
+    {!outsideScope && <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Borough nonemployer table">
+      <table>
+        <caption>U.S. Census Bureau · {NYC_NES_YEAR} · Annual receipts in current USD</caption>
+        <thead><tr><th scope="col">Borough</th><th scope="col">Nonemployer establishments</th><th scope="col">Annual receipts</th><th scope="col">Receipts noise</th></tr></thead>
+        <tbody>{nonemployer.rows.map(row => <tr key={row.countyFips}>
+          <th scope="row">{NYC_BOROUGHS.find(borough => borough.fips === row.countyFips)?.name}</th>
+          {row.status === 'published' ? <>
+            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}</td><td>{NYC_NES_NOISE[row.receiptsNoise]}</td>
+          </> : <td colSpan={3}>No published row</td>}
+        </tr>)}</tbody>
+        <tfoot><tr><th scope="row">Five-borough sum</th>
+          <td>{numeric(nonemployer.totals.establishments)}</td><td>{numeric(nonemployer.totals.annualReceiptsUsd, usd)}</td><td>—</td>
+        </tr></tfoot>
+      </table>
+    </div>}
+    {nonemployer.scope && <p className="nyc-subtle">{nonemployer.scope}</p>}
+    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[0]}</p>}
+    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[1]}</p>}
+    {nonemployer.rows.some(row => row.status === 'not published') && <p className="nyc-subtle">{NYC_NES_NOTES[3]} The five-borough sum requires all five county values.</p>}
+    <ul className="nyc-inline-sources"><li>{sourceLink(NYC_NES_SOURCE)}</li></ul>
+  </>;
 }
 
 function BroadbandShare({ row }: { row: NYCHouseholdRow }) {
@@ -188,13 +226,13 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
         <h2>{brief.title}</h2>
         <p>{brief.marketReading}</p>
       </div>
-      <a className="nyc-button nyc-primary" href={`#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
+      <div className="nyc-sector-actions">
+        <a className="nyc-button nyc-primary" href={`#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
+        <a className="nyc-button" href={`#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
+      </div>
     </section>
     <section className="nyc-evidence" aria-label="Industry measurements">
-      <div className="nyc-borough-table">
-        <h3>Business activity by borough</h3>
-        <IndustryTable brief={brief} />
-      </div>
+      <IndustryCompetition brief={brief} />
       <aside className="nyc-tax-value">
         <span className="nyc-meta">Taxable sales and purchases</span>
         <strong>{numeric(brief.taxableSales.amount, usd)}</strong>

@@ -370,5 +370,8 @@ export default function ClientWorkspace() {
     if (!privateSupabase && window.location.hash.startsWith('#/client?')) window.history.replaceState(null, '', '#/client');
   }, []);
   if (privateSupabase) return <ClientSession client={privateSupabase} />;
-  return <ClientShell><AccessCard><p>Private workspace access is unavailable on this site.</p></AccessCard></ClientShell>;
+  return <ClientShell><AccessCard>
+    <p>This deployment offers public market research. For your team’s decisions and pilot results, use the invitation from your workspace administrator.</p>
+    <a className="flow-client-button flow-client-primary" href="#/entry/new-york">Open the public NYC plan</a>
+  </AccessCard></ClientShell>;
 }
