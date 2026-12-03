@@ -1,4 +1,5 @@
 import { habibiTechSummit } from './habibiTechSummit.ts';
+import { farmProfiles } from './farmCensus.ts';
 import { householdSpending } from './householdSpending.ts';
 
 export type NYCSource = {
@@ -15,6 +16,7 @@ function source(id: string, title: string, publisher: string, url: string, scope
 }
 
 export const NYC_SOURCES = {
+  ...farmProfiles,
   habibiTech: habibiTechSummit.source,
   ispuSpending: householdSpending.source,
   naics: source('naics', '2022 NAICS sectors', 'U.S. Census Bureau', 'https://www.census.gov/programs-surveys/economic-census/year/2022/guidance/understanding-naics.html', 'Twenty official U.S. sectors. Manufacturing, Retail Trade and Transportation and Warehousing use code ranges.', 'Data'),
@@ -66,6 +68,7 @@ export const NYC_SOURCES = {
   asarbMethod: source('asarb-mosque-method', '2020 U.S. Religion Census mosque survey method', 'Association of Statisticians of American Religious Bodies', 'https://www.usreligioncensus.org/sites/default/files/2023-03/Appendix_K--Muslim_Estimate.pdf', 'The study used a mosque census and interviews with mosque leaders, under a defined scope for participating organizations.'),
   arda: source('arda-2020-county-archive', 'ARDA’s 2020 Religion Census county archive', 'Association of Religion Data Archives', 'https://thearda.com/data-archive?fid=RCMSCY20&tab=3', 'The archive makes the county study available and requests acknowledgment of ARDA and the original collectors.'),
   agriculture: source('nass', '2022 Census of Agriculture county profiles', 'USDA National Agricultural Statistics Service', 'https://data.nass.usda.gov/publications/agcensus/2022/online-resources/county-profiles/new-york', 'Farm production and market value in 2022 by New York county, including all five boroughs. Some county values are withheld for disclosure protection.'),
+  agricultureDefinition: source('nass-farm-definition', 'What USDA counts as a farm', 'USDA National Agricultural Statistics Service', 'https://data.nass.usda.gov/publications/agcensus', 'The census includes a place if it produced and sold at least $1,000 of agricultural products in the census year, or normally would have sold that much. Urban plots can qualify.'),
   mines: source('nys-mines', 'New York mining permit data', 'New York State Department of Environmental Conservation', 'https://dec.ny.gov/environmental-protection/mining-reclamation/mining-resources-data', 'Permit footprints and material types for covered mines. Commercial availability needs direct verification.'),
   energy: source('nyc-energy', 'Local Law 84 monthly energy data', 'NYC Department of Buildings', 'https://data.cityofnewyork.us/Environment/Local-Law-84-Monthly-Data-Calendar-Year-/fvp3-gcb2', 'Measured whole-building electricity and natural gas in covered private and city-owned buildings.'),
   psc: source('nys-psc', 'Energy regulation and utility cases', 'New York State Department of Public Service', 'https://dps.ny.gov/', 'State utility programs, tariffs and applicable regulatory processes.'),

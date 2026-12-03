@@ -27,9 +27,15 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prri.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prriMap.url));
   assert.ok(atlas.details.some(detail => detail.includes('3%') && detail.includes('6%')));
+  assert.ok(atlas.details.some(detail => detail.includes('Brooklyn and Queens were above') && detail.includes('Staten Island were below')));
   assert.equal(atlas.sources.filter(source => source.url.includes('thearda.com')).length, 5);
   assert.ok(atlas.links.some(link => link.url === '/nyc/investing#fi-demand'));
   assert.deepEqual(industries.links.map(link => link.url), targets.slice(4));
+  const farmPage = sectors.find(page => page.path === '/nyc/industries/11');
+  assert.ok(farmPage.details.some(detail => detail.includes('52 farms across New York City')));
+  const countyProfiles = farmPage.sources.filter(source => source.id?.startsWith('nass-farms-2022-'));
+  assert.equal(countyProfiles.length, 5);
+  assert.ok(sectors.filter(page => page !== farmPage).every(page => page.sources.every(source => !countyProfiles.includes(source))));
   for (const page of nycResearchPages) {
     const metadata = getNycResearchMetadata('#' + page.path + '?test=hidden');
     assert.deepEqual(metadata, { path: page.path, heading: page.heading, title: page.title, description: page.description });
@@ -67,6 +73,24 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   assert.match(html, /<h2>Primary sources<\/h2>/);
   for (const page of otherPages) {
     assert.doesNotMatch(renderNycResearchPage(template, page), /aria-label="In this guide"|href="#fi-|id="fi-/);
+  }
+});
+
+test('initial HTML supplies a separate optional recruiting disclosure and excludes it from demand evidence', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const pilot = nycResearchPages.find(page => page.path === '/nyc/investing/pilot');
+  const pilotHtml = renderNycResearchPage(template, pilot);
+  const disclosure = pilotHtml.match(/<details><summary>Recruit at New York Fintech Week<\/summary>([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(disclosure);
+  assert.match(disclosure, /April 12–17, 2027.*Prospective recruiting channel/);
+  assert.match(disclosure, /Optional priority placement costs \$1,000 per event per calendar date/);
+  const guideHtml = renderNycResearchPage(template, nycResearchPages[0]);
+  const demand = guideHtml.split('<section aria-labelledby="fi-demand">')[1].split('</section>')[0];
+  const checks = guideHtml.split('<section aria-labelledby="fi-checks">')[1].split('</section>')[0];
+  assert.doesNotMatch(demand, /New York Fintech Week/);
+  for (const path of ['submit-event', 'priority-listing-terms']) {
+    const href = `href="https://www.newyorkfintechweek.org/${path}"`;
+    assert.ok(disclosure.includes(href) && checks.includes(href));
   }
 });
 

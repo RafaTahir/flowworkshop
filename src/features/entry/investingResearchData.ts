@@ -3,6 +3,7 @@ import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
+import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
 
@@ -183,6 +184,13 @@ export const investingChecks: InvestingFinding[] = [
     question: 'What will I pay after a trial or discount, when does it renew, and where can I cancel?',
     sources: [source('Federal statute, 15 U.S.C. §8403', 'https://uscode.house.gov/us/usc/t15/s8403/'),
       source('New York General Business Law §527-a', 'https://www.nysenate.gov/legislation/laws/GBS/527-A')] },
+  {
+    title: screeningRecruitment.title,
+    period: screeningRecruitment.period,
+    finding: screeningRecruitment.steps + ' ' + screeningRecruitment.limits,
+    question: screeningRecruitment.test,
+    sources: screeningRecruitment.sources,
+  },
 ];
 
 export function investingProductsFor(filter: InvestingFilter): InvestingProduct[] {

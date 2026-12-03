@@ -1,4 +1,5 @@
 import type { NYCSourceKey } from './sources.ts';
+import { farmMarketReading, farmProfileKeys } from './farmCensus.ts';
 
 import { NYC_SECTOR_NAMES, type NYCSectorCode } from './sectorNames.ts';
 export { NYC_SECTOR_CODES, type NYCSectorCode } from './sectorNames.ts';
@@ -9,6 +10,7 @@ export type NYCSector = {
   title: string;
   example: string;
   marketReading: string;
+  marketSources?: readonly NYCSourceKey[];
   taxGroup: string;
   demand: NYCEvidenceAction;
   competition: NYCEvidenceAction;
@@ -22,7 +24,8 @@ const check = (text: string, ...sources: NYCSourceKey[]): NYCEvidenceAction => (
 export const NYC_SECTORS: readonly NYCSector[] = [
   {
     code: '11', title: NYC_SECTOR_NAMES['11'], example: 'Indoor specialty greens grower', taxGroup: '1112',
-    marketReading: 'NYC farm production and regional produce supply serve different parts of the same market. A buyer needs consistent case sizes and delivery even if the grower has a local premium.',
+    marketReading: farmMarketReading,
+    marketSources: [...farmProfileKeys, 'agricultureDefinition'],
     demand: check('Ask produce buyers for weekly standing-order volumes, reject rates and the price they pay across seasons. Test two varieties on actual order forms.', 'agriculture', 'sales'),
     competition: check('Compare USDA county farms with regional greenhouse suppliers and wholesale distributors. Request delivered case prices, order minimums and fill-rate commitments.', 'agriculture', 'bic'),
     regulation: check('Review the lawful premises use, water use, waste and any food handling or processing triggered by washing, packaging or selling the crop.', 'wizard', 'zoning', 'premises'),

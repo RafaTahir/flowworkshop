@@ -67,6 +67,7 @@ async function expectHiddenTally(page) {
   assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0, 'The volunteer view must not show accumulated results');
   assert.equal(await page.getByRole('main').locator('dt').count(), 0);
   assert.equal(await button(page, 'Download tally').count(), 0);
+  assert.equal(await page.getByText('Recruit at New York Fintech Week', { exact: true }).count(), 0);
 }
 
 async function expectQuestion(page) {
@@ -105,6 +106,14 @@ try {
     const start = page.getByRole('link', { name: 'Run a customer test', exact: true });
     await keyboard(start);
     await expectTally(page, [0, 0, 0]);
+    const recruiting = page.getByText('Recruit at New York Fintech Week', { exact: true });
+    const hostSteps = page.getByRole('link', { name: 'New York Fintech Week host steps', exact: true });
+    assert.equal(await hostSteps.isVisible(), false);
+    await keyboard(recruiting);
+    assert.equal(await hostSteps.getAttribute('href'), 'https://www.newyorkfintechweek.org/submit-event');
+    assert.equal(await page.getByRole('link', { name: 'Priority listing terms', exact: true }).getAttribute('href'),
+      'https://www.newyorkfintechweek.org/priority-listing-terms');
+    await page.getByText(/Optional priority placement costs \$1,000 per event per calendar date/).waitFor();
     await page.goBack();
     await page.waitForURL(guide);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
@@ -191,7 +200,7 @@ try {
 
     const otherTab = await context.newPage();
     try {
-      await otherTab.goto(pilot, { waitUntil: 'domcontentloaded' });
+      await otherTab.goto(pilot, { waitUntil: 'commit' });
       await expectTally(otherTab, [0, 0, 0]);
     } finally {
       await otherTab.close();

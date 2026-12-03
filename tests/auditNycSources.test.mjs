@@ -16,6 +16,10 @@ test('audit inventory contains only HTTPS catalog citations and deduplicates PDF
   assert.ok(population.citations.every(citation => citation.url.endsWith('#page=26')));
   assert.ok(catalog.some(entry => entry.citations.some(citation => citation.catalog === 'investing research')));
   assert.ok(catalog.some(entry => entry.url.includes('Research-UnbankedNYC-2023Data.pdf')));
+  for (const path of ['submit-event', 'priority-listing-terms']) {
+    const entry = catalog.find(item => item.url === `https://www.newyorkfintechweek.org/${path}`);
+    assert.ok(entry?.citations.some(citation => citation.catalog === 'investing research'));
+  }
 });
 
 test('audit preserves county profiles and sector example queries and shares one five-county directory request', () => {

@@ -61,6 +61,18 @@ test('research download retains dated local and national evidence plus the regul
   }
 });
 
+test('the prospective New York Fintech Week recruiting route stays with launch checks', () => {
+  const channel = investingChecks.find(row => row.title === 'Recruit at New York Fintech Week');
+  assert.ok(channel);
+  assert.match(channel.period, /April 12–17, 2027 · NYC · Prospective recruiting channel/);
+  assert.match(channel.finding, /Luma.*calendar review.*Optional priority placement costs \$1,000 per event per calendar date/);
+  assert.match(channel.finding, /no sponsorship or guarantee of turnout/);
+  assert.match(channel.question, /fintech industry.*NYC adults who invest for themselves.*separate interview.*retail opt-ins and completed interviews/);
+  const [evidence, checks] = investingResearchText().split('\nWhat to check before launch\n');
+  assert.doesNotMatch(evidence, /New York Fintech Week/);
+  for (const source of channel.sources) assert.ok(checks.includes(source.url));
+});
+
 test('historical spending includes the national allocation and keeps paid app demand unmeasured', () => {
   const finding = investingEvidence.flatMap(group => group.findings).find(item => /households in 2016/.test(item.title));
   assert.ok(finding);

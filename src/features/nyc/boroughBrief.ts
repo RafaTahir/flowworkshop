@@ -1,4 +1,5 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
+import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import {
   getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
   NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SOURCES, type NYCAtlasBrief,
@@ -32,6 +33,15 @@ const eventVenueSources = new Map([
 ]);
 
 const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) => LayerNote> = {
+  affiliation({ borough }) {
+    return {
+      title: 'Muslim affiliation compared with NYC',
+      evidence: [`PRRI’s 2023 estimate for adults identifying as Muslim in ${borough.name} was ${affiliationComparison[borough.id].toLowerCase()} the citywide estimate of 3%. Its model uses surveys from 2014 through 2023.`],
+      limit: affiliationLimit,
+      question: 'When you last looked for a Shariah-screened investment, where did you look first?',
+      sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMap],
+    };
+  },
   finance(row, atlas) {
     const events = atlas.financeEvents.filter(event => event.boroughFips === row.borough.fips);
     const { establishments, jobs, annualWages } = row.finance;

@@ -3,6 +3,7 @@ import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { screeningRecruitment } from './screeningRecruitment';
 import {
   countAnswer, freshTally, parseScreeningTally, screeningLimit, screeningOptions, screeningSource,
   screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
@@ -161,6 +162,17 @@ export default function ScreeningPilot() {
     <details className="fe-disclosure"><summary>Where the price comparison comes from</summary>
       <p>Zoya publishes a free stock screening status and charges for detailed reports and status alerts. The $5 monthly option here is a proposed price to test.</p>
       <a href={screeningSource.url} target="_blank" rel="noopener noreferrer">{screeningSource.title}</a>
+    </details>
+    <details className="fe-disclosure fs-recruitment">
+      <summary>{screeningRecruitment.title}</summary>
+      <p>{screeningRecruitment.period}</p>
+      <p>{screeningRecruitment.steps} {screeningRecruitment.test}</p>
+      <p>{screeningRecruitment.limits}</p>
+      <ul className="fe-crosslinks" aria-label="Recruiting sources">
+        {screeningRecruitment.sources.map(source => <li key={source.url}>
+          <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>
+        </li>)}
+      </ul>
     </details>
     <nav aria-label="Next research steps" className="fe-crosslinks">
       <a href="/nyc/investing?filter=screening">Compare screening services</a>

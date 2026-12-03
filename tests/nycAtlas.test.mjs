@@ -25,6 +25,28 @@ test('all 20 NYC sectors have separate research and linked official evidence', (
   }
 });
 
+test('agriculture brief and download sum five published USDA county farm counts for 2022', () => {
+  const brief = getNYCSectorBrief('11');
+  const notes = formatNYCSectorBrief('11');
+  const published = [
+    ['36005', 'Bronx', 'Bronx', 1], ['36047', 'Kings', 'Brooklyn', 15], ['36061', 'New York', 'Manhattan', 12],
+    ['36081', 'Queens', 'Queens', 19], ['36085', 'Richmond', 'Staten Island', 5],
+  ];
+  assert.match(brief.marketReading, /2022 Census of Agriculture counted 52 farms across New York City/);
+  assert.match(brief.marketReading, /covers all farm types.*ask growers how many cases of each variety they can deliver each week/);
+  assert.ok(notes.includes(brief.marketReading));
+  assert.match(notes, /sold at least \$1,000 of agricultural products in the census year, or normally would have sold that much/);
+  for (const [fips, county, borough, count] of published) {
+    const url = 'https://data.nass.usda.gov/sites/default/files/publications/agcensus/2022/Online_Resources/County_Profiles/New_York/cp' + fips + '.pdf#page=1';
+    const source = brief.sources.find(source => source.url === url);
+    assert.ok(source?.title.startsWith(county + ' County'));
+    assert.ok(brief.marketReading.includes(borough + ' ' + count));
+    assert.ok(notes.includes(url));
+    if (fips === '36005') assert.match(source.scope, /withheld the market value of products sold, marked \(D\)/);
+  }
+  assert.doesNotMatch(formatNYCSectorBrief('42'), /Census of Agriculture counted|cp36005\.pdf/);
+});
+
 test('borough records preserve the NYC sourcing cohort and suppression independent of counts', () => {
   const wholesale = getNYCSectorBrief('42');
   const bronx = wholesale.rows.find(row => row.borough.fips === '36005');
