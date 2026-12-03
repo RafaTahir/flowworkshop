@@ -4,7 +4,7 @@ export const investorParticipation = {
   scope: 'New York State · 500 adults, state-weighted online survey',
   finding: '38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts.',
   riskFinding: 'On a separate question about whether a single company’s stock usually offers a safer return than a stock mutual fund, 45% correctly answered false, 44% answered “don’t know,” and 10% answered true.',
-  method: 'The survey recruited adults from opt-in online panels using quotas. State weights adjust for age and gender together, ethnicity, and education. Percentages are rounded.',
+  method: 'The survey recruited adults from opt-in online panels using quotas. State weights adjust for age and gender together, ethnicity, and education. The table rounds the percentages and omits the share who declined to answer.',
   limit: 'A local pilot would need to measure how many NYC Muslim investors would pay for a Shariah-compliant app.',
   summary: {
     title: '2024 National Financial Capability Study state summaries (ZIP) · New York, pp. 2 and 4',

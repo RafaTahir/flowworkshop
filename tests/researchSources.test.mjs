@@ -50,6 +50,7 @@ test('the same FINRA state source includes ownership, investment risk and survey
   assert.match(notes, /New York State · 500 adults, state-weighted online survey · June–October 2024/);
   assert.match(notes, /38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts/);
   assert.match(notes, /separate question.*45% correctly answered false, 44% answered “don’t know,” and 10% answered true/);
+  assert.match(notes, /omits the share who declined to answer/);
   assert.deepEqual(Array.from(source.references, reference => new URL(reference.url).hash), ['#page=33', '#page=2']);
   for (const { title, url } of source.references) {
     assert.ok(notes.includes(title + '\n' + url));
