@@ -1,10 +1,14 @@
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 
 export const boroughInvestingPlansFragment = 'borough-investing-plans';
-const boroughInvestingPlanBasePath = '/nyc/investing/launch-plans/';
+export const boroughInvestingPlansPath = '/nyc/investing/launch-plans';
+export const boroughInvestingChooser = {
+  heading: 'Choose a borough for your investing launch',
+  intro: 'Get a downloadable six-task, 90-day halal investing plan with local evidence and a volunteer screening test.',
+} as const;
 
 export function boroughInvestingPlanPath(borough: AtlasBoroughId) {
-  return boroughInvestingPlanBasePath + borough;
+  return boroughInvestingPlansPath + '/' + borough;
 }
 
 export function readBoroughInvestingPath(pathname: string): AtlasBoroughId | null {
@@ -17,5 +21,5 @@ export function boroughInvestingFilename(borough: AtlasBoroughId) {
 }
 
 export function boroughInvestingDownloadPath(borough: AtlasBoroughId) {
-  return boroughInvestingPlanBasePath + boroughInvestingFilename(borough);
+  return boroughInvestingPlansPath + '/' + boroughInvestingFilename(borough);
 }

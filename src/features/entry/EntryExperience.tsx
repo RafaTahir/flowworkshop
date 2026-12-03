@@ -3,6 +3,7 @@ import { GLOBE_CITIES } from '../../data/globeCities';
 import { isNYCSectorCode, readIndustryMeasure } from '../nyc/sectorNames';
 import { readAtlasSelection } from '../nyc/boroughAtlasRoute';
 import { readPilotBorough } from '../pilot/screeningPilotRoute';
+import { boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { readPlanBorough } from './planBookmarks';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
@@ -12,6 +13,7 @@ const MarketPicker = lazy(() => import('./MarketPicker'));
 const SavedWork = lazy(() => import('./SavedWork'));
 const NYCResearch = lazy(() => import('../nyc/NYCResearch'));
 const InvestingResearch = lazy(() => import('./InvestingResearch'));
+const BoroughInvestingChooser = lazy(() => import('./BoroughInvestingChooser'));
 const ScreeningPilot = lazy(() => import('../pilot/ScreeningPilot'));
 const PaidPilotPage = lazy(() => import('../pilot/PaidPilotPage'));
 const ResearchLibrary = lazy(() => import('../resources/ResearchLibrary'));
@@ -33,6 +35,7 @@ export default function EntryExperience({route}: {route:string}) {
     content = <ActionBrief key={path + query} city={city} industry={industry} borough={borough} day={params.get('day')}/>;
   }
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
+  else if ('/' + path === boroughInvestingPlansPath) content = <BoroughInvestingChooser/>;
   else if (path === 'nyc/investing/pilot' || pilotBorough) content = <ScreeningPilot key={path} borough={pilotBorough}/>;
   else if (path === 'nyc/investing/paid-pilots') content = <PaidPilotPage/>;
   else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')}/>;

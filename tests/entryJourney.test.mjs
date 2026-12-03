@@ -36,6 +36,7 @@ test('New York finance brief exports its own evidence and distinguishes subgroup
   assert.match(text, /2025 annual average/);
   assert.match(text, /Taxable sales and purchases/i);
   assert.match(text, /SOURCES AND REUSE/);
+  assert.ok(text.includes('https://flowworkshop.vercel.app/nyc/investing/launch-plans'));
   assert.doesNotMatch(text, /service_role|token_hash|client email/i);
 });
 

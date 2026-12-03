@@ -6,7 +6,7 @@ import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
 import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
-import { boroughInvestingFilename, boroughInvestingPlanPath } from './boroughInvestingRoute';
+import { boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { boroughPlanTitle } from './planBookmarks';
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
@@ -127,7 +127,8 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">
-      <a href={boroughEvidence ?? (borough ? atlasPath({ borough, layer: 'finance' }) : '/nyc/muslim-markets')}><MapPinned aria-hidden="true"/>{borough ? 'Open the borough evidence' : 'Muslim markets in New York'}</a>
+      {chosen === '52' && !borough ? <a href={boroughInvestingPlansPath}><MapPinned aria-hidden="true"/>Choose a halal investing launch plan</a>
+        : <a href={boroughEvidence ?? (borough ? atlasPath({ borough, layer: 'finance' }) : '/nyc/muslim-markets')}><MapPinned aria-hidden="true"/>{borough ? 'Open the borough evidence' : 'Muslim markets in New York'}</a>}
       {borough ? <a href="/nyc/investing#fi-products"><Building2 aria-hidden="true"/>Compare investing products</a>
         : <a href={'/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>}
     </div>}
@@ -181,6 +182,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     {plan.sectorDetail && <details className="fe-disclosure"><summary>{borough ? 'Borough evidence and pilot resources' : 'Industry evidence included in this download'}</summary><p className="fe-preserve">{plan.sectorDetail}</p></details>}
     {plan.contextCredits.length > 0 && <details className="fe-disclosure"><summary>Sources and reuse notes</summary>{plan.contextCredits.map(line => <p key={line}>{line}</p>)}</details>}
     <div className="fe-crosslinks"><a href={'#/city/' + city.id + '/launch-path'}>Read the {city.name} launch guide</a>
+      {borough && <a href={boroughInvestingPlansPath}>Choose another borough</a>}
       <a href="#/markets">Choose another market</a>{chosen !== 'all' && <a href={entryHref(city.id)}>All-industry plan</a>}
     </div>
   </article>;
