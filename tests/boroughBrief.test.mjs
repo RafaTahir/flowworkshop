@@ -15,6 +15,10 @@ test('each borough and layer exports a focused note with one buyer question and 
       assert.ok(brief.startsWith(`FLOW / NYC BOROUGH FIELD NOTE\n${borough.name} · ${borough.county} (${borough.fips})\n`));
       assert.match(brief, /\nHOW TO READ IT\n[^\n]+/);
       assert.match(brief, /\nBUYER RESEARCH QUESTION\n[^\n]+\?\n\nSOURCES\n/);
+      const [selectedEvidence, demographicContext] = brief.split('\nOPTIONAL DEMOGRAPHIC CONTEXT\n');
+      assert.doesNotMatch(selectedEvidence, /thearda\.com/);
+      assert.ok(demographicContext.startsWith(`2020 U.S. Religion Census · ${borough.county} · https://thearda.com/us-religion/census/congregational-membership?c=${borough.fips}&t=0&y=2020&y2=0\n`));
+      assert.match(demographicContext, /Congregational adherents.*per 1,000 people in the county’s total population/);
       assert.ok(brief.endsWith(origin + atlasPath({ borough: borough.id, layer })));
     }
   }

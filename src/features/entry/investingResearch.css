@@ -47,6 +47,33 @@
 .fi-section-head { margin: 2rem 0 .75rem; align-items: center; }
 .fi-section-head h2 { margin: 0; }
 .fi-note { color: var(--fi-muted); max-width: 72ch; }
+.fi-section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: .35rem;
+  padding-block: .3rem;
+  border-bottom: 1px solid var(--fi-border);
+  background: #f7f9f5;
+}
+.fi-section-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .375rem .85rem;
+  border-radius: .375rem;
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--fi-link);
+  text-align: center;
+}
+.fi-section-nav a:hover, .fi-section-nav a:focus-visible { background: var(--fi-tint); text-decoration: underline; }
+.fi-research h2[id] { scroll-margin-block-start: 5rem; }
+.fi-research :is(summary, h2[tabindex]):focus-visible { outline: 2px solid var(--fi-link); outline-offset: 2px; }
+.fi-cost-method summary, .fi-product summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--fi-link); font-weight: 650; }
+.fi-cost-method summary { width: fit-content; font-size: .9rem; }
 
 .fi-filter {
   min-inline-size: 0;
@@ -103,7 +130,10 @@
 .fi-product dl { margin: 0; padding: 1rem 1.25rem .625rem; display: grid; gap: .75rem; }
 .fi-product dt { color: var(--fi-ink); font-size: .875rem; font-weight: 700; }
 .fi-product dd { color: var(--fi-muted); margin: .125rem 0 0; }
-.fi-product > .fi-sources { margin-top: auto; padding: .25rem 1.25rem .75rem; }
+.fi-product-summary { margin: .5rem 0 0; color: var(--fi-ink); }
+.fi-product details { margin-top: auto; }
+.fi-product summary { padding: .5rem 1.25rem; }
+.fi-product .fi-sources { padding: .25rem 1.25rem .75rem; }
 
 .fi-sources {
   display: flex;
@@ -142,6 +172,9 @@
   .fi-intro { padding-bottom: 1rem; }
   .fi-product header,
   .fi-product dl,
-  .fi-product > .fi-sources,
+  .fi-product summary,
+  .fi-product .fi-sources,
   .fi-evidence { padding-inline: 1rem; }
+  .fi-section-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fi-section-nav a { padding-inline: .2rem; }
 }

@@ -7,6 +7,12 @@ export const investingFilters = {
   mainstream: 'Mainstream membership',
 } as const;
 
+export const investingGuideSections = [
+  { id: 'fi-products', label: 'Products', heading: 'Compare US products' },
+  { id: 'fi-demand', label: 'NYC demand', heading: 'What the evidence says about NYC demand' },
+  { id: 'fi-checks', label: 'Launch checks', heading: 'What to check before launch' },
+] as const;
+
 export type InvestingFilter = keyof typeof investingFilters;
 
 export function isInvestingFilter(input: string | null): input is InvestingFilter {

@@ -1,6 +1,7 @@
 import { investingFilters, type InvestingFilter } from './investingFilters.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
+import { householdSpending } from '../nyc/householdSpending.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
@@ -17,6 +18,7 @@ interface InvestingProduct {
   kind: Exclude<InvestingFilter, 'all'>;
   price: string;
   period: string;
+  summary: string;
   service: string;
   cost: string;
   question: string;
@@ -48,6 +50,7 @@ export const investingDemandNote = 'The local activity helps identify places to 
 export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
+    summary: 'Stock status is free. Pro adds screening reports and alerts when a status changes.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Zoya tracks the portfolio. A connected broker executes trades and holds assets.',
     cost: 'Twelve renewals at the listed monthly rates total $119.88 or $179.88 before tax. The storefront also lists annual plans. Check broker charges separately.',
     question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
@@ -57,6 +60,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Musaffa Self-Directed', kind: 'selfDirected', price: '$5/month below $24,000 advised', period: 'Direct account pricing',
+    summary: 'Receive investment recommendations and choose your own trades.',
     service: 'Includes investment recommendations and trading functionality while the investor chooses what to trade. Musaffa’s agreement names Alpaca Securities as the brokerage and custodian. Opening an account requires age and identity checks.',
     cost: 'The provider’s $10,000 example is $60/year. Its direct schedule starts percentage-based fees at $24,000. The US App Store separately lists Invest Monthly at $15. Confirm the offer for your account and check excluded fees.',
     question: 'Which agreement applies to this purchase, and what would I pay for screening alone?',
@@ -66,6 +70,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',
+    summary: 'Choose your own holdings through a cash brokerage account. Sale and transfer fees can apply.',
     service: 'A mainstream brokerage for choosing your own holdings. Stock sale proceeds can be traded again after settlement, normally one trading day. Margin borrowing requires a separate account type. NYC applicants need to be 18 or older, have a valid SSN and a qualifying residential address, and meet US citizenship, permanent residence or visa requirements.',
     cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
     question: 'How many of ten NYC volunteers would choose a proposed $5/month plan for explanations and alerts when a stock’s screening status is free? A no-payment pilot measures stated preference.',
@@ -74,6 +79,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Wahed Invest', kind: 'managed', price: '0.49% + $60/year below $100,000', period: 'US wrap-fee schedule',
+    summary: 'Wahed chooses and rebalances a portfolio for you. Its US minimum to start investing is $100.',
     service: 'Wahed selects and rebalances a portfolio. Its US FAQ lists $100 to activate investing and requires US citizenship or residence, a US permanent address and an SSN. Its relationship summary names Apex Clearing as its recommended custodian.',
     cost: 'On $10,000 fully subject to the asset-based charge, the listed formula gives $109/year. Wahed excludes allocations to its own funds from its percentage charge. Underlying fund and some custody fees can still apply.',
     question: 'What are my all-in costs after the mix of Wahed and other holdings, and who calculates purification?',
@@ -84,6 +90,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Musaffa Managed', kind: 'managed', price: 'From $5/month at $500–$4,999', period: 'Direct managed-account pricing',
+    summary: 'Musaffa manages the portfolio. Its published opening minimum is $500.',
     service: 'Musaffa manages the portfolio. The published opening minimum is $500. The wrap fee brochure says Musaffa can waive it.',
     cost: 'The price at a $10,000 balance is $10/month, or $120 over 12 months. The provider publishes different flat and percentage tiers at other balances.',
     question: 'What are the ongoing charges at my balance, and what changes when I cross a fee tier?',
@@ -92,6 +99,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'SPUS', kind: 'fund', price: '0.45% annual fund operating expenses', period: 'March 30, 2026 summary prospectus',
+    summary: 'Buy shares in a US fund that tracks a Shariah-screened stock index.',
     service: 'A US equity ETF listed on NYSE Arca that tracks the S&P 500 Shariah Industry Exclusions Index. Shares trade through brokerages that support the fund.',
     cost: 'At a steady $10,000, 0.45% is about $45/year in fund expenses. Broker charges and the bid–ask spread can affect the total cost.',
     question: 'What does the methodology screen out, and will my broker charge to hold, buy, or sell this fund?',
@@ -100,6 +108,7 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',
+    summary: 'An optional brokerage membership with market data, eligible cash interest and margin features.',
     service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
     cost: 'Twelve monthly payments total $60, or $50 on the annual plan. These are membership charges. Brokerage transaction fees can apply separately.',
     question: 'Does my account meet Robinhood’s citizenship, visa, address or identity requirements, and which cash or margin settings would apply?',
@@ -127,6 +136,9 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
   ] },
   { title: 'Demographic and US product context', findings: [
+    { title: householdSpending.title, period: householdSpending.period,
+      finding: [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
+      question: householdSpending.question, sources: [householdSpending.source] },
     { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
       finding: investorParticipation.finding + ' ' + investorParticipation.limit,
       question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
@@ -186,7 +198,7 @@ export function investingComparisonText(filter: InvestingFilter): string {
     `Compare US products — ${investingFilters[filter]}`,
     `Sources checked ${investingReview.label}.`, investingCostNote,
     ...investingProductsFor(filter).flatMap(product => [
-      '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.service, product.cost,
+      '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
       product.question, ...exportSources(product.sources),
     ]),
     ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
@@ -199,6 +211,6 @@ export function investingResearchText(): string {
     'Halal investing in New York', '', investingComparisonText('all'),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
-    '', 'Questions to check before choosing', ...investingChecks.flatMap(findingLines),
+    '', 'What to check before launch', ...investingChecks.flatMap(findingLines),
   ].join('\n');
 }

@@ -61,6 +61,17 @@ test('research download retains dated local and national evidence plus the regul
   }
 });
 
+test('historical spending includes the national allocation and keeps paid app demand unmeasured', () => {
+  const finding = investingEvidence.flatMap(group => group.findings).find(item => /households in 2016/.test(item.title));
+  assert.ok(finding);
+  assert.match(finding.period, /2016 estimate.*2018/);
+  assert.match(finding.finding, /nearly \$17 billion.*consumer spending/);
+  assert.match(finding.finding, /12\.7% of a 2014 US Muslim consumer spending estimate/);
+  assert.match(finding.finding, /Current spending on investing tools requires separate local evidence/);
+  assert.ok(investingResearchText().includes(finding.sources[0].url));
+  for (const product of investingProducts) assert.ok(investingComparisonText(product.kind).includes(product.summary));
+});
+
 test('research notes separate paid publishing and personalized advice from trade execution and custody', () => {
   const advice = investingChecks.find(row => row.title === 'Does a paid stock screen give investment advice?');
   const trading = investingChecks.find(row => row.title === 'Who handles trades and holds the assets?');

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
-import { nycResearchHtml, nycResearchPages } from '../scripts/nyc-research-pages.ts';
+import { nycResearchHtml, nycResearchPages, renderNycResearchPage } from '../scripts/nyc-research-pages.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -26,6 +26,9 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.usbcci.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prri.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prriMap.url));
+  assert.ok(atlas.details.some(detail => detail.includes('3%') && detail.includes('6%')));
+  assert.equal(atlas.sources.filter(source => source.url.includes('thearda.com')).length, 5);
+  assert.ok(atlas.links.some(link => link.url === '/nyc/investing#fi-demand'));
   assert.deepEqual(industries.links.map(link => link.url), targets.slice(4));
   for (const page of nycResearchPages) {
     const metadata = getNycResearchMetadata('#' + page.path + '?test=hidden');
@@ -37,6 +40,33 @@ test('build-time research pages use the fixed public paths and original sector a
     assert.ok(sectors[index].sources.some(source => new URL(source.url).searchParams.has('naics')));
     assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES.sbsSuppliers.url));
     assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES[sector.regulation.sources[0]].url));
+  }
+});
+
+test('investing fragments target sourced, focusable headings in the initial HTML', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const [investing, ...otherPages] = nycResearchPages;
+  const html = renderNycResearchPage(template, investing);
+  const nav = html.match(/<nav[^>]*aria-label="In this guide"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(nav);
+  for (const [id, label, heading, finding, source] of [
+    ['fi-products', 'Products', 'Compare US products', 'Zoya Pro · $9.99 or $14.99 for one month (US iPhone listing)', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'],
+    ['fi-demand', 'NYC demand', 'What the evidence says about NYC demand', '12.7% of a 2014 US Muslim consumer spending estimate', NYC_SOURCES.mcn.url],
+    ['fi-checks', 'Launch checks', 'What to check before launch', 'Which firm would execute trades and hold customer assets?', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'],
+  ]) {
+    assert.ok(nav.includes(`<a href="#${id}">${label}</a>`));
+    const section = html.split(`<section aria-labelledby="${id}">`)[1]?.split('</section>')[0];
+    assert.ok(section?.includes(`<h2 id="${id}" tabindex="-1">${heading}</h2>`));
+    assert.ok(section.includes(finding));
+    assert.ok(section.includes(`href="${source}"`));
+    assert.equal(html.split(`id="${id}"`).length, 2);
+  }
+  assert.match(html, /nearly \$17 billion in total consumer spending by NYC Muslim households in 2016/);
+  assert.match(html, /Current spending on investing tools requires separate local evidence/);
+  assert.match(html, /href="\/nyc\/investing\/pilot">Run a customer test</);
+  assert.match(html, /<h2>Primary sources<\/h2>/);
+  for (const page of otherPages) {
+    assert.doesNotMatch(renderNycResearchPage(template, page), /aria-label="In this guide"|href="#fi-|id="fi-/);
   }
 });
 

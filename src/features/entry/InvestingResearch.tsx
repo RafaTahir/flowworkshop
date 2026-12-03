@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { investingFilterHref, investingFilters, isInvestingFilter, type InvestingFilter } from './investingFilters';
+import { investingFilterHref, investingFilters, investingGuideSections, isInvestingFilter, type InvestingFilter } from './investingFilters';
 import {
   investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
   investingProductsFor, investingResearchText, investingReview, type InvestingSource,
@@ -48,6 +48,20 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
   const filter = isInvestingFilter(selected) ? selected : 'all';
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
+  const [comparison, demand, launch] = investingGuideSections;
+  useEffect(() => {
+    function focusFragment() {
+      const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
+      if (!section) return;
+      const heading = document.getElementById(section.id);
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    }
+    // Initial fragment navigation can precede the lazy-loaded guide.
+    focusFragment();
+    window.addEventListener('hashchange', focusFragment);
+    return () => window.removeEventListener('hashchange', focusFragment);
+  }, [filter]);
   return <article className="fe-wrap fe-page fi-research">
     <a className="fe-back" href="/nyc/muslim-markets">‹ Muslim markets in New York</a>
     <header className="fi-intro">
@@ -65,13 +79,15 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
+    <nav className="fi-section-nav" aria-label="In this guide">{investingGuideSections.map(item =>
+      <a key={item.id} href={'#' + item.id}>{item.label}</a>,
+    )}</nav>
 
-    <section aria-labelledby="fi-products">
+    <section aria-labelledby={comparison.id}>
       <div className="fi-section-head">
-        <h2 id="fi-products">Compare US products</h2>
+        <h2 id={comparison.id} tabIndex={-1}>{comparison.heading}</h2>
         <InvestingDownload key={filter} filter={filter}/>
       </div>
-      <p className="fi-note">{investingCostNote}</p>
       <fieldset className="fi-filter">
         <legend>Filter by service</legend>
         <div className="fe-tabs">
@@ -82,27 +98,32 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
           >{investingFilters[option]}</button>)}
         </div>
       </fieldset>
+      <details className="fi-cost-method"><summary>How we compare costs</summary><p className="fi-note">{investingCostNote}</p></details>
       <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
       <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
-        {products.map(product => <li key={product.name} className="fi-product">
+        {products.map(product => <li key={filter + '/' + product.name} className="fi-product">
           <header>
             <p className="fi-label">{investingFilters[product.kind]}</p>
             <h3>{product.name}</h3>
             <p className="fi-price">{product.price}</p>
             <p className="fi-period">{product.period}</p>
+            <p className="fi-product-summary">{product.summary}</p>
           </header>
-          <dl>
-            <div><dt>What’s included</dt><dd>{product.service}</dd></div>
-            <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
-            <div><dt>Ask before choosing</dt><dd>{product.question}</dd></div>
-          </dl>
-          <Sources sources={product.sources} />
+          <details open={filter !== 'all'}>
+            <summary>Costs and sources<span className="sr-only"> for {product.name}</span></summary>
+            <dl>
+              <div><dt>What’s included</dt><dd>{product.service}</dd></div>
+              <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
+              <div><dt>Ask before choosing</dt><dd>{product.question}</dd></div>
+            </dl>
+            <Sources sources={product.sources} />
+          </details>
         </li>)}
       </ul>
     </section>
 
-    <section className="fi-findings" aria-labelledby="fi-demand">
-      <h2 id="fi-demand">What the evidence says about NYC demand</h2>
+    <section className="fi-findings" aria-labelledby={demand.id}>
+      <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
       {investingEvidence.map(group => <section className="fi-evidence-group" key={group.title}>
         <h3>{group.title}</h3>
@@ -118,8 +139,8 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
       </section>)}
     </section>
 
-    <section className="fi-findings" aria-labelledby="fi-checks">
-      <h2 id="fi-checks">Questions to check before choosing</h2>
+    <section className="fi-findings" aria-labelledby={launch.id}>
+      <h2 id={launch.id} tabIndex={-1}>{launch.heading}</h2>
       <ul className="fi-evidence-list" role="list">
         {investingChecks.map(finding => <li key={finding.title} className="fi-evidence">
           <h3>{finding.title}</h3>

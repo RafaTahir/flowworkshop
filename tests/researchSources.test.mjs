@@ -37,6 +37,21 @@ test('customer notes preserve the FINRA statewide benchmark, survey population a
   assert.doesNotMatch(resourceNotes('households'), /National Financial Capability Study/);
 });
 
+test('customer research preserves the NYC employment survey’s self-identified subgroup and field dates', () => {
+  const source = researchSources.find(row => row.publisher === 'NYC Commission on Human Rights');
+  assert.ok(source);
+  assert.equal(source.topic, 'customers');
+  assert.equal(source.url, 'https://www.nyc.gov/assets/cchr/downloads/pdf/publications/MASAJS_Report.pdf#page=12');
+  assert.match(source.scope, /Five boroughs · residents age 16 and older/);
+  assert.match(source.period, /October 12–December 4, 2017/);
+  assert.match(source.limit, /Of 3,105 respondents, 50\.4% identified as Muslim\. Among Muslim respondents, 18\.7%/);
+  assert.match(source.limit, /race, religion or ethnicity in their job or while seeking work since July 2016/);
+  assert.match(source.limit, /cannot establish citywide prevalence or demand for an investment app/);
+  assert.match(source.question, /interview times.*volunteers.*work or religious commitments/);
+  assert.ok(resourceNotes('customers').includes(source.limit));
+  assert.ok(!resourceNotes('households').includes(source.url));
+});
+
 test('bank access preserves five borough estimates and the separately rounded citywide total', () => {
   assert.equal(bankAccessReport.boroughs.length, 5);
   assert.equal(bankAccessReport.boroughs.reduce((sum,row) => sum + row.households, 0), 239000);
@@ -46,6 +61,14 @@ test('bank access preserves five borough estimates and the separately rounded ci
   assert.match(resourceNotes('households'), /Staten Island · 7,600 households · 4.5%/);
   assert.match(resourceNotes('households'), /New York City · 2021: 9.4% · 2023: 7.0% · -2.4 percentage points/);
   assert.doesNotMatch(resourceNotes('rules'), /238,900/);
+});
+
+test('household notes identify the period, geography and method for the ISPU spending estimate', () => {
+  const output = resourceNotes('households');
+  assert.match(output, /Muslim households in New York City · 2016 estimate/);
+  assert.match(output, /nearly \$17 billion.*2016/);
+  assert.match(output, /12\.7% of a 2014 US Muslim consumer spending estimate/);
+  assert.match(output, /Current spending on investing tools requires separate local evidence/);
 });
 
 test('City buyers notes preserve all six FY 2026 categories and distinguish awards and payments', () => {
