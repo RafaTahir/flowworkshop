@@ -17,6 +17,7 @@ import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
+import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -31,6 +32,23 @@ test('Vercel serves the field card inline with the same filename offered by the 
   assert.equal(disposition?.value, `inline; filename="${screeningFieldCard.filename}"`);
 });
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath, ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
+const sectorBriefs = NYC_SECTORS.map(({ code }) => {
+  const directory = '/nyc/industries/' + code;
+  const filename = `flow-nyc-industry-${code}.txt`;
+  return { directory, filename, path: directory + '/' + filename, content: formatNYCSectorBrief(code) };
+});
+const textDownloads = [
+  ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
+  [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
+  [investingResearchDownloadPath, investingResearchText()],
+  ...sectorBriefs.map(({ path, content }) => [path, content]),
+];
+const missingBriefPaths = [
+  '/nyc/industries/31/flow-nyc-industry-31.txt',
+  '/nyc/industries/31-33/flow-nyc-industry-52.txt',
+  '/nyc/industries/flow-nyc-industry-52.txt',
+  '/nyc/investing/flow-nyc-industry-52.txt',
+];
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
   assert.equal(targets.length, 25);
@@ -189,6 +207,37 @@ test('each sector download and static page show the same Census counts, flags, p
   }
 });
 
+test('all industry pages link their full brief before the June counts, comparisons and sources', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  for (const page of nycResearchPages) {
+    const html = renderNycResearchPage(template, page);
+    const panel = html.match(/<details class="flow-jobs-trend">([\s\S]*?)<\/details><\/details>/)?.[1];
+    if (!page.jobsTrend) {
+      assert.equal(panel, undefined);
+      assert.doesNotMatch(html, /download="flow-nyc-industry-/);
+      continue;
+    }
+    const { path, filename } = sectorBriefs.find(item => item.directory === page.path);
+    const downloadLink = `<a href="${path}" download="${filename}">Download brief</a>`;
+    assert.ok(html.indexOf(downloadLink) > html.indexOf('</h1>'));
+    assert.ok(html.indexOf(downloadLink) < html.indexOf('<details class="flow-jobs-trend">'));
+    assert.deepEqual([...html.matchAll(/download="(flow-nyc-industry-[^"]+)"/g)].map(match => match[1]), [filename]);
+    const brief = formatNYCSectorBrief(page.jobsTrend.sector);
+    const reading = jobsTrendReading(page.jobsTrend);
+    assert.ok(panel?.startsWith('<summary>Change in payroll jobs</summary>'));
+    for (const line of [reading.scope, reading.summary, reading.note]) assert.ok(panel.includes(line) && brief.includes(line));
+    assert.ok(panel.includes('<summary>Employment sources</summary>'));
+    for (const source of page.jobsTrend.sources) assert.ok(panel.includes(source.url) && brief.includes(source.url));
+    const rows = [...reading.rows, { borough: 'Five-borough sum', ...reading.totals }];
+    assert.equal(rows.length, 6);
+    for (const { borough, prior, current, change } of rows) {
+      assert.ok(panel.includes(`<th scope="row">${borough}</th><td>${prior}</td><td>${current}</td><td>${change}</td>`));
+      assert.ok(brief.includes([borough, prior, current, change].join(' · ')));
+    }
+  }
+  assert.equal(nycResearchPages.filter(page => page.jobsTrend).length, 20);
+});
+
 test('the initial investing HTML has closed annual-cost examples with every fee and source at each balance', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const guide = nycResearchPages.find(page => page.path === '/nyc/investing');
@@ -287,7 +336,7 @@ test('in-app research navigation replaces previous tags and restores default met
   assert.equal(doc.head.querySelector('link[rel="canonical"]').getAttribute('href'), origin + '/nyc/muslim-markets');
 });
 
-test('Vite emits all public research documents with crawlable content and the built SPA entry assets', async () => {
+test('Vite emits public research documents, full notes and the built SPA entry assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-html-'));
   try {
     const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -298,15 +347,10 @@ test('Vite emits all public research documents with crawlable content and the bu
     ]);
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
-    const samples = output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt'));
-    assert.deepEqual(samples.map(file => file.fileName).sort(), [paidPilotWorksheetPath.slice(1), investingResearchDownloadPath.slice(1), ...screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1))].sort());
-    assert.equal(samples.find(file => file.fileName === investingResearchDownloadPath.slice(1)).source, investingResearchText());
-    assert.equal(samples.find(file => file.fileName === paidPilotWorksheetPath.slice(1)).source, formatPaidPilotWorksheet());
+    const downloads = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt')).map(file => ['/' + file.fileName, file.source]));
+    assert.deepEqual([...downloads.keys()].sort(), textDownloads.map(([path]) => path).sort());
+    for (const [path, expected] of textDownloads) assert.equal(downloads.get(path), expected, path);
     assert.ok(documents.get(paidPilotPath.slice(1) + '/index.html').includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
-    for (const view of screeningExampleViews) {
-      const sample = samples.find(file => '/' + file.fileName === screeningExampleDownloadPath(view));
-      assert.equal(sample.source, formatScreeningExample(view));
-    }
     assert.deepEqual([...documents.keys()].sort(), ['index.html', screeningFieldCard.path.slice(1), ...targets.map(path => path.slice(1) + '/index.html')].sort());
     assert.equal(documents.get(screeningFieldCard.path.slice(1)), renderScreeningFieldCard());
     const card = documents.get(screeningFieldCard.path.slice(1));
@@ -347,27 +391,24 @@ test('Vite emits all public research documents with crawlable content and the bu
   }
 });
 
-async function assertScreeningDownloads(base) {
-  const downloads = [
-    ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
-    [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
-    [investingResearchDownloadPath, investingResearchText()],
-  ];
-  for (const [path, expected] of downloads) {
+async function assertTextDownloads(base) {
+  for (const [path, expected] of textDownloads) {
     const url = base + path + '?source=fixture';
     const headers = { 'Accept-Encoding': 'identity' };
-    const [get, head] = await Promise.all([fetch(url, { headers }), fetch(url, { headers, method: 'HEAD' })]);
+    const [get, head] = await Promise.all([
+      fetch(url, { headers, redirect: 'manual' }), fetch(url, { headers, method: 'HEAD', redirect: 'manual' }),
+    ]);
     for (const response of [get, head]) {
-      assert.equal(response.status, 200);
+      assert.equal(response.status, 200, path);
       assert.match(response.headers.get('content-type'), /^text\/plain(?:;|$)/);
       assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(expected));
     }
-    assert.equal(await get.text(), expected);
+    assert.deepEqual(Buffer.from(await get.arrayBuffer()), Buffer.from(expected), path);
     assert.equal(await head.text(), '');
   }
 }
 
-test('Vite development serves exact sample downloads and keeps the printable field card', async () => {
+test('Vite development serves exact research downloads and keeps the printable field card', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-dev-'));
   let server;
   try {
@@ -378,12 +419,15 @@ test('Vite development serves exact sample downloads and keeps the printable fie
     });
     await server.listen();
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
-    await assertScreeningDownloads(base);
+    await assertTextDownloads(base);
     const card = await fetch(base + screeningFieldCard.path);
     assert.match(card.headers.get('content-type'), /^text\/html/);
     assert.equal(await card.text(), renderScreeningFieldCard());
-    const post = await fetch(base + screeningExampleDownloadPath('report'), { method: 'POST' });
-    assert.equal(post.status, 404);
+    for (const path of [screeningExampleDownloadPath('report'), sectorBriefs[0].path]) {
+      const post = await fetch(base + path, { method: 'POST' });
+      assert.equal(post.status, 404);
+    }
+    for (const path of missingBriefPaths) assert.equal((await fetch(base + path)).status, 404, path);
   } finally {
     await server?.close();
     await rmdir(root);
@@ -393,16 +437,16 @@ test('Vite development serves exact sample downloads and keeps the printable fie
 test('Vite preview serves the published NYC documents on both slash variants and leaves ordinary assets alone', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
   const outDir = join(root, 'published');
-  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', paidPilotPath.slice(1), 'nyc/industries', 'nyc/industries/31-33'];
+  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', paidPilotPath.slice(1), 'nyc/industries',
+    ...sectorBriefs.map(({ directory }) => directory.slice(1))];
   const files = {
     'index.html': '<h1>Root SPA</h1>',
     'nyc/investing/index.html': '<h1>Halal investing in New York City</h1>',
     [paidPilotPath.slice(1) + '/index.html']: '<h1>Compare paid pilots</h1>',
-    [paidPilotWorksheetPath.slice(1)]: formatPaidPilotWorksheet(),
-    [investingResearchDownloadPath.slice(1)]: investingResearchText(),
+    'nyc/industries/index.html': '<h1>NYC industries</h1>',
     'nyc/industries/31-33/index.html': '<h1>Manufacturing in New York City</h1>',
     'assets/entry.js': 'void "Existing JavaScript asset";',
-    ...Object.fromEntries(screeningExampleViews.map(view => [screeningExampleDownloadPath(view).slice(1), formatScreeningExample(view)])),
+    ...Object.fromEntries(textDownloads.map(([path, content]) => [path.slice(1), content])),
   };
   let server;
   try {
@@ -418,13 +462,14 @@ test('Vite preview serves the published NYC documents on both slash variants and
       preview: { host: '127.0.0.1', port: 0, strictPort: true },
     });
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
-    await assertScreeningDownloads(base);
-    for (const route of ['/nyc/investing', paidPilotPath, '/nyc/industries/31-33']) {
+    await assertTextDownloads(base);
+    for (const route of ['/nyc/investing', paidPilotPath, '/nyc/industries', '/nyc/industries/31-33']) {
       const html = files[route.slice(1) + '/index.html'];
       for (const variant of ['', '/', '?test=hidden', '/?test=hidden']) {
         const response = await fetch(base + route + variant, { redirect: 'manual' });
         assert.equal(response.status, 200);
         assert.match(response.headers.get('content-type'), /^text\/html/);
+        assert.equal(response.headers.get('content-disposition'), null);
         assert.equal(await response.text(), html);
       }
       const head = await fetch(base + route + '/?test=hidden', { method: 'HEAD', redirect: 'manual' });
@@ -434,8 +479,13 @@ test('Vite preview serves the published NYC documents on both slash variants and
     }
     const asset = await fetch(base + '/assets/entry.js?test=hidden');
     assert.equal(await asset.text(), files['assets/entry.js']);
-    const unknown = await fetch(base + '/nyc/industries/31', { headers: { Accept: 'text/html' } });
-    assert.equal(await unknown.text(), files['index.html']);
+    for (const route of ['/nyc/industries/31', ...missingBriefPaths]) {
+      const unknown = await fetch(base + route, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+      assert.equal(unknown.status, 200, route);
+      assert.match(unknown.headers.get('content-type'), /^text\/html/);
+      assert.equal(unknown.headers.get('content-disposition'), null);
+      assert.equal(await unknown.text(), files['index.html'], route);
+    }
     const post = await fetch(base + '/nyc/investing', { method: 'POST' });
     assert.notEqual(await post.text(), files['nyc/investing/index.html']);
   } finally {

@@ -22,6 +22,7 @@ export async function publicCatalog() {
         export { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief } from './src/features/nyc/index.ts';
         export { getCertifiedSupplierLookup } from './src/features/nyc/certifiedSuppliers.ts';
         export { getBusinessDynamics } from './src/features/nyc/businessDynamics.ts';
+        export { jobsTrendSources } from './src/features/nyc/jobsTrend.ts';
         export { researchSources, resourceNotes } from './src/features/resources/researchSources.ts';
         export { investingProducts, investingEvidence, investingChecks } from './src/features/entry/investingResearchData.ts';
         export { annualBalances, annualCostRows } from './src/features/entry/investingAnnualCosts.ts';
@@ -39,7 +40,7 @@ export async function publicCatalog() {
   });
   const module = { exports: {} };
   runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URLSearchParams });
-  const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup, getBusinessDynamics,
+  const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup, getBusinessDynamics, jobsTrendSources,
     researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks, annualBalances, annualCostRows, screeningExampleSources, paidPilotPaymentSource } = module.exports;
   const entries = new Map();
 
@@ -57,6 +58,7 @@ export async function publicCatalog() {
   }
 
   for (const item of Object.values(NYC_SOURCES)) add('NYC_SOURCES', item.url, item.title);
+  for (const item of jobsTrendSources) add('NYC June payroll jobs', item.url, item.title);
   for (const { religionReport } of getNYCAtlasBrief().activity) {
     add('NYC borough atlas', religionReport.url, religionReport.title);
   }

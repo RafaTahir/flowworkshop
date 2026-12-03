@@ -6,12 +6,16 @@ import { resolveSpokenChoice } from '../entry/selection';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
-import { industryMeasurePath, industryMeasures, type IndustryMeasure } from './sectorNames';
+import {
+  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, isNYCSectorCode, NYC_SECTOR_NAMES,
+  type IndustryMeasure, type NYCSectorCode,
+} from './sectorNames';
 import { businessDynamicsReading } from './businessDynamicsReading';
+import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
-  formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief,
+  formatNYCAtlasBrief, getNYCAtlasBrief, getNYCSectorBrief,
   type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
 } from './index';
 import { NYC_MAP_BOROUGHS, NYC_MAP_FINANCE_VENUES, NYC_MAP_SCHOOLS, NYC_MAP_VIEWBOX } from './mapGeometry';
@@ -107,6 +111,38 @@ function EmployerOpenings({ brief }: { brief: NYCSectorBrief }) {
   </>;
 }
 
+function PayrollJobsTrend({ brief }: { brief: NYCSectorBrief }) {
+  const { summary, scope, note, rows, totals } = jobsTrendReading(brief.jobsTrend);
+  return <>
+    <p className="nyc-dynamics-summary">{summary}</p>
+    <div className="nyc-table-wrap nyc-jobs-table" role="region" aria-label={jobsTrendHeading + ' by borough'}>
+      <table role="table">
+        <caption>U.S. Bureau of Labor Statistics · {scope}</caption>
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col">Borough</th><th scope="col">{jobsTrendPriorLabel}</th><th scope="col">{jobsTrendCurrentLabel}</th><th scope="col">Change</th>
+        </tr></thead>
+        <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.borough}>
+          <th scope="row">{row.borough}</th><td>{row.prior}</td><td>{row.current}</td><td>{row.change}</td>
+        </tr>)}</tbody>
+        <tfoot role="rowgroup"><tr role="row">
+          <th scope="row">Five-borough sum</th><td>{totals.prior}</td><td>{totals.current}</td><td>{totals.change}</td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <p className="nyc-subtle">{note}</p>
+    <details className="nyc-sources">
+      <summary>Sources for the jobs comparison</summary>
+      <ul className="nyc-source-list" aria-label="Release and methods">
+        {brief.jobsTrend.sources.filter(source => source.use === 'Reference').map(source => <li key={source.id}>{sourceLink(source)}</li>)}
+      </ul>
+      <p>For Brooklyn, use the Kings County files. Manhattan is New York County and Staten Island is Richmond County.</p>
+      <ul className="nyc-source-list" aria-label="County data files">
+        {brief.jobsTrend.sources.filter(source => source.use === 'Data').map(source => <li key={source.id}>{sourceLink(source)}</li>)}
+      </ul>
+    </details>
+  </>;
+}
+
 function IndustryCompetition({ brief, measure, onChoose }: {
   brief: NYCSectorBrief; measure: IndustryMeasure; onChoose: (choice: IndustryMeasure) => void;
 }) {
@@ -114,9 +150,10 @@ function IndustryCompetition({ brief, measure, onChoose }: {
     <h3>Business activity by borough</h3>
     <div className="nyc-table-modes" role="group" aria-label="Business activity measures">
       {(Object.keys(industryMeasures) as IndustryMeasure[]).map(choice => <button type="button" key={choice}
-        className="nyc-button" aria-pressed={choice === measure} onClick={() => onChoose(choice)}>{industryMeasures[choice]}</button>)}
+        className="nyc-button" value={choice} aria-pressed={choice === measure} onClick={() => onChoose(choice)}>{industryMeasures[choice]}</button>)}
     </div>
     {measure === 'employers' && <IndustryTable brief={brief}/>}
+    {measure === 'jobsTrend' && <PayrollJobsTrend brief={brief}/>}
     {measure === 'nonemployers' && <NonemployerTable brief={brief}/>}
     {measure === 'openings' && <EmployerOpenings brief={brief}/>}
   </div>;
@@ -197,10 +234,36 @@ const SPOKEN_ALIASES: Record<string, string> = {
   cleaning: '56', waste: '56', 'administrative support': '56', education: '61', tutoring: '61', health: '62', healthcare: '62',
   arts: '71', recreation: '71', restaurant: '72', restaurants: '72', catering: '72', hospitality: '72',
   salon: '81', salons: '81', government: '92', procurement: '92',
+  'non employers': 'nonemployers', 'non employer businesses': 'nonemployers', 'change in payroll jobs': 'jobsTrend',
+  'job growth': 'jobsTrend', 'job change': 'jobsTrend', 'job trends': 'jobsTrend', 'employer openings and closings': 'openings',
 };
 
-function spokenWords(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
+const industrySpeechOptions = [
+  ...NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title })),
+  ...Object.entries(industryMeasures).map(([id, label]) => ({ id, label })),
+];
+const industrySpeechAliases = Object.keys(SPOKEN_ALIASES).map(label => ({ id: label, label }));
+
+function spokenIndustryOption(phrase: string) {
+  const option = resolveSpokenChoice(phrase, industrySpeechOptions);
+  if (option.certain) return option.choices[0].id;
+  const alias = resolveSpokenChoice(phrase, industrySpeechAliases);
+  return alias.certain ? SPOKEN_ALIASES[alias.choices[0].id] : '';
+}
+
+function isIndustryMeasure(id: string): id is IndustryMeasure {
+  return Object.prototype.hasOwnProperty.call(industryMeasures, id);
+}
+
+function industryVoiceChoice(phrase: string): { sector?: NYCSectorCode; measure?: IndustryMeasure } | null {
+  const single = spokenIndustryOption(phrase);
+  if (isNYCSectorCode(single)) return { sector: single };
+  if (isIndustryMeasure(single)) return { measure: single };
+  const parts = phrase.split(/\s+for\s+/i);
+  if (parts.length !== 2) return null;
+  const measure = spokenIndustryOption(parts[0]);
+  const sector = spokenIndustryOption(parts[1]);
+  return isIndustryMeasure(measure) && isNYCSectorCode(sector) ? { sector, measure } : null;
 }
 
 function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?: string; useRoutes: boolean; routeMeasure: IndustryMeasure }) {
@@ -209,27 +272,38 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
   const measure = useRoutes ? routeMeasure : localMeasure;
   const [voiceMessage, setVoiceMessage] = useState('');
   const brief = getNYCSectorBrief((useRoutes ? initialSector : localCode) ?? '72') ?? getNYCSectorBrief('72')!;
+  const measurementPanel = useRef<HTMLElement>(null);
+  const voiceFocus = useRef<IndustryMeasure | null>(null);
 
-  function chooseSector(code: string) {
+  useEffect(() => {
+    if (voiceFocus.current === measure) {
+      measurementPanel.current?.querySelector<HTMLButtonElement>(`button[value="${measure}"]`)?.focus();
+      voiceFocus.current = null;
+    }
+  }, [measure, brief.code]);
+
+  function choose(code: NYCSectorCode, nextMeasure: IndustryMeasure) {
     setVoiceMessage('');
-    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + code, measure);
-    else setLocalCode(code);
+    if (code === brief.code && nextMeasure === measure && (!useRoutes || initialSector)) return;
+    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + code, nextMeasure);
+    else { setLocalCode(code); setLocalMeasure(nextMeasure); }
   }
 
-  function chooseMeasure(next: IndustryMeasure) {
-    if (next === measure) return;
-    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + brief.code, next);
-    else setLocalMeasure(next);
-  }
-
-  function chooseSpokenSector(answer: string) {
-    const phrase = spokenWords(answer);
-    const exact = NYC_SECTORS.find(item => spokenWords(item.title) === phrase || item.code === phrase);
-    const alias = Object.keys(SPOKEN_ALIASES).sort((a, b) => b.length - a.length)
-      .find(word => ` ${phrase} `.includes(` ${word} `));
-    if (exact) chooseSector(exact.code);
-    else if (alias) chooseSector(SPOKEN_ALIASES[alias]);
-    else setVoiceMessage('Choose a sector from the list or say its name again.');
+  function chooseSpoken(answer: string) {
+    const choice = industryVoiceChoice(answer);
+    if (!choice) {
+      setVoiceMessage('Say one industry or measure, or combine them like “change in jobs for finance”.');
+      return;
+    }
+    const code = choice.sector ?? brief.code;
+    const nextMeasure = choice.measure ?? measure;
+    if (choice.measure) {
+      if (measure === nextMeasure && code === brief.code) {
+        measurementPanel.current?.querySelector<HTMLButtonElement>(`button[value="${nextMeasure}"]`)?.focus();
+      } else voiceFocus.current = nextMeasure;
+    }
+    choose(code, nextMeasure);
+    setVoiceMessage('Showing ' + industryMeasures[nextMeasure] + ' for ' + NYC_SECTOR_NAMES[code] + '.');
   }
 
   const sections = [
@@ -242,19 +316,21 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
   return <>
     <header className="nyc-heading">
       <div><h1>NYC industries</h1><p>Compare the five boroughs across all 20 NAICS sectors. Use local evidence to test a business model and build your entry plan.</p></div>
-      <Download key={brief.code} file={`flow-nyc-industry-${brief.code}.txt`} content={() => formatNYCSectorBrief(brief.code)} />
+      <a className="nyc-button" href={industryBriefDownloadPath(brief.code)} download={industryBriefFilename(brief.code)}>
+        <ArrowDownToLine size={17} aria-hidden="true"/> Download brief
+      </a>
     </header>
     <div className="nyc-sector-picker">
       <details>
         <summary>Choose an industry</summary>
         <div className="nyc-industry-tiles" role="group" aria-label="Industry sector">
-          {NYC_SECTORS.map(item => <button key={item.code} type="button" aria-pressed={brief.code === item.code} onClick={() => chooseSector(item.code)}>
+          {NYC_SECTORS.map(item => <button key={item.code} type="button" aria-pressed={brief.code === item.code} onClick={() => choose(item.code, measure)}>
             <small>NAICS {item.code}</small>
             <span>{item.title}</span>
           </button>)}
         </div>
       </details>
-      <SpeakAnswer onAnswer={chooseSpokenSector} label="Speak an industry" maxLength={150} />
+      <SpeakAnswer onAnswer={chooseSpoken} label="Speak an industry or measure" maxLength={150} />
       {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
     </div>
     <section className="nyc-sector-summary" aria-label="Selected industry">
@@ -268,8 +344,8 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
         <a className="nyc-button" href={`/#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
       </div>
     </section>
-    <section className="nyc-evidence" aria-label="Industry measurements">
-      <IndustryCompetition brief={brief} measure={measure} onChoose={chooseMeasure}/>
+    <section ref={measurementPanel} className="nyc-evidence" aria-label="Industry measurements">
+      <IndustryCompetition brief={brief} measure={measure} onChoose={next => { if (next !== measure) choose(brief.code, next); }}/>
       <aside className="nyc-tax-value">
         <span className="nyc-meta">Taxable sales and purchases</span>
         <strong>{numeric(brief.taxableSales.amount, usd)}</strong>

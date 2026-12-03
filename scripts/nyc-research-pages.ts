@@ -18,9 +18,11 @@ import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
+import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
-import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
+import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -34,7 +36,9 @@ type ResearchContent = {
   linksHeading?: string;
   sections?: readonly (SectionContent & { id: string; label: string; heading: string })[];
   disclosure?: SectionContent & { title: string };
+  briefDownload?: Link;
   businessDynamics?: BusinessDynamics;
+  jobsTrend?: ReturnType<typeof getJobsTrend>;
 };
 type ResearchPage = NycResearchMetadata & ResearchContent;
 
@@ -160,7 +164,9 @@ export const nycResearchPages: readonly ResearchPage[] = [
     const suppliers = getCertifiedSupplierLookup(sector.code);
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
+      briefDownload: { title: 'Download brief', url: industryBriefDownloadPath(sector.code), download: industryBriefFilename(sector.code) },
       businessDynamics: getBusinessDynamics(sector.code),
+      jobsTrend: getJobsTrend(sector.code),
       details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.coverage, suppliers.scope],
       sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
@@ -258,6 +264,17 @@ function employerDynamicsMarkup(data: BusinessDynamics) {
     ${linkList(data.sources)}</details>`;
 }
 
+function jobsTrendMarkup(data: ReturnType<typeof getJobsTrend>) {
+  const { summary, scope, note, rows, totals } = jobsTrendReading(data);
+  const tableRow = (name: string, values: typeof totals) => `<tr><th scope="row">${escapeHtml(name)}</th><td>${escapeHtml(values.prior)}</td><td>${escapeHtml(values.current)}</td><td>${escapeHtml(values.change)}</td></tr>`;
+  return `<details class="flow-jobs-trend"><summary>${jobsTrendHeading}</summary>
+    ${paragraphs([summary])}
+    <table><caption>${escapeHtml(scope)}</caption><thead><tr><th scope="col">Borough</th><th scope="col">${jobsTrendPriorLabel}</th><th scope="col">${jobsTrendCurrentLabel}</th><th scope="col">Change</th></tr></thead>
+    <tbody>${rows.map(row => tableRow(row.borough, row)).join('')}</tbody>
+    <tfoot>${tableRow('Five-borough sum', totals)}</tfoot></table>
+    ${paragraphs([note])}<details><summary>Employment sources</summary>${linkList(data.sources)}</details></details>`;
+}
+
 function annualCostMarkup() {
   const balances = annualBalances.map(balance => {
     const rows = annualComparisonFor('all', balance).map(row =>
@@ -339,7 +356,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
       .flow-research-document h2[id] { scroll-margin-top: .75rem; }
@@ -364,16 +382,18 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-screening-view dl > div + div { margin-block-start: .55rem; }
       .flow-screening-view dd { margin-inline-start: 0; }
       .flow-screening-view a[download] { display: inline-flex; align-items: center; min-height: 44px; }
-      .flow-business-dynamics summary { min-height: 44px; font-weight: 650; }
-      .flow-business-dynamics table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-      .flow-business-dynamics :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
-      .flow-business-dynamics th:first-child, .flow-business-dynamics caption { text-align: left; }
+      :is(.flow-business-dynamics,.flow-jobs-trend) summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-business-dynamics,.flow-jobs-trend) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
+      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th:first-child,caption) { text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
+    ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${paragraphs(page.details)}
+    ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
@@ -398,6 +418,9 @@ export function nycResearchHtml(): Plugin {
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
     ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), {
       source: formatScreeningExample(view), contentType: 'text/plain; charset=utf-8',
+    }] as const),
+    ...NYC_SECTORS.map(({ code }) => [industryBriefDownloadPath(code), {
+      source: formatNYCSectorBrief(code), contentType: 'text/plain; charset=utf-8',
     }] as const),
   ]);
   return {

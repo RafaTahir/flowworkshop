@@ -30,15 +30,24 @@ export function isNYCSectorCode(code: string): code is NYCSectorCode {
 
 export const industryMeasures = {
   employers: 'Payroll employers',
+  jobsTrend: 'Change in jobs',
   nonemployers: 'Nonemployers',
   openings: 'Openings and closings',
 } as const;
 export type IndustryMeasure = keyof typeof industryMeasures;
 
 export function readIndustryMeasure(value: string | null): IndustryMeasure {
-  return value === 'nonemployers' || value === 'openings' ? value : 'employers';
+  return value !== null && Object.prototype.hasOwnProperty.call(industryMeasures, value) ? value as IndustryMeasure : 'employers';
 }
 
 export function industryMeasurePath(path: string, measure: IndustryMeasure) {
   return measure === 'employers' ? path : path + '?measure=' + measure;
+}
+
+export function industryBriefFilename(code: NYCSectorCode) {
+  return `flow-nyc-industry-${code}.txt`;
+}
+
+export function industryBriefDownloadPath(code: NYCSectorCode) {
+  return `/nyc/industries/${code}/${industryBriefFilename(code)}`;
 }

@@ -24,6 +24,18 @@ test('BDS citations retain the official data file, landing page and methodology'
   }
 });
 
+test('June jobs citations include each original county file, the dated release and both methods pages', () => {
+  const items = catalog.filter(entry => entry.citations.some(item => item.catalog === 'NYC June payroll jobs'));
+  const urls = new Set(items.map(item => item.url));
+  assert.equal(urls.size, 13);
+  for (const fips of ['36005', '36047', '36061', '36081', '36085']) {
+    for (const year of [2025, 2026]) assert.ok(urls.has(`https://data.bls.gov/cew/data/api/${year}/2/area/${fips}.csv`));
+  }
+  assert.ok(urls.has('https://www.bls.gov/news.release/archives/cewqtr_12022026.htm'));
+  assert.ok(urls.has('https://www.bls.gov/cew/additional-resources/open-data/csv-data-slices.htm'));
+  assert.ok(urls.has('https://www.bls.gov/cew/about-data/over-the-year-calculations.htm'));
+});
+
 test('audit inventory contains only HTTPS catalog citations and deduplicates PDF page fragments', () => {
   const addresses = catalog.map(entry => entry.url);
   assert.equal(new Set(addresses).size, addresses.length);

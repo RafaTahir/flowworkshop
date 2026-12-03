@@ -24,6 +24,8 @@ The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?
 
 In an industry brief, choose **Openings and closings** to compare employer locations across the five boroughs from March 2022 to March 2023. Share the selected measure or download it with the rest of the brief. The [food services example](https://flowworkshop.vercel.app/nyc/industries/72?measure=openings) shows each borough’s counts. The tables retain Census disclosure flags, industry exclusions and the period measured.
 
+Choose **Change in jobs** or say “change in jobs for finance” to see where payroll employment grew or fell between June 2025 and June 2026. The [finance and insurance brief](https://flowworkshop.vercel.app/nyc/industries/52?measure=jobsTrend) shows both counts, the change and each original county file. Each sector reports private employment except public administration, which combines federal, state and local government. A citywide change requires both counts in all five boroughs. June 2026 figures are preliminary.
+
 `#/client` uses its own Supabase project, one-time access links and server-enforced workspace membership. Client records, credentials and invitation files belong outside this public repository. Keep development overrides in the ignored `.env.development.local`. Public build inputs may contain a publishable database key and HTTPS service URLs only. Keep the private database seed and service-role key on the server or administering machine.
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.
@@ -37,6 +39,8 @@ For a visit with unreliable internet, open the pilot before leaving and keep its
 ### Public source audit
 
 Run `node scripts/audit-nyc-sources.mjs --list` to list public NYC research citations without contacting publishers. Run `node scripts/audit-nyc-sources.mjs --check` to opt in to network checks and print a JSON report with UTC timestamps, HTTP statuses, redirect destinations, and access failures. The checker contacts only fixed catalog URLs and stops checking a host that asks it to retry later. Review the publisher’s content, date, scope, and reuse terms before treating a citation as verified.
+
+Reproduce the June employment snapshot with `node --experimental-strip-types scripts/extract-nyc-qcew-trends.mjs --download`. It reads ten county CSVs and prints the snapshot after validating them. To check previously saved files, pass their directory in place of `--download`. Set `FLOW_QCEW_TREND_CSV_DIR` to the same directory to include the raw-file comparison in `npm test`.
 
 ## Implementation and research plan
 
