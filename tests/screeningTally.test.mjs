@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  countAnswer, freshTally, parseScreeningTally, screeningLimit, screeningOptions,
-  screeningSource, screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer,
+  countAnswer, freshTally, parseScreeningTally, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest,
+  screeningScope, screeningSource, screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer,
 } from '../src/features/pilot/screeningTally.ts';
 
 test('independent tallies count at most ten and can undo only the last accepted answer', () => {
@@ -75,4 +75,24 @@ test('the copyable summary gives only aggregate results, the tested offer and th
   assert.ok(output.includes(screeningSource.url) && screeningSource.url.startsWith('https://help.zoya.finance/'));
   assert.equal(output, screeningTallyText({ ...tally, last: 'monthly' }));
   assert.ok(screeningTallyText(freshTally()).includes('0 of 10 NYC volunteers'));
+});
+
+test('the results describe the actual group, report completed ties and carry the measured next test into the export', () => {
+  const result = (free, monthly, neither) => ({ counts: { free, monthly, neither }, last: null });
+  assert.equal(screeningFinding(freshTally()), 'No answers have been counted.');
+  assert.match(screeningFinding(result(1, 0, 0)), /0 of 1 answer so far\.$/);
+  assert.match(screeningFinding(result(3, 3, 3)), /3 of 9 answers so far\.$/);
+  for (const [tally, finding] of [
+    [result(4, 4, 2), /4 of 10 answers in this group\. “Free stock status” and “\$5 monthly plan” tied for the most choices at 4 each/],
+    [result(5, 0, 5), /0 of 10 answers in this group\. “Free stock status” and “Neither option” tied for the most choices at 5 each/],
+    [result(3, 4, 3), /4 of 10 answers in this group\. It was the most frequently chosen option/],
+    [result(0, 0, 10), /0 of 10 answers in this group\. “Neither option” received the most choices \(10 of 10\)/],
+  ]) {
+    const text = screeningTallyText(tally);
+    assert.match(screeningFinding(tally), finding);
+    assert.ok(text.includes(screeningFinding(tally)) && text.includes(screeningScope) && text.includes(screeningPaidTest));
+  }
+  assert.match(screeningPaidTest, /first payments among eligible people who saw the offer/i);
+  assert.match(screeningPaidTest, /renewals among subscribers due to renew/);
+  assert.doesNotMatch(screeningTallyText(result(3, 3, 3)), /tied|most choices|Next paid test/);
 });

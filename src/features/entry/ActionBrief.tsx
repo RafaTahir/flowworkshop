@@ -68,13 +68,13 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
     <a className="fe-back" href="#/">‹ Home</a>
     <header>
       <p className="fe-overline">Market-entry action plan</p><h1>{city.name}</h1>
-      <p className="fe-lede">{plan.industry} · Evidence and actions for your first 90 days.</p>
+      <p className="fe-lede">{plan.industry} · {status.overview}</p>
     </header>
     {next ?
       <button type="button" className="fe-next-task" aria-labelledby="next-action-day next-action-title"
         aria-describedby="next-action-detail" onClick={() => tiles.current.get(next.id)?.focus()}>
         <span className="fe-next-task-text">
-          <span id="next-action-day" className="fe-next-task-day">Next action · By day {next.day}</span>
+          <span id="next-action-day" className="fe-next-task-day">View next task · By day {next.day}</span>
           <strong id="next-action-title">{next.title}</strong>
           <span id="next-action-detail" className="fe-next-task-detail">{next.detail}</span>
         </span>
@@ -101,7 +101,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
 
     <section className="fe-tracker" aria-labelledby="checklist-heading">
       <div className="fe-tracker-head">
-        <div><h2 id="checklist-heading">Your 90-day plan</h2>
+        <div><h2 id="checklist-heading">Your {status.days}-day plan</h2>
           <p>Tap a task when you finish. Find your progress in <a href="#/saved">Saved work</a>.</p>
         </div>
         <div className="fe-tracker-progress">
@@ -123,7 +123,7 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
               <span><strong id={'task-' + step.id}>{step.title}</strong><span id={'detail-' + step.id}>{step.detail}</span></span>
             </button></li>;
           })}</ul>
-          <p className="fe-outcome"><strong>Deliverable</strong> {phase.deliverable}</p>
+          <p className="fe-outcome"><strong>What you’ll create</strong> {phase.deliverable}</p>
           {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
             <a className="fe-button" href="/nyc/investing/pilot">Test stock screening with NYC volunteers</a>}
         </li>)}

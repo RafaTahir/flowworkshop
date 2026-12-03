@@ -142,7 +142,8 @@ try {
     await page.goto(`${guide}${query}#fi-demand`, { waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'NYC demand', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
-    assert.equal(await cards(page).count(), 1);
+    assert.equal(await cards(page).count(), 2);
+    await cards(page).getByRole('heading', { name: 'Musaffa Premium', exact: true }).waitFor();
     assert.equal(await zoya(page).locator('details[open]').count(), 1);
     await nav(page).getByRole('link', { name: 'Products', exact: true }).tap();
     await expectDestination(page, 'Products', query);

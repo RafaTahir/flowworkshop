@@ -11,7 +11,9 @@ export type Phase = { day: number; title: string; deliverable: string; steps: St
 export function checklistStatus(phases: Phase[], completed: readonly ActionStepId[]) {
   const tasks = phases.flatMap(phase => phase.steps.map(step => ({ ...step, day: phase.day })));
   const done = tasks.filter(step => completed.includes(step.id)).length;
-  return { done, total: tasks.length, next: tasks.find(step => !completed.includes(step.id)) };
+  const days = Math.max(0, ...phases.map(phase => phase.day));
+  const overview = `Your download includes a ${tasks.length}-task checklist for the first ${days} days, market evidence and source links.`;
+  return { done, total: tasks.length, next: tasks.find(step => !completed.includes(step.id)), days, overview };
 }
 
 export function buildActionPlan(city: GlobeCity, industry: string, industryName: string) {
@@ -97,12 +99,12 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
 export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>, completed: readonly ActionStepId[] = []) {
   const status = checklistStatus(plan.phases, completed);
   return [
-    'FLOW • MARKET-ENTRY ACTION PLAN', plan.city + ' / ' + plan.industry, '',
+    'FLOW • MARKET-ENTRY ACTION PLAN', plan.city + ' / ' + plan.industry, status.overview, '',
     'CHECKLIST PROGRESS', status.done + ' of ' + status.total + ' tasks complete',
     status.next ? 'Next action by day ' + status.next.day + ': ' + status.next.title : 'All checklist tasks complete.', '',
     ...plan.phases.flatMap(phase => ['DAY ' + phase.day + ' · ' + phase.title,
       ...phase.steps.flatMap(step => [(completed.includes(step.id) ? '[x] ' : '[ ] ') + step.title, '    ' + step.detail]),
-      'Deliverable: ' + phase.deliverable, '']),
+      'What you’ll create', phase.deliverable, '']),
     'MARKET EVIDENCE', '',
     ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action, item.source + ' — ' + item.url, '']),
     ...plan.contextCredits, '', plan.sectorDetail,

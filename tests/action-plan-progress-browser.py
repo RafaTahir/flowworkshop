@@ -43,7 +43,7 @@ with sync_playwright() as playwright:
             enter(saved, "/#/saved")
             expect(first.get_by_role("checkbox")).to_have_count(6)
             expect(first.locator("input:visible, textarea:visible, select:visible")).to_have_count(0)
-            first.get_by_role("button", name="Next action · By day 30 Talk to potential customers").press("Enter")
+            first.get_by_role("button", name="View next task · By day 30 Talk to potential customers").press("Enter")
             customer = task(first, "Talk to potential customers")
             expect(customer).to_be_focused()
             customer.press("Space")

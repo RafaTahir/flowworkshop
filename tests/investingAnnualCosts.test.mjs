@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { annualBalances, annualCostRows, annualCostsCheckedOn } from '../src/features/entry/investingAnnualCosts.ts';
+import { annualBalances as routeBalances } from '../src/features/entry/investingFilters.ts';
+import { investingProducts } from '../src/features/entry/investingResearchData.ts';
+
+test('annual costs share the route presets and cover each product plus a marked proposed price', () => {
+  assert.equal(annualBalances, routeBalances);
+  assert.deepEqual(annualBalances, [1000, 10000, 25000]);
+  assert.match(annualCostsCheckedOn, /^\d{4}-\d{2}-\d{2}$/);
+  for (const balance of annualBalances) {
+    const rows = annualCostRows(balance);
+    assert.deepEqual(rows.filter(row => !row.proposed).map(({ name, kind }) => [name, kind]),
+      investingProducts.map(({ name, kind }) => [name, kind]));
+    const [proposed, ...otherProposals] = rows.filter(row => row.proposed);
+    assert.ok(proposed);
+    assert.equal(rows[0], proposed);
+    assert.equal(otherProposals.length, 0);
+    assert.equal(proposed.kind, 'screening');
+    assert.equal(proposed.amount, '$60');
+    const shares = { 1000: '6%', 10000: '0.6%', 25000: '0.24%' };
+    assert.ok(proposed.basis.includes(shares[balance] + ' of this example balance'));
+    assert.match(proposed.basis, /Twelve \$5 payments.*collects no payments/);
+    assert.match(proposed.source.url, /\/nyc\/investing\/pilot$/);
+    for (const { source, references = [] } of rows) {
+      for (const link of [source, ...references]) {
+        assert.ok(link.title);
+        assert.equal(new URL(link.url).protocol, 'https:');
+      }
+    }
+  }
+  assert.throws(() => annualCostRows(100000), RangeError);
+});
+
+test('named fee examples follow the legal tiers and only price the relevant fee', () => {
+  function examples(name) {
+    return annualBalances.map(balance => annualCostRows(balance).find(row => row.name === name));
+  }
+  function amounts(name) {
+    return examples(name).map(row => row.amount);
+  }
+  assert.deepEqual(amounts('Musaffa Self-Directed'), ['$60', '$60', '$62.50']);
+  assert.deepEqual(amounts('Musaffa Managed'), ['$60', '$120', '$187.50']);
+  assert.deepEqual(amounts('Wahed Invest'), ['$60–$64.90', '$60–$109', '$60–$182.50']);
+  assert.deepEqual(amounts('SPUS'), ['$4.50', '$45', '$112.50']);
+  assert.deepEqual(amounts('Zoya Pro'), Array(3).fill('$59.99–$119.99 yearly'));
+  assert.deepEqual(amounts('Musaffa Premium'), Array(3).fill('$200 or $240'));
+  assert.deepEqual(amounts('Robinhood self-directed cash account'), Array(3).fill('$0'));
+  assert.deepEqual(amounts('Robinhood Gold'), Array(3).fill('$50 or $60'));
+
+  const direct = examples('Musaffa Self-Directed')[2];
+  assert.match(direct.basis, /0\.25%.*\$24,000–\$99,999 advised.*Apple separately lists Invest Monthly at \$15/);
+  assert.match(direct.source.url, /Form-ADV-Part-2A\.pdf#page=11$/);
+  assert.match(examples('Musaffa Managed')[2].basis, /0\.75%.*\$15,000–\$99,999 managed.*Fund expenses/);
+  const wahed = examples('Wahed Invest')[0];
+  assert.match(wahed.basis, /0%–100% fee-eligible holdings.*combined balance.*net liquidation value.*exempts Wahed-fund holdings.*Fund and some custody expenses/);
+  assert.match(wahed.source.url, /BRCHR_VRSN_ID=1060902#page=6$/);
+  assert.match(examples('SPUS')[0].basis, /0\.45%.*full balance is held in SPUS.*bid–ask spread/);
+  assert.match(examples('Zoya Pro')[0].basis, /one-year Pro listings.*Twelve monthly payments.*\$119\.88 or \$179\.88.*checkout/);
+  assert.match(investingProducts.find(product => product.name === 'Zoya Pro').cost, /one-year plans from \$59\.99 to \$119\.99.*\$119\.88 or \$179\.88/);
+  const premium = examples('Musaffa Premium')[0];
+  assert.equal(premium.kind, 'screening');
+  assert.match(premium.basis, /research subscription.*\$200 prepaid year or twelve \$20 monthly payments.*Advisory accounts use separate fee schedules/);
+  assert.match(premium.source.url, /Form-ADV-Part-2A\.pdf#page=13$/);
+  const premiumProduct = investingProducts.find(product => product.name === premium.name);
+  assert.equal(premiumProduct.price, '$20/month or $200 prepaid for one year');
+  assert.match(premiumProduct.summary, /detailed stock and ETF compliance reports/);
+  assert.match(premiumProduct.service, /non-advisory service.*advisory fee schedules/);
+  assert.deepEqual(premiumProduct.sources[0], premium.source);
+  assert.match(examples('Robinhood self-directed cash account')[0].basis, /maintenance.*\$0 commissions.*Regulatory sale and outgoing transfer fees/);
+  assert.match(examples('Robinhood Gold')[0].basis, /\$50 annual payment or twelve \$5 monthly payments/);
+});

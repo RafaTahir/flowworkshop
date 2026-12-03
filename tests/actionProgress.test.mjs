@@ -96,6 +96,8 @@ test('every city and industry exports an actionable checklist with its own progr
     assert.equal(status.next.id, 'customers');
     const text = formatActionPlan(plan, ['customers', 'alternatives']);
     assert.match(text, /2 of 6 tasks complete/);
+    assert.ok(text.includes(status.overview));
+    assert.ok(plan.phases.every(phase => text.includes('What you’ll create\n' + phase.deliverable)));
     assert.match(text, /Next action by day 60: Confirm the pilot requirements/);
     assert.match(text, /\[x\] Talk to potential customers/);
     assert.match(text, /\[ \] Test one offer/);
@@ -103,4 +105,14 @@ test('every city and industry exports an actionable checklist with its own progr
     assert.ok(plan.phases.every(phase => phase.steps.every(step => text.includes(step.detail))));
     assert.match(formatActionPlan(plan, actionStepIds), /All checklist tasks complete/);
   }
+});
+
+test('the download describes the duration and task count of the selected plan', () => {
+  const city = GLOBE_CITIES.find(item => item.id === 'london');
+  const full = buildActionPlan(city, 'all', 'All industries');
+  const phase = { ...full.phases[0], day: 45, steps: [full.phases[0].steps[0]] };
+  const plan = { ...full, phases: [phase] };
+  const expected = 'Your download includes a 1-task checklist for the first 45 days, market evidence and source links.';
+  assert.equal(checklistStatus(plan.phases, []).overview, expected);
+  assert.ok(formatActionPlan(plan).includes(expected));
 });

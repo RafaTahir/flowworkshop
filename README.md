@@ -12,6 +12,8 @@ The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-sp
 
 In the investing guide, choose Products, NYC demand or Launch checks and copy the address to share that section. The link keeps the selected product category. For example, `/nyc/investing?filter=screening#fi-checks` opens the launch checklist with screening tools selected.
 
+Choose **Compare annual costs** and tap or speak an example balance. The comparison and research downloads keep that balance. A [fund comparison at $25,000](https://flowworkshop.vercel.app/nyc/investing?filter=fund&balance=25000#fi-costs) shows the annual fund expense alongside the proposed screening subscription.
+
 The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
 
 The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.

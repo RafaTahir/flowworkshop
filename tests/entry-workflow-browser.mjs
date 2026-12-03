@@ -33,6 +33,8 @@ try {
     const file = await download;
     const text = await readFile(await file.path(), 'utf8');
     assert.match(text, /New York City \/ All industries/);
+    assert.ok(text.includes('Your download includes a 6-task checklist for the first 90 days, market evidence and source links.'));
+    assert.ok(text.includes('What you’ll create\nA customer profile and a dated comparison of three alternatives.'));
     assert.match(text, /DAY 90/);
     assert.match(text, /https:/);
     if (width === 320) {
@@ -56,7 +58,7 @@ try {
     await page.getByRole('link',{name:/New York City All industries/}).click();
     await page.getByRole('link',{name:'Change industry'}).click();
     await page.getByRole('link',{name:'Finance and Insurance',exact:true}).click();
-    await page.getByText('Finance and Insurance · Evidence and actions for your first 90 days.').waitFor();
+    await page.getByText('Finance and Insurance · Your download includes a 6-task checklist for the first 90 days, market evidence and source links.').waitFor();
     await page.getByText(/30,466 nonemployer establishments across five boroughs in 2024/).waitFor();
     await noOverflow();
     await page.getByRole('link',{name:'Open the industry evidence'}).click();

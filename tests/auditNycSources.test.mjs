@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { auditPublicCatalog, publicCatalog } from '../scripts/audit-nyc-sources.mjs';
 import { NYC_SECTOR_CODES } from '../src/features/nyc/sectorNames.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
+import { annualBalances, annualCostRows } from '../src/features/entry/investingAnnualCosts.ts';
 
 const catalog = await publicCatalog();
 const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
@@ -48,6 +49,28 @@ test('audit preserves county profiles and sector example queries and shares one 
     const example = queries.find(entry => entry.url === expected.example.url);
     assert.ok(example?.citations.some(citation => citation.catalog === label && citation.title === expected.example.title));
   }
+});
+
+test('audit covers each annual fee source across balances, including optional references and the exact Wahed filing', () => {
+  for (const balance of annualBalances) {
+    for (const row of annualCostRows(balance)) {
+      if (row.proposed) {
+        assert.ok(!catalog.some(entry => entry.url === row.source.url));
+        continue;
+      }
+      for (const citation of [row.source, ...(row.references ?? [])]) {
+        const address = new URL(citation.url);
+        address.hash = '';
+        const entry = catalog.find(item => item.url === address.href);
+        const citations = entry?.citations.filter(item => item.catalog === 'Annual fees · ' + row.name
+          && item.url === citation.url && item.title === citation.title);
+        assert.equal(citations?.length, 1, citation.title);
+      }
+    }
+  }
+  const filing = 'https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1060902';
+  assert.ok(catalog.find(entry => entry.url === filing)?.citations
+    .some(item => item.catalog === 'Annual fees · Wahed Invest' && item.url === filing + '#page=6'));
 });
 
 test('audit records distinct transport outcomes and only requests exact public catalog URLs', async () => {
