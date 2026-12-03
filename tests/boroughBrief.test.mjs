@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
+import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
 
@@ -34,6 +35,19 @@ test('each affiliation note compares the selected county to the same 2023 city e
     assert.match(note, /surveys from 2014 through 2023/);
     assert.ok(note.includes(NYC_SOURCES.prri.url));
     assert.ok(note.endsWith(atlasPath({ borough: id, layer: 'affiliation' })));
+  }
+});
+
+test('only Queens affiliation adds the separate local survey and its sources to the field note', () => {
+  const { title, period, finding, sources, question } = queensLanguageAccess;
+  for (const { id } of boroughGeography) for (const layer of atlasLayers) {
+    const text = formatBoroughBrief(id, layer);
+    const expected = id === 'queens' && layer === 'affiliation';
+    for (const field of [title, period, finding, ...sources.map(source => source.url)]) {
+      assert.equal(text.includes(field), expected, id + '/' + layer + ' · ' + field);
+    }
+    assert.ok(!text.includes(question));
+    if (expected) assert.ok(text.indexOf(title) > text.indexOf(NYC_SOURCES.prriMap.url));
   }
 });
 

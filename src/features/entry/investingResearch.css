@@ -23,6 +23,24 @@
 
 .fi-intro .fe-lede,
 .fi-intro .fe-date { margin-bottom: 0; }
+.fi-example { margin-block: .5rem; }
+.fi-example summary { color: var(--fi-link); font-weight: 650; min-height: 44px; cursor: pointer; align-content: center; }
+.fi-example [id] { scroll-margin-block-start: 4rem; }
+.fi-example-body { padding: clamp(.75rem, 2vw, 1.25rem); background: var(--fi-panel); border: 1px solid var(--fi-border); border-radius: .625rem; }
+.fi-example-body .fe-tabs { margin: 0 0 .9rem; }
+.fi-example-body .fe-tabs button { min-height: 44px; }
+.fi-example-body h2 { margin: .3rem 0; }
+.fi-example-body section > p { margin-block: .5rem; max-width: 70ch; }
+.fi-example-measures { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .75rem; margin-block: 1rem; }
+.fi-example-measures > div { padding: .8rem 1rem; background: var(--fi-tint); border-radius: .4rem; }
+.fi-example-measures dt { font-weight: 600; }
+.fi-example-measures dd { margin: .35rem 0 0; }
+.fi-example-measures :is(strong, span) { display: block; }
+.fi-example-measures strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.fi-example-measures span, .fi-example-sources p { color: var(--fi-muted); font-size: .875rem; }
+.fi-example-body .fe-button { margin-block: .5rem; }
+.fi-example-sources ul { padding-inline-start: 1.25rem; }
+.fi-example-sources a { color: var(--fi-link); text-decoration: underline; text-underline-offset: .15rem; }
 .fi-run-test { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
 .fi-run-test span { color: var(--fi-muted); font-size: .9rem; }
 .fi-intro > div, .fi-section-head > .fi-export { min-width: 0; max-width: 100%; }

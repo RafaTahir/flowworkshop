@@ -1,5 +1,6 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
+import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import {
   getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
   NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SOURCES, type NYCAtlasBrief,
@@ -14,6 +15,7 @@ type LayerNote = {
   limit: string;
   question: string;
   sources: readonly SourceLink[];
+  localSurvey?: typeof queensLanguageAccess;
 };
 
 const number = new Intl.NumberFormat('en-US');
@@ -40,6 +42,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       limit: affiliationLimit,
       question: 'When you last looked for a Shariah-screened investment, where did you look first?',
       sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMap],
+      localSurvey: borough.id === 'queens' ? queensLanguageAccess : undefined,
     };
   },
   finance(row, atlas) {
@@ -169,6 +172,10 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     'SOURCES',
     'Sources checked ' + NYC_CHECKED_ON,
     ...Array.from(sources, ([url, title]) => `${title} · ${url}`),
+    ...(note.localSurvey ? [
+      '', note.localSurvey.title, note.localSurvey.period, note.localSurvey.finding,
+      ...note.localSurvey.sources.map(source => source.title + ' · ' + source.url),
+    ] : []),
     '',
     'OPTIONAL DEMOGRAPHIC CONTEXT',
     `${religionReport.title} · ${religionReport.url}`,

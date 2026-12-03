@@ -8,6 +8,7 @@ import {
   isInvestingFilter, readAnnualBalance, type AnnualBalance, type InvestingFilter,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import ScreeningExamplePanel from './ScreeningExamplePanel';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -101,6 +102,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
+    <ScreeningExamplePanel/>
     <nav className="fi-section-nav" aria-label="In this guide">{investingGuideSections.map(item =>
       <a key={item.id} href={'#' + item.id}>{item.label}</a>,
     )}</nav>

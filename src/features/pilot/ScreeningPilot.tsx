@@ -144,7 +144,9 @@ export default function ScreeningPilot() {
           <button type="button" className="fe-button" disabled={!total} onClick={download}><Download size={16} aria-hidden="true"/>Download tally</button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
         </div>
-        {full && <div className="fs-next-test"><h3>Next paid test</h3><p>{screeningPaidTest}</p></div>}
+        {full && <div className="fs-next-test"><h3>Next paid test</h3><p>{screeningPaidTest}</p>
+          <a className="fe-button" href="/nyc/investing#fi-example-report">View the sample screening report</a>
+        </div>}
       </section>
     </>}
     <p className="fs-feedback" role="status">{message}</p>

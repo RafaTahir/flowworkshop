@@ -1,9 +1,11 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
 import { annualCostRows, musaffaPremium } from './investingAnnualCosts.ts';
+import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
+import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
@@ -160,6 +162,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       sources: [investorParticipation.summary, investorParticipation.data] },
   ] },
   { title: 'Activity in New York City', findings: [
+    queensLanguageAccess,
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
       question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',
@@ -265,5 +268,6 @@ export function investingResearchText(balance: AnnualBalance = defaultAnnualBala
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
     '', 'What to check before launch', ...investingChecks.flatMap(findingLines),
+    '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');
 }

@@ -4,9 +4,17 @@ import { auditPublicCatalog, publicCatalog } from '../scripts/audit-nyc-sources.
 import { NYC_SECTOR_CODES } from '../src/features/nyc/sectorNames.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { annualBalances, annualCostRows } from '../src/features/entry/investingAnnualCosts.ts';
+import { screeningExampleSources } from '../src/features/entry/screeningExample.ts';
 
 const catalog = await publicCatalog();
 const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
+
+test('the screening sample cites official accounting, market-value and screening references', () => {
+  for (const source of screeningExampleSources) {
+    const entry = catalog.find(item => item.url === source.url);
+    assert.ok(entry?.citations.some(item => item.catalog === 'screening example references' && item.title === source.title));
+  }
+});
 
 test('BDS citations retain the official data file, landing page and methodology', () => {
   const items = catalog.filter(entry => entry.citations.some(item => item.catalog === 'NYC employer locations'));

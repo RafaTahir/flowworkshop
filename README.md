@@ -14,6 +14,8 @@ In the investing guide, choose Products, NYC demand or Launch checks and copy th
 
 Choose **Compare annual costs** and tap or speak an example balance. The comparison and research downloads keep that balance. A [fund comparison at $25,000](https://flowworkshop.vercel.app/nyc/investing?filter=fund&balance=25000#fi-costs) shows the annual fund expense alongside the proposed screening subscription.
 
+Open the [sample screening explanation](https://flowworkshop.vercel.app/nyc/investing#fi-example-report) or the [sample change alert](https://flowworkshop.vercel.app/nyc/investing#fi-example-alert) to see what the proposed monthly service could provide. Both use a fictional company and can be downloaded as text. The facilitator gets a link to the report after completing the preference test.
+
 The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
 
 The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.
