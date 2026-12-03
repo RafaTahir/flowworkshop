@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { resolveSpokenChoice } from '../entry/selection';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
@@ -649,7 +650,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <div className="nyc-field-question">
           <h3>Ask a prospective customer</h3><p>{note.question}</p>
           {(layer === 'affiliation' || layer === 'finance') && <>
-            <a className="nyc-button" href="/nyc/investing/pilot">Run the one-question screening test<ArrowRight size={16} aria-hidden="true" /></a>
+            <a className="nyc-button" href={screeningPilotPath(borough)}>Run the one-question screening test<ArrowRight size={16} aria-hidden="true" /></a>
             <p className="nyc-subtle">Download a tally of volunteers’ choices between free screening, a proposed $5 monthly plan and neither.</p>
           </>}
         </div>

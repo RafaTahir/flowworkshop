@@ -11,16 +11,18 @@ import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
   investingDemandNote, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename,
-  investingResearchText, investingReview, nycInvestingTakeaway,
+  investingResearchText, investingReview, nycInvestingTakeaway, screeningMethodEvidence,
 } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
   screeningExampleOptions, screeningExamplePlan, screeningExampleSources, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
+import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
+import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
-import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
@@ -30,7 +32,7 @@ import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.t
 import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
-import { atlasBasePath, atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
@@ -49,6 +51,7 @@ type ResearchContent = {
   disclosure?: SectionContent & { title: string };
   briefDownload?: Link;
   boroughPlan?: ReturnType<typeof buildBoroughInvestingPlan>;
+  screeningBorough?: AtlasBoroughId;
   businessDynamics?: BusinessDynamics;
   jobsTrend?: ReturnType<typeof getJobsTrend>;
 };
@@ -104,12 +107,13 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
       'Would everyone see the same stock report, or would the app recommend trades based on someone’s holdings? Paid stock analysis can raise federal and New York adviser-registration questions.',
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
       brokerIdentityCheck.finding + ' ' + brokerIdentityCheck.action,
+      screeningMethodEvidence.finding + ' ' + screeningMethodEvidence.question,
       screeningRecruitment.title + ' · ' + screeningRecruitment.period + '. ' + screeningRecruitment.steps,
       screeningRecruitment.test + ' ' + screeningRecruitment.limits,
       paidPilotChannelFinding.period + '. ' + paidPilotChannelFinding.finding,
       paidPilotChannelFinding.question,
     ],
-    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
+    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningMethodEvidence.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
   },
 };
 
@@ -153,9 +157,20 @@ const hubs: readonly ResearchPage[] = [
   }),
 ];
 
-export const nycResearchPages: readonly ResearchPage[] = [
-  ...hubs,
-  researchPage('/nyc/investing/pilot', {
+function screeningPilotPage(borough?: AtlasBoroughId) {
+  const fieldCard = screeningFieldCardFor(borough);
+  const location = boroughGeography.find(({ id }) => id === borough);
+  const links: Link[] = [
+    { title: 'Open the field card', url: fieldCard.path },
+    { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
+    { title: 'Compare paid pilots', url: paidPilotPath },
+  ];
+  if (location) {
+    const name = location.id === 'bronx' ? 'the Bronx' : location.name;
+    links.push({ title: 'Back to ' + name + ' launch plan', url: boroughInvestingPlanPath(location.id) });
+  }
+  return researchPage(screeningPilotPath(borough), {
+    screeningBorough: borough,
     details: [
       'Invite up to ten volunteers, one at a time, to choose between a free stock status, a proposed $5 monthly plan with explanations and alerts, or neither.',
       'The interactive test counts choices in this tab. For a visit without internet, save the one-question field card before you leave. The printout includes an anonymous tally. Participation is voluntary and involves no purchase.',
@@ -163,12 +178,13 @@ export const nycResearchPages: readonly ResearchPage[] = [
     sources: [screeningSource],
     disclosure: recruitmentDisclosure,
     linksHeading: 'Facilitator tools',
-    links: [
-      { title: 'Open the field card', url: screeningFieldCard.path },
-      { title: 'Save for offline use', url: screeningFieldCard.path, download: screeningFieldCard.filename },
-      { title: 'Compare paid pilots', url: paidPilotPath },
-    ],
-  }),
+    links,
+  });
+}
+
+export const nycResearchPages: readonly ResearchPage[] = [
+  ...hubs,
+  screeningPilotPage(),
   researchPage(paidPilotPath, {
     details: [
       'After making the offer to two groups, use payment records to enter each group’s totals. Keep volunteer interview choices in the one-question test.',
@@ -200,12 +216,13 @@ export const nycResearchPages: readonly ResearchPage[] = [
     details: [],
     linksHeading: 'Use this plan',
     links: [
-      { title: 'Run the one-question screening test', url: '/nyc/investing/pilot' },
+      { title: 'Run the one-question screening test', url: screeningPilotPath(id) },
       { title: 'Compare paid pilot results', url: paidPilotPath },
       { title: 'View ' + name + ' on the borough atlas', url: atlasPath({ borough: id, layer: 'finance' }) },
     ],
     sources: [screeningSource, ...brokerIdentityCheck.sources],
   })),
+  ...boroughGeography.map(({ id }) => screeningPilotPage(id)),
 ];
 
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -214,9 +231,27 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, character => entities[character]);
 }
 
-export function renderScreeningFieldCard() {
-  const options = screeningOptions.map(option =>
+function screeningOptionsMarkup() {
+  return screeningOptions.map(option =>
     '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
+}
+
+function screeningCollectionMarkup(borough: AtlasBoroughId) {
+  return `<p><strong>${escapeHtml(collectionLocation(borough))}</strong><br>Count only interviews held in this borough. Participants may live anywhere.</p>`;
+}
+
+function screeningPromptMarkup(borough: AtlasBoroughId) {
+  return `${screeningCollectionMarkup(borough)}
+    <section aria-labelledby="flow-screening-question">
+      <h2 id="flow-screening-question">${escapeHtml(screeningQuestion)}</h2>
+      <p>${escapeHtml(screeningScenario)}</p>
+      <ul>${screeningOptionsMarkup()}</ul>
+    </section>`;
+}
+
+export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
+  const boroughName = boroughGeography.find(({ id }) => id === borough)?.name;
+  const title = (boroughName ?? 'NYC') + ' stock screening field card · Flow';
   const marks = '<i></i>'.repeat(screeningLimit);
   const tally = screeningOptions.map(option =>
     '<tr><th scope="row">' + escapeHtml(option.label) + '</th><td aria-label="Blank tally"><span class="marks" aria-hidden="true">' + marks + '</span></td></tr>').join('\n');
@@ -224,7 +259,7 @@ export function renderScreeningFieldCard() {
 <html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.">
-  <title>NYC stock screening field card · Flow</title>
+  <title>${escapeHtml(title)}</title>
   <link rel="icon" href="data:,">
   <style>
     * { box-sizing: border-box; }
@@ -259,10 +294,10 @@ export function renderScreeningFieldCard() {
       footer { font-size: 9pt; margin-top: 8pt; }
     }
   </style></head><body><main>
-  <p class="context">New York City · Stock screening interview</p>
+  <p class="context">New York City · Stock screening interview</p>${borough ? '\n  ' + screeningCollectionMarkup(borough) : ''}
   <h1>${escapeHtml(screeningQuestion)}</h1>
   <p>${escapeHtml(screeningScenario)} You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.</p>
-  <ul class="options">${options}</ul>
+  <ul class="options">${screeningOptionsMarkup()}</ul>
   <section class="tally" aria-labelledby="tally-heading">
     <h2 id="tally-heading">Facilitator tally</h2>
     <p>Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.</p>
@@ -514,7 +549,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
-    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
+    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>${page.screeningBorough ? '\n    ' + screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${paragraphs(page.details)}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
@@ -542,7 +577,9 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
-    [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
+    ...[undefined, ...boroughGeography.map(({ id }) => id)].map(borough => [screeningFieldCardFor(borough).path, {
+      source: renderScreeningFieldCard(borough), contentType: 'text/html; charset=utf-8',
+    }] as const),
     [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
     [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],

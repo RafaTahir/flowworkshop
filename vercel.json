@@ -9,6 +9,26 @@
           "value": "inline; filename=\"flow-nyc-screening-field-card.html\""
         }
       ]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-bronx.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-brooklyn.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-manhattan.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-queens.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens.html\"" }]
+    },
+    {
+      "source": "/nyc/investing/pilot/field-card-staten-island.html",
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island.html\"" }]
     }
   ]
 }

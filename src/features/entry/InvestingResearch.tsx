@@ -9,6 +9,7 @@ import {
   isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
 import '../voice/answers.css';
@@ -104,7 +105,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <h1>Halal investing in New York</h1>
         <p className="fe-lede">{nycInvestingTakeaway}</p>
         <div className="fi-run-test">
-          <a className="fe-button fe-ink" href="/nyc/investing/pilot">Run a customer test</a>
+          <a className="fe-button fe-ink" href={screeningPilotPath(originBorough)}>Run a customer test</a>
           <span>Ask one question. See how many choose free screening, $5 monthly or neither.</span>
         </div>
         <p className="fi-paid-link">Already made a paid offer? <a href="/nyc/investing/paid-pilots">Compare paid pilots</a></p>
@@ -199,7 +200,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
-      <a className="fe-button" href="/nyc/investing/pilot">Test the $5 option with NYC volunteers</a>
+      <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
         <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
         <ul className="fi-evidence-list" role="list">

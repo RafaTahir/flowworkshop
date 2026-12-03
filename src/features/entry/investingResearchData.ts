@@ -239,6 +239,15 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
   ] },
 ];
 
+export const screeningMethodEvidence = {
+  finding: 'In the Saudi study of IPOs from 2005 to 2017, two scholars differed on 16 of the 76 IPOs with both opinions available. Table 2 records 27 of 103 IPOs with at least one opinion missing. U.S. screening use and report purchases require separate evidence.',
+  question: 'Can readers identify the reviewer and rulebook and find the source of a rating?',
+  sources: [
+    source('Saudi IPO study, Table 2 (December 2018)', 'https://cma.gov.sa/en/Market/Documents/The_Impact_of_Shari%27a_Compliance_Advices.pdf#page=14'),
+    source('Almansour’s published Saudi IPO study (December 2019)', 'https://doi.org/10.1016/j.pacfin.2019.101211'),
+  ],
+};
+
 export const investingServiceChecks: InvestingFinding[] = [
   { title: 'Does a paid stock screen give investment advice?', period: 'Federal and New York law · checked December 3, 2026',
     finding: 'Federal adviser law can cover a business paid to publish stock analysis. In Lowe v. SEC, the federal publisher exclusion covered independent, impersonal newsletters available to the public and issued without timing them to market events. New York separately addresses paid securities reports issued as a regular business to the public in or from the state. Its publisher exclusion names bona fide newspapers and news magazines.',
@@ -252,12 +261,12 @@ export const investingServiceChecks: InvestingFinding[] = [
     question: 'Which firm takes the order, which broker executes it, who holds the assets, and does the app earn a fee per trade? ' + brokerIdentityCheck.action,
     sources: [source('SEC broker-dealer guidance', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'),
       source('FINRA BrokerCheck', 'https://brokercheck.finra.org/'), ...brokerIdentityCheck.sources] },
-  { title: 'Read the screening and purification method', period: 'Published standards and a 2022 SEC settlement',
-    finding: 'AAOIFI publishes its shares-and-bonds standard. MSCI’s Islamic index series illustrate how total assets and average market capitalization produce different screens. In its Wahed settlement, the SEC found deficiencies in documented Shariah compliance procedures and disclosures about affiliated funds.',
-    question: 'Who reviews classifications, which financial data and rulebook apply, when do they update, and who handles dividend purification?',
+  { title: 'Read the screening and purification method', period: 'Published standards · 2022 SEC settlement · historical Saudi IPO study',
+    finding: 'AAOIFI publishes its shares-and-bonds standard. MSCI’s Islamic index series illustrate how total assets and average market capitalization produce different screens. In its Wahed settlement, the SEC found deficiencies in documented Shariah compliance procedures and disclosures about affiliated funds. ' + screeningMethodEvidence.finding,
+    question: screeningMethodEvidence.question + ' Show which financial data the screen uses, when the rating was updated, and who handles dividend purification.',
     sources: [source('AAOIFI Shariah Standard 21', 'https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds'),
       source('MSCI Islamic index approaches', 'https://www.msci.com/indexes/group/islamic-indexes'),
-      source('SEC 2022 Wahed order', 'https://www.sec.gov/files/litigation/admin/2022/ia-5959.pdf')] },
+      source('SEC 2022 Wahed order', 'https://www.sec.gov/files/litigation/admin/2022/ia-5959.pdf'), ...screeningMethodEvidence.sources] },
   { title: 'Confirm renewal and cancellation before paying', period: 'US online offers and New York State rules',
     finding: 'Federal ROSCA requires clear material terms, informed consent and a simple way to stop covered online recurring charges. New York §527-a adds terms, acknowledgments, cancellation and notice rules for covered offers, with specified exemptions.',
     question: 'What will I pay after a trial or discount, when does it renew, and where can I cancel?',

@@ -17,6 +17,7 @@ import {
   screeningExampleOptions, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
+import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { paidPilotPath, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
@@ -37,12 +38,6 @@ const checklistPath = '/nyc/' + checklistFilename;
 const defaultPlan = buildActionPlan(GLOBE_CITIES.find(city => city.id === 'new-york'), 'all', 'All industries');
 const defaultChecklist = formatActionPlan(defaultPlan, []);
 
-test('Vercel serves the field card inline with the same filename offered by the download link', async () => {
-  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const route = config.headers.find(rule => rule.source === screeningFieldCard.path);
-  const disposition = route?.headers.find(header => header.key.toLowerCase() === 'content-disposition');
-  assert.equal(disposition?.value, `inline; filename="${screeningFieldCard.filename}"`);
-});
 const sectorBriefs = NYC_SECTORS.map(({ code }) => {
   const directory = '/nyc/industries/' + code;
   const filename = `flow-nyc-industry-${code}.txt`;
@@ -68,8 +63,18 @@ const boroughPlans = [
   return { borough, name, filename, path: boroughPlanDirectory + '/' + filename,
     documentPath: boroughPlanDirectory + '/' + borough, plan, content: formatActionPlan(plan, []) };
 });
+const scopedPilots = boroughPlans.map(({ borough, name, documentPath }) => ({
+  borough, name, launchPlanPath: documentPath, path: '/nyc/investing/pilot/' + borough,
+  cardPath: `/nyc/investing/pilot/field-card-${borough}.html`,
+  cardFilename: `flow-nyc-screening-field-card-${borough}.html`,
+}));
+const fieldCards = [
+  { ...screeningFieldCard, content: renderScreeningFieldCard() },
+  ...scopedPilots.map(({ borough, cardPath, cardFilename }) => ({ path: cardPath, filename: cardFilename, content: renderScreeningFieldCard(borough) })),
+];
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath,
-  ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath)];
+  ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
+  ...scopedPilots.map(({ path }) => path)];
 const textDownloads = [
   [checklistPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
@@ -90,7 +95,51 @@ const missingBriefPaths = [
   boroughNoteDirectory + '/flow-nyc-queens-unknown.txt',
   boroughNoteDirectory + '/flow-nyc-unknown-households.txt',
   '/nyc/muslim-markets/flow-nyc-queens-households.txt',
+  '/nyc/investing/pilot/field-card-unknown.html',
+  '/nyc/investing/pilot/queens/field-card-queens.html',
 ];
+
+test('Vercel serves all six field cards inline with their exact offline filenames', async () => {
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(screeningFieldCardFor(), screeningFieldCard);
+  assert.deepEqual(config.headers.filter(rule => rule.source.startsWith('/nyc/investing/pilot/field-card'))
+    .map(rule => rule.source).sort(), fieldCards.map(card => card.path).sort());
+  for (const { path, filename } of fieldCards) {
+    const route = config.headers.find(rule => rule.source === path);
+    const disposition = route?.headers.find(header => header.key.toLowerCase() === 'content-disposition');
+    assert.equal(disposition?.value, `inline; filename="${filename}"`, path);
+  }
+});
+
+test('scoped pilot documents pair the same question with their own blank offline field card', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+  const citywide = render('/nyc/investing/pilot');
+  assert.doesNotMatch(citywide, /Collection location|field-card-(bronx|brooklyn|manhattan|queens|staten-island)/);
+  assert.ok(citywide.includes(`href="${screeningFieldCard.path}" download="${screeningFieldCard.filename}"`));
+  for (const { borough, name, path, launchPlanPath, cardPath, cardFilename } of scopedPilots) {
+    assert.deepEqual(screeningFieldCardFor(borough), { path: cardPath, filename: cardFilename });
+    const pilot = render(path);
+    assert.ok(pilot.includes('<h1 id="flow-research-heading">Test a $5 screening subscription</h1>'));
+    assert.ok(pilot.includes(`<title>${name} screening pilot · Flow</title>`));
+    assert.ok(pilot.includes(`<strong>Collection location · ${name}</strong>`));
+    assert.match(pilot, /Count only interviews held in this borough\. Participants may live anywhere/);
+    assert.ok(pilot.includes(`<h2 id="flow-screening-question">${screeningQuestion}</h2>`));
+    for (const { label, detail } of screeningOptions) assert.ok(pilot.includes(label) && pilot.includes(detail));
+    assert.ok(pilot.includes(`<a href="${cardPath}">Open the field card</a>`));
+    assert.ok(pilot.includes(`<a href="${cardPath}" download="${cardFilename}">Save for offline use</a>`));
+    assert.ok(pilot.includes(`href="${launchPlanPath}">Back to `));
+    assert.ok(render(launchPlanPath).includes(`href="${path}">Run the one-question screening test</a>`));
+
+    const card = renderScreeningFieldCard(borough);
+    const scope = `\n  <p><strong>Collection location · ${name}</strong><br>Count only interviews held in this borough. Participants may live anywhere.</p>`;
+    assert.ok(card.includes(scope));
+    assert.equal(card.replace(scope, '').replace(`<title>${name} stock screening field card · Flow</title>`,
+      '<title>NYC stock screening field card · Flow</title>'), renderScreeningFieldCard(), borough);
+    assert.deepEqual(getNycResearchMetadata('#' + path + '/?test=ignored'), getNycResearchMetadata(path));
+  }
+  assert.equal(getNycResearchMetadata('/nyc/investing/pilot/unknown'), null);
+});
 
 test('the static atlas offers a citywide brief and all 35 field notes through native download links', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -150,7 +199,7 @@ test('each borough document shows all six tasks, local evidence and native next 
       assert.ok(localEvidence.includes(finding.gap.replaceAll('&', '&amp;').replaceAll("'", '&#39;')), finding.title);
     }
     assert.ok(html.includes(`<a href="${path}" download="${filename}">Download the unfilled ${name} plan</a>`));
-    assert.ok(html.includes('href="/nyc/investing/pilot"'));
+    assert.ok(html.includes(`href="/nyc/investing/pilot/${borough}"`));
     assert.ok(html.includes(`href="${paidPilotPath}"`));
     const atlasQuery = borough === 'manhattan' ? '' : '?borough=' + borough;
     assert.ok(html.includes(`href="/nyc/muslim-markets${atlasQuery}">View ${name} on the borough atlas</a>`));
@@ -178,7 +227,7 @@ test('borough share metadata matches its clean document and scoped legacy entry 
 });
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
-  assert.equal(targets.length, 30);
+  assert.equal(targets.length, new Set(targets).size);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
   assert.equal(new Set(nycResearchPages.map(page => page.description)).size, targets.length);
   assert.ok(nycResearchPages.every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
@@ -256,6 +305,24 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   assert.match(html, /<h2>Primary sources<\/h2>/);
   for (const page of otherPages) {
     assert.doesNotMatch(renderNycResearchPage(template, page), /aria-label="In this guide"|href="#fi-|id="fi-/);
+  }
+});
+
+test('the Saudi IPO study appears only as historical launch-method evidence in the guide and download', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = renderNycResearchPage(template, nycResearchPages[0]);
+  const demand = guide.split('<section aria-labelledby="fi-demand">')[1].split('</section>')[0];
+  const checks = guide.split('<section aria-labelledby="fi-checks">')[1].split('</section>')[0];
+  const text = investingResearchText();
+  for (const launchChecks of [checks, text.split('What to check before launch')[1]]) {
+    assert.match(launchChecks, /Saudi study of IPOs from 2005 to 2017.*16 of the 76 IPOs with both opinions available.*27 of 103 IPOs with at least one opinion missing/);
+    assert.match(launchChecks, /identify the reviewer and rulebook and find the source of a rating/);
+    assert.match(launchChecks, /U\.S\. screening use and report purchases require separate evidence/);
+    assert.ok(launchChecks.includes('https://cma.gov.sa/en/Market/Documents/The_Impact_of_Shari%27a_Compliance_Advices.pdf#page=14'));
+    assert.ok(launchChecks.includes('https://doi.org/10.1016/j.pacfin.2019.101211'));
+  }
+  for (const demandEvidence of [demand, text.split('What the evidence says about NYC demand')[1].split('What to check before launch')[0]]) {
+    assert.doesNotMatch(demandEvidence, /16 of the 76 IPOs|101211/);
   }
 });
 
@@ -512,8 +579,9 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     assert.deepEqual([...downloads.keys()].sort(), textDownloads.map(([path]) => path).sort());
     for (const [path, expected] of textDownloads) assert.equal(downloads.get(path), expected, path);
     assert.ok(documents.get(paidPilotPath.slice(1) + '/index.html').includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
-    assert.deepEqual([...documents.keys()].sort(), ['index.html', screeningFieldCard.path.slice(1), ...targets.map(path => path.slice(1) + '/index.html')].sort());
-    assert.equal(documents.get(screeningFieldCard.path.slice(1)), renderScreeningFieldCard());
+    assert.deepEqual([...documents.keys()].sort(), ['index.html', ...fieldCards.map(({ path }) => path.slice(1)),
+      ...targets.map(path => path.slice(1) + '/index.html')].sort());
+    for (const { path, content } of fieldCards) assert.equal(documents.get(path.slice(1)), content, path);
     const card = documents.get(screeningFieldCard.path.slice(1));
     assert.ok(card.includes(screeningQuestion) && card.includes(screeningScenario));
     for (const { label, detail } of screeningOptions) assert.ok(card.includes(label) && card.includes(detail));
@@ -542,11 +610,13 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       const html = documents.get(page.path.slice(1) + '/index.html');
       const url = origin + page.path;
       const heading = page.heading.replaceAll('&', '&amp;');
-      assert.ok(html.includes(`<title>${heading} · Flow</title>`));
+      const pilot = scopedPilots.find(candidate => candidate.path === page.path);
+      const title = pilot ? `${pilot.name} screening pilot · Flow` : heading + ' · Flow';
+      assert.ok(html.includes(`<title>${title}</title>`));
       assert.ok(html.includes(`<h1 id="flow-research-heading">${heading}</h1>`));
       assert.ok(html.includes(`<link rel="canonical" href="${url}" />`));
       assert.ok(html.includes(`<meta property="og:url" content="${url}" />`));
-      assert.ok(html.includes(`<meta property="og:title" content="${heading} · Flow" />`));
+      assert.ok(html.includes(`<meta property="og:title" content="${title}" />`));
       assert.match(html, /<meta property="og:description" content="[^"]+"/);
       assert.match(html, /<meta name="twitter:card" content="summary_large_image"/);
       assert.equal((html.match(/name="description"/g) ?? []).length, 1);
@@ -579,6 +649,23 @@ async function assertTextDownloads(base) {
   }
 }
 
+async function assertFieldCardResponses(base) {
+  for (const { path, content } of fieldCards) {
+    const url = base + path + '?source=fixture';
+    const headers = { 'Accept-Encoding': 'identity' };
+    const [get, head] = await Promise.all([
+      fetch(url, { headers, redirect: 'manual' }), fetch(url, { headers, method: 'HEAD', redirect: 'manual' }),
+    ]);
+    for (const response of [get, head]) {
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get('content-type'), /^text\/html(?:;|$)/);
+      assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(content));
+    }
+    assert.deepEqual(Buffer.from(await get.arrayBuffer()), Buffer.from(content), path);
+    assert.equal(await head.text(), '');
+  }
+}
+
 test('Vite development serves exact research downloads and keeps the printable field card', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-dev-'));
   let server;
@@ -591,11 +678,9 @@ test('Vite development serves exact research downloads and keeps the printable f
     await server.listen();
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
-    const card = await fetch(base + screeningFieldCard.path);
-    assert.match(card.headers.get('content-type'), /^text\/html/);
-    assert.equal(await card.text(), renderScreeningFieldCard());
+    await assertFieldCardResponses(base);
     for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path,
-      atlasBriefPath, boroughNotes[0].path]) {
+      atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
     }
@@ -617,6 +702,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     ...Object.fromEntries(nycResearchPages.map(page => [page.path.slice(1) + '/index.html', renderNycResearchPage(template, page)])),
     'assets/entry.js': 'void "Existing JavaScript asset";',
     ...Object.fromEntries(textDownloads.map(([path, content]) => [path.slice(1), content])),
+    ...Object.fromEntries(fieldCards.map(({ path, content }) => [path.slice(1), content])),
   };
   let server;
   try {
@@ -633,6 +719,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     });
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
+    await assertFieldCardResponses(base);
     for (const route of targets) {
       const html = files[route.slice(1) + '/index.html'];
       for (const variant of ['', '/', '?test=hidden', '/?test=hidden']) {
@@ -649,7 +736,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     }
     const asset = await fetch(base + '/assets/entry.js?test=hidden');
     assert.equal(await asset.text(), files['assets/entry.js']);
-    for (const route of ['/nyc/industries/31', boroughPlanDirectory + '/unknown', ...missingBriefPaths]) {
+    for (const route of ['/nyc/industries/31', boroughPlanDirectory + '/unknown', '/nyc/investing/pilot/unknown', ...missingBriefPaths]) {
       const unknown = await fetch(base + route, { headers: { Accept: 'text/html' }, redirect: 'manual' });
       assert.equal(unknown.status, 200, route);
       assert.match(unknown.headers.get('content-type'), /^text\/html/);

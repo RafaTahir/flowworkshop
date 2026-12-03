@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { investingPlanBorough } from '../../lib/publicResearchLocation';
+import { screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
 import { paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetPath } from './paidPilotGuide';
@@ -270,7 +272,7 @@ export default function PaidPilotPage() {
   }
 
   return <article className="fe-wrap fe-page pp-page">
-    <a href="/nyc/investing/pilot" className="fe-back">‹ Back to the screening test</a>
+    <a href={screeningPilotPath(investingPlanBorough(window.history.state?.flowAtlasReturn))} className="fe-back">‹ Back to the screening test</a>
     <h1 ref={heading} tabIndex={-1}>Compare paid pilots</h1>
     <p className="fe-lede">See how many people paid, what it cost to acquire a subscriber and how many renewed. Enter group totals to download a side-by-side comparison. Your observations stay in this tab.</p>
     <section className="pp-editor" aria-label="Enter cohort observations">
