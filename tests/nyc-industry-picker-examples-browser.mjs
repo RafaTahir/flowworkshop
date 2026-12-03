@@ -9,6 +9,8 @@ const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').ori
 const pickerUrl = origin + '/#/markets/new-york';
 const examples = [['All industries', 'Citywide starter checklist'], ...NYC_SECTORS.map(sector => [sector.title, sector.example])];
 const ambiguity = ['Retail Trade', 'Finance and Insurance'];
+const financeLabel = 'Finance and Insurance';
+const imperfectInvestingAnswer = 'hello investing up';
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
@@ -27,6 +29,13 @@ async function reviewAnswer(page, activate, text) {
   await activate(button(page, 'Speak your answer'));
   await page.getByRole('textbox', { name: 'Review your spoken answer', exact: true }).fill(text);
   await activate(button(page, 'Use this answer'));
+}
+
+async function expectFinancePlan(page) {
+  await page.waitForURL(origin + '/#/entry/new-york?industry=52');
+  await page.getByRole('heading', { name: 'Your 90-day plan', exact: true }).waitFor();
+  await page.getByText(/Finance and Insurance · Your download includes a 6-task checklist/).waitFor();
+  assert.equal(await page.getByRole('checkbox').count(), 6);
 }
 
 async function exercise(width, height, mobile) {
@@ -70,12 +79,16 @@ async function exercise(width, height, mobile) {
     assert.equal(layout.overflow, false);
     console.log(width + 'px industry picker', JSON.stringify(layout));
 
-    await reviewAnswer(page, activate, 'specialty greens');
-    await page.getByText(/No listed industry matched/).waitFor();
-    assert.equal(await choices.count(), examples.length);
-    assert.equal(page.url(), pickerUrl);
-    await reviewAnswer(page, activate, 'finance or retail');
     const feedback = page.locator('.fe-status');
+    for (const rejected of ['specialty greens', 'not investing', 'weather forecast tomorrow']) {
+      await reviewAnswer(page, activate, rejected);
+      await feedback.filter({ hasText: rejected }).waitFor();
+      assert.match(await feedback.innerText(), /No listed industry matched/);
+      assert.equal(await choices.count(), examples.length);
+      assert.equal(await button(page, 'Show all choices').count(), 0);
+      assert.equal(page.url(), pickerUrl);
+    }
+    await reviewAnswer(page, activate, 'finance or retail');
     await feedback.filter({ hasText: /tap the choice you meant/ }).waitFor();
     assert.equal(page.url(), pickerUrl);
     assert.equal(await choices.count(), 2);
@@ -92,10 +105,7 @@ async function exercise(width, height, mobile) {
       assert.ok(await link(page, 'Finance and Insurance').evaluate(element => element === document.activeElement));
       await page.keyboard.press('Enter');
     }
-    await page.waitForURL(origin + '/#/entry/new-york?industry=52');
-    await page.getByRole('heading', { name: 'Your 90-day plan', exact: true }).waitFor();
-    await page.getByText(/Finance and Insurance · Your download includes a 6-task checklist/).waitFor();
-    assert.equal(await page.getByRole('checkbox').count(), 6);
+    await expectFinancePlan(page);
     const [download] = await Promise.all([page.waitForEvent('download'), activate(button(page, 'Download plan'))]);
     assert.equal(download.suggestedFilename(), 'flow-new-york-52-plan.txt');
     const body = await readFile(await download.path(), 'utf8');
@@ -103,6 +113,18 @@ async function exercise(width, height, mobile) {
     assert.match(body, /0 of 6 tasks complete/);
     assert.deepEqual([...body.matchAll(/^DAY (\d+) ·/gm)].map(match => match[1]), ['30', '60', '90']);
     assert.match(body, /Interview owners who already pay for the financial workflow/);
+
+    await activate(link(page, 'Change industry'));
+    await page.waitForURL(pickerUrl);
+    await reviewAnswer(page, activate, imperfectInvestingAnswer);
+    await feedback.filter({ hasText: imperfectInvestingAnswer }).waitFor();
+    assert.match(await feedback.innerText(), /tap the suggested choice to continue/i);
+    assert.equal(page.url(), pickerUrl);
+    assert.equal(await choices.count(), 1);
+    await expectExample(page, financeLabel, examples.find(([name]) => name === financeLabel)[1]);
+    await button(page, 'Show all choices').waitFor();
+    await activate(link(page, financeLabel));
+    await expectFinancePlan(page);
   } finally {
     await context.close();
   }
@@ -111,7 +133,7 @@ async function exercise(width, height, mobile) {
 try {
   await exercise(Number(process.env.FLOW_MOBILE_WIDTH || 320), 844, true);
   await exercise(1440, 900, false);
-  console.log('NYC tile examples, device-answer suggestions and selected plan download passed.');
+  console.log('NYC tile examples, imperfect and rejected device answers, and selected plan download passed.');
 } finally {
   await browser.close();
 }
