@@ -23,13 +23,13 @@ export const bankAccessReport = {
   publisher: 'NYC Department of Consumer and Worker Protection',
   url: 'https://www.nyc.gov/assets/dca/downloads/pdf/media/Research-UnbankedNYC-2023Data.pdf',
   period: '2023 estimates',
-  city: { name: 'New York City', households: 238900, percent: 7.0 },
+  city: { name: 'New York City', percent2021: 9.4, households: 238900, percent: 7.0 },
   boroughs: [
-    { name: 'Bronx', households: 72500, percent: 13.5 },
-    { name: 'Brooklyn', households: 68600, percent: 6.6 },
-    { name: 'Manhattan', households: 47700, percent: 6.1 },
-    { name: 'Queens', households: 42600, percent: 4.9 },
-    { name: 'Staten Island', households: 7600, percent: 4.5 },
+    { name: 'Bronx', percent2021: 17.2, households: 72500, percent: 13.5 },
+    { name: 'Brooklyn', percent2021: 9.1, households: 68600, percent: 6.6 },
+    { name: 'Manhattan', percent2021: 8.1, households: 47700, percent: 6.1 },
+    { name: 'Queens', percent2021: 6.7, households: 42600, percent: 4.9 },
+    { name: 'Staten Island', percent2021: 4.8, households: 7600, percent: 4.5 },
   ],
 };
 
@@ -78,7 +78,11 @@ export function resourceNotes(topic?: ResearchTopic) {
   if (!topic || topic === 'households') {
     lines.push('HOUSEHOLDS WITHOUT A BANK ACCOUNT · 2023', ...[bankAccessReport.city, ...bankAccessReport.boroughs].map(row =>
       row.name + ' · ' + row.households.toLocaleString('en-US') + ' households · ' + row.percent.toFixed(1) + '% of households in this area'),
-      'Rounded estimates. The citywide total is published separately.', bankAccessReport.url);
+      'Rounded estimates. The citywide total is published separately.', '',
+      'CHANGE IN HOUSEHOLD SHARE WITHOUT A BANK ACCOUNT',
+      ...[bankAccessReport.city, ...bankAccessReport.boroughs].map(row =>
+        row.name + ' · 2021: ' + row.percent2021.toFixed(1) + '% · 2023: ' + row.percent.toFixed(1) + '% · ' +
+        (row.percent - row.percent2021).toFixed(1) + ' percentage points'), bankAccessReport.url);
   }
   return lines.join('\n');
 }

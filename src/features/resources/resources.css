@@ -20,6 +20,11 @@
 .fr-chart th {padding-right:.5rem;text-align:left;width:6.6rem;font-size:.87rem}
 .fr-chart td {white-space:nowrap}
 .fr-chart td strong {display:inline-block;text-align:right;width:4.2rem;font-variant-numeric:tabular-nums;font-size:.88rem}
+.fr-history {margin-top:.75rem;border-top:1px solid #bed0bb}
+.fr-history summary {display:list-item;padding:.65rem 0;min-height:44px;cursor:pointer;font-weight:650}
+.fr-history table {font-variant-numeric:tabular-nums}
+.fr-history thead {border-bottom:1px solid #bed0bb}
+.fr-history :is(td,th):not(:first-child) {text-align:right}
 .fr-track {display:inline-block;width:calc(100% - 4.2rem);height:.6rem;border-radius:2px;background:#d6e3d3}
 .fr-track i {display:block;height:100%;background:#3e7758;border-radius:2px}
 @media(max-width:700px){.fr-list li,.fr-bank {grid-template-columns:1fr}.fr-list li{gap:.65rem}.fr-citation a{padding:.15rem 0}.fr-metrics button{font-size:.82rem;padding:.4rem .62rem}}

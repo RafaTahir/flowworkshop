@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import EntryExperience from './features/entry/EntryExperience';
+import { pageTitle } from './lib/pageTitle';
 const GlobeHome = lazy(() => import('./components/GlobeHome'));
 import { useMarketShortlist } from './hooks/useMarketShortlist';
 import MarketShortlistRecovery from './components/MarketShortlistRecovery';
@@ -17,6 +18,7 @@ export default function App() {
   const shortlist = useMarketShortlist();
   const { selectedCountries, setSelectedCountries, shortlistSaved } = shortlist;
   const recovery = <MarketShortlistRecovery shortlist={shortlist} />;
+  useEffect(() => { document.title = pageTitle(route); }, [route]);
   useEffect(() => {
     const onHashChange = (event: HashChangeEvent) => {
       if (window.location.hash === '' || window.location.hash === '#city-directory' || window.location.hash.startsWith('#/')) {

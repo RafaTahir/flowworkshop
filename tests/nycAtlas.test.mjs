@@ -54,7 +54,7 @@ test('NYC industry exports carry period, units, form of activity, borough values
   assert.match(text, /Manhattan \(36061\) · 10,318 establishments/);
   assert.match(text, /2025 annual averages/);
   assert.match(text, /https:\/\/data.bls.gov\/cew\/data\/api\/2025\/a\/area\/36061.csv/);
-  assert.match(text, /https:\/\/data.ny.gov\/download\/77gx-ii52\/application\/pdf/);
+  assert.match(text, /https:\/\/data\.ny\.gov\/dataset\/OPEN-NY-Terms-Of-Use\/77gx-ii52/);
 });
 
 test('borough atlas keeps public meal evidence and licensed geography apart from affiliation sources', () => {

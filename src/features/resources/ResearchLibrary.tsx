@@ -28,6 +28,12 @@ function BankAccess() {
         </td></tr>)}</tbody>
       </table>
       <p className="fr-chart-note">Rounded estimates for all households. The city publishes its total separately. Religious affiliation and investing interest require separate evidence.</p>
+      <details className="fr-history"><summary>Compare with 2021</summary>
+        <table><caption>The citywide estimate fell by 2.4 percentage points between 2021 and 2023. Both columns show the share of all households in each area.</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col">2021</th><th scope="col">2023</th></tr></thead>
+          <tbody>{[bankAccessReport.city, ...rows].map(row => <tr key={row.name}><th scope="row">{row.name}</th><td>{row.percent2021.toFixed(1)}%</td><td>{row.percent.toFixed(1)}%</td></tr>)}</tbody>
+        </table>
+      </details>
     </div>
   </section>;
 }
@@ -57,6 +63,6 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
       <div className="fr-citation"><span>{row.scope} · {row.period}</span>
         <a href={row.url} target="_blank" rel="noreferrer">{row.title} <ArrowUpRight size={15}/></a><small>{row.publisher}</small></div>
     </li>)}</ul>
-    <div className="fe-crosslinks"><a href="#/entry/new-york">Open the NYC plan</a><a href="#/nyc/muslim-markets">Explore the borough map</a><a href="#/nyc/investing">Compare investing services</a></div>
+    <div className="fe-crosslinks"><a href="#/entry/new-york">Open the NYC plan</a><a href="#/nyc/muslim-markets">Explore the borough map</a><a href="#/nyc/compare">Compare two industries</a><a href="#/nyc/investing">Compare investing services</a></div>
   </article>;
 }

@@ -1,7 +1,7 @@
 import { CITY_BUSINESS } from '../../data/cityBusiness';
 import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMarketContext';
 import type { GlobeCity } from '../../data/globeCities';
-import { getNYCSectorBrief, formatNYCSectorBrief, NYC_SOURCES } from '../nyc';
+import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_SOURCES } from '../nyc';
 import type { ActionStepId } from './actionProgress';
 
 export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
@@ -32,7 +32,7 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
     { title: 'Competition', reading: ny ? 'NYC publishes licenses for businesses in activities overseen by Consumer and Worker Protection.' : 'The city guide lists starting points for researching businesses in ' + city.name + '.',
       gap: ny ? 'License counts cover selected activities. Online providers and unlicensed categories need a separate comparison.' : 'A verified competitor set for this offer still needs local research.',
       action: 'Compare three alternatives a customer can use today. Record the offer, full price, service area, and date checked.',
-      source: ny ? 'NYC DCWP issued licenses' : city.sources[0].label, url: ny ? 'https://data.cityofnewyork.us/d/w7w3-xahh' : city.sources[0].url, period: 'Check current offerings before a pilot' },
+      source: ny ? 'NYC DCWP issued licenses' : city.sources[0].label, url: ny ? NYC_SOURCES.dcwp.url : city.sources[0].url, period: 'Check current offerings before a pilot' },
     { title: 'Regulations', reading: localRule ? localRule.label + ' · ' + localRule.value + '. ' + localRule.detail : city.launchChecklist[2],
       gap: 'Which rules apply to the activity, legal entity, customers, and operating address?',
       action: ny ? 'Use the NYC Business Wizard with the proposed activity and address. Record the responsible agency and deadline.' : business?.launchSteps[0]?.detail ?? city.launchChecklist[2],
@@ -66,10 +66,24 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
       action: sector.demand.text, source: NYC_SOURCES.sales.title, url: NYC_SOURCES.sales.url, period: sales.period + ' · ' + sales.status,
     };
     const establishments = sector.totals.establishments;
+    const payrollReading = establishments === null
+      ? 'A complete 2025 five-borough payroll establishment count is unavailable.'
+      : 'BLS counted ' + establishments.toLocaleString('en-US') + ' establishments across five boroughs in 2025 (' + sector.cohort.toLowerCase() + ').';
+    const { rows, totals } = sector.nonemployer;
+    const outsideScope = rows.every(row => row.status === 'outside scope');
+    const censusCount = rows.filter(row => row.status === 'published').length;
+    let censusReading = 'The Census nonemployer series excludes this sector.';
+    if (totals.establishments !== null) {
+      censusReading = 'Census counted ' + totals.establishments.toLocaleString('en-US') + ' nonemployer establishments across five boroughs in ' + NYC_NES_YEAR + '.';
+    } else if (!outsideScope) {
+      censusReading = 'The ' + NYC_NES_YEAR + ' Census nonemployer series published ' + censusCount + ' of the five county rows.';
+    }
+    const competitionSource = outsideScope ? NYC_SOURCES.qcew : NYC_NES_SOURCE;
     findings[1] = { title: 'Competition',
-      reading: establishments === null ? 'A complete five-borough establishment count is unavailable.' : establishments.toLocaleString('en-US') + ' establishments in this sector across five boroughs (' + sector.cohort.toLowerCase() + ').',
-      gap: 'Establishments are operating locations. One organization can operate several locations, and sole proprietors without payroll fall outside this series.',
-      action: sector.competition.text, source: NYC_SOURCES.qcew.title, url: NYC_SOURCES.qcew.url, period: '2025 annual average' };
+      reading: payrollReading + ' ' + censusReading,
+      gap: 'County figures describe overall business activity. Use current service areas, offers and prices to identify who serves the same customers.',
+      action: sector.competition.text, source: competitionSource.title, url: competitionSource.url,
+      period: outsideScope ? '2025 BLS annual average' : '2025 BLS annual average · ' + NYC_NES_YEAR + ' Census nonemployer activity' };
     const regulator = NYC_SOURCES[sector.regulation.sources[0]];
     findings[2] = { title: 'Regulations', reading: sector.regulation.text, gap: 'Applicability depends on the specific activity, entity and address.',
       action: 'Verify the applicable requirement with ' + regulator.publisher + ' before committing to the pilot.',

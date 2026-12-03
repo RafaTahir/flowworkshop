@@ -30,6 +30,20 @@ try {
     assert.match(text, /New York City \/ All industries/);
     assert.match(text, /DAY 90/);
     assert.match(text, /https:/);
+    if (width === 320) {
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: () => Promise.reject(new Error('Clipboard denied')) },
+      }));
+      await page.getByRole('button', {name:'Copy public link'}).click();
+      await page.getByRole('link', {name:'https://flowworkshop.vercel.app/#/entry/new-york', exact:true}).waitFor();
+      const createObjectURL = await page.evaluateHandle(() => URL.createObjectURL);
+      await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('Downloads unavailable'); }; });
+      await page.getByRole('button', {name:'Download plan', exact:true}).click();
+      assert.match(await page.locator('pre.fe-copyable-text').innerText(), /DAY 90/);
+      await page.evaluate(original => { URL.createObjectURL = original; }, createObjectURL);
+      await createObjectURL.dispose();
+      await noOverflow();
+    }
     await page.getByRole('button',{name:'Save plan',exact:true}).click();
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Saved work'}).click();
     await page.getByRole('link',{name:/New York City All industries/}).waitFor();
@@ -38,9 +52,17 @@ try {
     await page.getByRole('link',{name:'Change industry'}).click();
     await page.getByRole('link',{name:'Finance and Insurance',exact:true}).click();
     await page.getByText('Finance and Insurance · Evidence and actions for your first 90 days.').waitFor();
+    await page.getByText(/30,466 nonemployer establishments across five boroughs in 2024/).waitFor();
     await noOverflow();
     await page.getByRole('link',{name:'Open the industry evidence'}).click();
     await page.getByRole('heading',{name:'Finance and Insurance',exact:true}).waitFor();
+    const nonemployerButton = page.getByRole('button',{name:'Nonemployers',exact:true});
+    await nonemployerButton.press('Enter');
+    assert.equal(await nonemployerButton.getAttribute('aria-pressed'), 'true');
+    const nonemployerTable = page.getByRole('region',{name:'Borough nonemployer table'});
+    assert.match(await nonemployerTable.getByRole('row',{name:/^Manhattan/}).innerText(), /19,358\s+\$3,175,511,000\s+Low noise/);
+    await page.getByRole('button',{name:'Payroll employers',exact:true}).press('Space');
+    await page.getByRole('region',{name:'Borough industry table'}).waitFor();
     await page.getByText('Choose an industry',{exact:true}).press('Enter');
     const industryTiles = page.getByRole('group',{name:'Industry sector'});
     assert.equal(await industryTiles.getByRole('button').count(), 20);

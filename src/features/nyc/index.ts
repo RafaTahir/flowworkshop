@@ -1,10 +1,12 @@
 import { NYC_SECTORS } from './sectors.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
+import { getNYCNonemployerSector, NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, type NYCNesSector } from './nonemployer.ts';
 import type { NYCSector } from './sectors.ts';
 
 export { NYC_SECTORS, NYC_SECTOR_CODES } from './sectors.ts';
 export { NYC_SOURCES } from './sources.ts';
+export { NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR } from './nonemployer.ts';
 export type { NYCSource } from './sources.ts';
 export type { NYCSector, NYCSectorCode, NYCEvidenceAction } from './sectors.ts';
 export type NYCResearchView = 'sectors' | 'boroughs';
@@ -76,6 +78,7 @@ export type NYCSectorBrief = NYCSector & {
   rows: readonly NYCBoroughRow[];
   totals: IndustryTotals;
   households: readonly NYCHouseholdRow[];
+  nonemployer: NYCNesSector & { totals: { establishments: number | null; annualReceiptsUsd: number | null } };
   taxableSales: {
     code: string;
     title: string;
@@ -259,6 +262,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
   if (!sector) return null;
   const [title, amount, status] = (TAXABLE_2026 as Record<string, TaxRecord>)[sector.taxGroup];
   const rows = NYC_BOROUGHS.map(borough => sectorRow(borough, sector.code));
+  const nonemployer = getNYCNonemployerSector(sector.code);
   const sourceKeys = new Set<NYCSourceKey>([
     ...BASE_SECTOR_SOURCES,
     ...sector.demand.sources,
@@ -276,8 +280,15 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
       annualWages: sumComplete(rows.map(row => row.annualWages)),
     },
     households: HOUSEHOLD_ROWS,
+    nonemployer: {
+      ...nonemployer,
+      totals: {
+        establishments: sumComplete(nonemployer.rows.map(row => row.establishments)),
+        annualReceiptsUsd: sumComplete(nonemployer.rows.map(row => row.annualReceiptsUsd)),
+      },
+    },
     taxableSales: { code: sector.taxGroup, title, amount, status: status === 'F' ? 'final' : 'preliminary', period: NYC_TAX_PERIOD, unit: 'USD' },
-    sources: [...sourceKeys].map(key => NYC_SOURCES[key]),
+    sources: [...sourceKeys].map(key => NYC_SOURCES[key]).concat(NYC_NES_SOURCE, NYC_NES_METHOD_SOURCES),
     limitations: SECTOR_LIMITS,
   };
 }
@@ -356,6 +367,24 @@ function householdExport(rows: readonly NYCHouseholdRow[]): string[] {
   ];
 }
 
+function nonemployerExport({ nonemployer }: NYCSectorBrief): string[] {
+  const lines = [`NONEMPLOYER ACTIVITY · U.S. Census Bureau · ${NYC_NES_YEAR} · Current USD`];
+  if (nonemployer.scope) lines.push(nonemployer.scope);
+  if (nonemployer.rows.every(row => row.status === 'outside scope')) return lines;
+  for (const row of nonemployer.rows) {
+    const borough = NYC_BOROUGHS.find(item => item.fips === row.countyFips)!;
+    if (row.status === 'published') {
+      lines.push(`${borough.name} (${row.countyFips}) · ${number.format(row.establishments)} establishments · ${usd.format(row.annualReceiptsUsd)} annual receipts · ${NYC_NES_NOISE[row.receiptsNoise]}`);
+    } else {
+      lines.push(`${borough.name} (${row.countyFips}) · No published row`);
+    }
+  }
+  const { establishments, annualReceiptsUsd } = nonemployer.totals;
+  lines.push(`Five-borough sum · ${formatNumber(establishments)} establishments · ${formatNumber(annualReceiptsUsd, true)} annual receipts`);
+  lines.push(...NYC_NES_NOTES, 'The five-borough sum requires a published value for each county.');
+  return lines;
+}
+
 export function formatNYCSectorBrief(code: string): string {
   const brief = getNYCSectorBrief(code);
   if (brief === null) return '';
@@ -370,6 +399,8 @@ export function formatNYCSectorBrief(code: string): string {
     `Borough activity · ${brief.cohort} · ${NYC_QCEW_PERIOD}`,
     ...brief.rows.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.establishments)} establishments · ${formatNumber(row.jobs)} jobs · ${formatNumber(row.annualWages, true)} annual wages · ${row.status}\n${row.url}`),
     `Five-borough totals · ${formatNumber(brief.totals.establishments)} establishments · ${formatNumber(brief.totals.jobs)} jobs · ${formatNumber(brief.totals.annualWages, true)} annual wages`,
+    '',
+    ...nonemployerExport(brief),
     '',
     `Taxable sales and purchases · ${brief.taxableSales.title} (NAICS ${brief.taxableSales.code}) · ${brief.taxableSales.period} · ${formatNumber(brief.taxableSales.amount, true)} USD · ${brief.taxableSales.status}`,
     '',

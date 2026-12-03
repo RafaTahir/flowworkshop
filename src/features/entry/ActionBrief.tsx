@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Bookmark, Building2, Check, Download, MapPinned, SlidersHorizontal } from 'lucide-react';
+import { Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
@@ -21,6 +21,9 @@ export default function ActionBrief({ city, industry }: { city: GlobeCity; indus
   const selection = { cityId: city.id, industry: chosen };
   const tiles = useRef(new Map<ActionStepId, HTMLButtonElement>());
   const [message, setMessage] = useState('');
+  const [showText, setShowText] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const publicLink = 'https://flowworkshop.vercel.app/' + entryHref(city.id, chosen);
 
   function toggleSaved() {
     planTracker.set(selection, 'bookmark', !saved);
@@ -33,8 +36,25 @@ export default function ActionBrief({ city, industry }: { city: GlobeCity; indus
 
   function download() {
     const filename = 'flow-' + city.id + '-' + chosen.replace(/[^a-zA-Z0-9-]/g, '-') + '-plan.txt';
-    downloadText(filename, formatActionPlan(plan, completed));
-    setMessage('Your plan is ready to download.');
+    try {
+      downloadText(filename, formatActionPlan(plan, completed));
+      setShowText(false);
+      setMessage('Your plan is ready to download.');
+    } catch {
+      setShowText(true);
+      setMessage('The download could not start. Select and copy the plan text below.');
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(publicLink);
+      setShowLink(false);
+      setMessage('Copied a link to the public plan. Checklist progress stays in this browser.');
+    } catch {
+      setShowLink(true);
+      setMessage('Copy the public plan link below.');
+    }
   }
 
   return <article className="fe-wrap fe-page fe-brief">
@@ -48,10 +68,13 @@ export default function ActionBrief({ city, industry }: { city: GlobeCity; indus
         <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
           {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
         </button>
+        <button type="button" className="fe-small-link" onClick={() => void copyLink()}><Link2 size={15} aria-hidden="true"/>Copy public link</button>
         <a className="fe-small-link" href={'#/markets/' + city.id}><SlidersHorizontal size={15} aria-hidden="true"/>Change industry</a>
       </div>
     </div>
     <p className="fe-feedback" role="status">{message}</p>
+    {showLink && <a className="fe-copyable-link" href={publicLink}>{publicLink}</a>}
+    {showText && <details className="fe-disclosure" open><summary>Plan text for copying</summary><pre className="fe-preserve fe-copyable-text" tabIndex={0}>{formatActionPlan(plan, completed)}</pre></details>}
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {!option && <p className="fe-status">This industry is unavailable for {city.name}. Showing the all-industry plan.</p>}
     {city.id === 'new-york' && <div className="fe-crosslinks">

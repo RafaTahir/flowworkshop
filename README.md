@@ -14,6 +14,10 @@ The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-sp
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.
 
+### Public source audit
+
+Run `node scripts/audit-nyc-sources.mjs --list` to list public NYC research citations without contacting publishers. Run `node scripts/audit-nyc-sources.mjs --check` to opt in to network checks and print a JSON report with UTC timestamps, HTTP statuses, redirect destinations, and access failures. The checker contacts only fixed catalog URLs and stops checking a host that asks it to retry later. Review the publisher’s content, date, scope, and reuse terms before treating a citation as verified.
+
 ## Implementation and research plan
 
 1. Open with the outcome. Give visitors the New York 30/60/90-day plan in one tap and show the download on the first results screen.

@@ -9,6 +9,7 @@ const SavedWork = lazy(() => import('./SavedWork'));
 const NYCResearch = lazy(() => import('../nyc/NYCResearch'));
 const InvestingResearch = lazy(() => import('./InvestingResearch'));
 const ResearchLibrary = lazy(() => import('../resources/ResearchLibrary'));
+const IndustryComparison = lazy(() => import('../comparison/IndustryComparison'));
 const ClientWorkspace = lazy(() => import('../client/ClientWorkspace'));
 
 export default function EntryExperience({route}: {route:string}) {
@@ -23,6 +24,7 @@ export default function EntryExperience({route}: {route:string}) {
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
   else if (section === 'nyc' && id === 'investing') content = <InvestingResearch/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
+  else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;
   else if (section === 'nyc' && (id === 'industries' || id === 'muslim-markets')) {
     content = <div className="fe-wrap fe-research">
       <NYCResearch key={id} view={id === 'industries' ? 'sectors' : 'boroughs'} initialSector={detail}/>
