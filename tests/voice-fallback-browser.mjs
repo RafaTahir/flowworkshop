@@ -69,12 +69,16 @@ try {
           await checkFocus(consent);
           await page.getByRole('button', { name: 'Use device dictation', exact: true }).press('Enter');
         }
+        if (mode === 'denied') {
+          await page.getByText(/Microphone access was declined/).waitFor();
+          await checkFocus(page.getByRole('button', { name: 'Close voice input', exact: true }));
+          await page.getByRole('button', { name: 'Use device dictation', exact: true }).press('Enter');
+        }
         await checkFocus(editor);
       }
 
       await begin();
       if (mode === 'unavailable') assert.equal(await consent.count(), 0);
-      if (mode === 'denied') await page.getByText(/Microphone access was declined/).waitFor();
       if (mode === 'review') assert.equal(await editor.inputValue(), 'NYC');
       assert.equal(new URL(page.url()).hash, '#/markets');
       await page.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');

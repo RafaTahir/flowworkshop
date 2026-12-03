@@ -8,6 +8,14 @@ const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports });
 const { isResearchTopic, resourceNotes, researchSources, researchTopics, bankAccessReport } = module.exports;
 
+test('customer notes preserve the scope and attribution of the New York halal investing topic selections', () => {
+  const text = resourceNotes('customers');
+  assert.match(text, /39 responses with a self-reported state/);
+  assert.match(text, /23% selected halal investing/);
+  assert.match(text, /HalalWallet · The American Muslim Money Report/);
+  assert.match(text, /summarizes the NY row under CC BY 4.0/);
+});
+
 test('each topic exports its complete source notes and only its selected publications', () => {
   assert.equal(new Set(researchSources.map(row => row.url)).size, researchSources.length);
   const all = resourceNotes();
@@ -25,9 +33,10 @@ test('each topic exports its complete source notes and only its selected publica
 });
 
 test('customer notes preserve the FINRA statewide benchmark, survey population and local demand question', () => {
-  const source = researchSources.find(row => row.publisher === 'FINRA Investor Education Foundation');
+  const source = researchSources.find(row => row.title.includes('state summaries (ZIP) · New York'));
   assert.ok(source);
   assert.equal(source.topic, 'customers');
+  assert.equal(source.publisher, 'FINRA Investor Education Foundation');
   assert.match(source.title, /state summaries \(ZIP\) · New York, p\. 2/);
   assert.equal(source.url, 'https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/2024-NFCS-State-Summaries.zip');
   const notes = resourceNotes('customers');
@@ -35,6 +44,20 @@ test('customer notes preserve the FINRA statewide benchmark, survey population a
   assert.match(notes, /38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts/);
   assert.match(notes, /local pilot would need to measure how many NYC Muslim investors would pay/);
   assert.doesNotMatch(resourceNotes('households'), /National Financial Capability Study/);
+});
+
+test('customer notes keep the national mobile trading result separate from state account ownership', () => {
+  const source = researchSources.find(row => row.title === 'Mobile app trading among U.S. investors');
+  assert.ok(source);
+  assert.equal(source.topic, 'customers');
+  assert.equal(source.publisher, 'FINRA Investor Education Foundation');
+  const notes = resourceNotes('customers');
+  assert.match(notes, /United States · 2,861 adults age 18 and older with non-retirement investments · July–December 2024/);
+  assert.match(notes, /46% reported sometimes or frequently placing buy or sell orders through a mobile app/);
+  assert.match(notes, /C22_4.*weighted by age and education.*national survey measures self-reported trading methods/);
+  assert.ok(notes.includes(source.question));
+  assert.match(notes, /NFCS_Investor_Survey_Report_White_Paper\.pdf#page=14/);
+  assert.ok(!resourceNotes('households').includes(source.url));
 });
 
 test('customer research preserves the NYC employment survey’s self-identified subgroup and field dates', () => {

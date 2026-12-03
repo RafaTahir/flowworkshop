@@ -125,6 +125,7 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
+      <a className="fe-button" href="/nyc/investing/pilot">Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <section className="fi-evidence-group" key={group.title}>
         <h3>{group.title}</h3>
         <ul className="fi-evidence-list" role="list">
