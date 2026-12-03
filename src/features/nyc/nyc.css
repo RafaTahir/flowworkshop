@@ -212,6 +212,15 @@ html.light .nyc-research {
 .nyc-map-point svg { box-sizing: content-box; width: 17px; height: 17px; padding: .25rem; border: 1px solid var(--nyc-accent); border-radius: 50%; background: var(--nyc-card); }
 .nyc-map-point:is(:hover, [aria-pressed="true"]) svg { color: var(--nyc-accent-ink); background: var(--nyc-accent); }
 .nyc-map-foot { justify-content: space-between; margin-top: .5rem; }
+.nyc-jump-profile { display: none; }
+@media (max-width: 800px) {
+  .nyc-jump-profile { display: inline-flex; }
+}
+.nyc-download { min-width: 0; }
+.nyc-brief-text { max-width: 62ch; max-height: 19rem; overflow: auto; padding: .8rem; margin: .5rem 0; border: 1px solid var(--nyc-line); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; }
+.nyc-demographics-link { color: var(--nyc-accent); text-decoration: underline; text-underline-offset: .18em; }
+.nyc-employer-context { margin-top: 1rem; border-top: 1px solid var(--nyc-line); }
+.nyc-employer-context summary { padding: .8rem 0; cursor: pointer; font-weight: 600; }
 .nyc-borough-profile dl { display: grid; gap: .75rem; margin-top: 1rem; }
 .nyc-borough-profile dl > div { display: grid; gap: .15rem; padding-bottom: .75rem; border-bottom: 1px solid var(--nyc-line); }
 .nyc-borough-profile dt { font-size: .875rem; color: var(--nyc-muted); }

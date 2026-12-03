@@ -70,6 +70,9 @@ test('borough atlas keeps public meal evidence and licensed geography apart from
     assert.ok(x > 0 && x < 540 && y > 0 && y < 460);
   }
   assert.match(brief.religion.reuse, /reserves its rights/);
+  assert.match(brief.religion.cityFinding, /3% of New York City adults.*2023/);
+  assert.ok(formatNYCAtlasBrief().includes(brief.religion.cityFinding));
+  assert.ok(formatNYCAtlasBrief().includes('https://datawrapper.dwcdn.net/MvP8j/1/'));
   assert.ok(brief.religion.sources.find(source => source.id === 'prri-nyc').use === 'Reference');
   assert.match(brief.religion.comparison, /public-use survey file omits geography/);
   assert.match(brief.religion.congregations, /requires permission to redistribute/);
@@ -88,24 +91,29 @@ test('finance activity and documented Islamic finance programs retain distinct s
   assert.deepEqual(atlas.activity.map(row => row.finance.establishments), [421, 1709, 8312, 1404, 345]);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.jobs, 331195);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.annualWages, 150598516126);
-  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005']);
+  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005', '36081']);
   for (const event of atlas.financeEvents) {
     assert.equal(event.format, 'In person');
-    assert.match(event.date, /2026$/);
+    assert.equal(event.evidenceType, 'Organizer recap');
     assert.equal(event.source.use, 'Reference');
     if (event.pin) {
       const [x, y] = NYC_MAP_FINANCE_VENUES[event.pin];
       assert.ok(x > 0 && x < 540 && y > 0 && y < 460);
-    } else {
-      assert.match(event.venue, /borough-level record/);
     }
   }
+  const queens = atlas.financeEvents.find(event => event.boroughFips === '36081');
+  assert.equal(queens.pin, null);
+  assert.equal(queens.date, 'May 3, 2025');
+  assert.match(queens.venue, /Marriott, 102-05 Ditmars Boulevard, East Elmhurst/);
   const exported = formatNYCAtlasBrief();
+  assert.ok(exported.indexOf('DOCUMENTED ISLAMIC FINANCE PROGRAMS') < exported.indexOf('GENERAL FINANCE AND INSURANCE'));
+  assert.match(exported, /Bronx \(36005\) · 1 documented example\nBrooklyn \(36047\) · 0 documented examples\nManhattan \(36061\) · 2 documented examples\nQueens \(36081\) · 1 documented example\nStaten Island \(36085\) · 0 documented examples/);
   assert.match(exported, /GENERAL FINANCE AND INSURANCE · NAICS 52 · Private employers · 2025 annual averages/);
   assert.match(exported, /IFN Investor Americas Forum · June 16, 2026 · In person/);
   assert.match(exported, /Baruch Islamic Finance Conference · September 17, 2026 · In person/);
   assert.match(exported, /MCN financial literacy workshop · May 17, 2026 · In person/);
   assert.match(exported, /https:\/\/baruch-mba\.com\/events/);
+  assert.match(exported, /USBCCI Islamic home finance panel · May 3, 2025 · In person · Queens · New York LaGuardia Airport Marriott, 102-05 Ditmars Boulevard, East Elmhurst\nOrganizer recap · .*Demand for an investing subscription requires direct testing\.\nhttps:\/\/usbcci\.org\/usbcci-real-estate-expo-2025-draws-record-crowd-celebrated-as-major-success-in-new-york\//);
 });
 
 test('free general financial counseling has a sourced provider for every borough in the export', () => {
