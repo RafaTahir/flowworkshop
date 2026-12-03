@@ -7,6 +7,7 @@ import { investorMobileTrading, investorParticipation } from '../nyc/investorPar
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
+import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { queensMuseumWorkshopFinding } from '../nyc/queensMuseumWorkshop.ts';
 import { statenIslandFinancialEducation } from '../nyc/statenIslandFinancialEducation.ts';
@@ -44,7 +45,7 @@ interface InvestingFinding {
   period: string;
   finding: string;
   question: string;
-  sources: InvestingSource[];
+  sources: readonly InvestingSource[];
 }
 
 interface InvestingEvidenceGroup {
@@ -184,6 +185,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
   { title: 'Activity in New York City', findings: [
     baruchScreeningPractice,
     queensLanguageAccess,
+    nycBankingBarriers,
     queensMuseumWorkshopFinding,
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
@@ -237,7 +239,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
   ] },
 ];
 
-export const investingChecks: InvestingFinding[] = [
+export const investingServiceChecks: InvestingFinding[] = [
   { title: 'Does a paid stock screen give investment advice?', period: 'Federal and New York law · checked December 3, 2026',
     finding: 'Federal adviser law can cover a business paid to publish stock analysis. In Lowe v. SEC, the federal publisher exclusion covered independent, impersonal newsletters available to the public and issued without timing them to market events. New York separately addresses paid securities reports issued as a regular business to the public in or from the state. Its publisher exclusion names bona fide newspapers and news magazines.',
     question: 'Would everyone see the same scheduled stock report? Would the app also tell someone to buy or sell based on their holdings or goals?',
@@ -261,6 +263,10 @@ export const investingChecks: InvestingFinding[] = [
     question: 'What will I pay after a trial or discount, when does it renew, and where can I cancel?',
     sources: [source('Federal statute, 15 U.S.C. §8403', 'https://uscode.house.gov/us/usc/t15/s8403/'),
       source('New York General Business Law §527-a', 'https://www.nysenate.gov/legislation/laws/GBS/527-A')] },
+];
+
+export const investingChecks: InvestingFinding[] = [
+  ...investingServiceChecks,
   {
     title: screeningRecruitment.title,
     period: screeningRecruitment.period,

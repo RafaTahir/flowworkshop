@@ -5,6 +5,7 @@ import {
   investingChecks, investingComparisonText, investingEvidence, investingFilters, investingProducts,
   investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance,
 } from '../src/features/entry/investingResearchData.ts';
+import { nycBankingBarriers } from '../src/features/nyc/nycBankingBarriers.ts';
 
 test('spoken example balances accept one supported dollar amount', () => {
   for (const [answer, balance] of [
@@ -152,6 +153,22 @@ test('the historical Queens Museum workshop contributes local educational eviden
     assert.ok(notes.includes(field));
   }
   assert.ok(!investingComparisonText('all').includes(row.title));
+});
+
+test('the bank-account barrier comparison retains its citywide denominator and sources in research notes', () => {
+  const { title, period, finding, question, sources } = nycBankingBarriers;
+  const localGroup = investingEvidence.find(group => group.title === 'Activity in New York City');
+  assert.ok(localGroup?.findings.includes(nycBankingBarriers));
+  assert.match(period, /^Citywide · 2023 FDIC household survey · Published February 11, 2025$/);
+  assert.match(finding, /25\.6%.*28\.3%.*53\.9% of the main reasons reported by unbanked NYC households/);
+  assert.match(finding, /37\.7% in the principal cities of 145 U\.S\. metro areas, excluding NYC \(10\.7% fees and 27\.0% minimum balances\)/);
+  assert.match(finding, /full NYC survey sample was 440 households\. The chart covers the smaller group that reported a main reason/);
+  assert.match(question, /monthly screening subscription price.*brokerage fees and account minimums.*first payments separately/);
+  const notes = investingResearchText();
+  for (const value of [title, period, finding, question, ...sources.flatMap(item => [item.title, item.url])]) {
+    assert.ok(notes.includes(value), value);
+  }
+  assert.deepEqual(sources.map(item => new URL(item.url).hash), ['#page=8', '#page=19']);
 });
 
 test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {

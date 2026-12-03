@@ -11,7 +11,7 @@ test('home can read public checklist progress without importing the NYC evidence
   const modules = Object.keys(bundle.metafile.inputs).join('\n');
   assert.match(modules, /entry\/actionProgress\.ts/);
   assert.match(modules, /entry\/planBookmarks\.ts/);
-  assert.doesNotMatch(modules, /features\/(nyc|client|comparison|resources)\/|entry\/(selection|actionPlan)\.ts/);
+  assert.doesNotMatch(modules, /features\/(client|comparison|resources)\/|features\/nyc\/(?!boroughAtlasRoute\.ts)|entry\/(selection|actionPlan|boroughInvestingPlan)\.ts/);
 });
 
 test('home tracking reads only public values and ignores private storage events', async t => {

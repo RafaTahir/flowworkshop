@@ -2,7 +2,8 @@ import { ArrowRight, BookOpen, Building2, LibraryBig, MapPinned, MapPin } from '
 
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { actionStepIds, usePlanTracking } from './actionProgress';
-import { entryHref } from './planBookmarks';
+import { boroughPlanTitle, entryHref } from './planBookmarks';
+import { boroughInvestingPlanPath } from './boroughInvestingRoute';
 import { nycStarterChecklist } from './planMetadata';
 import './homeResume.css';
 
@@ -14,10 +15,12 @@ export default function Home() {
     return city ? [{ plan, city }] : [];
   });
   const sole = inProgress.length === 1 ? inProgress[0] : null;
+  const resumeHref = sole?.plan.borough ? boroughInvestingPlanPath(sole.plan.borough)
+    : sole ? entryHref(sole.city.id, sole.plan.industry) : '#/saved';
   return <div className="fe-wrap fe-home">
-    {inProgress.length > 0 && <a className="fe-home-resume" href={sole ? entryHref(sole.city.id, sole.plan.industry) : '#/saved'}>
+    {inProgress.length > 0 && <a className="fe-home-resume" href={resumeHref}>
       <span><strong>{sole ? 'Continue your plan' : 'Open Saved work'}</strong>
-        <small>{sole ? sole.city.name + ' · ' + sole.plan.completed.length + ' of ' + actionStepIds.length + ' tasks complete'
+        <small>{sole ? (sole.plan.borough ? boroughPlanTitle(sole.plan.borough) : sole.city.name) + ' · ' + sole.plan.completed.length + ' of ' + actionStepIds.length + ' tasks complete'
           : inProgress.length + ' plans in progress'}{(!workspace.readable || workspace.pending > 0) && ' · In this tab'}</small>
       </span><span aria-hidden="true">→</span>
     </a>}

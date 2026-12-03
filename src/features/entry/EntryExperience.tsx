@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { isNYCSectorCode, readIndustryMeasure } from '../nyc/sectorNames';
 import { readAtlasSelection } from '../nyc/boroughAtlasRoute';
+import { readPlanBorough } from './planBookmarks';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
 
@@ -24,7 +25,11 @@ export default function EntryExperience({route}: {route:string}) {
   let content;
   if (section === 'client') return <Suspense fallback={<main role="status">Opening private workspace…</main>}><ClientWorkspace/></Suspense>;
   if (section === 'saved') content = <SavedWork/>;
-  else if (section === 'entry' && city) content = <ActionBrief key={path + query} city={city} industry={params.get('industry') || 'all'} day={params.get('day')}/>;
+  else if (section === 'entry' && city) {
+    const industry = params.get('industry') || 'all';
+    const borough = readPlanBorough(city.id, industry, params.get('borough'));
+    content = <ActionBrief key={path + query} city={city} industry={industry} borough={borough} day={params.get('day')}/>;
+  }
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
   else if (path === 'nyc/investing/pilot') content = <ScreeningPilot/>;
   else if (path === 'nyc/investing/paid-pilots') content = <PaidPilotPage/>;

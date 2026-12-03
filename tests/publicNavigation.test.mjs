@@ -9,7 +9,7 @@ const bundle = await build({
 });
 const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, URLSearchParams, atob });
-const { flowLocation, investingAtlasReturn, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+const { flowLocation, investingAtlasReturn, investingPlanBorough, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
 
 test('guide history can restore only a canonical borough map, including after filtering or a pilot visit', () => {
   const map = '/nyc/muslim-markets?borough=queens&layer=affiliation';
@@ -19,9 +19,18 @@ test('guide history can restore only a canonical borough map, including after fi
   assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', '#/nyc/investing/pilot', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/investing', '#/nyc/investing/paid-pilots', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
+  assert.equal(investingPlanBorough(map), 'queens');
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing', '#/nyc/muslim-markets', null)), 'manhattan');
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null)), undefined);
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/entry/new-york?industry=52&borough=brooklyn', null)), 'brooklyn');
+  const queensPlan = '#/entry/new-york?industry=52&borough=queens';
+  assert.equal(investingAtlasReturn(queensPlan, '#/nyc/investing/pilot', map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', queensPlan, map, null), map);
+  assert.equal(investingAtlasReturn(queensPlan, '#/saved', '/nyc/muslim-markets?borough=bronx', null), '/nyc/muslim-markets?borough=queens');
   for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
     assert.equal(savedAtlasPath(input), null);
-    assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), '/nyc/muslim-markets');
+    assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), null);
+    assert.equal(investingPlanBorough(input), undefined);
   }
 });
 
@@ -38,6 +47,10 @@ test('shared research addresses keep supported filters and keep private links in
     ['/nyc/industries/52?measure=jobsTrend&drop=1', '#/nyc/industries/52?measure=jobsTrend', '/nyc/industries/52?measure=jobsTrend'],
     ['/nyc/industries/52?measure=constructor', '#/nyc/industries/52', '/nyc/industries/52'],
     ['/nyc/investing/?filter=selfDirected', '#/nyc/investing?filter=selfDirected', '/nyc/investing?filter=selfDirected'],
+    ['/nyc/investing/launch-plans/queens', '#/entry/new-york?industry=52&borough=queens', '/nyc/investing/launch-plans/queens'],
+    ['/nyc/investing/launch-plans/queens/index.html?day=90&ignored=1', '#/entry/new-york?industry=52&borough=queens&day=90', '/nyc/investing/launch-plans/queens?day=90'],
+    ['/#/entry/new-york?industry=52&borough=bronx&day=85', '#/entry/new-york?industry=52&borough=bronx', '/nyc/investing/launch-plans/bronx'],
+    ['/nyc/investing/pilot#/entry/new-york?industry=52&borough=staten-island&day=60', '#/entry/new-york?industry=52&borough=staten-island&day=60', '/nyc/investing/launch-plans/staten-island?day=60'],
     ['/nyc/investing?filter=constructor', '#/nyc/investing', '/nyc/investing'],
     ['/nyc/investing?filter=managed&token_hash=test', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],
     ['/nyc/investing?balance=25000&filter=fund&other=test#fi-costs', '#/nyc/investing?filter=fund&balance=25000', '/nyc/investing?filter=fund&balance=25000#fi-costs'],
@@ -71,6 +84,8 @@ test('shared research addresses keep supported filters and keep private links in
 test('browser titles distinguish public journeys and keep private link parameters out of tab history', () => {
   assert.equal(pageTitle('#/nyc/sources?topic=households'), 'New York research sources · Flow');
   assert.equal(pageTitle('#/entry/new-york?industry=52'), 'New York City action plan · Flow');
+  assert.equal(pageTitle('#/entry/new-york?industry=52&borough=queens'), 'Queens halal investing launch plan · Flow');
+  assert.equal(pageTitle('#/entry/new-york?industry=72&borough=queens'), 'New York City action plan · Flow');
   assert.equal(pageTitle('#/markets/london'), 'Choose an industry in London · Flow');
   assert.equal(pageTitle('#/client?token_hash=private'), 'Private client workspace · Flow');
   assert.equal(pageTitle('#/city/london/launch-path'), 'London launch guide · Flow');

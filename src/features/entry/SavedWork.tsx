@@ -1,6 +1,9 @@
 import { ArrowUpRight, Bookmark, NotebookPen } from 'lucide-react';
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { buildActionPlan, checklistStatus } from './actionPlan';
+import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
+import { boroughInvestingPlanPath } from './boroughInvestingRoute';
+import { boroughPlanTitle } from './planBookmarks';
 import { usePlanTracking } from './actionProgress';
 import { ProgressNotice } from './ProgressNotice';
 import { entryHref, industryChoices } from './selection';
@@ -13,16 +16,18 @@ export default function SavedWork() {
     const city = GLOBE_CITIES.find(item => item.id === record.cityId);
     if (!city) return [];
     const choice = industryChoices(city).find(item => item.id === record.industry);
-    const plan = buildActionPlan(city, choice?.id ?? 'all', choice?.label ?? 'All industries');
+    const plan = record.borough ? buildBoroughInvestingPlan(record.borough) : buildActionPlan(city, choice?.id ?? 'all', choice?.label ?? 'All industries');
     const status = checklistStatus(plan.phases, record.completed);
-    return [{ ...record, city: city.name, label: choice?.label ?? record.industry, status }];
+    const label = record.borough ? boroughPlanTitle(record.borough) : choice?.label ?? record.industry;
+    const href = record.borough ? boroughInvestingPlanPath(record.borough) : entryHref(record.cityId, record.industry);
+    return [{ ...record, city: city.name, label, status, href }];
   });
   return <div className="fe-wrap fe-page"><a className="fe-back" href="#/">‹ Home</a>
     <h1>Saved work</h1><p className="fe-lede">Reopen a bookmark or continue a checklist saved in this browser.</p>
     <h2>Market-entry plans</h2>
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {plans.length ? <div className="fe-choice-grid">{plans.map(plan => <a className="fe-choice fe-saved-plan"
-      key={entryHref(plan.cityId, plan.industry)} href={entryHref(plan.cityId, plan.industry)}>
+      key={plan.href} href={plan.href}>
       <div><strong>{plan.city}</strong> <span>{plan.label}</span>
         <small>{plan.status.done} of {plan.status.total} tasks complete</small>
         <progress aria-label="Checklist progress" value={plan.status.done} max={plan.status.total}/>

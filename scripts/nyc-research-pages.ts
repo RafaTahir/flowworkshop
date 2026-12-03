@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
+import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../src/features/entry/boroughInvestingRoute.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -27,6 +29,7 @@ import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
 import { formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
+import { atlasBasePath, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
@@ -43,6 +46,7 @@ type ResearchContent = {
   sections?: readonly (SectionContent & { id: string; label: string; heading: string })[];
   disclosure?: SectionContent & { title: string };
   briefDownload?: Link;
+  boroughPlan?: ReturnType<typeof buildBoroughInvestingPlan>;
   businessDynamics?: BusinessDynamics;
   jobsTrend?: ReturnType<typeof getJobsTrend>;
 };
@@ -59,6 +63,15 @@ const sectorLinks = NYC_SECTORS.map(sector => ({
   url: '/nyc/industries/' + sector.code,
 }));
 const atlas = getNYCAtlasBrief();
+const boroughPlanDownloads = boroughGeography.map(({ id, name }) => ({
+  id,
+  name,
+  path: boroughInvestingPlanPath(id),
+  plan: buildBoroughInvestingPlan(id),
+  title: 'Download ' + name + ' plan',
+  url: boroughInvestingDownloadPath(id),
+  download: boroughInvestingFilename(id),
+}));
 
 const investingRegulators = investingChecks.flatMap(check => check.sources).filter(source =>
   source.url === 'https://uscode.house.gov/us/usc/t15/s80b-2/' ||
@@ -106,11 +119,12 @@ const hubs: readonly ResearchPage[] = [
     links: [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
+      { title: 'Download a borough investing plan', url: atlasBasePath + '#' + boroughInvestingPlansFragment },
       { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
   }),
-  researchPage('/nyc/muslim-markets', {
+  researchPage(atlasBasePath, {
     details: [
       NYC_SOURCES.usbcci.scope,
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
@@ -177,6 +191,18 @@ export const nycResearchPages: readonly ResearchPage[] = [
       sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
   }),
+  ...boroughPlanDownloads.map(({ id, name, path, plan, url, download }) => researchPage(path, {
+    boroughPlan: plan,
+    briefDownload: { title: 'Download the unfilled ' + name + ' plan', url, download },
+    details: [],
+    linksHeading: 'Use this plan',
+    links: [
+      { title: 'Run the one-question screening test', url: '/nyc/investing/pilot' },
+      { title: 'Compare paid pilot results', url: paidPilotPath },
+      { title: 'View ' + name + ' on the borough atlas', url: atlasPath({ borough: id, layer: 'finance' }) },
+    ],
+    sources: [screeningSource, ...brokerIdentityCheck.sources],
+  })),
 ];
 
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -255,6 +281,27 @@ function linkList(links: readonly Link[]) {
 
 function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
+}
+
+function boroughPlanDownloadsMarkup() {
+  return `<details class="flow-borough-plans" id="${boroughInvestingPlansFragment}">
+    <summary>Download borough investing launch plans</summary>
+    <p>Each text file includes an unfilled launch checklist and sources for the selected borough.</p>
+    ${linkList(boroughPlanDownloads)}</details>`;
+}
+
+function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
+  const phases = plan.phases.map(phase => {
+    const tasks = phase.steps.map(({ title, detail }) => `<li><h4>${escapeHtml(title)}</h4><p>${escapeHtml(detail)}</p></li>`);
+    return `<h3>Day ${phase.day} · ${escapeHtml(phase.title)}</h3><ul>${tasks.join('\n')}</ul><p>${escapeHtml(phase.deliverable)}</p>`;
+  });
+  const findings = plan.findings.map(({ title, period, reading, gap, action, source, url }) => `<li><h3>${escapeHtml(title)}</h3>
+    ${paragraphs([period, reading, gap, action])}
+    ${linkMarkup({ title: source, url })}</li>`);
+  return `<section aria-labelledby="flow-borough-checklist"><h2 id="flow-borough-checklist">Launch checklist</h2>
+    ${phases.join('\n')}</section>
+    <section aria-labelledby="flow-borough-evidence"><h2 id="flow-borough-evidence">Local evidence and limits</h2>
+    <ul>${findings.join('\n')}</ul></section>`;
 }
 
 function employerDynamicsMarkup(data: BusinessDynamics) {
@@ -411,7 +458,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a, .flow-borough-plans a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
@@ -420,6 +467,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
+      .flow-borough-plans summary { min-height: 44px; font-weight: 650; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
@@ -449,11 +497,13 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
+    ${page.path === atlasBasePath ? boroughPlanDownloadsMarkup() : ''}
     ${paragraphs(page.details)}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
+    ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
     <h2>Primary sources</h2>
     ${linkList(page.sources)}
     ${page.disclosure ? `<details><summary>${escapeHtml(page.disclosure.title)}</summary>
@@ -477,6 +527,9 @@ export function nycResearchHtml(): Plugin {
     [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
     [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
+    ...boroughPlanDownloads.map(({ plan, url }) => [url, {
+      source: formatActionPlan(plan, []), contentType: 'text/plain; charset=utf-8',
+    }] as const),
     ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), {
       source: formatScreeningExample(view), contentType: 'text/plain; charset=utf-8',
     }] as const),
