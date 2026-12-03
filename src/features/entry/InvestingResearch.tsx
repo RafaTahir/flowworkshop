@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { savedAtlasPath } from '../../lib/publicResearchLocation';
+import { atlasBasePath } from '../nyc/boroughAtlasRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
   isInvestingFilter, readAnnualBalance, type AnnualBalance, type InvestingFilter,
@@ -51,6 +53,7 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
 
 export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
+  const atlasReturn = savedAtlasPath(window.history.state?.flowAtlasReturn) ?? atlasBasePath;
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
   const explicitBalance = readAnnualBalance(balanceParam);
@@ -82,7 +85,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     return () => window.removeEventListener('hashchange', focusFragment);
   }, [filter]);
   return <article className="fe-wrap fe-page fi-research">
-    <a className="fe-back" href="/nyc/muslim-markets">‹ Muslim markets in New York</a>
+    <a className="fe-back" href={atlasReturn}>‹ Muslim markets in New York</a>
     <header className="fi-intro">
       <div>
         <p className="fe-overline"><Landmark size={15} aria-hidden="true" /> NYC finance research</p>
@@ -199,7 +202,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       </ul>
     </section>
     <nav className="fe-crosslinks" aria-label="Related NYC research">
-      <a href="/nyc/muslim-markets">Open the borough map</a>
+      <a href={atlasReturn}>Open the borough map</a>
       <a href="/#/entry/new-york?industry=52">Open the finance industry plan</a>
     </nav>
   </article>;

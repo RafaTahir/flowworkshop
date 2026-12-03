@@ -9,6 +9,8 @@ import {
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
+import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
+import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { halalInvestingInterest } from '../src/features/nyc/halalInvestingInterest.ts';
 import { investorMobileTrading } from '../src/features/nyc/investorParticipation.ts';
@@ -27,6 +29,7 @@ type ResearchContent = {
   linksHeading?: string;
   sections?: readonly (SectionContent & { id: string; label: string; heading: string })[];
   disclosure?: SectionContent & { title: string };
+  businessDynamics?: BusinessDynamics;
 };
 type ResearchPage = NycResearchMetadata & ResearchContent;
 
@@ -101,10 +104,14 @@ const hubs: readonly ResearchPage[] = [
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
       atlas.religion.congregations,
+      'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
-    links: [{ title: 'See the evidence for NYC demand', url: '/nyc/investing#fi-demand' }],
+    links: [
+      { title: 'Open the investing guide', url: '/nyc/investing' },
+      { title: 'Run the one-question screening test', url: '/nyc/investing/pilot' },
+    ],
   }),
   researchPage('/nyc/industries', {
     details: ['The briefs use Bureau of Labor Statistics employer data and New York State taxable sales. Industry-wide figures help frame a pilot with a specific buyer and offer.'],
@@ -132,6 +139,7 @@ export const nycResearchPages: readonly ResearchPage[] = [
     const suppliers = getCertifiedSupplierLookup(sector.code);
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
+      businessDynamics: getBusinessDynamics(sector.code),
       details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.coverage, suppliers.scope],
       sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
@@ -216,6 +224,19 @@ function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
 }
 
+function employerDynamicsMarkup(data: BusinessDynamics) {
+  const { summary, rows, totals } = businessDynamicsReading(data);
+  const tableRows = rows.map(row => `<tr><th scope="row">${escapeHtml(row.borough)}</th><td>${escapeHtml(row.openings)}</td><td>${escapeHtml(row.closings)}</td></tr>`);
+  const table = `<table><caption>U.S. Census Bureau · ${escapeHtml(data.period)} · Employer locations</caption>
+    <thead><tr><th scope="col">Borough</th><th scope="col">Openings</th><th scope="col">Closings</th></tr></thead>
+    <tbody>${tableRows.join('')}</tbody><tfoot><tr><th scope="row">Five-borough sum</th>
+    <td>${escapeHtml(totals.openings)}</td><td>${escapeHtml(totals.closings)}</td></tr></tfoot></table>`;
+  return `<details class="flow-business-dynamics"><summary>${businessDynamicsHeading}</summary>
+    ${paragraphs([summary])}
+    ${rows.length ? table + paragraphs([data.scope, ...data.notes]) : ''}
+    ${linkList(data.sources)}</details>`;
+}
+
 function annualCostMarkup() {
   const balances = annualBalances.map(balance => {
     const rows = annualComparisonFor('all', balance).map(row =>
@@ -275,12 +296,17 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-annual-rows > li { margin-block: .75rem 1rem; }
       .flow-annual-rows > li p { margin-block: .25rem; }
       .flow-annual-rows a { display: inline-block; min-height: 40px; align-content: center; }
+      .flow-business-dynamics summary { min-height: 44px; font-weight: 650; }
+      .flow-business-dynamics table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .flow-business-dynamics :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
+      .flow-business-dynamics th:first-child, .flow-business-dynamics caption { text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     <p>${description}</p>
     ${paragraphs(page.details)}
+    ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     <h2>Primary sources</h2>

@@ -27,3 +27,18 @@ export const NYC_SECTOR_NAMES: Record<NYCSectorCode, string> = {
 export function isNYCSectorCode(code: string): code is NYCSectorCode {
   return Object.prototype.hasOwnProperty.call(NYC_SECTOR_NAMES, code);
 }
+
+export const industryMeasures = {
+  employers: 'Payroll employers',
+  nonemployers: 'Nonemployers',
+  openings: 'Openings and closings',
+} as const;
+export type IndustryMeasure = keyof typeof industryMeasures;
+
+export function readIndustryMeasure(value: string | null): IndustryMeasure {
+  return value === 'nonemployers' || value === 'openings' ? value : 'employers';
+}
+
+export function industryMeasurePath(path: string, measure: IndustryMeasure) {
+  return measure === 'employers' ? path : path + '?measure=' + measure;
+}

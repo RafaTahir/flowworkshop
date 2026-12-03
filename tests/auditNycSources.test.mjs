@@ -8,6 +8,14 @@ import { annualBalances, annualCostRows } from '../src/features/entry/investingA
 const catalog = await publicCatalog();
 const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
 
+test('BDS citations retain the official data file, landing page and methodology', () => {
+  const items = catalog.filter(entry => entry.citations.some(item => item.catalog === 'NYC employer locations'));
+  assert.equal(items.length, 3);
+  for (const suffix of ['/2023/bds2023_st_cty_sec.csv', '/bds/data.Datasets.html', '/bds/documentation/methodology.html']) {
+    assert.ok(items.some(item => item.url.endsWith(suffix)));
+  }
+});
+
 test('audit inventory contains only HTTPS catalog citations and deduplicates PDF page fragments', () => {
   const addresses = catalog.map(entry => entry.url);
   assert.equal(new Set(addresses).size, addresses.length);

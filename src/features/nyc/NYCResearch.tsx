@@ -6,6 +6,8 @@ import { resolveSpokenChoice } from '../entry/selection';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
+import { industryMeasurePath, industryMeasures, type IndustryMeasure } from './sectorNames';
+import { businessDynamicsReading } from './businessDynamicsReading';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
@@ -21,6 +23,7 @@ export type { NYCResearchView } from './index';
 type Props = {
   view?: NYCResearchView;
   initialSector?: string;
+  industryMeasure?: IndustryMeasure;
   atlasSelection?: AtlasSelection;
 };
 
@@ -83,15 +86,39 @@ function IndustryTable({ brief }: { brief: NYCSectorBrief }) {
   </div>;
 }
 
-function IndustryCompetition({ brief }: { brief: NYCSectorBrief }) {
-  const [showNonemployers, setShowNonemployers] = useState(false);
+function EmployerOpenings({ brief }: { brief: NYCSectorBrief }) {
+  const data = brief.businessDynamics;
+  const { summary, rows, totals } = businessDynamicsReading(data);
+  return <>
+    <p className="nyc-dynamics-summary">{summary}</p>
+    {rows.length > 0 && <>
+      <div className="nyc-table-wrap nyc-dynamics-table" role="region" aria-label="Employer openings and closings by borough">
+        <table>
+          <caption>U.S. Census Bureau · {data.period} · Employer locations</caption>
+          <thead><tr><th scope="col">Borough</th><th scope="col">Openings</th><th scope="col">Closings</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.borough}><th scope="row">{row.borough}</th><td>{row.openings}</td><td>{row.closings}</td></tr>)}</tbody>
+          <tfoot><tr><th scope="row">Five-borough sum</th><td>{totals.openings}</td><td>{totals.closings}</td></tr></tfoot>
+        </table>
+      </div>
+      <p className="nyc-subtle">{data.scope}</p>
+      {data.notes.map(note => <p key={note} className="nyc-subtle">{note}</p>)}
+    </>}
+    <ul className="nyc-inline-sources">{data.sources.map(source => <li key={source.id}>{sourceLink(source)}</li>)}</ul>
+  </>;
+}
+
+function IndustryCompetition({ brief, measure, onChoose }: {
+  brief: NYCSectorBrief; measure: IndustryMeasure; onChoose: (choice: IndustryMeasure) => void;
+}) {
   return <div className="nyc-borough-table">
     <h3>Business activity by borough</h3>
     <div className="nyc-table-modes" role="group" aria-label="Business activity measures">
-      <button type="button" className="nyc-button" aria-pressed={!showNonemployers} onClick={() => setShowNonemployers(false)}>Payroll employers</button>
-      <button type="button" className="nyc-button" aria-pressed={showNonemployers} onClick={() => setShowNonemployers(true)}>Nonemployers</button>
+      {(Object.keys(industryMeasures) as IndustryMeasure[]).map(choice => <button type="button" key={choice}
+        className="nyc-button" aria-pressed={choice === measure} onClick={() => onChoose(choice)}>{industryMeasures[choice]}</button>)}
     </div>
-    {showNonemployers ? <NonemployerTable brief={brief} /> : <IndustryTable brief={brief} />}
+    {measure === 'employers' && <IndustryTable brief={brief}/>}
+    {measure === 'nonemployers' && <NonemployerTable brief={brief}/>}
+    {measure === 'openings' && <EmployerOpenings brief={brief}/>}
   </div>;
 }
 
@@ -176,15 +203,23 @@ function spokenWords(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-function Industries({ initialSector, useRoutes }: { initialSector?: string; useRoutes: boolean }) {
+function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?: string; useRoutes: boolean; routeMeasure: IndustryMeasure }) {
   const [localCode, setLocalCode] = useState(initialSector ?? '72');
+  const [localMeasure, setLocalMeasure] = useState<IndustryMeasure>('employers');
+  const measure = useRoutes ? routeMeasure : localMeasure;
   const [voiceMessage, setVoiceMessage] = useState('');
   const brief = getNYCSectorBrief((useRoutes ? initialSector : localCode) ?? '72') ?? getNYCSectorBrief('72')!;
 
   function chooseSector(code: string) {
     setVoiceMessage('');
-    if (useRoutes) window.location.hash = `/nyc/industries/${code}`;
+    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + code, measure);
     else setLocalCode(code);
+  }
+
+  function chooseMeasure(next: IndustryMeasure) {
+    if (next === measure) return;
+    if (useRoutes) window.location.hash = industryMeasurePath('/nyc/industries/' + brief.code, next);
+    else setLocalMeasure(next);
   }
 
   function chooseSpokenSector(answer: string) {
@@ -234,7 +269,7 @@ function Industries({ initialSector, useRoutes }: { initialSector?: string; useR
       </div>
     </section>
     <section className="nyc-evidence" aria-label="Industry measurements">
-      <IndustryCompetition brief={brief} />
+      <IndustryCompetition brief={brief} measure={measure} onChoose={chooseMeasure}/>
       <aside className="nyc-tax-value">
         <span className="nyc-meta">Taxable sales and purchases</span>
         <strong>{numeric(brief.taxableSales.amount, usd)}</strong>
@@ -375,7 +410,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
     <section className="nyc-investing-intro">
       <div>
         <h2>Research Islamic investing</h2>
-        <p>Compare investing products and fees, or <a className="nyc-demographics-link" href="/nyc/investing#fi-demand">see the evidence for NYC demand</a>.</p>
+        <p>Compare US investing products and fees, review the evidence on NYC demand and download the research.</p>
       </div>
       <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
     </section>
@@ -486,7 +521,13 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={13} aria-hidden="true"/></a>
           </li>)}</ul>
         </div>}
-        <div className="nyc-field-question"><h3>Ask a prospective customer</h3><p>{note.question}</p></div>
+        <div className="nyc-field-question">
+          <h3>Ask a prospective customer</h3><p>{note.question}</p>
+          {(layer === 'affiliation' || layer === 'finance') && <>
+            <a className="nyc-button" href="/nyc/investing/pilot">Run the one-question screening test<ArrowRight size={16} aria-hidden="true" /></a>
+            <p className="nyc-subtle">Download a tally of volunteers’ choices between free screening, a proposed $5 monthly plan and neither.</p>
+          </>}
+        </div>
         <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
           file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
         <details className="nyc-employer-context">
@@ -536,7 +577,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   </>;
 }
 
-export default function NYCResearch({ view, initialSector, atlasSelection }: Props) {
+export default function NYCResearch({ view, initialSector, industryMeasure = 'employers', atlasSelection }: Props) {
   const [localView, setLocalView] = useState<NYCResearchView>('sectors');
   const activeView = view ?? localView;
   return <section className="nyc-research" aria-label="New York City research">
@@ -551,7 +592,7 @@ export default function NYCResearch({ view, initialSector, atlasSelection }: Pro
           <button type="button" aria-pressed={activeView === 'boroughs'} onClick={() => setLocalView('boroughs')}>Muslim markets in New York</button>
         </>}
       </nav>
-      {activeView === 'sectors' ? <Industries initialSector={initialSector} useRoutes={view === 'sectors'} /> : <BoroughAtlas routeSelection={atlasSelection} />}
+      {activeView === 'sectors' ? <Industries initialSector={initialSector} useRoutes={view === 'sectors'} routeMeasure={industryMeasure}/> : <BoroughAtlas routeSelection={atlasSelection} />}
     </div>
   </section>;
 }
