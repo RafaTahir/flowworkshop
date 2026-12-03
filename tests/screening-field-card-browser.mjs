@@ -68,7 +68,7 @@ async function savePublicCard(page, context, activate, file) {
     await popup.waitForURL(cardUrl);
     const bytes = await response.body();
     await page.waitForURL(pilot);
-    await page.getByText('0 of 10 answers', { exact: true }).waitFor();
+    await page.getByText('1 of 10 answers', { exact: true }).waitFor();
     const save = saveCard(page);
     assert.equal(new URL(await save.getAttribute('href'), page.url()).href, cardUrl);
     assert.equal(await save.getAttribute('download'), cardFilename);
@@ -77,6 +77,7 @@ async function savePublicCard(page, context, activate, file) {
     assert.equal(await download.failure(), null);
     await download.saveAs(file);
     assert.ok(bytes.equals(await readFile(file)), 'The native download must contain the same bytes as the public HTML');
+    await page.getByText('1 of 10 answers', { exact: true }).waitFor();
   } finally {
     await popup.close();
   }
@@ -161,8 +162,8 @@ try {
   scratch = await mkdtemp(join(tmpdir(), 'flow-field-card-'));
   const file = join(scratch, cardFilename);
   await withPilot(1440, async (page, context, activate) => {
-    await savePublicCard(page, context, activate, file);
     await exerciseLoadedOffline(page, context, activate);
+    await savePublicCard(page, context, activate, file);
   });
   await verifyPrintedOfflineCard(file);
   console.log('The actual downloaded field card matches public bytes, opens without scripts or network at 320px, and prints on one Letter page.');
