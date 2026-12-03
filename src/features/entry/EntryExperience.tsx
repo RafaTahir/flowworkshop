@@ -20,7 +20,7 @@ export default function EntryExperience({route}: {route:string}) {
   let content;
   if (section === 'client') return <Suspense fallback={<main role="status">Opening private workspace…</main>}><ClientWorkspace/></Suspense>;
   if (section === 'saved') content = <SavedWork/>;
-  else if (section === 'entry' && city) content = <ActionBrief key={path + query} city={city} industry={params.get('industry') || 'all'}/>;
+  else if (section === 'entry' && city) content = <ActionBrief key={path + query} city={city} industry={params.get('industry') || 'all'} day={params.get('day')}/>;
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
   else if (section === 'nyc' && id === 'investing') content = <InvestingResearch/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;

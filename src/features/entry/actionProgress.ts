@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { entryHref, readSavedBriefs, saveSelection, type SavedBrief } from './selection';
+import { entryHref, publicBookmarkPrefix, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
 
 export const actionStepIds = ['customers', 'alternatives', 'requirements', 'pilot', 'results', 'decision'] as const;
 export type ActionStepId = typeof actionStepIds[number];
@@ -83,6 +83,10 @@ export function createPlanTracker() {
     }
   }
 
+  function onStorage(event: StorageEvent) {
+    if (event.key == null || event.key.startsWith(progressPrefix) || event.key.startsWith(publicBookmarkPrefix)) refresh();
+  }
+
   return {
     getSnapshot() {
       if (!snapshot) refresh();
@@ -90,7 +94,7 @@ export function createPlanTracker() {
     },
     subscribe(listener: () => void) {
       if (!listeners.size) {
-        window.addEventListener('storage', refresh);
+        window.addEventListener('storage', onStorage);
         window.addEventListener('pageshow', refresh);
       }
       listeners.add(listener);
@@ -98,7 +102,7 @@ export function createPlanTracker() {
       return () => {
         listeners.delete(listener);
         if (!listeners.size) {
-          window.removeEventListener('storage', refresh);
+          window.removeEventListener('storage', onStorage);
           window.removeEventListener('pageshow', refresh);
         }
       };

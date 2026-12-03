@@ -34,3 +34,21 @@ test('bank access preserves five borough estimates and the separately rounded ci
   assert.match(resourceNotes('households'), /New York City · 2021: 9.4% · 2023: 7.0% · -2.4 percentage points/);
   assert.doesNotMatch(resourceNotes('rules'), /238,900/);
 });
+
+test('City buyers notes preserve all six FY 2026 categories and distinguish awards and payments', () => {
+  const output = resourceNotes('buyers');
+  assert.equal(researchTopics.buyers, 'City buyers');
+  assert.match(output, /NYC mayoral agencies · July 1, 2025–June 30, 2026/);
+  assert.match(output, /\$35\.9B in awarded procurement value \(USD\) · More than 209,000 procurement transactions/);
+  for (const row of [
+    'Human Services · $17.8B · 50%', 'Professional Services · $6.8B · 19%', 'Construction · $3.8B · 11%',
+    'Goods · $3.6B · 10%', 'Standardized Services · $2.3B · 6%', 'Architecture and Engineering · $1.6B · 4%',
+  ]) assert.ok(output.includes(row));
+  assert.match(output, /Filter for Released/);
+  assert.match(output, /compare recorded payments for that contract across fiscal years/);
+  assert.match(output, /Published July 1, 2026\n.*\$715,309 janitorial renewal.*07124M0001001R001/);
+  assert.match(output, /https:\/\/a856-cityrecord\.nyc\.gov\/RequestDetail\/20260625008/);
+  assert.match(output, /Look for comparable awards and recorded payments/);
+  assert.doesNotMatch(resourceNotes('customers'), /\$35\.9B|07124M0001001R001/);
+  assert.match(resourceNotes(), /CITY BUYERS · FY 2026/);
+});

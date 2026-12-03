@@ -1,7 +1,25 @@
-import { BookOpen, Building2, LibraryBig, MapPinned, PanelsTopLeft, CalendarDays, MapPin } from 'lucide-react';
+import { ArrowRight, BookOpen, Building2, LibraryBig, MapPinned, MapPin } from 'lucide-react';
+
+import { GLOBE_CITIES } from '../../data/globeCities';
+import { actionStepIds, usePlanTracking } from './actionProgress';
+import { entryHref } from './planBookmarks';
+import './homeResume.css';
 
 export default function Home() {
+  const workspace = usePlanTracking();
+  const inProgress = workspace.plans.flatMap(plan => {
+    if (!plan.completed.length || plan.completed.length >= actionStepIds.length) return [];
+    const city = GLOBE_CITIES.find(item => item.id === plan.cityId);
+    return city ? [{ plan, city }] : [];
+  });
+  const sole = inProgress.length === 1 ? inProgress[0] : null;
   return <div className="fe-wrap fe-home">
+    {inProgress.length > 0 && <a className="fe-home-resume" href={sole ? entryHref(sole.city.id, sole.plan.industry) : '#/saved'}>
+      <span><strong>{sole ? 'Continue your plan' : 'Open Saved work'}</strong>
+        <small>{sole ? sole.city.name + ' · ' + sole.plan.completed.length + ' of ' + actionStepIds.length + ' tasks complete'
+          : inProgress.length + ' plans in progress'}{(!workspace.readable || workspace.pending > 0) && ' · In this tab'}</small>
+      </span><span aria-hidden="true">→</span>
+    </a>}
     <section className="fe-hero" aria-labelledby="fe-home-title">
       <img className="fe-hero-image" src="/cities/nyc-east-river.webp" alt="" fetchPriority="high"/>
       <div className="fe-hero-copy">
@@ -13,7 +31,11 @@ export default function Home() {
       </div>
       <a className="fe-photo-credit" aria-label="Lower Manhattan photo credit and source" href="https://commons.wikimedia.org/wiki/File:Lower_Manhattan-East_River.jpg" target="_blank" rel="noreferrer"><MapPin size={13}/> Lower Manhattan</a>
     </section>
-    <ul className="fe-facts"><li><MapPinned/><strong>5</strong> boroughs</li><li><PanelsTopLeft/><strong>20</strong> industry sectors</li><li><CalendarDays/><strong>90</strong> days of next steps</li></ul>
+    <nav className="fe-plan-preview" aria-label="Preview the New York plan">
+      <a href="#/entry/new-york?day=30"><small>By day 30</small><strong>Identify your first customers</strong><ArrowRight aria-hidden="true"/></a>
+      <a href="#/entry/new-york?day=60"><small>By day 60</small><strong>Run one small pilot</strong><ArrowRight aria-hidden="true"/></a>
+      <a href="#/entry/new-york?day=90"><small>By day 90</small><strong>Decide whether to expand</strong><ArrowRight aria-hidden="true"/></a>
+    </nav>
     <div className="fe-section-head"><h2>Explore the research</h2></div>
     <div className="fe-paths">
       <a className="fe-path fe-path-feature" href="#/nyc/muslim-markets"><MapPinned/><div><h3>Muslim markets in New York</h3><p>Explore borough evidence, community programs, and demand for halal investing.</p></div></a>

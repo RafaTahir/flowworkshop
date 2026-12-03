@@ -10,6 +10,8 @@ Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` an
 
 The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific briefs can be shared, for example `#/entry/new-york?industry=52`. The borough map is at `#/nyc/muslim-markets` and public investing research is at `#/nyc/investing`. `#/saved` reopens bookmarks, decision workspaces and notebooks.
 
+The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices. Public downloads include the selected evidence and its source periods.
+
 `#/client` uses its own Supabase project, one-time access links and server-enforced workspace membership. Client records, credentials and invitation files belong outside this public repository. Keep development overrides in the ignored `.env.development.local`. Public build inputs may contain a publishable database key and HTTPS service URLs only. Keep the private database seed and service-role key on the server or administering machine.
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.

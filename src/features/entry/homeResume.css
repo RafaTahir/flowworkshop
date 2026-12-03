@@ -1,0 +1,21 @@
+.fe-shell .fe-home-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-bottom: 12px;
+  padding: 9px 16px;
+  background: #e8f1e2;
+  border: 1px solid #c5d7c3;
+  border-radius: 7px;
+  color: var(--fe-ink);
+  text-decoration: none;
+}
+.fe-home-resume:hover strong { text-decoration: underline; }
+.fe-home-resume > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.fe-home-resume small { color: var(--fe-muted); font-size: .88rem; }
+.fe-home-resume > span:last-child { font-size: 1.25rem; }
+@media (max-width: 500px) {
+  .fe-home-resume > span:first-child { flex-direction: column; }
+}

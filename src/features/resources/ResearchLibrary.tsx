@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BookOpen } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import CityBuying from './CityBuying';
 import { bankAccessReport, isResearchTopic, researchSources, researchTopics, resourceNotes, type ResearchTopic } from './researchSources';
 import './resources.css';
 
@@ -58,6 +59,7 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
     </nav>
     <p className="fr-count" role="status">{selected && !topic && 'Unknown topic. Showing all sources. '}{rows.length} sources · Checked December 3, 2026{feedback && feedback.topic === topic && ' · ' + feedback.message}</p>
     {topic === 'households' && <BankAccess/>}
+    {topic === 'buyers' && <CityBuying/>}
     <ul className="fr-list">{rows.map(row => <li key={row.url}>
       <div><small>{researchTopics[row.topic]}</small><h2>{row.question}</h2><p>{row.limit}</p></div>
       <div className="fr-citation"><span>{row.scope} · {row.period}</span>

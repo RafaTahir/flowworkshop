@@ -35,7 +35,7 @@ const buyerQuestions: Record<NYCSectorCode, string> = {
   '92': 'Which office approved the last purchase of this service, and what budget cycle and solicitation governed it?',
 };
 
-export const coverage = 'A worksite can be one of several locations operated by the same employer. Jobs count covered payroll positions. Ask prospective buyers about their purchases to test demand.';
+export const coverage = 'A worksite can be one of several locations operated by the same employer. Jobs count covered payroll positions. Open each industry’s evidence for separate Census figures on businesses without paid employees. Ask prospective buyers about their purchases to test demand.';
 export const disclosure = 'BLS can publish the establishment count while withholding jobs or wages. A missing industry row and a withheld value are shown separately. A five-borough total requires a reported value in every borough.';
 export const differentCohorts = 'These columns cover different employer groups. Public Administration includes federal, state and local government. The other column covers private employers.';
 export const dataSources = [NYC_SOURCES.qcew, NYC_SOURCES.qcewDisclosure, NYC_SOURCES.blsRights];

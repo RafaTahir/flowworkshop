@@ -1,10 +1,12 @@
 import { NYC_SOURCES } from '../nyc/sources';
+import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
   customers: 'Customers & demand',
   competitors: 'Competition',
   households: 'Households',
   rules: 'Rules & licensing',
+  buyers: 'City buyers',
 } as const;
 export type ResearchTopic = keyof typeof researchTopics;
 export type Resource = {
@@ -65,6 +67,9 @@ export const researchSources: Resource[] = [
   { topic: 'rules', title: 'Investment professional background check', publisher: 'U.S. Securities and Exchange Commission',
     url: 'https://www.investor.gov/backgroundcheck', scope: 'US advisers and brokers', period: 'Current public filings',
     question: 'Where can I check an advisory or brokerage partner’s registration history?', limit: 'Search by the legal entity and confirm the registration number. A listing does not establish suitability or Shariah compliance.' },
+  { topic: 'buyers', ...procurementReport.source },
+  ...buyerTools.map(tool => ({ topic: 'buyers' as const, ...tool.source })),
+  { topic: 'buyers', ...awardExample.source },
 ];
 
 export function isResearchTopic(value: string | null): value is ResearchTopic {
@@ -84,5 +89,6 @@ export function resourceNotes(topic?: ResearchTopic) {
         row.name + ' · 2021: ' + row.percent2021.toFixed(1) + '% · 2023: ' + row.percent.toFixed(1) + '% · ' +
         (row.percent - row.percent2021).toFixed(1) + ' percentage points'), bankAccessReport.url);
   }
+  if (!topic || topic === 'buyers') lines.push('', ...procurementNotes());
   return lines.join('\n');
 }
