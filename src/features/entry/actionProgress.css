@@ -87,6 +87,9 @@
 .fe-task-list [aria-checked="true"] .fe-check-mark { display: grid; place-items: center; background: #29563d; color: white; border-color: #29563d; }
 .fe-outcome { grid-column: 1; font-size: .84rem; line-height: 1.4; margin-top: 4px; }
 .fe-outcome strong { display: block; color: var(--fe-ink); }
+.fe-buyer-step { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .6rem; }
+.fe-buyer-step p { flex: 1 1 24rem; max-width: 70ch; font-size: .93rem; color: var(--fe-muted); }
+.fe-buyer-step strong { color: var(--fe-ink); }
 .fe-tracking-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 15px; margin: 12px 0; border: 1px solid #d9c58e; border-radius: 7px; background: #fff8e8; }
 .fe-tracking-notice button { min-height: 44px; text-decoration: underline; font-weight: 650; }
 .fe-shell .fe-saved-plan { align-items: flex-start; justify-content: space-between; }

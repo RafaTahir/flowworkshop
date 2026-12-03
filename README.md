@@ -24,6 +24,8 @@ The home page links to each milestone, including `#/entry/new-york?day=60`. Comp
 
 The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.
 
+The [City buyers brief](https://flowworkshop.vercel.app/nyc/city-buyers) shows FY 2026 transaction counts and contract values for six NYC purchasing categories. Open it from day 30 of the all-industry plan or the industry directory. The page and native text download include the agency workbook, a comparison of two goods buyers, and a school halal-food extension request that illustrates the distributor’s role.
+
 In an industry brief, choose **Openings and closings** to compare employer locations across the five boroughs from March 2022 to March 2023. Share the selected measure or download it with the rest of the brief. The [food services example](https://flowworkshop.vercel.app/nyc/industries/72?measure=openings) shows each borough’s counts. The tables retain Census disclosure flags, industry exclusions and the period measured.
 
 Choose **Change in jobs** or say “change in jobs for finance” to see where payroll employment grew or fell between June 2025 and June 2026. The [finance and insurance brief](https://flowworkshop.vercel.app/nyc/industries/52?measure=jobsTrend) shows both counts, the change and each original county file. Each sector reports private employment except public administration, which combines federal, state and local government. A citywide change requires both counts in all five boroughs. June 2026 figures are preliminary.

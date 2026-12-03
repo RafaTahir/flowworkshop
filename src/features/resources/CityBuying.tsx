@@ -1,34 +1,50 @@
-import { ArrowUpRight } from 'lucide-react';
-import { awardExample, buyerTools, procurementReport, repeatPurchaseCheck } from './procurement';
+import { ArrowDownToLine, ArrowUpRight } from 'lucide-react';
+import { awardExample, buyerBriefDownloadPath, buyerBriefFilename, buyerTools, goodsBuyerExample, procurementReport, repeatPurchaseCheck } from './procurement';
+import { schoolFoodExample } from '../nyc/schoolFoodPurchase';
+import './resources.css';
 
-export default function CityBuying() {
+export default function CityBuying({ standalone = false }: { standalone?: boolean }) {
   const { categories, note, source, total, volume } = procurementReport;
-  return <section aria-labelledby="fr-buying-heading">
+  const Container = standalone ? 'article' : 'section';
+  const Heading = standalone ? 'h1' : 'h2';
+  return <Container className={standalone ? 'fe-wrap fe-page fr-buyers fr-buyers-page' : 'fr-buyers'} aria-labelledby="fr-buying-heading">
+    {standalone && <a className="fe-back" href="/nyc/industries">‹ NYC industries</a>}
     <div className="fr-bank">
       <div className="fr-bank-copy">
-        <p className="fe-overline">NYC procurement · FY 2026</p>
-        <h2 id="fr-buying-heading">What did City agencies buy?</h2>
-        <p><strong>{total}</strong> in awarded procurement value across mayoral agencies.</p>
-        <p className="mt-2">{volume} from {source.period}.</p>
-        <a className="min-h-11 content-center" href={source.url} target="_blank" rel="noreferrer">
-          Read the FY 2026 report <ArrowUpRight aria-hidden="true" size={15}/>
+        <p className="fe-overline">Procurement · FY 2026</p>
+        <Heading id="fr-buying-heading">{standalone ? 'New York City buyers' : 'What did City agencies buy?'}</Heading>
+        <p>NYC mayoral agencies recorded <strong>{volume}</strong> worth <strong>{total}</strong> in contract value. Compare six categories and see where to look for a buyer for your product.</p>
+        <p className="fr-buyer-period">{source.period}</p>
+        <a className="fe-button fe-ink" href={buyerBriefDownloadPath} download={buyerBriefFilename}>
+          <ArrowDownToLine aria-hidden="true" size={16}/>Download city buyer notes
         </a>
       </div>
       <div className="fr-chart">
         <table className="tabular-nums">
-          <caption>FY 2026 awarded procurement value by category</caption>
+          <caption>FY 2026 procurement by category</caption>
           <thead>
             <tr className="border-b border-[var(--fe-line)]">
-              <th scope="col" className="!w-auto">Category</th><th scope="col" className="!w-auto !text-right">USD</th><th scope="col" className="!w-auto !pr-0 !text-right">Share</th>
+              <th scope="col">Category</th><th scope="col">Transactions</th><th scope="col">Awarded value</th>
             </tr>
           </thead>
           <tbody>{categories.map(row => <tr className="border-b border-[var(--fe-line)]" key={row.name}>
-            <th scope="row" className="!w-auto">{row.name}</th><td className="pr-2 text-right">{row.value}</td><td className="text-right">{row.share}</td>
+            <th scope="row">{row.name}</th><td>{row.count.toLocaleString('en-US')}</td><td>{row.value}<small>{row.share} of total</small></td>
           </tr>)}</tbody>
         </table>
-        <p className="fr-chart-note">{note}</p>
+        <details className="fr-history fr-buyer-method"><summary>What the figures measure</summary>
+          <p>{source.limit} {note}</p>
+          <ul className="fr-buyer-links">{[source, ...procurementReport.references].map(ref =>
+            <li key={ref.url}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a></li>)}</ul>
+        </details>
       </div>
     </div>
+    <section className="fr-buyer-example" aria-labelledby="fr-buyer-example-heading">
+      <h2 id="fr-buyer-example-heading">{goodsBuyerExample.title}</h2>
+      <p>{goodsBuyerExample.reading}</p>
+      <p>{goodsBuyerExample.action}</p>
+      <ul className="fr-buyer-links">{goodsBuyerExample.sources.map(ref =>
+        <li key={ref.url}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a></li>)}</ul>
+    </section>
     <div className="mx-1 mb-6 grid gap-4 md:grid-cols-2">
       {buyerTools.map(tool => <div key={tool.heading} className="rounded-lg border border-[var(--fe-line)] bg-white p-4">
         <h3 className="font-semibold">{tool.heading}</h3>
@@ -38,6 +54,12 @@ export default function CityBuying() {
         </a>
       </div>)}
     </div>
+    <details className="fr-history mx-1">
+      <summary>{schoolFoodExample.title}</summary>
+      <p className="fr-buyer-period">{schoolFoodExample.period}</p>
+      <p>{schoolFoodExample.reading}</p><p>{schoolFoodExample.action}</p>
+      <a className="inline-flex min-h-11 items-center gap-1 font-semibold underline" href={schoolFoodExample.source.url} target="_blank" rel="noreferrer">{schoolFoodExample.source.title}<ArrowUpRight aria-hidden="true" size={15}/></a>
+    </details>
     <details className="fr-history mx-1 mb-6">
       <summary>Check whether an agency buys repeatedly</summary>
       <p className="max-w-prose text-[var(--fe-muted)]">{repeatPurchaseCheck}</p>
@@ -46,5 +68,9 @@ export default function CityBuying() {
         Read the award notice <ArrowUpRight aria-hidden="true" size={15}/>
       </a>
     </details>
-  </section>;
+    {standalone && <nav className="fe-crosslinks" aria-label="New York market research">
+      <a href="/#/entry/new-york">Open the NYC action plan</a>
+      <a href="/nyc/muslim-markets?layer=schools">Explore halal school meals by borough</a>
+    </nav>}
+  </Container>;
 }

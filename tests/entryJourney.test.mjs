@@ -40,6 +40,21 @@ test('New York finance brief exports its own evidence and distinguishes subgroup
   assert.doesNotMatch(text, /service_role|token_hash|client email/i);
 });
 
+test('the NYC starter plan gives public sellers a dated buyer lead on day 30 while preserving the retail finding', () => {
+  const nyc = GLOBE_CITIES.find(city => city.id === 'new-york');
+  const plan = buildActionPlan(nyc, 'all', 'All industries');
+  const buyer = plan.phases[0].buyerEvidence;
+  assert.equal(plan.phases[0].day, 30);
+  assert.match(plan.findings[0].reading, /retail sales in 2022/);
+  assert.match(buyer.reading, /119,174 of 209,352/);
+  const download = formatActionPlan(plan);
+  for (const value of [buyer.period, buyer.reading, buyer.gap, buyer.action, buyer.url, 'https://flowworkshop.vercel.app/nyc/city-buyers']) {
+    assert.ok(download.slice(download.indexOf('DAY 30'), download.indexOf('DAY 60')).includes(value));
+  }
+  assert.equal(buildActionPlan(nyc, '52', 'Finance').phases[0].buyerEvidence, undefined);
+  assert.equal(buildActionPlan(GLOBE_CITIES.find(city => city.id === 'london'), 'all', 'All industries').phases[0].buyerEvidence, undefined);
+});
+
 test('spoken values support aliases, uncertainty, and no match', () => {
   assert.deepEqual(matchChoices('NYC', cityChoices).map(row => row.id), ['new-york']);
   assert.equal(matchChoices('city London please', cityChoices)[0].id, 'london');

@@ -3,6 +3,7 @@ import { boroughGeography } from '../features/nyc/boroughAtlasRoute.ts';
 import { isNYCSectorCode, NYC_SECTOR_NAMES } from '../features/nyc/sectorNames.ts';
 import { paidPilotPath, paidPilotRoute, readPaidPilotBorough } from '../features/pilot/paidPilotGuide.ts';
 import { readPilotBorough, screeningPilotPath } from '../features/pilot/screeningPilotRoute.ts';
+import { buyerBriefPath } from '../features/resources/procurement.ts';
 
 const productionOrigin = 'https://flowworkshop.vercel.app';
 const shareImage = productionOrigin + '/cities/nyc-east-river.webp';
@@ -48,6 +49,11 @@ const hubs = [
     path: '/nyc/industries',
     heading: 'New York City industry research',
     description: 'Choose among 20 NAICS sectors. Explore borough-level business activity, local requirements, and pilot ideas for entering the New York City market.',
+  },
+  {
+    path: buyerBriefPath,
+    heading: 'New York City buyers',
+    description: 'Research what NYC agencies buy. Compare fiscal year 2026 awards by category, trace a goods award to an agency, and find published contracts and solicitations.',
   },
 ] as const;
 

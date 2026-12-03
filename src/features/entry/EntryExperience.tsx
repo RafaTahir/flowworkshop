@@ -6,6 +6,7 @@ import { readPilotBorough } from '../pilot/screeningPilotRoute';
 import { paidPilotPath, readPaidPilotBorough } from '../pilot/paidPilotGuide';
 import { boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { readPlanBorough } from './planBookmarks';
+import { buyerBriefPath } from '../resources/procurement';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
 
@@ -18,6 +19,7 @@ const BoroughInvestingChooser = lazy(() => import('./BoroughInvestingChooser'));
 const ScreeningPilot = lazy(() => import('../pilot/ScreeningPilot'));
 const PaidPilotPage = lazy(() => import('../pilot/PaidPilotPage'));
 const ResearchLibrary = lazy(() => import('../resources/ResearchLibrary'));
+const CityBuying = lazy(() => import('../resources/CityBuying'));
 const IndustryComparison = lazy(() => import('../comparison/IndustryComparison'));
 const ClientWorkspace = lazy(() => import('../client/ClientWorkspace'));
 
@@ -41,6 +43,7 @@ export default function EntryExperience({route}: {route:string}) {
   else if (path === 'nyc/investing/pilot' || pilotBorough) content = <ScreeningPilot key={path} borough={pilotBorough}/>;
   else if ('/' + path === paidPilotPath || paidBorough) content = <PaidPilotPage key={path} borough={paidBorough}/>;
   else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')}/>;
+  else if ('/' + path === buyerBriefPath) content = <CityBuying standalone/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;
   else if (section === 'nyc' && ((id === 'industries' && (!detail || isNYCSectorCode(detail))) || id === 'muslim-markets')) {

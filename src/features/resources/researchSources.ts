@@ -4,7 +4,8 @@ import { investorMobileTrading, investorParticipation, investorParticipationRead
 import { householdSpending } from '../nyc/householdSpending';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
 import { queensMuseumWorkshop } from '../nyc/queensMuseumWorkshop';
-import { awardExample, buyerTools, procurementNotes, procurementReport } from './procurement';
+import { schoolFoodExample } from '../nyc/schoolFoodPurchase';
+import { awardExample, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
   customers: 'Customers & demand',
@@ -100,7 +101,10 @@ export const researchSources: Resource[] = [
   { topic: 'rules', title: 'Investment professional background check', publisher: 'U.S. Securities and Exchange Commission',
     url: 'https://www.investor.gov/backgroundcheck', scope: 'US advisers and brokers', period: 'Current public filings',
     question: 'Where can I check an advisory or brokerage partner’s registration history?', limit: 'Search by the legal entity and confirm the registration number. A listing does not establish suitability or Shariah compliance.' },
-  { topic: 'buyers', ...procurementReport.source },
+  { topic: 'buyers', ...procurementReport.source,
+    references: [...new Set([...procurementReport.references, ...goodsBuyerExample.sources])] },
+  { topic: 'buyers', ...schoolFoodExample.source, scope: 'NYC Public Schools', period: schoolFoodExample.period,
+    question: schoolFoodExample.title, limit: schoolFoodExample.reading },
   ...buyerTools.map(tool => ({ topic: 'buyers' as const, ...tool.source })),
   { topic: 'buyers', ...awardExample.source },
 ];
