@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useEffect } from 'react';
 import EntryExperience from './features/entry/EntryExperience';
 import { pageTitle } from './lib/pageTitle';
 import { updateNycResearchHead } from './lib/nycResearchHead';
-import { flowLocation, isPublicResearchPath } from './lib/publicResearchLocation';
+import { flowLocation, investingAtlasReturn, isPublicResearchPath } from './lib/publicResearchLocation';
 const GlobeHome = lazy(() => import('./components/GlobeHome'));
 import { useMarketShortlist } from './hooks/useMarketShortlist';
 import MarketShortlistRecovery from './components/MarketShortlistRecovery';
@@ -26,9 +26,12 @@ export default function App() {
   }, [route]);
   useEffect(() => {
     let current = flowLocation(new URL(window.location.href));
-    function showAddress(address: string) {
-      if (location.pathname + location.search + location.hash !== address) {
-        history.replaceState(history.state, '', address);
+    let currentMap = investingAtlasReturn(current.route, '', null, history.state?.flowAtlasReturn);
+    function showAddress(address: string, returnMap = currentMap) {
+      const saveMap = returnMap !== null && history.state?.flowAtlasReturn !== returnMap;
+      if (location.pathname + location.search + location.hash !== address || saveMap) {
+        const state = saveMap ? { ...history.state, flowAtlasReturn: returnMap } : history.state;
+        history.replaceState(state, '', address);
       }
     }
     showAddress(current.address);
@@ -47,6 +50,7 @@ export default function App() {
         if (previousPath !== nextPath && !sameSectorPicker) window.scrollTo(0, 0);
         setRoute(next.route);
       }
+      currentMap = investingAtlasReturn(next.route, current.route, currentMap, history.state?.flowAtlasReturn);
       current = next;
       showAddress(next.address);
     }

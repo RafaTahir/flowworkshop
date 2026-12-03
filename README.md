@@ -18,6 +18,8 @@ The home page links to each milestone, including `#/entry/new-york?day=60`. Comp
 
 The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.
 
+In an industry brief, choose **Openings and closings** to compare employer locations across the five boroughs from March 2022 to March 2023. Share the selected measure or download it with the rest of the brief. The [food services example](https://flowworkshop.vercel.app/nyc/industries/72?measure=openings) shows each borough’s counts. The tables retain Census disclosure flags, industry exclusions and the period measured.
+
 `#/client` uses its own Supabase project, one-time access links and server-enforced workspace membership. Client records, credentials and invitation files belong outside this public repository. Keep development overrides in the ignored `.env.development.local`. Public build inputs may contain a publishable database key and HTTPS service URLs only. Keep the private database seed and service-role key on the server or administering machine.
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.

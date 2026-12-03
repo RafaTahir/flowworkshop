@@ -9,12 +9,28 @@ const bundle = await build({
 });
 const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, URLSearchParams, atob });
-const { flowLocation, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+const { flowLocation, investingAtlasReturn, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+
+test('guide history can restore only a canonical borough map, including after filtering or a pilot visit', () => {
+  const map = '/nyc/muslim-markets?borough=queens&layer=affiliation';
+  assert.equal(investingAtlasReturn('#/nyc/investing', '#' + map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing?filter=fund', '#/nyc/investing/pilot', map), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null, map), map);
+  assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
+  for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
+    assert.equal(savedAtlasPath(input), null);
+    assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), '/nyc/muslim-markets');
+  }
+});
 
 test('shared research addresses keep supported filters and keep private links in fragments', () => {
   const cases = [
     ['/#/nyc/industries/31-33', '#/nyc/industries/31-33', '/nyc/industries/31-33'],
     ['/nyc/industries/31-33/index.html', '#/nyc/industries/31-33', '/nyc/industries/31-33'],
+    ['/nyc/industries/72?measure=openings&secret=drop', '#/nyc/industries/72?measure=openings', '/nyc/industries/72?measure=openings'],
+    ['/#/nyc/industries/92?measure=nonemployers', '#/nyc/industries/92?measure=nonemployers', '/nyc/industries/92?measure=nonemployers'],
+    ['/nyc/industries/11?measure=unknown', '#/nyc/industries/11', '/nyc/industries/11'],
+    ['/nyc/industries?measure=openings', '#/nyc/industries?measure=openings', '/nyc/industries?measure=openings'],
     ['/nyc/investing/?filter=selfDirected', '#/nyc/investing?filter=selfDirected', '/nyc/investing?filter=selfDirected'],
     ['/nyc/investing?filter=constructor', '#/nyc/investing', '/nyc/investing'],
     ['/nyc/investing?filter=managed&token_hash=test', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],

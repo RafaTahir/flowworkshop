@@ -9,6 +9,8 @@ import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading } from '../src/features/entry/investingResearchData.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
+import { formatNYCSectorBrief } from '../src/features/nyc/index.ts';
+import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
@@ -39,7 +41,12 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.ok(atlas.details.some(detail => detail.includes('3%') && detail.includes('6%')));
   assert.ok(atlas.details.some(detail => detail.includes('Brooklyn and Queens were above') && detail.includes('Staten Island were below')));
   assert.equal(atlas.sources.filter(source => source.url.includes('thearda.com')).length, 5);
-  assert.ok(atlas.links.some(link => link.url === '/nyc/investing#fi-demand'));
+  assert.deepEqual(atlas.links, [
+    { title: 'Open the investing guide', url: investing.path },
+    { title: 'Run the one-question screening test', url: pilot.path },
+  ]);
+  assert.ok(atlas.details.some(detail => detail.includes('free screening, a proposed $5 monthly plan and neither')
+    && detail.includes('printable tally')));
   assert.deepEqual(industries.links.map(link => link.url), targets.slice(4));
   const farmPage = sectors.find(page => page.path === '/nyc/industries/11');
   assert.ok(farmPage.details.some(detail => detail.includes('52 farms across New York City')));
@@ -104,6 +111,28 @@ test('initial HTML supplies a separate optional recruiting disclosure and exclud
   for (const path of ['submit-event', 'priority-listing-terms']) {
     const href = `href="https://www.newyorkfintechweek.org/${path}"`;
     assert.ok(disclosure.includes(href) && checks.includes(href));
+  }
+});
+
+test('each sector download and static page show the same Census counts, flags, period and scope', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  for (const { code } of NYC_SECTORS) {
+    const page = nycResearchPages.find(item => item.path === '/nyc/industries/' + code);
+    const data = page.businessDynamics;
+    const html = renderNycResearchPage(template, page);
+    const panel = html.match(/<details class="flow-business-dynamics">([\s\S]*?)<\/details>/)[1];
+    const download = formatNYCSectorBrief(code);
+    const reading = businessDynamicsReading(data);
+    assert.ok(panel.includes('Employer openings and closings'));
+    assert.ok(panel.includes(reading.summary) && download.includes(reading.summary));
+    assert.ok(download.includes('Employer openings and closings · March 2022 to March 2023'));
+    for (const source of data.sources) assert.ok(panel.includes(source.url) && download.includes(source.url));
+    for (const { borough, openings, closings } of reading.rows) {
+      assert.ok(panel.includes('<th scope="row">' + borough + '</th><td>' + openings + '</td><td>' + closings + '</td>'));
+      assert.ok(download.includes([borough, openings, closings].join(' · ')));
+    }
+    if (code === '92') assert.doesNotMatch(panel, /<table>/);
+    else assert.ok(download.includes(['Five-borough sum', reading.totals.openings, reading.totals.closings].join(' · ')));
   }
 });
 

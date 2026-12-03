@@ -21,6 +21,7 @@ export async function publicCatalog() {
       contents: `
         export { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief } from './src/features/nyc/index.ts';
         export { getCertifiedSupplierLookup } from './src/features/nyc/certifiedSuppliers.ts';
+        export { getBusinessDynamics } from './src/features/nyc/businessDynamics.ts';
         export { researchSources, resourceNotes } from './src/features/resources/researchSources.ts';
         export { investingProducts, investingEvidence, investingChecks } from './src/features/entry/investingResearchData.ts';
         export { annualBalances, annualCostRows } from './src/features/entry/investingAnnualCosts.ts';
@@ -36,7 +37,7 @@ export async function publicCatalog() {
   });
   const module = { exports: {} };
   runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URLSearchParams });
-  const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup,
+  const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup, getBusinessDynamics,
     researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks, annualBalances, annualCostRows } = module.exports;
   const entries = new Map();
 
@@ -60,6 +61,7 @@ export async function publicCatalog() {
   for (const code of NYC_SECTOR_CODES) {
     const { directory, example } = getCertifiedSupplierLookup(code);
     for (const item of [directory, example]) add('NYC suppliers · NAICS ' + code, item.url, item.title);
+    for (const item of getBusinessDynamics(code).sources) add('NYC employer locations', item.url, item.title);
   }
   const namesByResource = new Map(researchSources.map(item => [item.url, item.title]));
   for (const line of resourceNotes().split('\n')) {

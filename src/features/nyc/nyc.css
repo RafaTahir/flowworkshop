@@ -150,6 +150,10 @@ html.light .nyc-research {
 .nyc-table-wrap caption { padding: .875rem 1rem; color: var(--nyc-muted); text-align: left; font-size: .8125rem; }
 .nyc-table-wrap :is(th, td) { padding: .65rem 1rem; border-top: 1px solid var(--nyc-line); text-align: right; white-space: nowrap; }
 .nyc-table-wrap th:first-child { text-align: left; }
+.nyc-dynamics-summary { margin: .75rem 0; max-width: 66ch; }
+.nyc-dynamics-table table { width: 100%; table-layout: fixed; }
+.nyc-dynamics-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.nyc-dynamics-table th:first-child { width: 37%; }
 .nyc-table-wrap thead, .nyc-table-wrap tfoot { background: var(--nyc-raised); }
 .nyc-table-wrap th a { display: inline-flex; align-items: center; min-height: 44px; }
 .nyc-table-select { min-height: 40px; color: var(--nyc-accent); text-align: left; }
@@ -247,6 +251,7 @@ html.light .nyc-research {
 .nyc-field-question { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--nyc-line); }
 .nyc-field-question h3 { font-size: .9rem; }
 .nyc-field-question p { margin-top: .3rem; }
+.nyc-field-question .nyc-button { margin-top: .65rem; }
 .nyc-event-list h4 { font-size: .9rem; }
 .nyc-event-list p { font-size: .8125rem; }
 .nyc-affiliation { margin-top: 1rem; }
