@@ -8,6 +8,7 @@ type Phase = 'idle' | 'checking' | 'consent' | 'loading-model' | 'recording' | '
 interface Props {
   onAnswer: (text: string) => void;
   suggestAnswer?: (transcript: string) => string | null;
+  onActivityChange?: (active: boolean) => void;
   label?: string;
   maxLength?: number;
   localOnly?: boolean;
@@ -28,7 +29,7 @@ function resetSession(session: { stop?: () => void; cancel?: () => void; timer?:
   session.cancel?.();
 }
 
-export default function SpeakAnswer({ onAnswer, suggestAnswer, label = 'Speak your answer', maxLength = 3000, localOnly = false }: Props) {
+export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange, label = 'Speak your answer', maxLength = 3000, localOnly = false }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
@@ -41,8 +42,10 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, label = 'Speak yo
   const editor = useRef<HTMLTextAreaElement>(null);
   const restoreOpener = useRef(false);
   const endpoint = localOnly ? null : configuredEndpoint();
+  const active = phase !== 'idle';
   const reviewing = phase === 'device' || phase === 'review';
   const suggestion = reviewing ? suggestAnswer?.(draft) : null;
+  useEffect(() => { onActivityChange?.(active); }, [active, onActivityChange]);
   useEffect(() => {
     function interrupt() {
       version.current++;

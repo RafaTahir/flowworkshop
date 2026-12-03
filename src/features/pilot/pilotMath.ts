@@ -14,15 +14,26 @@ export const fields = [
 export type PilotKey = typeof fields[number]['key'];
 export type PilotValues = Partial<Record<PilotKey, number>> & { channel: typeof channels[number]; decision: typeof decisions[number]; observedOn?: string };
 export const blankPilot = (): PilotValues => ({ channel: 'Unassigned', decision: 'Undecided' });
-export function pilotProblem(value: PilotValues): string | null {
+export function pilotIssue(value: PilotValues): { field: PilotKey; message: string } | null {
   for (const field of fields) {
     const n = value[field.key];
-    if (n !== undefined && (!Number.isFinite(n) || n < 0 || n > (field.unit === 'percent' ? 100 : 1000000000) || (field.unit === 'count' && !Number.isSafeInteger(n)))) return 'Check ' + field.label.toLowerCase() + '.';
+    if (n !== undefined && (!Number.isFinite(n) || n < 0 || n > (field.unit === 'percent' ? 100 : 1000000000) || (field.unit === 'count' && !Number.isSafeInteger(n)))) {
+      return { field: field.key, message: 'Check ' + field.label.toLowerCase() + '.' };
+    }
   }
-  if (value.paid !== undefined && value.qualified !== undefined && value.paid > value.qualified) return 'Paying subscribers cannot exceed the qualified people offered this price.';
-  if (value.eligible !== undefined && value.paid !== undefined && value.eligible > value.paid) return 'People due for renewal must belong to the same paying cohort.';
-  if (value.renewed !== undefined && value.eligible !== undefined && value.renewed > value.eligible) return 'Renewals cannot exceed the number due for renewal.';
+  if (value.paid !== undefined && value.qualified !== undefined && value.paid > value.qualified) {
+    return { field: 'paid', message: 'Paying subscribers cannot exceed the qualified people offered this price.' };
+  }
+  if (value.eligible !== undefined && value.paid !== undefined && value.eligible > value.paid) {
+    return { field: 'eligible', message: 'People due for renewal must belong to the same paying cohort.' };
+  }
+  if (value.renewed !== undefined && value.eligible !== undefined && value.renewed > value.eligible) {
+    return { field: 'renewed', message: 'Renewals cannot exceed the number due for renewal.' };
+  }
   return null;
+}
+export function pilotProblem(value: PilotValues): string | null {
+  return pilotIssue(value)?.message ?? null;
 }
 function ratio(a?: number, b?: number) { return a === undefined || b === undefined || b === 0 ? null : a / b; }
 export function pilotMetrics(value: PilotValues) {

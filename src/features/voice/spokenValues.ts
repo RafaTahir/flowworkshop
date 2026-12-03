@@ -48,6 +48,16 @@ export function spokenNumber(input: string): string | null {
   return (negative ? '-' : '') + whole + decimals;
 }
 
+export function numericTileValue(input: string, { min, max, step }: { min?: string; max?: string; step?: string }): number | null {
+  const numeric = spokenNumber(input);
+  if (numeric === null || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric)) return null;
+  const value = Number(numeric);
+  if (!Number.isFinite(value) || (step === '1' && !Number.isInteger(value))) return null;
+  if (min !== undefined && value < Number(min)) return null;
+  if (max !== undefined && value > Number(max)) return null;
+  return value;
+}
+
 /** Offer a separate confirmation choice for an isolated speech homophone. */
 export function spokenDigitSuggestion(input: string): string | null {
   const word = input.trim().toLowerCase().replace(/[.!?]$/, '');

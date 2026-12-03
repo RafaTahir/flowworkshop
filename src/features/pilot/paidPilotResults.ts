@@ -1,4 +1,4 @@
-import { blankPilot, channels, fields, metricText, pilotMetrics, pilotProblem, type PilotKey } from './pilotMath.ts';
+import { blankPilot, channels, fields, metricText, pilotIssue, pilotMetrics, type PilotKey } from './pilotMath.ts';
 import { paidPilotPaymentNote, paidPilotPaymentSource } from './paidPilotGuide.ts';
 
 export { paidPilotResultFilename, paidPilotWorksheetFilename } from './paidPilotGuide.ts';
@@ -71,20 +71,24 @@ function hasExactKeys(value: Record<string, unknown>, expected: readonly string[
   return keys.length === expected.length && keys.every(key => expected.includes(key));
 }
 
-export function paidPilotProblem(value: unknown, today = paidPilotToday()): string | null {
-  if (!isRecord(value) || Object.keys(value).some(key => !cohortKeys.includes(key))) return 'Use only the aggregate cohort fields.';
+export function paidPilotIssue(value: unknown, today = paidPilotToday()): { field?: PaidPilotKey; message: string } | null {
+  if (!isRecord(value) || Object.keys(value).some(key => !cohortKeys.includes(key))) {
+    return { message: 'Use only the aggregate cohort fields.' };
+  }
   const cohort = value as PaidPilotCohort;
-  if (cohort.channel !== undefined && !paidPilotChannels.includes(cohort.channel)) return 'Choose one of the listed acquisition channels.';
+  if (cohort.channel !== undefined && !paidPilotChannels.includes(cohort.channel)) {
+    return { message: 'Choose one of the listed acquisition channels.' };
+  }
   if (cohort.observedOn !== undefined && (!isCalendarDate(cohort.observedOn) || cohort.observedOn > today)) {
-    return 'Use a valid observation date of today or earlier.';
+    return { message: 'Use a valid observation date of today or earlier.' };
   }
 
-  const problem = pilotProblem({ ...blankPilot(), ...cohort });
-  if (problem) return problem;
+  const issue = pilotIssue({ ...blankPilot(), ...cohort });
+  if (issue) return { field: paidPilotFields.find(field => field.key === issue.field)?.key, message: issue.message };
   for (const field of paidPilotFields) {
     const value = cohort[field.key];
     if (field.unit === 'money' && value !== undefined && Math.round(value * 100) / 100 !== value) {
-      return 'Enter ' + field.label.toLowerCase() + ' in whole cents.';
+      return { field: field.key, message: 'Enter ' + field.label.toLowerCase() + ' in whole cents.' };
     }
   }
 
@@ -93,11 +97,15 @@ export function paidPilotProblem(value: unknown, today = paidPilotToday()): stri
     const value = cohort[key];
     if (value === undefined) continue;
     if (previous && value > previous.value) {
-      return `${fieldLabels[key]} cannot exceed ${fieldLabels[previous.key].toLowerCase()}.`;
+      return { field: key, message: `${fieldLabels[key]} cannot exceed ${fieldLabels[previous.key].toLowerCase()}.` };
     }
     previous = { key, value };
   }
   return null;
+}
+
+export function paidPilotProblem(value: unknown, today = paidPilotToday()): string | null {
+  return paidPilotIssue(value, today)?.message ?? null;
 }
 
 function inputText(value: number | undefined, money = false): string {
