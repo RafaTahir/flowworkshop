@@ -1,4 +1,5 @@
 import { investingFilterHref, isInvestingFilter, readAnnualBalance } from '../features/entry/investingFilters';
+import { readPlanBorough } from '../features/entry/planBookmarks';
 import { atlasBasePath, atlasPath, readAtlasSelection } from '../features/nyc/boroughAtlasRoute';
 import { industryMeasurePath, readIndustryMeasure } from '../features/nyc/sectorNames';
 import { getNycResearchMetadata } from './nycResearchMetadata';
@@ -16,11 +17,19 @@ export function savedAtlasPath(value: unknown): string | null {
   return canonical === value ? canonical : null;
 }
 
+export function investingPlanBorough(value: unknown) {
+  const path = savedAtlasPath(value);
+  return path ? readAtlasSelection(new URLSearchParams(path.split('?')[1])).borough : undefined;
+}
+
 /** Remember the map that led to a guide in this browser history entry. */
 export function investingAtlasReturn(next: string, previous: string, previousMap: string | null, saved: unknown) {
   const path = next.split('?')[0];
   if (!['#/nyc/investing', '#/nyc/investing/pilot', '#/nyc/investing/paid-pilots'].includes(path)) return null;
-  return savedAtlasPath(saved) ?? savedAtlasPath(previous.slice(1)) ?? savedAtlasPath(previousMap) ?? atlasBasePath;
+  const [previousPath, previousQuery] = previous.split('?');
+  const params = new URLSearchParams(previousQuery);
+  const borough = previousPath === '#/entry/new-york' && readPlanBorough('new-york', params.get('industry') ?? '', params.get('borough'));
+  return savedAtlasPath(saved) ?? savedAtlasPath(previous.slice(1)) ?? (borough ? atlasPath({ borough, layer: 'finance' }) : savedAtlasPath(previousMap));
 }
 
 export function flowLocation(url: URL) {

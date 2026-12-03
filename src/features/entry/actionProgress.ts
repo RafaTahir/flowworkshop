@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { entryHref, publicBookmarkPrefix, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
+import { comparePlanSelections, entryHref, publicBookmarkPrefix, readPlanBorough, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
 import { actionStepIds, type ActionStepId } from './planMetadata';
 
 export { actionStepIds, type ActionStepId } from './planMetadata';
@@ -9,7 +9,8 @@ export type TrackedPlan = SavedBrief & { bookmarked: boolean; completed: ActionS
 type Snapshot = { plans: TrackedPlan[]; readable: boolean; pending: number };
 const progressPrefix = 'flow-public-action-step-v1:';
 
-const fieldKey = ({ cityId, industry, field }: Change) => JSON.stringify([cityId, industry, field]);
+const fieldKey = ({ cityId, industry, field, borough }: Change) =>
+  JSON.stringify(borough ? [cityId, industry, field, borough] : [cityId, industry, field]);
 
 function readChanges() {
   const stored = new Map<string, Change>();
@@ -23,10 +24,12 @@ function readChanges() {
     if (!key?.startsWith(progressPrefix) || storage.getItem(key) !== '1') continue;
     try {
       const parsed: unknown = JSON.parse(key.slice(progressPrefix.length));
-      if (!Array.isArray(parsed) || parsed.length !== 3) continue;
-      const [cityId, industry, field] = parsed;
+      if (!Array.isArray(parsed) || (parsed.length !== 3 && parsed.length !== 4)) continue;
+      const [cityId, industry, field, candidate] = parsed;
       if (typeof cityId !== 'string' || typeof industry !== 'string' || !actionStepIds.includes(field)) continue;
-      const change = { cityId, industry, field, checked: true };
+      const borough = readPlanBorough(cityId, industry, candidate);
+      if (parsed.length === 4 && !borough) continue;
+      const change = { cityId, industry, ...(borough && { borough }), field, checked: true };
       stored.set(fieldKey(change), change);
     } catch { /* Ignore a malformed entry. */ }
   }
@@ -34,8 +37,8 @@ function readChanges() {
 }
 
 function persist(change: Change) {
-  const { cityId, industry, field, checked } = change;
-  if (field === 'bookmark') return saveSelection({ cityId, industry }, checked);
+  const { field, checked, ...selection } = change;
+  if (field === 'bookmark') return saveSelection(selection, checked);
   const key = progressPrefix + fieldKey(change);
   // Each task has its own key, so edits in different tabs cannot erase other tasks.
   if (checked) window.localStorage.setItem(key, '1');
@@ -56,13 +59,14 @@ export function createPlanTracker() {
     const rows = new Map<string, TrackedPlan>();
     for (const change of fields.values()) {
       if (!change.checked) continue;
-      const key = entryHref(change.cityId, change.industry);
-      const row = rows.get(key) ?? { cityId: change.cityId, industry: change.industry, bookmarked: false, completed: [] };
+      const { cityId, industry, borough } = change;
+      const key = entryHref(cityId, industry, borough);
+      const row = rows.get(key) ?? { cityId, industry, ...(borough && { borough }), bookmarked: false, completed: [] };
       if (change.field === 'bookmark') row.bookmarked = true;
       else row.completed.push(change.field);
       rows.set(key, row);
     }
-    const plans = Array.from(rows.values()).sort((a, b) => a.cityId.localeCompare(b.cityId) || a.industry.localeCompare(b.industry));
+    const plans = Array.from(rows.values()).sort(comparePlanSelections);
     for (const plan of plans) plan.completed.sort((a, b) => actionStepIds.indexOf(a) - actionStepIds.indexOf(b));
     const next = { plans, readable, pending: pending.size };
     if (JSON.stringify(snapshot) === JSON.stringify(next)) return;
@@ -108,6 +112,7 @@ export function createPlanTracker() {
       };
     },
     set(selection: SavedBrief, field: Field, checked: boolean) {
+      if (selection.borough !== undefined && !readPlanBorough(selection.cityId, selection.industry, selection.borough)) return;
       tryWrite({ ...selection, field, checked });
       refresh();
     },

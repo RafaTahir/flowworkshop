@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { investingPlanBorough } from '../../lib/publicResearchLocation';
+import { boroughPlanTitle, entryHref } from '../entry/planBookmarks';
+import { atlasBasePath } from '../nyc/boroughAtlasRoute';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
@@ -64,6 +67,7 @@ export default function ScreeningPilot() {
   const total = tallyTotal(tally);
   const full = total >= screeningLimit;
   const invalid = storage === 'invalid';
+  const planBorough = investingPlanBorough(window.history.state?.flowAtlasReturn);
   const options = total % 2 === 0 ? screeningOptions : [screeningOptions[1], screeningOptions[0], screeningOptions[2]];
 
   useEffect(() => {
@@ -203,7 +207,8 @@ export default function ScreeningPilot() {
     <nav aria-label="Next research steps" className="fe-crosslinks">
       <a href="/nyc/investing/paid-pilots">Compare paid pilots</a>
       <a href="/nyc/investing?filter=screening">Compare screening services</a>
-      <a href="/#/entry/new-york?industry=52&day=90">Open the finance action plan</a>
+      {planBorough ? <a href={'/' + entryHref('new-york', '52', planBorough) + '&day=90'}>Open the {boroughPlanTitle(planBorough)}</a> :
+        <a href={atlasBasePath}>Choose a borough for your launch plan</a>}
       {workspaceConfig && <a href="/#/client">Open the private workspace for paid pilots</a>}
     </nav>
   </article>;

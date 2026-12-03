@@ -9,7 +9,7 @@ const result = await build({
 });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', result.outputFiles[0].text)(createRequire(import.meta.url), mod, mod.exports);
-const { createPlanTracker, GLOBE_CITIES, buildActionPlan, checklistStatus, formatActionPlan, industryChoices, saveSelection, actionStepIds } = mod.exports;
+const { createPlanTracker, GLOBE_CITIES, buildActionPlan, checklistStatus, formatActionPlan, industryChoices, saveSelection, readSavedBriefs, entryHref, actionStepIds } = mod.exports;
 const finance = { cityId: 'new-york', industry: '52' };
 const general = { cityId: 'new-york', industry: 'all' };
 
@@ -85,6 +85,48 @@ test('blocked reads and writes retain session progress and retry only the latest
   assert.equal(store.getSnapshot().pending, 0);
   assert.equal(entries.size, 1);
   assert.deepEqual(createPlanTracker().getSnapshot().plans, store.getSnapshot().plans);
+  stop();
+});
+
+test('borough tasks and bookmarks reopen separately from generic finance, and malformed scoped keys cannot overwrite either', t => {
+  const { entries, events, mode } = setup(t);
+  const queens = { ...finance, borough: 'queens' }, bronx = { ...finance, borough: 'bronx' };
+  const tracker = createPlanTracker();
+  const second = createPlanTracker();
+  const stop = second.subscribe(() => {});
+  tracker.set(finance, 'customers', true);
+  tracker.set(finance, 'bookmark', true);
+  tracker.set(queens, 'customers', true);
+  tracker.set(queens, 'bookmark', true);
+  tracker.set(bronx, 'pilot', true);
+  const bookmark = 'flow-public-action-plan-v1:', step = 'flow-public-action-step-v1:';
+  assert.equal(entries.get(step + '["new-york","52","customers"]'), '1');
+  assert.equal(entries.get(step + '["new-york","52","customers","queens"]'), '1');
+  assert.equal(entries.get(bookmark + '#/entry/new-york?industry=52'), JSON.stringify(finance));
+  assert.equal(entries.get(bookmark + '#/entry/new-york?industry=52&borough=queens'), JSON.stringify(queens));
+  entries.set(step + '["new-york","52","decision",null]', '1');
+  entries.set(step + '["london","52","results","queens"]', '1');
+  entries.set(step + '["new-york","52","decision","queenz"]', '1');
+  entries.set(bookmark + '#/entry/new-york?industry=52&borough=brooklyn', JSON.stringify(queens));
+  entries.set(bookmark + '#/entry/new-york?industry=72&borough=queens', JSON.stringify({ ...queens, industry: '72' }));
+  events.dispatchEvent(new Event('storage'));
+  assert.deepEqual(readSavedBriefs(), [finance, queens]);
+  const rows = second.getSnapshot().plans;
+  assert.deepEqual(rows.map(({ borough, completed }) => [borough, completed]), [[undefined, ['customers']], ['bronx', ['pilot']], ['queens', ['customers']]]);
+  assert.deepEqual(createPlanTracker().getSnapshot().plans, rows);
+  mode.write = false;
+  tracker.set(queens, 'customers', false);
+  tracker.set(queens, 'bookmark', false);
+  tracker.set(bronx, 'bookmark', true);
+  assert.equal(tracker.getSnapshot().pending, 3);
+  mode.write = true;
+  tracker.retry();
+  assert.deepEqual(readSavedBriefs(), [finance, bronx]);
+  assert.ok(!tracker.getSnapshot().plans.some(row => row.borough === 'queens'));
+  assert.ok(entries.has(step + '["new-york","52","customers"]'));
+  assert.equal(entryHref('new-york', '52', 'bronx'), '#/entry/new-york?industry=52&borough=bronx');
+  assert.equal(entryHref('new-york', '72', 'bronx'), '#/entry/new-york?industry=72');
+  assert.equal(entryHref('new-york', '52', 'unrecognized'), '#/entry/new-york?industry=52');
   stop();
 });
 

@@ -9,7 +9,7 @@ const bundle = await build({
 });
 const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, URLSearchParams, atob });
-const { flowLocation, investingAtlasReturn, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+const { flowLocation, investingAtlasReturn, investingPlanBorough, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
 
 test('guide history can restore only a canonical borough map, including after filtering or a pilot visit', () => {
   const map = '/nyc/muslim-markets?borough=queens&layer=affiliation';
@@ -19,9 +19,14 @@ test('guide history can restore only a canonical borough map, including after fi
   assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', '#/nyc/investing/pilot', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/investing', '#/nyc/investing/paid-pilots', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
+  assert.equal(investingPlanBorough(map), 'queens');
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing', '#/nyc/muslim-markets', null)), 'manhattan');
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null)), undefined);
+  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/entry/new-york?industry=52&borough=brooklyn', null)), 'brooklyn');
   for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
     assert.equal(savedAtlasPath(input), null);
-    assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), '/nyc/muslim-markets');
+    assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), null);
+    assert.equal(investingPlanBorough(input), undefined);
   }
 });
 
@@ -71,6 +76,8 @@ test('shared research addresses keep supported filters and keep private links in
 test('browser titles distinguish public journeys and keep private link parameters out of tab history', () => {
   assert.equal(pageTitle('#/nyc/sources?topic=households'), 'New York research sources · Flow');
   assert.equal(pageTitle('#/entry/new-york?industry=52'), 'New York City action plan · Flow');
+  assert.equal(pageTitle('#/entry/new-york?industry=52&borough=queens'), 'Queens halal investing launch plan · Flow');
+  assert.equal(pageTitle('#/entry/new-york?industry=72&borough=queens'), 'New York City action plan · Flow');
   assert.equal(pageTitle('#/markets/london'), 'Choose an industry in London · Flow');
   assert.equal(pageTitle('#/client?token_hash=private'), 'Private client workspace · Flow');
   assert.equal(pageTitle('#/city/london/launch-path'), 'London launch guide · Flow');

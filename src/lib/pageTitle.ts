@@ -1,4 +1,5 @@
 import { GLOBE_CITIES } from '../data/globeCities';
+import { boroughPlanTitle, readPlanBorough } from '../features/entry/planBookmarks';
 import { getNycResearchMetadata } from './nycResearchMetadata';
 
 const pages: Record<string, string> = {
@@ -30,7 +31,11 @@ export function pageTitle(hash: string) {
     if (city && section === 'city') {
       const part = Object.prototype.hasOwnProperty.call(citySections, detail) ? citySections[detail] : 'guide';
       label = city.name + ' ' + part;
-    } else if (city && section === 'entry') label = city.name + ' action plan';
+    } else if (city && section === 'entry') {
+      const params = new URLSearchParams(hash.split('?')[1]);
+      const borough = readPlanBorough(city.id, params.get('industry') ?? '', params.get('borough'));
+      label = borough ? boroughPlanTitle(borough) : city.name + ' action plan';
+    }
     else if (city && section === 'markets') label = 'Choose an industry in ' + city.name;
     else if (section === 'research') label = pages['/research'];
     else if (path === 'city-directory') label = pages['/globe'];
