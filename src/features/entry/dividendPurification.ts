@@ -34,7 +34,7 @@ export const dividendPurification = {
       sources: [
         { title: 'SP Funds quarterly purification factors', url: 'https://www.sp-funds.com/purification-calculator/' },
         { title: 'SPUS distribution history', url: 'https://www.sp-funds.com/spus/#distribution' },
-        { title: 'SPUS Sharia auditor report, item 6', url: 'https://www.sp-funds.com/wp-content/uploads/SPUS-Shariah-Auditors-Report-2025-SP-Funds.pdf#page=2' },
+        { title: 'SPUS Sharia auditor report, August 2025, item 6', url: 'https://www.sp-funds.com/wp-content/uploads/SPUS-Shariah-Auditors-Report-2025-SP-Funds.pdf#page=2' },
       ],
     },
   ],

@@ -4,6 +4,7 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -321,7 +322,17 @@ function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
     ${paragraphs([product.service, product.cost, product.question])}
+    ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');
+}
+
+function dividendPurificationMarkup() {
+  const { heading, description, examples } = dividendPurification;
+  const rows = examples.map(example => `<li><h3>${escapeHtml(example.title)}</h3>
+    ${paragraphs([example.period, example.calculation, example.responsibility])}
+    ${linkList(example.sources)}</li>`).join('\n');
+  return `<details><summary>${escapeHtml(heading)}</summary>
+    <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p><ul>${rows}</ul></details>`;
 }
 
 function demandEvidenceMarkup() {
@@ -340,6 +351,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const content = sections.map(section => {
     const id = escapeHtml(section.id);
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
+      ${section.id === 'fi-checks' ? dividendPurificationMarkup() : ''}
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
       ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}

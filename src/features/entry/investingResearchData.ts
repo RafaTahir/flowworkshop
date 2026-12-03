@@ -2,6 +2,7 @@ import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualB
 import { spokenNumber } from '../voice/spokenValues.ts';
 import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
+import { formatDividendPurification } from './dividendPurification.ts';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
@@ -298,7 +299,7 @@ export function investingResearchText(balance: AnnualBalance = defaultAnnualBala
     'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
-    '', 'What to check before launch', ...investingChecks.flatMap(findingLines),
+    '', 'What to check before launch', formatDividendPurification(), ...investingChecks.flatMap(findingLines),
     'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');

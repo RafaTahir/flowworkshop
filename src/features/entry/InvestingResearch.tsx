@@ -9,6 +9,7 @@ import {
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
+import { dividendPurification } from './dividendPurification';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -79,10 +80,11 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   useEffect(() => {
     function focusFragment() {
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
-      const atCosts = window.location.hash === '#fi-costs';
-      if (!section && !atCosts) return;
-      if (atCosts && costs.current) costs.current.open = true;
-      const heading = document.getElementById(section?.id ?? 'fi-costs');
+      const id = window.location.hash.slice(1);
+      if (!section && id !== 'fi-costs' && id !== 'fi-purification') return;
+      const heading = document.getElementById(id);
+      const disclosure = heading?.closest('details');
+      if (disclosure) disclosure.open = true;
       heading?.focus({ preventScroll: true });
       heading?.scrollIntoView({ block: 'start' });
     }
@@ -181,7 +183,9 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             <dl>
               <div><dt>What’s included</dt><dd>{product.service}</dd></div>
               <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
-              <div><dt>Ask before choosing</dt><dd>{product.question}</dd></div>
+              <div><dt>Ask before choosing</dt><dd>{product.question}
+                {product.kind === 'fund' && <> <a href="#fi-purification">See two dividend purification examples</a></>}
+              </dd></div>
             </dl>
             <Sources sources={product.sources} />
           </details>
@@ -209,6 +213,19 @@ export default function InvestingResearch({ selected = null, balanceParam = null
 
     <section className="fi-findings" aria-labelledby={launch.id}>
       <h2 id={launch.id} tabIndex={-1}>{launch.heading}</h2>
+      <details className="fi-purification">
+        <summary>{dividendPurification.heading}</summary>
+        <p id="fi-purification" tabIndex={-1}>{dividendPurification.description}</p>
+        <ul className="fi-purification-examples" role="list">
+          {dividendPurification.examples.map(example => <li key={example.fund} className="fi-evidence">
+            <h3>{example.title}</h3>
+            <p className="fi-period">{example.period}</p>
+            <p>{example.calculation}</p>
+            <p className="fi-question">{example.responsibility}</p>
+            <Sources sources={example.sources} />
+          </li>)}
+        </ul>
+      </details>
       <ul className="fi-evidence-list" role="list">
         {investingChecks.map(finding => <li key={finding.title} className="fi-evidence">
           <h3>{finding.title}</h3>
