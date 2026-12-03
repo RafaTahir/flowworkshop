@@ -212,27 +212,55 @@ try {
   console.log('Desktop keyboard and synthetic dictation, Back/Forward, consent, tab isolation, reload, undo and actual tally download passed.');
 
   await withPage(mobile, false, async page => {
+    const speak = button(page, 'Speak my choice');
+    const count = button(page, 'Count this answer');
+    const review = page.getByRole('textbox', { name: 'Review your spoken answer' });
     await page.goto(pilot, { waitUntil: 'domcontentloaded' });
     await expectTally(page, [0, 0, 0]);
     await tap(button(page, 'Start an interview'));
     await expectQuestion(page);
     assert.ok(await page.evaluate(width => document.documentElement.scrollWidth <= width + 1, phoneWidth));
     await tap(button(page, choices[1]));
+    await tap(speak);
+    await review.fill('free stock status');
+    assert.ok(await count.isDisabled());
     await tap(button(page, 'Skip without answering'));
     await expectHandback(page, 'Interview skipped');
     await tap(button(page, 'Return to tally'));
     await expectTally(page, [0, 0, 0]);
     await tap(button(page, 'Start an interview'));
     await expectQuestion(page);
-    await tap(button(page, choices[2]));
-    await tap(button(page, 'Count this answer'));
+    await tap(button(page, choices[0]));
+    await tap(speak);
+    await review.fill('$5 monthly plan');
+    assert.ok(await count.isDisabled(), 'An earlier tile must not be counted during spoken review');
+    await tap(button(page, 'Cancel'));
+    assert.equal(await button(page, choices[0]).getAttribute('aria-pressed'), 'true');
+    assert.ok(await count.isEnabled());
+    await tap(speak);
+    await review.fill('$5 monthly plan');
+    await tap(button(page, 'Use this answer'));
+    assert.equal(await button(page, choices[1]).getAttribute('aria-pressed'), 'true');
+    await tap(count);
     await expectHandback(page, 'Answer counted');
     await tap(button(page, 'Return to tally'));
-    await expectTally(page, [0, 0, 1]);
+    await expectTally(page, [0, 1, 0]);
+
+    await tap(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await tap(button(page, choices[2]));
+    await tap(speak);
+    await review.fill('free stock status');
+    await tap(button(page, choices[2]));
+    await review.waitFor({ state: 'detached' });
+    await tap(count);
+    await expectHandback(page, 'Answer counted');
+    await tap(button(page, 'Return to tally'));
+    await expectTally(page, [0, 1, 1]);
     assert.match(await readDownload(page, tap), /Neither option[^\n]*\b1\b/i);
     await tap(button(page, 'Start a new tally'));
     await tap(button(page, 'Keep tally'));
-    await expectTally(page, [0, 0, 1]);
+    await expectTally(page, [0, 1, 1]);
     await tap(button(page, 'Start a new tally'));
     await tap(button(page, 'Clear this tally'));
     await expectTally(page, [0, 0, 0]);
@@ -261,7 +289,7 @@ try {
     await page.getByText(/4 of 9 answers so far/).waitFor();
     assert.equal(await page.getByRole('heading', { name: 'Next paid test' }).count(), 0);
   });
-  console.log(`Mobile (${phoneWidth}px) touch flow, private handback, completed tie, matching download and undo passed.`);
+  console.log(`Mobile (${phoneWidth}px) pending voice review, cancel, confirm, tile override, skip, completed tie, download and undo passed.`);
 
   await withPage(desktop, true, async page => {
     await page.goto(pilot, { waitUntil: 'domcontentloaded' });
