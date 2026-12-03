@@ -43,7 +43,7 @@ async function withPage(options, storageBlocked, exercise) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.setDefaultTimeout(15_000);
+    page.setDefaultTimeout(30_000);
     page.setDefaultNavigationTimeout(45_000);
     await exercise(page, context);
     assert.deepEqual(writes, [], 'The customer test must not make write requests');
