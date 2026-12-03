@@ -2,6 +2,7 @@ import { ArrowUpRight, Bookmark, NotebookPen } from 'lucide-react';
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { buildActionPlan, checklistStatus } from './actionPlan';
 import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
+import { boroughInvestingPlanPath } from './boroughInvestingRoute';
 import { boroughPlanTitle } from './planBookmarks';
 import { usePlanTracking } from './actionProgress';
 import { ProgressNotice } from './ProgressNotice';
@@ -18,7 +19,8 @@ export default function SavedWork() {
     const plan = record.borough ? buildBoroughInvestingPlan(record.borough) : buildActionPlan(city, choice?.id ?? 'all', choice?.label ?? 'All industries');
     const status = checklistStatus(plan.phases, record.completed);
     const label = record.borough ? boroughPlanTitle(record.borough) : choice?.label ?? record.industry;
-    return [{ ...record, city: city.name, label, status, href: entryHref(record.cityId, record.industry, record.borough) }];
+    const href = record.borough ? boroughInvestingPlanPath(record.borough) : entryHref(record.cityId, record.industry);
+    return [{ ...record, city: city.name, label, status, href }];
   });
   return <div className="fe-wrap fe-page"><a className="fe-back" href="#/">‹ Home</a>
     <h1>Saved work</h1><p className="fe-lede">Reopen a bookmark or continue a checklist saved in this browser.</p>

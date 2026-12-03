@@ -69,6 +69,14 @@ try {
       await page.goBack();
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
       await activate(runTest);
+      const launchPlan = link(page, 'Open the Queens halal investing launch plan');
+      const launchPath = '/nyc/investing/launch-plans/queens?day=90';
+      assert.equal(await launchPlan.getAttribute('href'), launchPath);
+      await activate(launchPlan);
+      await page.waitForURL(origin + launchPath);
+      await page.getByRole('heading', { name: 'Queens halal investing launch plan', exact: true }).waitFor();
+      await activate(link(page, 'Run the one-question screening test'));
+      assert.equal(await launchPlan.getAttribute('href'), launchPath);
       await activate(link(page, '‹ Investing guide'));
       await expectGuideReturn(page, queens);
       await activate(link(page, 'Open the borough map'));
@@ -84,6 +92,9 @@ try {
       const direct = await context.newPage();
       await direct.goto(origin + guide);
       await expectGuideReturn(direct, atlas);
+      await activate(link(direct, 'Run a customer test'));
+      assert.equal(await link(direct, 'Choose a borough for your launch plan').getAttribute('href'), atlas);
+      await direct.goBack();
       await activate(link(direct, 'Open the borough map'));
       await expectBorough(direct, atlas, 'Manhattan', 'Islamic finance programs');
       console.log(`${width}px ${mobile ? 'touch' : 'keyboard'} passed atlas selection, guide filters/reload, pilot, browser Back and direct guide.`);

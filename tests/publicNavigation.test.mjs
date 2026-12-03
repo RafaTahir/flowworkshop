@@ -23,6 +23,10 @@ test('guide history can restore only a canonical borough map, including after fi
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing', '#/nyc/muslim-markets', null)), 'manhattan');
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null)), undefined);
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/entry/new-york?industry=52&borough=brooklyn', null)), 'brooklyn');
+  const queensPlan = '#/entry/new-york?industry=52&borough=queens';
+  assert.equal(investingAtlasReturn(queensPlan, '#/nyc/investing/pilot', map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', queensPlan, map, null), map);
+  assert.equal(investingAtlasReturn(queensPlan, '#/saved', '/nyc/muslim-markets?borough=bronx', null), '/nyc/muslim-markets?borough=queens');
   for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
     assert.equal(savedAtlasPath(input), null);
     assert.equal(investingAtlasReturn('#/nyc/investing', '', null, input), null);
