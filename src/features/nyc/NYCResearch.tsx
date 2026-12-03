@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
+import { comparisonStartHref } from '../comparison/comparisonRoute';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
@@ -411,7 +412,7 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
       </div>
       <div className="nyc-sector-actions">
         <a className="nyc-button nyc-primary" href={`/#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
-        <a className="nyc-button" href={`/#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
+        <a className="nyc-button" href={'/' + comparisonStartHref(brief.code)}>Compare two industries</a>
         <a className="nyc-button" href={buyerBriefPath}>Explore City buyers</a>
       </div>
     </section>

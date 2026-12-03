@@ -1,4 +1,5 @@
 .flow-comparison { max-width: 1060px; }
+.flow-comparison h1:focus-visible { outline: 3px solid var(--fe-ink); outline-offset: 4px; }
 .flow-comparison h2 { margin-bottom: 12px; }
 .flow-compare-selectors, .flow-compare-interviews { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .flow-compare-selector {

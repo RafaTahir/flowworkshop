@@ -2,11 +2,28 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { comparisonStartHref, comparisonStartingSector } from '../src/features/comparison/comparisonRoute.ts';
 
 const bundle = await build({ stdin: { contents: "export * from './src/features/comparison/comparison'; export * from './src/features/nyc';", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', write: false });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(createRequire(import.meta.url), mod, mod.exports);
 const { comparisonPair, comparisonHref, comparisonContent, comparisonDownload, boroughValue, totalValue, measures, NYC_SECTOR_CODES, NYC_BOROUGHS } = mod.exports;
+
+test('sector handoffs reserve the first industry until a second industry is chosen', () => {
+  for (const code of NYC_SECTOR_CODES) {
+    const route = comparisonStartHref(code);
+    assert.equal(route, '#/nyc/compare?left=' + code + '&choose=right');
+    assert.equal(comparisonStartingSector(route), code);
+  }
+
+  for (const route of ['#/nyc/compare', '#/nyc/compare?left=23', '#/nyc/compare?left=bad&choose=right',
+    '#/nyc/compare?left=23&choose=left', '#/nyc/compare?choose=right', '#/nyc/compare?left=23&choose=right&right=31-33']) {
+    assert.equal(comparisonStartingSector(route), null);
+  }
+  assert.deepEqual(comparisonPair('#/nyc/compare?left=23'), { left: '23', right: '44-45', measure: 'establishments' });
+  assert.deepEqual(comparisonPair('#/nyc/compare?left=23&choose=right&right=31-33&measure=jobs'),
+    { left: '23', right: '31-33', measure: 'jobs' });
+});
 
 test('comparison links round-trip, reject duplicate or unsupported sectors and select the requested measure', () => {
   assert.deepEqual(comparisonPair('#/nyc/compare'), { left:'52', right:'44-45', measure:'establishments' });
