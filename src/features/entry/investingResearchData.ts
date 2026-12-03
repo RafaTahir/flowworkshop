@@ -92,12 +92,14 @@ export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
     summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.',
-    service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
+    service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Its read-only AI assistant connector launched November 12, 2026. With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them. Free trials exclude the connector. In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
     cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
     question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
-      source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
+      source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'),
+      source('Zoya assistant connector launch · November 12, 2026', 'https://blog.zoya.finance/introducing-the-zoya-mcp/'),
+      source('Zoya assistant connector access and permissions', 'https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp')],
   },
   {
     name: 'Musaffa Premium', kind: 'screening',

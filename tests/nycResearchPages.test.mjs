@@ -489,6 +489,9 @@ test('before JavaScript loads every provider has a readable service, fee and pri
     for (const detail of [product.price, product.service, product.cost, product.question]) assert.ok(panel.includes(escape(detail)));
     for (const item of product.sources) assert.ok(panel.includes(`href="${escape(item.url)}"`));
   });
+  const zoya = panels.find(([, panel]) => panel.startsWith('<summary>Zoya Pro</summary>'))?.[1];
+  assert.match(zoya, /read-only AI assistant connector launched November 12, 2026.*With paid Pro.*filing dates.*Free trials exclude the connector.*In the Zoya app.*broker executes the trades/);
+  assert.ok(zoya.includes('href="https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp"'));
 });
 
 test('static screening examples use closed disclosures and direct links to the enclosed views and downloads', async () => {
