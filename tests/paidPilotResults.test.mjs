@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { paidPilotPaymentNote, paidPilotPaymentSource } from '../src/features/pilot/paidPilotGuide.ts';
+import { formatPaidPilotTerms, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import {
   blankPaidPilotResults, formatPaidPilotResults, formatPaidPilotWorksheet,
   paidPilotArms, paidPilotChannels, paidPilotFields, paidPilotMethods, paidPilotMetrics,
-  paidPilotProblem, paidPilotResultFilename, paidPilotToday, paidPilotWorksheetFilename,
+  paidPilotProblem, paidPilotReading, paidPilotResultFilename, paidPilotToday, paidPilotWorksheetFilename,
   parsePaidPilotResults, serializePaidPilotResults,
 } from '../src/features/pilot/paidPilotResults.ts';
 
@@ -49,6 +50,68 @@ test('observed zero, missing inputs and known zero denominators have distinct ou
   assert.equal(undefinedRatios[1].denominator.value, 0);
   assert.match(undefinedRatios[1].detail, /\$50\.00 acquisition spend ÷ 0 first-month paying subscribers/);
   assert.ok(undefinedRatios.every(metric => metric.actual === null));
+});
+
+test('the reading keeps exact cohort counts, prices and cutoffs with the observed measures', () => {
+  const reading = paidPilotReading(outcomes, today);
+  assert.deepEqual(reading.lines, [
+    'Cohort A recorded 8 first-month paying subscribers from 40 qualified offers. Cohort B recorded 3 first-month paying subscribers from 30 qualified offers.',
+    'Cohort A recorded $12.50 in acquisition spend per first-month payer. Cohort B recorded $24.00 in acquisition spend per first-month payer.',
+    'Cohort A recorded 4 successful second-month payments among 5 subscribers due for renewal. Cohort B recorded 1 successful second-month payment among 2 subscribers due for renewal.',
+  ]);
+  assert.deepEqual(reading.context, [
+    'Recorded monthly prices and observation dates differ (A $5.00 through 2026-11-30 and B $5.75 through 2026-12-01).',
+  ]);
+  assert.equal(reading.next, null);
+  const text = formatPaidPilotResults(outcomes, today);
+  for (const sentence of [...reading.lines, ...reading.context]) assert.ok(text.includes(sentence));
+  assert.doesNotMatch(text, /Next measure/);
+});
+
+test('the reading recommends the earliest missing operand that can help measure the pilot', () => {
+  const blank = paidPilotReading(blankPaidPilotResults(), today);
+  assert.deepEqual(blank, {
+    lines: [], context: [],
+    next: { arm: 'A', metric: 'conversion', field: 'qualified', label: 'Enter qualified offers for Cohort A' },
+  });
+  const offers = { A: { qualified: 10 }, B: outcomes.B };
+  assert.equal(paidPilotReading(offers, today).next.field, 'paid');
+  assert.match(paidPilotReading(offers, today).lines[0], /10 qualified offers\. First-month payers are unknown/);
+  assert.match(formatPaidPilotResults(offers, today), /Next measure · Enter first-month paying subscribers for Cohort A/);
+  assert.equal(paidPilotReading({ A: { qualified: 10, paid: 2 }, B: {} }, today).next.arm, 'B');
+  assert.equal(paidPilotReading({ A: { qualified: 10, paid: 2 }, B: outcomes.B }, today).next.field, 'spend');
+  const acquisition = { qualified: 10, paid: 2, spend: 24 };
+  assert.equal(paidPilotReading({ A: acquisition, B: outcomes.B }, today).next.field, 'eligible');
+  assert.equal(paidPilotReading({ A: { ...acquisition, eligible: 1 }, B: outcomes.B }, today).next.field, 'renewed');
+
+  const zero = { qualified: 5, paid: 0, spend: 50, eligible: 0 };
+  const withoutPayers = paidPilotReading({ A: zero, B: zero }, today);
+  assert.equal(withoutPayers.next, null);
+  assert.match(withoutPayers.lines[0], /0 first-month paying subscribers from 5 qualified offers/);
+  assert.match(withoutPayers.lines[1], /\$50\.00 acquisition spend with 0 first-month payers/);
+  assert.equal(paidPilotReading({ A: { ...acquisition, eligible: 0 }, B: outcomes.B }, today).next, null);
+  assert.match(paidPilotReading({ A: { ...acquisition, eligible: 0 }, B: outcomes.B }, today).lines[2], /Cohort A recorded 0 subscribers due/);
+  assert.equal(paidPilotReading({ A: { qualified: 0 }, B: { qualified: 0 } }, today).next, null);
+  const invalid = paidPilotReading({ A: { paid: -5 }, B: {} }, today);
+  assert.deepEqual(invalid.lines, []);
+  assert.equal(invalid.next.arm, 'B');
+  assert.match(invalid.context[0], /Check Cohort A/);
+  assert.doesNotMatch(formatPaidPilotWorksheet(), /Reading so far|Next measure/);
+});
+
+test('exact counts survive rounding and signed zero has ordinary zero results', () => {
+  const close = { A: { qualified: 10000, paid: 9999 }, B: { qualified: 10000, paid: 10000 } };
+  assert.equal(paidPilotMetrics(close.A, today)[0].value, '100%');
+  assert.match(paidPilotReading(close, today).lines[0], /9,999 first-month paying subscribers from 10,000 qualified offers/);
+  const signed = { A: { qualified: 30, paid: -0, price: -0 }, B: { qualified: 12, paid: 4, spend: -0 } };
+  const conversion = paidPilotMetrics(signed.A, today)[0];
+  const acquisition = paidPilotMetrics(signed.B, today)[1];
+  assert.equal(conversion.value, '0%');
+  assert.equal(conversion.actual, 0);
+  assert.equal(conversion.numerator.value, 0);
+  assert.equal(acquisition.value, '$0.00');
+  assert.equal(acquisition.actual, 0);
+  assert.doesNotMatch(formatPaidPilotResults(signed, today), /-0|-\$0\.00/);
 });
 
 test('amount, count, channel and calendar validation permit partial records', () => {
@@ -129,5 +192,9 @@ test('results and the blank worksheet share cohort labels, methods and the payme
   assert.match(worksheet, /Qualified people offered this price · ________/);
   assert.match(worksheet, /Month-two renewal · ________/);
   assert.doesNotMatch(worksheet, /Education event|2026-11-30|20%|\$12\.50/);
+  assert.ok(worksheet.endsWith(formatPaidPilotTerms()));
+  assert.ok(worksheet.indexOf('Calculation methods') < worksheet.indexOf(paidPilotTerms.title));
+  for (const { label } of paidPilotFields) assert.equal(worksheet.split(label + ' · ________').length - 1, 2);
+  for (const { title, url } of paidPilotTerms.sources) assert.ok(worksheet.includes(title + ' · ' + url));
   assert.throws(() => formatPaidPilotResults({ A: { paid: 2, qualified: 1 }, B: {} }, today), /cannot exceed/);
 });

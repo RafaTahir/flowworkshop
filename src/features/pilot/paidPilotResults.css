@@ -27,7 +27,16 @@
 .pp-cohort-details .fe-small-link, .pp-reset-trigger { padding: .35rem 0; min-height: 44px; text-decoration: underline; }
 .pp-page .pp-error, .pp-warning { padding: .7rem .85rem; border-left: 3px solid #a65c14; color: #663b10; background: #fff5e4; }
 .pp-page h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+.pp-page #pp-comparison { scroll-margin-top: 1rem; }
+.pp-page #pp-comparison:focus-visible { outline: 2px solid #267950; outline-offset: 4px; }
+.pp-view { min-height: 44px; text-decoration: underline; text-underline-offset: .2em; text-align: start; }
+.pp-page .pp-actions svg, .pp-view svg { flex-shrink: 0; }
+.pp-reading { max-width: 72ch; padding: .1rem 0 .1rem 1rem; border-left: 3px solid #578466; }
+.pp-reading p + p { margin-top: .5rem; }
+.pp-reading .pp-context { color: var(--fe-muted); font-size: .93rem; }
+.pp-reading .pp-view { margin-top: .25rem; }
 .pp-table { width: 100%; table-layout: fixed; border-collapse: collapse; color: var(--fe-ink); }
+.pp-page .pp-table { margin-top: 1.25rem; }
 .pp-table th, .pp-table td { text-align: left; vertical-align: top; padding: .75rem .6rem; border-bottom: 1px solid var(--fe-line); }
 .pp-table th:first-child { width: 24%; }
 .pp-table thead { background: #e6eee4; }

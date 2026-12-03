@@ -1,5 +1,6 @@
 import { blankPilot, channels, fields, metricText, pilotIssue, pilotMetrics, type PilotKey } from './pilotMath.ts';
 import { paidPilotPaymentNote, paidPilotPaymentSource } from './paidPilotGuide.ts';
+import { formatPaidPilotTerms } from './paidPilotRenewal.ts';
 
 export { paidPilotResultFilename, paidPilotWorksheetFilename } from './paidPilotGuide.ts';
 
@@ -29,6 +30,7 @@ const metricInputs = [
   { id: 'acquisition', numerator: 'spend', denominator: 'paid' },
   { id: 'renewal', numerator: 'renewed', denominator: 'eligible' },
 ] as const;
+type PaidPilotMetricId = typeof metricInputs[number]['id'];
 const operandLabels = {
   qualified: ['qualified offer', 'qualified offers'],
   paid: ['first-month paying subscriber', 'first-month paying subscribers'],
@@ -36,6 +38,12 @@ const operandLabels = {
   eligible: ['subscriber due for renewal', 'subscribers due for renewal'],
   renewed: ['successful second-month payment', 'successful second-month payments'],
 } as const;
+type PaidPilotNextEntry = {
+  arm: PaidPilotArm;
+  metric: PaidPilotMetricId;
+  field: keyof typeof operandLabels;
+  label: string;
+};
 
 export const paidPilotMethods = [
   'Count each qualified person once per cohort. Count completed payments through the observation date.',
@@ -110,7 +118,8 @@ export function paidPilotProblem(value: unknown, today = paidPilotToday()): stri
 
 function inputText(value: number | undefined, money = false): string {
   if (value === undefined) return 'Unknown';
-  return money ? metricText(value, 'USD') : value.toLocaleString('en-US');
+  const amount = value === 0 ? 0 : value;
+  return money ? metricText(amount, 'USD') : amount.toLocaleString('en-US');
 }
 
 function operandText(key: keyof typeof operandLabels, value?: number) {
@@ -131,17 +140,94 @@ export function paidPilotMetrics(cohort: PaidPilotCohort, today = paidPilotToday
     const { id, numerator, denominator } = metricInputs[index];
     const a = values[numerator];
     const b = values[denominator];
+    const result = actual === 0 ? 0 : actual;
     const operation = `${operandText(numerator, a)} ÷ ${operandText(denominator, b)}`;
     const status: PaidPilotMetricStatus = problem ? 'invalid' : b === 0 ? 'zero-denominator' : actual === null ? 'missing' : 'calculated';
     return {
       id, name, status, unit,
-      actual,
-      value: problem ? 'Invalid inputs' : b === 0 ? 'Undefined' : resultText(actual, unit),
+      actual: result,
+      value: problem ? 'Invalid inputs' : b === 0 ? 'Undefined' : resultText(result, unit),
       detail: problem ?? (b === 0 ? operation + '. A nonzero denominator is required.' : operation),
-      numerator: { label: operandLabels[numerator][1], value: a ?? null },
-      denominator: { label: operandLabels[denominator][1], value: b ?? null },
+      numerator: { label: operandLabels[numerator][1], value: a === 0 ? 0 : a ?? null },
+      denominator: { label: operandLabels[denominator][1], value: b === 0 ? 0 : b ?? null },
     };
   });
+}
+
+type PaidPilotMetric = ReturnType<typeof paidPilotMetrics>[number];
+
+function metricReading(arm: PaidPilotArm, metric: PaidPilotMetric, paid?: number): string {
+  if (metric.status === 'invalid') return '';
+  const { value: a } = metric.numerator;
+  const { value: b } = metric.denominator;
+  const cohort = 'Cohort ' + arm;
+  if (metric.id === 'conversion') {
+    if (a !== null && b !== null) return `${cohort} recorded ${operandText('paid', a)} from ${operandText('qualified', b)}.`;
+    if (b === 0) return `${cohort} recorded 0 qualified offers.`;
+    if (b !== null) return `${cohort} recorded ${operandText('qualified', b)}. First-month payers are unknown.`;
+    if (a !== null) return `${cohort} recorded ${operandText('paid', a)}. Qualified offers are unknown.`;
+    return '';
+  }
+  if (metric.id === 'acquisition') {
+    if (metric.status === 'calculated') return `${cohort} recorded ${metric.value} in acquisition spend per first-month payer.`;
+    if (b === 0 && a !== null && a > 0) return `${cohort} recorded ${operandText('spend', a)} with 0 first-month payers.`;
+    return '';
+  }
+  if (a !== null && b !== null && b > 0) {
+    return `${cohort} recorded ${operandText('renewed', a)} among ${operandText('eligible', b)}.`;
+  }
+  return b === 0 && (paid ?? 0) > 0 ? `${cohort} recorded 0 subscribers due for renewal.` : '';
+}
+
+export function paidPilotReading(results: PaidPilotResults, today = paidPilotToday()): {
+  lines: string[];
+  context: string[];
+  next: PaidPilotNextEntry | null;
+} {
+  const cohorts = paidPilotArms.map(arm => ({
+    arm, cohort: results[arm], metrics: paidPilotMetrics(results[arm], today),
+  }));
+  const lines: string[] = [];
+  let next: PaidPilotNextEntry | null = null;
+  for (const [index, { id, numerator, denominator }] of metricInputs.entries()) {
+    const group: string[] = [];
+    for (const { arm, cohort, metrics } of cohorts) {
+      const metric = metrics[index];
+      const sentence = metricReading(arm, metric, cohort.paid);
+      if (sentence) group.push(sentence);
+      if (next || metric.status !== 'missing') continue;
+
+      const missingDenominator = metric.denominator.value === null;
+      if (id === 'acquisition' && missingDenominator) continue;
+      if (id === 'renewal' && missingDenominator && (cohort.paid ?? 0) === 0) continue;
+      const field = missingDenominator ? denominator : numerator;
+      next = { arm, metric: id, field, label: `Enter ${operandLabels[field][1]} for Cohort ${arm}` };
+    }
+    if (group.length) lines.push(group.join(' '));
+  }
+
+  const context = cohorts.filter(({ metrics }) => metrics[0].status === 'invalid')
+    .map(({ arm }) => `Check Cohort ${arm} before interpreting its results.`);
+
+  if (metricInputs.some((_, index) => cohorts.every(({ metrics }) => metrics[index].status === 'calculated'))) {
+    const { A, B } = results;
+    const pricesDiffer = A.price !== undefined && B.price !== undefined && A.price !== B.price;
+    const datesDiffer = A.observedOn && B.observedOn && A.observedOn !== B.observedOn;
+    const differences = [pricesDiffer ? 'monthly prices' : '', datesDiffer ? 'observation dates' : ''].filter(Boolean);
+    if (differences.length) {
+      const details = cohorts.map(({ arm, cohort }) => [
+        arm,
+        pricesDiffer ? inputText(cohort.price, true) : '',
+        datesDiffer ? 'through ' + cohort.observedOn : '',
+      ].filter(Boolean).join(' '));
+      context.push(`Recorded ${differences.join(' and ')} differ (${details.join(' and ')}).`);
+    } else if (A.price === undefined || B.price === undefined || !A.observedOn || !B.observedOn) {
+      context.push('Record both monthly prices and observation dates to check the terms and follow-up windows.');
+    }
+  }
+  if (lines.length && !context.length) context.push('These observations describe the recorded cohorts.');
+
+  return { lines, context, next };
 }
 
 function requirePaidPilotResults(value: unknown, today: string): PaidPilotResults {
@@ -185,8 +271,11 @@ const methods = [
 
 export function formatPaidPilotResults(results: PaidPilotResults, today = paidPilotToday()): string {
   const cohorts = requirePaidPilotResults(results, today);
+  const reading = paidPilotReading(cohorts, today);
   return [
     'NYC paid pilot cohort comparison',
+    '', 'Reading so far', ...reading.lines, ...reading.context,
+    ...(reading.next ? ['Next measure · ' + reading.next.label] : []),
     ...paidPilotArms.flatMap(arm => [
       '', 'Cohort ' + arm,
       ...cohortInputLines(cohorts[arm]),
@@ -203,5 +292,6 @@ export function formatPaidPilotWorksheet(): string {
     'Use aggregate counts and amounts for two opt-in cohorts.',
     ...paidPilotArms.flatMap(arm => ['', 'Cohort ' + arm, ...cohortInputLines(), ...metricLines]),
     ...methods,
+    formatPaidPilotTerms(),
   ].join('\n');
 }

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { investingPlanBorough } from '../../lib/publicResearchLocation';
 import { screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
 import { paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetPath } from './paidPilotGuide';
+import { PaidPilotTerms } from './PaidPilotTerms';
 import {
   blankPaidPilotResults, formatPaidPilotResults, paidPilotArms, paidPilotChannels, paidPilotFields,
-  paidPilotIssue, paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotResultFilename, paidPilotStorageKey,
+  paidPilotIssue, paidPilotMethods, paidPilotMetrics, paidPilotProblem, paidPilotReading, paidPilotResultFilename, paidPilotStorageKey,
   paidPilotToday, parsePaidPilotResults, serializePaidPilotResults,
   type PaidPilotArm, type PaidPilotCohort, type PaidPilotKey, type PaidPilotResults,
 } from './paidPilotResults';
@@ -16,9 +17,9 @@ import '../voice/answers.css';
 import './paidPilotResults.css';
 
 const measures = [
-  { label: 'First payments', fields: ['qualified', 'paid'], instruction: 'Count each qualified person offered this price once. Count a subscriber when their first payment completes.' },
-  { label: 'Acquisition cost', fields: ['spend', 'paid'], instruction: 'Use this group’s acquisition spend and the same first-month paying subscribers counted under First payments.' },
-  { label: 'Month-two renewals', fields: ['eligible', 'renewed'], instruction: 'Count only subscribers whose second payment was due by your observation date. Then count how many of those payments completed.' },
+  { id: 'conversion', label: 'First payments', fields: ['qualified', 'paid'], instruction: 'Count each qualified person offered this price once. Count a subscriber when their first payment completes.' },
+  { id: 'acquisition', label: 'Acquisition cost', fields: ['spend', 'paid'], instruction: 'Use this group’s acquisition spend and the same first-month paying subscribers counted under First payments.' },
+  { id: 'renewal', label: 'Month-two renewals', fields: ['eligible', 'renewed'], instruction: 'Count only subscribers whose second payment was due by your observation date. Then count how many of those payments completed.' },
 ] as const;
 
 type Session = {
@@ -131,6 +132,7 @@ export default function PaidPilotPage() {
   const [clearing, setClearing] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const comparisonHeading = useRef<HTMLHeadingElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
   const wasClearing = useRef(false);
@@ -144,6 +146,8 @@ export default function PaidPilotPage() {
   const dirty = amountFields.some(key => edited[key] !== cohort[key] || Boolean(keypads[key]?.text));
   const voiceField = amountFields.find(key => keypads[key]?.voiceActive);
   const unsaved = dirty || voiceField !== undefined;
+  const observed = hasObservations(session.results);
+  const reading = paidPilotReading(session.results);
 
   useEffect(() => {
     if (copy) { output.current?.focus(); output.current?.select(); }
@@ -242,10 +246,27 @@ export default function PaidPilotPage() {
     if (announce) setEditMessage(`${measure.label} ${next.storage === 'tab' ? 'saved' : 'updated in memory'} for Cohort ${arm}.`);
     return next.results;
   }
-  function choose(nextArm: PaidPilotArm, nextMeasure: number) {
-    if ((nextArm === arm && nextMeasure === measureIndex) || !saveMeasure(false)) return;
+  function selectMeasure(nextArm: PaidPilotArm, nextMeasure: number) {
     setArm(nextArm); setMeasureIndex(nextMeasure);
     setProblem(null); setDetailProblem(''); setMessage(''); setEditMessage(''); setCopy(false);
+  }
+  function choose(nextArm: PaidPilotArm, nextMeasure: number) {
+    if ((nextArm !== arm || nextMeasure !== measureIndex) && saveMeasure(false)) selectMeasure(nextArm, nextMeasure);
+  }
+  function focusComparison() {
+    comparisonHeading.current?.focus({ preventScroll: true });
+    comparisonHeading.current?.scrollIntoView({ block: 'start' });
+  }
+  function viewComparison() {
+    if (saveMeasure(false)) focusComparison();
+  }
+  function enterNextObservation() {
+    const saved = saveMeasure(false);
+    if (!saved) return;
+    const next = paidPilotReading(saved).next;
+    if (!next) { focusComparison(); return; }
+    selectMeasure(next.arm, measures.findIndex(item => item.id === next.metric));
+    requestAnimationFrame(() => document.getElementById(amountId(next.field))?.focus());
   }
   function saveDetail(change: Partial<PaidPilotCohort>) {
     const next = { ...cohort, ...change };
@@ -274,7 +295,7 @@ export default function PaidPilotPage() {
   return <article className="fe-wrap fe-page pp-page">
     <a href={screeningPilotPath(investingPlanBorough(window.history.state?.flowAtlasReturn))} className="fe-back">‹ Back to the screening test</a>
     <h1 ref={heading} tabIndex={-1}>Compare paid pilots</h1>
-    <p className="fe-lede">See how many people paid, what it cost to acquire a subscriber and how many renewed. Enter group totals to download a side-by-side comparison. Your observations stay in this tab.</p>
+    <p className="fe-lede">Compare two groups offered a paid subscription. Tap or speak their totals to see how many paid, what it cost to gain a subscriber and how many renewed. Download the comparison to keep it.</p>
     <section className="pp-editor" aria-label="Enter cohort observations">
       <div className="pp-choices" role="group" aria-label="Choose a cohort">{paidPilotArms.map(item =>
         <button type="button" key={item} aria-pressed={arm === item} onClick={() => choose(item, measureIndex)}>Cohort {item}</button>
@@ -284,16 +305,19 @@ export default function PaidPilotPage() {
       )}</div>
       <div key={`${arm}-${measureIndex}-${editorVersion}`} className="pp-inputs">
         <p>{measure.instruction} Leave unobserved totals blank.</p>
-        <div className="pp-pair">{measure.fields.map(key => <NumberTile key={key} fieldKey={key} value={edited[key]} keypad={keypadFor(key)}
+        <div className="pp-pair" role="group" aria-label={`Cohort ${arm}, ${measure.label}`}>{measure.fields.map(key => <NumberTile key={key} fieldKey={key} value={edited[key]} keypad={keypadFor(key)}
           problem={problem?.field === key ? problem.message : undefined} onChoose={value => {
             setDraft(previous => ({ ...previous, [key]: value })); setProblem(null); setCopy(false); setMessage(''); setEditMessage('');
           }}/>)}</div>
         {problem && problem.field === undefined && <p className="pp-error" ref={errorNotice} tabIndex={-1} role="alert">{problem.message}</p>}
         <div className="pp-actions">
           <button className="fe-button fe-ink" type="button" onClick={() => saveMeasure()}>Save measure</button>
+          {observed && !unsaved && reading.next && <button className="fe-button" type="button" onClick={enterNextObservation}>{reading.next.label}<ArrowRight size={16} aria-hidden="true"/></button>}
           {dirty && <button className="fe-button" type="button" onClick={() => { setKeypads({}); setDraft({}); setProblem(null); setEditMessage('Unsaved changes discarded.'); }}>Discard changes</button>}
+          <button className="fe-small-link pp-view" type="button" onClick={viewComparison}>View comparison</button>
         </div>
       </div>
+      <p className="pp-feedback" role="status">{editMessage}</p>
       <details key={`${arm}-${editorVersion}`} ref={details} className="pp-cohort-details"><summary>Cohort details</summary>
         <p>Optionally record this group’s channel, actual monthly price and last observation date.</p>
         <div className="pp-detail-field"><strong>Acquisition channel</strong>
@@ -312,25 +336,31 @@ export default function PaidPilotPage() {
         </div>
         {detailProblem && <p className="pp-error" role="alert">{detailProblem}</p>}
       </details>
-      <p className="pp-feedback" role="status">{editMessage}</p>
     </section>
 
     <section aria-labelledby="pp-comparison">
-      <h2 id="pp-comparison">Cohort comparison</h2>
-      <CohortComparison results={session.results}/>
-      <details className="fe-disclosure"><summary>How the measures are calculated</summary>
-        <ul>{paidPilotMethods.map(method => <li key={method}>{method}</li>)}</ul>
-        <p>{paidPilotPaymentNote} <a href={paidPilotPaymentSource.url} target="_blank" rel="noopener noreferrer">{paidPilotPaymentSource.title}</a></p>
-      </details>
+      <h2 ref={comparisonHeading} tabIndex={-1} id="pp-comparison">Cohort comparison</h2>
+      <div className="pp-reading">
+        {reading.lines.map(line => <p key={line}>{line}</p>)}
+        {!reading.lines.length && <p>Start with the number of people who received an offer and how many made their first payment. You can add costs and renewals as you observe them.</p>}
+        {reading.context.map(note => <p className="pp-context" key={note}>{note}</p>)}
+        {reading.next && <button type="button" className="fe-small-link pp-view" onClick={enterNextObservation}>{reading.next.label}<ArrowRight size={16} aria-hidden="true"/></button>}
+      </div>
       <div className="pp-actions">
-        <button className="fe-button fe-ink" type="button" disabled={!unsaved && !hasObservations(session.results)} onClick={download}>
+        <button className="fe-button fe-ink" type="button" disabled={!unsaved && !observed} onClick={download}>
           <Download size={16} aria-hidden="true"/>Download results
         </button>
         <a className="fe-button" href={paidPilotWorksheetPath} download>Download blank worksheet</a>
       </div>
       {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results)}/>}
+      <p className="pp-feedback" role="status">{message}</p>
+      <CohortComparison results={session.results}/>
+      <details className="fe-disclosure"><summary>How the measures are calculated</summary>
+        <ul>{paidPilotMethods.map(method => <li key={method}>{method}</li>)}</ul>
+        <p>{paidPilotPaymentNote} <a href={paidPilotPaymentSource.url} target="_blank" rel="noopener noreferrer">{paidPilotPaymentSource.title}</a></p>
+      </details>
+      <PaidPilotTerms/>
     </section>
-    <p className="pp-feedback" role="status">{message}</p>
     {session.storage === 'tab' ? <p className="pp-storage">Only aggregate observations are saved in this tab. Download your results before closing it.</p> :
       <div className="pp-storage pp-warning" role="status">
         <p>{session.storage === 'protected'

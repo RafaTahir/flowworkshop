@@ -23,6 +23,7 @@ import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
+import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
@@ -109,12 +110,18 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
       brokerIdentityCheck.finding + ' ' + brokerIdentityCheck.action,
       screeningMethodEvidence.finding + ' ' + screeningMethodEvidence.question,
+      paidPilotTerms.scope,
+      ...paidPilotTerms.steps,
+      paidPilotTerms.exemptions,
       screeningRecruitment.title + ' · ' + screeningRecruitment.period + '. ' + screeningRecruitment.steps,
       screeningRecruitment.test + ' ' + screeningRecruitment.limits,
       paidPilotChannelFinding.period + '. ' + paidPilotChannelFinding.finding,
       paidPilotChannelFinding.question,
     ],
-    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningMethodEvidence.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
+    sources: [
+      ...investingRegulators, ...brokerIdentityCheck.sources, ...screeningMethodEvidence.sources,
+      ...paidPilotTerms.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources,
+    ],
   },
 };
 
@@ -437,6 +444,14 @@ function screeningExampleMarkup() {
     </div></details>`;
 }
 
+function paidPilotTermsMarkup() {
+  const { title, scope, steps, exemptions, sources } = paidPilotTerms;
+  const checklist = steps.map(step => `<li>${escapeHtml(step)}</li>`).join('\n');
+  return `<details><summary>${escapeHtml(title)}</summary>
+    ${paragraphs([scope])}<ul>${checklist}</ul>
+    ${paragraphs([exemptions])}${linkList(sources)}</details>`;
+}
+
 function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
@@ -575,6 +590,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>${page.screeningBorough ? '\n    ' + screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${paragraphs(page.details)}
+    ${page.path === paidPilotPath ? paidPilotTermsMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
