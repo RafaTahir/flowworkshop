@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { screeningArabic } from '../src/features/pilot/screeningArabic.ts';
 import { screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import {
@@ -206,6 +207,43 @@ test('the export reflects recorded instrument languages and includes the Bengali
   const bengaliOnly = screeningTallyText(countAnswer(freshTally(), 'neither', 'bn'));
   assert.match(bengaliOnly, /English reference wording/);
   assert.doesNotMatch(bengaliOnly, /English · \d+ answers?|Language unrecorded · \d+ answers?/);
+});
+
+test('Arabic answers round-trip and undo without relabeling historical or other language groups', () => {
+  const legacy = { counts: { free: 2, monthly: 0, neither: 0 }, last: null };
+  const withBengali = countAnswer(legacy, 'free', 'bn');
+  const withEnglish = countAnswer(withBengali, 'monthly', 'en');
+  const tally = countAnswer(withEnglish, 'neither', 'ar');
+  const saved = parseScreeningTally(JSON.stringify(tally));
+  assert.deepEqual(saved, tally);
+  const before = screeningTallyText(withEnglish);
+  const output = screeningTallyText(saved, 'brooklyn');
+  assert.match(output, /Arabic · 1 answer\nFree stock status 0 · \$5 monthly plan 0 · Neither option 1/);
+  assert.match(output, /Language unrecorded · 2 answers\nFree stock status 2/);
+  for (const wording of [screeningArabic.question, screeningArabic.scenario, screeningArabic.example.alert,
+    ...screeningArabic.options.flatMap(option => [option.label, option.detail])]) {
+    assert.ok(output.includes(wording));
+    assert.ok(!before.includes(wording));
+  }
+  assert.match(output, /Bengali interview wording/);
+  assert.match(output, /English reference wording/);
+  const undone = undoAnswer(saved);
+  assert.deepEqual(undone.counts, withEnglish.counts);
+  assert.deepEqual(undone.languageCounts, withEnglish.languageCounts);
+  assert.ok(!screeningTallyText(undone).includes('Arabic interview wording'));
+});
+
+test('an Arabic-only tally survives undo, rejects excess counts and validates the last language', () => {
+  const first = countAnswer(freshTally(), 'monthly', 'ar');
+  const second = countAnswer(first, 'free', 'ar');
+  const undone = undoAnswer(second);
+  assert.deepEqual(undone.languageCounts, first.languageCounts);
+  assert.deepEqual(parseScreeningTally(JSON.stringify(undone)), undone);
+  assert.deepEqual(undoAnswer(first), freshTally());
+  for (const invalid of [
+    { ...second, lastLanguage: 'bn' },
+    { ...second, languageCounts: { ...second.languageCounts, en: first.languageCounts.ar } },
+  ]) assert.throws(() => parseScreeningTally(JSON.stringify(invalid)));
 });
 
 test('the results describe the actual group, report completed ties and carry the measured next test into the export', () => {

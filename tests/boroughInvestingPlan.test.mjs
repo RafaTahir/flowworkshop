@@ -5,6 +5,7 @@ import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestin
 import { boroughInvestingPlanPath, boroughInvestingPlansPath, spokenBoroughInvestingPlan } from '../src/features/entry/boroughInvestingRoute.ts';
 import { actionStepIds } from '../src/features/entry/planMetadata.ts';
 import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { nycArabicFinancialCounseling } from '../src/features/nyc/nycArabicFinancialCounseling.ts';
 
 test('an explicit NYC investing request opens the right launch plan after voice review', () => {
   for (const phrase of ['halal investing', 'a Shariah-compliant investing app', 'I want a New York City halal investing launch plan']) {
@@ -38,6 +39,7 @@ test('every investing checklist carries its own borough evidence, commercial tes
     assert.match(text, /nysenate\.gov\/legislation\/laws\/GBS\/359-EEE/);
     assert.ok(text.split('\n').includes('Compare paid pilot results · https://flowworkshop.vercel.app/nyc/investing/paid-pilots/' + borough.id));
     assert.ok(text.split('\n').includes('See a screening rule change · https://flowworkshop.vercel.app/nyc/investing#fi-example-rule-change'));
+    assert.ok(text.split('\n').includes('Printable interview card in Arabic · https://flowworkshop.vercel.app/nyc/investing/pilot/field-card-' + borough.id + '-ar.html'));
     for (const event of atlas.financeEvents) {
       assert.equal(text.includes(event.title), event.boroughFips === borough.fips, borough.name + ' · ' + event.title);
       if (event.boroughFips === borough.fips) assert.ok(text.includes(event.source.url));
@@ -46,6 +48,25 @@ test('every investing checklist carries its own borough evidence, commercial tes
       assert.match(text, /Program coverage remains open/);
       assert.match(text, /College of Staten Island/);
     }
+  }
+});
+
+test('only the Brooklyn plan adds the dated citywide Arabic counseling materials and the local wording check', () => {
+  const { title, reading, period, gap, action, url, relatedSources } = nycArabicFinancialCounseling;
+  const brooklyn = buildBoroughInvestingPlan('brooklyn');
+  assert.equal(brooklyn.findings.find(finding => finding.title === title)?.url, url);
+  assert.equal(period, 'June 2024 campaign launch · New York City');
+  assert.match(reading, /published Arabic materials on debt, credit and saving/);
+  assert.match(reading, /18 or older who live or work in the city.*Central Brooklyn/);
+  assert.match(gap, /Paid demand and religious affiliation require separate evidence/);
+  assert.match(action, /Before the one-question pilot.*\$5 monthly report.*separate from the pilot tally and actual payments/);
+  assert.equal(url, 'https://www.nyc.gov/assets/dca/images/content/media/FEC-CampaignAd-Road-Arabic.pdf');
+  const text = formatActionPlan(brooklyn);
+  for (const line of [title.toUpperCase(), reading, period, gap, action, url, ...relatedSources.map(source => source.url)]) {
+    assert.ok(text.includes(line), line);
+  }
+  for (const { borough } of getNYCAtlasBrief().activity) {
+    if (borough.id !== 'brooklyn') assert.ok(!formatActionPlan(buildBoroughInvestingPlan(borough.id)).includes(url));
   }
 });
 

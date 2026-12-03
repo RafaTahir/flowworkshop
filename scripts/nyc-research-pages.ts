@@ -21,6 +21,7 @@ import {
   screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
+import { arabicBoroughNames, screeningArabic } from '../src/features/pilot/screeningArabic.ts';
 import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
@@ -281,7 +282,7 @@ function screeningOptionsMarkup(options: typeof screeningOptions = screeningOpti
     '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
 }
 
-function screeningOfferExampleMarkup(printable = false, example: typeof screeningOfferExample | typeof screeningBengali.example = screeningOfferExample) {
+function screeningOfferExampleMarkup(printable = false, example: typeof screeningOfferExample | typeof screeningBengali.example | typeof screeningArabic.example = screeningOfferExample) {
   const { summary, context, free, monthly, alert, limit } = example;
   const content = `<p>${escapeHtml(context)}</p>
     <dl>
@@ -296,10 +297,15 @@ function screeningOfferExampleMarkup(printable = false, example: typeof screenin
     </section>` : disclosure;
 }
 
+const localizedScreeningCards = {
+  bn: { copy: screeningBengali, boroughNames: bengaliBoroughNames, tools: 'Bengali field card', punctuation: '।' },
+  ar: { copy: screeningArabic, boroughNames: arabicBoroughNames, tools: 'Arabic field card', punctuation: '.' },
+} as const;
+
 function screeningCollectionMarkup(borough: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
-  const { location, locationScope } = screeningBengali.card;
-  const label = language === 'bn' ? location + ' · ' + bengaliBoroughNames[borough] : collectionLocation(borough);
-  const scope = language === 'bn' ? locationScope : 'Count only interviews held in this borough. Participants may live anywhere.';
+  const locale = language === 'en' ? undefined : localizedScreeningCards[language];
+  const label = locale ? locale.copy.card.location + ' · ' + locale.boroughNames[borough] : collectionLocation(borough);
+  const scope = locale?.copy.card.locationScope ?? 'Count only interviews held in this borough. Participants may live anywhere.';
   return `<p><strong>${escapeHtml(label)}</strong><br>${escapeHtml(scope)}</p>`;
 }
 
@@ -334,26 +340,31 @@ const screeningFieldCardEnglish = {
   },
 };
 
-function screeningBengaliLinks(borough?: AtlasBoroughId) {
-  const { path, filename } = screeningFieldCardFor(borough, 'bn');
-  const { openLabel, saveLabel } = screeningBengali.card;
-  return `<nav class="flow-screening-card-bengali" aria-label="Bengali field card">
-    ${linkMarkup({ title: openLabel, url: path, language: 'bn' })}
-    ${linkMarkup({ title: saveLabel, url: path, download: filename, language: 'bn' })}
-  </nav>`;
+function localizedScreeningCardLinks(borough?: AtlasBoroughId) {
+  return screeningCardLanguages.filter(language => language !== 'en').map(language => {
+    const { path, filename } = screeningFieldCardFor(borough, language);
+    const { copy, tools } = localizedScreeningCards[language];
+    const direction = language === 'ar' ? ' dir="rtl"' : '';
+    return `<nav class="flow-screening-card-links" aria-label="${tools}"${direction}>
+      ${linkMarkup({ title: copy.card.openLabel, url: path, language })}
+      ${linkMarkup({ title: copy.card.saveLabel, url: path, download: filename, language })}
+    </nav>`;
+  }).join('\n');
 }
 
 export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
-  const { question, scenario, options, example, card } = language === 'bn' ? screeningBengali : screeningFieldCardEnglish;
+  const locale = language === 'en' ? undefined : localizedScreeningCards[language];
+  const { question, scenario, options, example, card } = locale?.copy ?? screeningFieldCardEnglish;
   const boroughName = boroughGeography.find(({ id }) => id === borough)?.name;
-  const title = language === 'bn'
-    ? (borough ? bengaliBoroughNames[borough] + ' · ' : '') + card.title
+  const title = locale
+    ? (borough ? locale.boroughNames[borough] + ' · ' : '') + card.title
     : (boroughName ?? 'NYC') + ' ' + card.title;
+  const direction = language === 'ar' ? ' dir="rtl"' : '';
   const marks = '<i></i>'.repeat(screeningLimit);
   const tally = options.map(option =>
     `<tr><th scope="row">${escapeHtml(option.label)}</th><td aria-label="${escapeHtml(card.blankTally)}"><span class="marks" aria-hidden="true">${marks}</span></td></tr>`).join('\n');
   return `<!doctype html>
-<html lang="${language}"><head><meta charset="utf-8">
+<html lang="${language}"${direction}><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="${escapeHtml(card.description)}">
   <title>${escapeHtml(title)}</title>
@@ -365,7 +376,8 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: Scr
     .context { margin: 0 0 .6rem; color: #42604f; font-weight: 650; }
     h1 { margin: 0; font: 600 clamp(2rem, 6vw, 3rem)/1.1 Georgia, serif; }
     html:lang(bn) body { font-family: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", system-ui, sans-serif; }
-    html:lang(bn) h1 { font-family: inherit; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.3; }
+    html:lang(ar) body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif; }
+    html:is(:lang(bn), :lang(ar)) h1 { font-family: inherit; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.3; }
     p { margin: .55rem 0; }
     .options { list-style: none; padding: 0; margin: 1.2rem 0; border-block: 1px solid #8eaa9b; }
     .options li { padding: .8rem 0; }
@@ -378,13 +390,14 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: Scr
     .flow-screening-offer-print { display: none; }
     footer { margin-top: 1.3rem; color: #405449; font-size: .87rem; }
     a { color: #21553a; text-underline-offset: .18em; }
+    html[dir="rtl"] a { overflow-wrap: anywhere; }
     .tally { display: none; }
     @page { margin: .55in; }
     @media print {
       body { background: white; color: black; font: 11pt/1.35 sans-serif; }
       main { max-width: none; padding: 0; }
       h1 { font-size: 24pt; }
-      html:lang(bn) h1 { font-size: 22pt; }
+      html:is(:lang(bn), :lang(ar)) h1 { font-size: 22pt; }
       .options { margin: 12pt 0; }
       .options li { padding: 6pt 0; }
       .screen, .flow-screening-offer { display: none; }
@@ -395,11 +408,11 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: Scr
       .flow-screening-offer-print dd { margin: 0; }
       .tally { display: block; margin-top: 18pt; padding-top: 8pt; border-top: 1px dashed #666; break-inside: avoid; }
       .tally h2 { font-size: 14pt; margin: 0; }
-      html:lang(bn) .options { margin-block: 8pt; }
-      html:lang(bn) .options li { padding-block: 4pt; }
-      html:lang(bn) .tally { margin-top: 12pt; padding-top: 6pt; }
+      html:is(:lang(bn), :lang(ar)) .options { margin-block: 8pt; }
+      html:is(:lang(bn), :lang(ar)) .options li { padding-block: 4pt; }
+      html:is(:lang(bn), :lang(ar)) .tally { margin-top: 12pt; padding-top: 6pt; }
       table { border-collapse: collapse; margin: 6pt 0; }
-      th { text-align: left; padding-right: 12pt; }
+      th { text-align: start; padding-inline-end: 12pt; }
       td { padding: 3pt 0; }
       .marks { display: flex; gap: 6pt; }
       .marks i { width: 10pt; height: 10pt; border: 1pt solid black; border-radius: 50%; }
@@ -418,12 +431,13 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: Scr
     <p>${escapeHtml(card.scope)}</p>
   </section>
   <footer><p class="screen">${escapeHtml(card.offline)}</p>
-    <p>${escapeHtml(card.priceSource)} <a href="${escapeHtml(screeningSource.url)}">${escapeHtml(card.sourceTitle)}</a>${language === 'bn' ? '।' : '.'}</p>
+    <p>${escapeHtml(card.priceSource)} <a href="${escapeHtml(screeningSource.url)}">${escapeHtml(card.sourceTitle)}</a>${locale?.punctuation ?? '.'}</p>
   </footer></main></body></html>`;
 }
 
 function linkMarkup(link: Link, active = false) {
-  const language = link.language ? ` lang="${link.language}" hreflang="${link.language}"` : '';
+  const direction = link.language === 'ar' ? ' dir="rtl"' : '';
+  const language = link.language ? ` lang="${link.language}" hreflang="${link.language}"${direction}` : '';
   return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${language}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
 }
 
@@ -797,7 +811,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a, .flow-screening-card-bengali a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a, .flow-screening-card-links a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
       :is(.flow-borough-choices, .flow-industry-choices) a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
@@ -862,7 +876,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
-    ${isScreeningPilot ? screeningBengaliLinks(page.screeningBorough) : ''}
+    ${isScreeningPilot ? localizedScreeningCardLinks(page.screeningBorough) : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? summerHalalMealsMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}

@@ -1,6 +1,7 @@
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { boroughLayerNote, formatBoroughBrief } from '../nyc/boroughBrief.ts';
 import { formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_HOUSEHOLD_PERIOD, NYC_SOURCES } from '../nyc/index.ts';
+import { nycArabicFinancialCounseling } from '../nyc/nycArabicFinancialCounseling.ts';
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
@@ -46,6 +47,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
       action: local.question,
       source: local.sources[0].title, url: local.sources[0].url, relatedSources: local.sources.slice(1) });
   }
+  if (borough === 'brooklyn') findings.push(nycArabicFinancialCounseling);
   findings.push({
     title: 'Muslim affiliation in ' + location, reading: affiliation.evidence[0], period: 'PRRI county estimates · 2023',
     gap: affiliation.limit, action: affiliation.question, source: affiliation.sources[1].title, url: affiliation.sources[1].url,
@@ -69,6 +71,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
     'Printable interview card in English · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough).path,
     'Printable interview card in Bengali · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'bn').path,
+    'Printable interview card in Arabic · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'ar').path,
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',
     'PRIMARY SOURCES',

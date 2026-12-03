@@ -19,6 +19,7 @@ import {
   screeningExampleOptions, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { arabicBoroughNames, screeningArabic } from '../src/features/pilot/screeningArabic.ts';
 import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
@@ -86,17 +87,20 @@ const scopedPaidPilots = scopedPilots.map(({ borough, name, path: screeningPath,
   const worksheetFilename = `flow-nyc-${borough}-paid-pilot-worksheet.txt`;
   return { borough, name, path, screeningPath, launchPlanPath, resultFilename, worksheetFilename, worksheetPath: path + '/' + worksheetFilename };
 });
-const bengaliFieldCards = [{ path: '/nyc/investing/pilot' }, ...scopedPilots].map(({ borough, path: pilotPath }) => {
-  const suffix = (borough ? '-' + borough : '') + '-bn.html';
+const localizedFieldCards = [
+  { language: 'bn', copy: screeningBengali, boroughNames: bengaliBoroughNames },
+  { language: 'ar', copy: screeningArabic, boroughNames: arabicBoroughNames },
+].flatMap(locale => [{ path: '/nyc/investing/pilot' }, ...scopedPilots].map(({ borough, path: pilotPath }) => {
+  const suffix = (borough ? '-' + borough : '') + '-' + locale.language + '.html';
   return {
-    borough, pilotPath, path: '/nyc/investing/pilot/field-card' + suffix,
-    filename: 'flow-nyc-screening-field-card' + suffix, content: renderScreeningFieldCard(borough, 'bn'),
+    ...locale, borough, pilotPath, path: '/nyc/investing/pilot/field-card' + suffix,
+    filename: 'flow-nyc-screening-field-card' + suffix, content: renderScreeningFieldCard(borough, locale.language),
   };
-});
+}));
 const fieldCards = [
   { ...screeningFieldCard, content: renderScreeningFieldCard() },
   ...scopedPilots.map(({ borough, cardPath, cardFilename }) => ({ path: cardPath, filename: cardFilename, content: renderScreeningFieldCard(borough) })),
-  ...bengaliFieldCards,
+  ...localizedFieldCards,
 ];
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath, buyerBriefPath,
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
@@ -129,13 +133,15 @@ const missingBriefPaths = [
   '/nyc/investing/pilot/field-card-unknown.html',
   '/nyc/investing/pilot/field-card-unknown-bn.html',
   '/nyc/investing/pilot/field-card-bn-queens.html',
+  '/nyc/investing/pilot/field-card-unknown-ar.html',
+  '/nyc/investing/pilot/field-card-ar-queens.html',
   '/nyc/investing/pilot/queens/field-card-queens.html',
   '/nyc/investing/paid-pilots/unknown/flow-nyc-unknown-paid-pilot-worksheet.txt',
   '/nyc/investing/paid-pilots/queens/flow-paid-pilot-worksheet.txt',
   '/nyc/investing/paid-pilots/flow-nyc-queens-paid-pilot-worksheet.txt',
 ];
 
-test('Vercel serves all twelve field cards inline with their exact offline filenames', async () => {
+test('Vercel serves all eighteen field cards inline with their exact offline filenames', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.deepEqual(screeningFieldCardFor(), screeningFieldCard);
   assert.deepEqual(config.headers.filter(rule => rule.source.startsWith('/nyc/investing/pilot/field-card'))
@@ -215,17 +221,19 @@ test('every static screening pilot and printable field card use the same optiona
   }
 });
 
-test('Bengali field cards expose the matching localized choice, example and anonymous tally without JavaScript', async () => {
+test('Bengali and Arabic field cards preserve language, directions, choices and anonymous tallies without JavaScript', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  const { question, scenario, options, example, card } = screeningBengali;
-  for (const { borough, pilotPath, path, filename, content } of bengaliFieldCards) {
-    assert.deepEqual(screeningFieldCardFor(borough, 'bn'), { path, filename });
+  for (const { language, copy, boroughNames, borough, pilotPath, path, filename, content } of localizedFieldCards) {
+    const { question, scenario, options, example, card } = copy;
+    assert.deepEqual(screeningFieldCardFor(borough, language), { path, filename });
     const pilot = renderNycResearchPage(template, nycResearchPages.find(page => page.path === pilotPath));
-    assert.ok(pilot.includes(`<a href="${path}" lang="bn" hreflang="bn">${card.openLabel}</a>`), path);
-    assert.ok(pilot.includes(`<a href="${path}" download="${filename}" lang="bn" hreflang="bn">${card.saveLabel}</a>`), path);
-    assert.match(content, /<html lang="bn"><head><meta charset="utf-8">/);
-    const location = borough ? `${card.location} · ${bengaliBoroughNames[borough]}` : null;
-    const pageTitle = location ? `${bengaliBoroughNames[borough]} · ${card.title}` : card.title;
+    const direction = language === 'ar' ? ' dir="rtl"' : '';
+    const languageAttributes = `lang="${language}" hreflang="${language}"${direction}`;
+    assert.ok(pilot.includes(`<a href="${path}" ${languageAttributes}>${card.openLabel}</a>`), path);
+    assert.ok(pilot.includes(`<a href="${path}" download="${filename}" ${languageAttributes}>${card.saveLabel}</a>`), path);
+    assert.ok(content.includes(`<html lang="${language}"${direction}><head><meta charset="utf-8">`), path);
+    const location = borough ? `${card.location} · ${boroughNames[borough]}` : null;
+    const pageTitle = borough ? `${boroughNames[borough]} · ${card.title}` : card.title;
     assert.ok(content.includes(`<title>${pageTitle}</title>`), path);
     if (location) assert.ok(content.includes(`<p><strong>${location}</strong><br>${card.locationScope}</p>`), path);
     else assert.ok(!content.includes(card.locationScope), path);
@@ -245,6 +253,14 @@ test('Bengali field cards expose the matching localized choice, example and anon
     assert.ok(content.includes(`href="${screeningSource.url}">${card.sourceTitle}</a>`), path);
     assert.equal([...content.matchAll(/<i><\/i>/g)].length, screeningLimit * options.length, path);
     assert.doesNotMatch(content, /<(?:script|form|input|textarea|iframe|img)\b|<link rel="stylesheet"/i);
+    if (language === 'ar') {
+      assert.ok(pilot.includes('aria-label="Arabic field card" dir="rtl"'), path);
+      assert.match(options[1].detail, /٥\s+دولارات أمريكية شهريًا/);
+      assert.match(example.monthly.text, /٢٠٪/);
+      assert.match(example.monthly.text, /١٢٠/);
+      assert.match(example.monthly.text, /٢٤/);
+      assert.match(example.alert, /١٥٪.*٢٠٪/);
+    }
   }
 });
 

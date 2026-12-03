@@ -38,9 +38,9 @@ The [halal investing launch plans](https://flowworkshop.vercel.app/nyc/investing
 
 Once customers have actually paid, use [Compare paid pilots](https://flowworkshop.vercel.app/nyc/investing/paid-pilots) to compare first payments, acquisition cost and eligible renewals across two cohorts. Each borough launch plan opens its own comparison. Change collection location by tile or voice. Earlier results remain under **Borough unspecified**. After saving, tap the suggested next observation or open the comparison. The download names the collection location, preserves the counts behind each result and flags differences in the recorded prices and observation dates. The blank worksheet includes New York’s recurring-subscription signup and cancellation checklist for offline use.
 
-Volunteers can start in English or বাংলা and switch before confirming. The downloadable tally groups answers by the language shown at confirmation. Earlier answers without a recorded language stay in their own group.
+Volunteers can start in English, বাংলা or العربية and switch before confirming. The downloadable tally groups answers by the language shown at confirmation and includes the translated wording used. Earlier answers without a recorded language stay in their own group.
 
-For a visit with unreliable internet, open the pilot before leaving and keep its tab open to count answers. Save the one-question field card for offline reading or print it with a private tally area. [English field card](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card.html) · [বাংলা field card](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card-bn.html)
+For a visit with unreliable internet, open the pilot before leaving and keep its tab open to count answers. Save the one-question field card for offline reading or print it with a private tally area. [English field card](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card.html) · [বাংলা field card](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card-bn.html) · [بطاقة المقابلة بالعربية](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card-ar.html)
 
 ### Public source audit
 
