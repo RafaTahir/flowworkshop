@@ -64,7 +64,7 @@ try {
       const runTest = profile.getByRole('link', { name: 'Run the one-question screening test' });
       await profile.getByText(/^Download a tally of volunteers’ choices/).waitFor();
       await activate(runTest);
-      await page.waitForURL(origin + pilot);
+      await page.waitForURL(origin + pilot + '/queens');
       await page.getByRole('button', { name: 'Start an interview' }).waitFor();
       await page.goBack();
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
@@ -76,6 +76,7 @@ try {
       await page.waitForURL(origin + launchPath);
       await page.getByRole('heading', { name: 'Queens halal investing launch plan', exact: true }).waitFor();
       await activate(link(page, 'Run the one-question screening test'));
+      await page.waitForURL(origin + pilot + '/queens');
       assert.equal(await launchPlan.getAttribute('href'), launchPath);
       await activate(link(page, '‹ Investing guide'));
       await expectGuideReturn(page, queens);
@@ -93,6 +94,7 @@ try {
       await direct.goto(origin + guide);
       await expectGuideReturn(direct, atlas);
       await activate(link(direct, 'Run a customer test'));
+      await direct.waitForURL(origin + pilot);
       assert.equal(await link(direct, 'Choose a borough for your launch plan').getAttribute('href'), atlas);
       await direct.goBack();
       await activate(link(direct, 'Open the borough map'));
