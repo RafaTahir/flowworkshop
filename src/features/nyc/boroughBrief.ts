@@ -1,4 +1,5 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
+import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
@@ -190,6 +191,10 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     `${religionReport.title} · ${religionReport.url}`,
     religionReport.scope,
     '',
+    ...(layer === 'finance' || layer === 'affiliation' ? [
+      'OPEN THE BOROUGH INVESTING LAUNCH PLAN',
+      new URL(boroughInvestingPlanPath(boroughId), 'https://flowworkshop.vercel.app').href, '',
+    ] : []),
     'OPEN THE ATLAS',
     new URL(atlasPath({ borough: boroughId, layer }), 'https://flowworkshop.vercel.app').href,
   ].join('\n');

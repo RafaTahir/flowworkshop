@@ -124,7 +124,7 @@ try {
         assert.equal(await disclosure.getByRole('link', { name: source.title }).getAttribute('href'), source.url);
       }
       assert.ok(await page.evaluate(viewport => document.documentElement.scrollWidth <= viewport + 1, width));
-      const noteButton = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
+      const noteButton = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
       const [download] = await Promise.all([page.waitForEvent('download'), mobile ? noteButton.tap() : noteButton.press('Enter')]);
       assert.equal(download.suggestedFilename(), 'flow-nyc-queens-affiliation.txt');
       const text = await readFile(await download.path(), 'utf8');

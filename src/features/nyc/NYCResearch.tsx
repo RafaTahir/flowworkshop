@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
-import { downloadText } from '../../lib/downloadText';
+import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
@@ -58,20 +58,18 @@ function Sources({ sources, limitations }: { sources: readonly NYCSource[]; limi
   </details>;
 }
 
-function Download({ file, content, label = 'Download brief', textLabel = 'Brief text' }: { file: string; content: () => string; label?: string; textLabel?: string }) {
-  const [state, setState] = useState<'ready' | 'downloaded' | 'copy'>('ready');
-  function download() {
-    try {
-      downloadText(file, content());
-      setState('downloaded');
-    } catch {
-      setState('copy');
-    }
-  }
+function AtlasDownload({ file, content, label, textLabel, topic }: {
+  file: { path: string; filename: string }; content: () => string; label: string; textLabel: string; topic?: string;
+}) {
+  const [reading, setReading] = useState(false);
   return <div className="nyc-download">
-    <button type="button" className="nyc-button" onClick={download}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</button>
-    <p className="nyc-subtle" role="status">{state === 'copy' ? 'Download unavailable. Select and copy your brief below.' : state === 'downloaded' && 'Brief sent to downloads.'}</p>
-    {state === 'copy' && <pre className="nyc-brief-text" tabIndex={0} role="region" aria-label={textLabel}>{content()}</pre>}
+    {topic && <p className="nyc-subtle">{topic} · Text file with sources</p>}
+    <a className="nyc-button" href={file.path} download={file.filename}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</a>
+    <details className="nyc-read-brief" onToggle={event => setReading(event.currentTarget.open)}>
+      <summary>Read or copy text<span className="sr-only"> · {textLabel}</span></summary>
+      {reading && <textarea className="nyc-brief-text" aria-label={textLabel} readOnly rows={8} value={content()}
+        onFocus={event => event.currentTarget.select()} />}
+    </details>
   </div>;
 }
 
@@ -392,13 +390,13 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
 const atlas = getNYCAtlasBrief();
 const boroughChoices = NYC_BOROUGHS.map(borough => ({ id: borough.fips, label: borough.name }));
 const layers = {
-  finance: { label: 'Islamic finance programs', description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
-  affiliation: { label: 'Muslim affiliation', description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
-  households: { label: 'Household context', description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
-  counseling: { label: 'Financial counseling', description: 'Select a borough for one verified free financial counseling location and its provider links.' },
-  schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
-  restaurants: { label: 'Restaurant establishments', description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
-  population: { label: 'Borough population', description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
+  finance: { label: atlasLayerLabels.finance, description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
+  affiliation: { label: atlasLayerLabels.affiliation, description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
+  households: { label: atlasLayerLabels.households, description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
+  counseling: { label: atlasLayerLabels.counseling, description: 'Select a borough for one verified free financial counseling location and its provider links.' },
+  schools: { label: atlasLayerLabels.schools, description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
+  restaurants: { label: atlasLayerLabels.restaurants, description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
+  population: { label: atlasLayerLabels.population, description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
 } as const satisfies Record<AtlasLayer, { label: string; description: string }>;
 
 function programsFor(fips: NYCBoroughFips) {
@@ -496,7 +494,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <h1>Muslim markets in New York</h1>
         <p>{atlas.religion.cityFinding} {atlas.religion.queensFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p>
       </div>
-      <Download file="flow-nyc-muslim-markets.txt" content={formatNYCAtlasBrief} />
+      <AtlasDownload file={atlasDownload} content={formatNYCAtlasBrief} label={atlasDownload.label} textLabel="Citywide brief text" />
     </header>
     <section className="nyc-investing-intro">
       <div>
@@ -627,8 +625,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             <p className="nyc-subtle">Download a tally of volunteers’ choices between free screening, a proposed $5 monthly plan and neither.</p>
           </>}
         </div>
-        <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
-          file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
+        <AtlasDownload key={borough + '/' + layer} file={boroughNoteDownload(borough, layer)} content={() => formatBoroughBrief(borough, layer)}
+          label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'} topic={atlasLayerLabels[layer]} />
         {note.localEvidence && <details className="nyc-employer-context">
           <summary>{note.localEvidence.title}</summary>
           <p className="nyc-subtle">{note.localEvidence.period}</p>
