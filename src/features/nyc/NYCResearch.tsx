@@ -13,6 +13,7 @@ import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection 
 import { resolveAtlasSpeech } from './boroughAtlasSpeech';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
+import { summerHalalMealCount, summerHalalMeals, summerHalalMealsFragment } from './summerHalalMeals';
 import {
   industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, NYC_SECTOR_NAMES,
   type IndustryMeasure, type NYCSectorCode,
@@ -434,7 +435,7 @@ const layers = {
   affiliation: { label: atlasLayerLabels.affiliation, description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
   households: { label: atlasLayerLabels.households, description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
   counseling: { label: atlasLayerLabels.counseling, description: 'Select a borough for one verified free financial counseling location and its provider links.' },
-  schools: { label: atlasLayerLabels.schools, description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
+  schools: { label: atlasLayerLabels.schools, description: `NYC Public Schools listed ${summerHalalMeals.total} summer halal meal sites in 2026. Each borough label shows its count. Pins mark one school-year menu example per borough.` },
   restaurants: { label: atlasLayerLabels.restaurants, description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
   population: { label: atlasLayerLabels.population, description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
 } as const satisfies Record<AtlasLayer, { label: string; description: string }>;
@@ -451,8 +452,8 @@ const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; 
     columns: ['Programs listed'], values: row => [programsFor(row.borough.fips).length || 'Awaiting evidence'] },
   counseling: { caption: 'One publicly listed financial counseling service per borough.',
     columns: ['Provider or host site', 'Published address'], values: row => [row.counseling.venue, row.counseling.address] },
-  schools: { caption: 'One published halal menu example per borough. Checked ' + NYC_CHECKED_ON + '.',
-    columns: ['School with a menu listing'], values: row => [row.school.name] },
+  schools: { caption: 'NYC Public Schools · ' + summerHalalMeals.period + '. School-year menu examples checked ' + NYC_CHECKED_ON + '.',
+    columns: ['Summer halal meal sites', 'School-year menu example'], values: row => [summerHalalMeals.counts[row.borough.id], row.school.name] },
   restaurants: { caption: 'Private restaurants and other eating places · NAICS 7225 · ' + NYC_QCEW_PERIOD,
     columns: ['Establishments'], values: row => [numeric(row.restaurants)] },
   population: { caption: 'Borough residents of all ages · Census estimates for ' + NYC_POPULATION_PERIOD,
@@ -462,6 +463,7 @@ const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; 
 function mapValue(row: typeof atlas.activity[number], layer: AtlasLayer): number | null {
   if (layer === 'finance') return programsFor(row.borough.fips).length || null;
   if (layer === 'households') return row.households.medianIncome.estimate;
+  if (layer === 'schools') return summerHalalMeals.counts[row.borough.id];
   if (layer === 'population') return row.borough.population;
   return layer === 'restaurants' ? row.restaurants : null;
 }
@@ -486,20 +488,36 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const note = boroughLayerNote(station, layer, atlas);
   const comparison = layer === 'households' ? null : comparisons[layer];
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
-  const showsMapValue = layer !== 'schools' && layer !== 'counseling';
+  const showsMapValue = layer !== 'counseling';
 
   useEffect(() => {
-    function showPlanChoices() {
-      if (window.location.hash !== '#' + boroughInvestingPlansFragment || !planChoices.current) return;
-      planChoices.current.open = true;
-      const summary = planChoices.current.querySelector('summary');
-      summary?.focus({ preventScroll: true });
-      summary?.scrollIntoView({ block: 'start' });
+    let frame = 0;
+    function showAtlasFragment() {
+      cancelAnimationFrame(frame);
+      const fragment = window.location.hash;
+      let target: HTMLElement | null = null;
+      if (fragment === '#' + summerHalalMealsFragment) target = document.getElementById(summerHalalMealsFragment);
+      else if (fragment === '#' + boroughInvestingPlansFragment && planChoices.current) {
+        planChoices.current.open = true;
+        target = planChoices.current.querySelector('summary');
+      }
+      if (target) frame = requestAnimationFrame(() => {
+        if (window.location.hash !== fragment) return;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+      });
     }
-    showPlanChoices();
-    window.addEventListener('hashchange', showPlanChoices);
-    return () => window.removeEventListener('hashchange', showPlanChoices);
-  }, []);
+    showAtlasFragment();
+    window.addEventListener('hashchange', showAtlasFragment);
+    window.addEventListener('popstate', showAtlasFragment);
+    window.addEventListener('pageshow', showAtlasFragment);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', showAtlasFragment);
+      window.removeEventListener('popstate', showAtlasFragment);
+      window.removeEventListener('pageshow', showAtlasFragment);
+    };
+  }, [layer]);
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
@@ -565,7 +583,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             <button key={key} type="button" className="nyc-button" aria-pressed={layer === key} onClick={() => changeView({ borough, layer: key })}>{item.label}</button>,
           )}
         </div>
-        <p className="nyc-map-note">{layers[layer].description}</p>
+        <p className="nyc-map-note" id="nyc-map-description">{layers[layer].description}</p>
         <div className="nyc-map-canvas">
           <svg viewBox={NYC_MAP_VIEWBOX} role="img" aria-label="Land boundaries for the five New York City boroughs">
             {atlas.activity.map(row => {
@@ -580,12 +598,14 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             const label = row.borough.name;
             const value = mapValue(row, layer);
             return <div key={fips}>
-              <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
+              <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips}
+                aria-label={layer === 'schools' ? label + ', ' + summerHalalMealCount(row.borough.id) : undefined} onClick={() => chooseBorough(fips)}>
                 {label}{layer === 'affiliation' ? <small>{affiliationComparison[row.borough.id]} 3%</small>
+                  : layer === 'schools' ? <small>{value} sites</small>
                   : showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
               {layer === 'schools' && <span className="nyc-map-marker" data-point={row.school.id} style={place(NYC_MAP_SCHOOLS[row.school.id])}>
-                <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
+                <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-describedby="nyc-map-description" aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
                   <MapPin size={19} aria-hidden="true" />
                 </button>
               </span>}
@@ -605,7 +625,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
       <section id="nyc-selected-borough" className="nyc-borough-profile" aria-label="Selected borough details">
-        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
+        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}
+          {layer === 'schools' && ' · ' + summerHalalMealCount(borough) + ' in 2026.'}</p>
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
           <h2 tabIndex={-1} ref={profileHeading} aria-describedby="nyc-current-map-topic">{station.borough.name}</h2>
@@ -693,13 +714,16 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </details>
       </section>
     </div>
-    <h3 className="nyc-section-title">Compare the five boroughs</h3>
+    <h3 className="nyc-section-title" id={layer === 'schools' ? summerHalalMealsFragment : undefined} tabIndex={layer === 'schools' ? -1 : undefined}>
+      {layer === 'schools' ? summerHalalMeals.title + ' by borough' : 'Compare the five boroughs'}
+    </h3>
     {!comparison ? <>
       <HouseholdTable rows={atlas.activity.map(row => row.households)} selected={selected} onChoose={chooseBorough} />
       <HouseholdNotes />
-    </> : <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
+    </> : <div className={'nyc-table-wrap' + (layer === 'schools' ? ' nyc-school-table' : '')} tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
-        <caption>{comparison.caption}</caption>
+        <caption>{comparison.caption} {layer === 'schools' &&
+          <a href={summerHalalMeals.sources[0].url} target="_blank" rel="noopener noreferrer">View the NYC Public Schools summer roster</a>}</caption>
         <thead><tr><th scope="col">Borough</th>{comparison.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{atlas.activity.map(row => <tr key={row.borough.id}>
           <th scope="row"><button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => chooseBorough(row.borough.fips)}>{row.borough.name}</button></th>

@@ -5,6 +5,7 @@ import { boroughLayerNote, formatBoroughBrief } from '../src/features/nyc/boroug
 import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatNYCAtlasBrief, getNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
+import { summerHalalMealCount, summerHalalMeals } from '../src/features/nyc/summerHalalMeals.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
 
@@ -145,4 +146,20 @@ test('the other four layers cite the selected listing or dated observation', () 
   assert.match(population, /2,358,182 residents of all ages · estimated population on July 1, 2025/);
   assert.ok(population.includes(NYC_SOURCES.population.url));
   assert.doesNotMatch(population, /restaurant establishments|with broadband/);
+});
+
+test('school notes pair the selected summer roster count with its dates, limits and sources', () => {
+  for (const { id } of boroughGeography) {
+    const brief = formatBoroughBrief(id, 'schools');
+    for (const line of [summerHalalMeals.period, summerHalalMealCount(id), summerHalalMeals.method, summerHalalMeals.limit]) {
+      assert.ok(brief.includes(line), id + ' · ' + line);
+    }
+    for (const source of summerHalalMeals.sources) {
+      assert.equal(brief.split(source.url).length - 1, 1, id + ' · ' + source.url);
+    }
+    assert.equal(brief.includes(summerHalalMeals.queensNote), id === 'queens');
+    assert.match(brief, /One NYC Public Schools menu example.*\n.+\nThe published menu listed halal breakfast and lunch options/);
+    assert.match(brief, /Citywide purchasing example\nJune 25, 2026.*contract extension request/);
+    assert.ok(!formatBoroughBrief(id, 'restaurants').includes(summerHalalMeals.sources[0].url));
+  }
 });

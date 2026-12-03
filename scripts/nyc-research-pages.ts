@@ -38,12 +38,13 @@ import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.t
 import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief, type NYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
-import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, defaultAtlasSelection, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR } from '../src/features/nyc/nonemployer.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
-import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { schoolFoodExample, schoolMealRequests } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { summerHalalMeals, summerHalalMealsFragment } from '../src/features/nyc/summerHalalMeals.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
 import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
@@ -483,6 +484,25 @@ function boroughNoteDownloadsMarkup() {
     ${boroughs.join('\n')}</details>`;
 }
 
+const summerHalalMealsLink = {
+  title: 'Explore halal school meals by borough',
+  url: atlasPath({ ...defaultAtlasSelection, layer: 'schools' }) + '#' + summerHalalMealsFragment,
+};
+
+function summerHalalMealsMarkup() {
+  const { title, period, counts, total, method, limit, queensNote, sources } = summerHalalMeals;
+  const rows = boroughGeography.map(({ id, name }) =>
+    `<tr><th scope="row">${escapeHtml(name)}</th><td>${counts[id]}</td></tr>`);
+  return `<details class="flow-summer-halal-meals"><summary id="${summerHalalMealsFragment}">${escapeHtml(title)}</summary>
+    <table><caption>${escapeHtml(period)}</caption>
+    <thead><tr><th scope="col">Borough</th><th scope="col">Listed locations</th></tr></thead>
+    <tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row">Citywide</th><td>${total}</td></tr></tfoot></table>
+    ${paragraphs([method, queensNote, limit])}
+    ${linkList(sources)}
+    <p>${linkMarkup(cityBuyersLink)}</p>
+  </details>`;
+}
+
 function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
   const phases = plan.phases.map(phase => {
     const tasks = phase.steps.map(({ id, title, detail }) => `<li><h4>${escapeHtml(title)}</h4><p>${escapeHtml(detail)}</p>${
@@ -701,7 +721,13 @@ function cityBuyersMarkup() {
   </section>
   <details><summary>${escapeHtml(schoolFoodExample.title)}</summary>
     ${paragraphs([schoolFoodExample.period, schoolFoodExample.reading, schoolFoodExample.action])}
-    ${linkList([schoolFoodExample.source])}
+    <p><strong>${escapeHtml(summerHalalMeals.title)}</strong> · ${escapeHtml(summerHalalMeals.period)}</p>
+    <p>${summerHalalMeals.total} listed summer halal meal locations citywide. ${escapeHtml(summerHalalMeals.limit)}</p>
+    <p>${escapeHtml(summerHalalMeals.supplierCheck)}</p>
+    <p>${linkMarkup(summerHalalMealsLink)}</p>
+    <p><strong>${escapeHtml(schoolMealRequests.title)}</strong></p>
+    ${paragraphs([schoolMealRequests.reading, schoolMealRequests.action])}
+    ${linkList([schoolFoodExample.source, ...summerHalalMeals.sources, schoolMealRequests.report, schoolMealRequests.source])}
   </details>
   <section aria-labelledby="flow-buyer-tools-heading">
     <h2 id="flow-buyer-tools-heading">Check current opportunities and payments</h2>
@@ -816,6 +842,11 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-fund-holdings caption { text-align: left; margin-block: .75rem; }
       .flow-fund-holdings :is(th, td) { padding: .45rem .35rem; border-bottom: 1px solid #ccdad1; text-align: right; }
       .flow-fund-holdings tr > :first-child { text-align: left; }
+      .flow-summer-halal-meals summary { min-height: 44px; align-content: center; font-weight: 650; }
+      .flow-summer-halal-meals table { width: 100%; max-width: 30rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .flow-summer-halal-meals caption { text-align: left; margin-block: .5rem; }
+      .flow-summer-halal-meals :is(th, td) { padding: .3rem .35rem; border-bottom: 1px solid #ccdad1; text-align: right; }
+      .flow-summer-halal-meals tr > :first-child { text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
@@ -824,7 +855,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${isScreeningPilot ? screeningBengaliLinks(page.screeningBorough) : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
-    ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
+    ${page.path === atlasBasePath ? summerHalalMealsMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
     ${page.path === industryDirectoryPath ? industryDirectoryMarkup() : ''}

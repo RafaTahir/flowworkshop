@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { runInNewContext } from 'node:vm';
-import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { schoolFoodExample, schoolMealRequests } from '../src/features/nyc/schoolFoodPurchase.ts';
 import {
   buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, cityBuyerFinding,
   goodsBuyerExample, procurementNotes, procurementReport,
@@ -158,6 +158,20 @@ test('the city buyers evidence, source catalog and download use the same goods c
     assert.ok(report.references.some(reference => reference.url === url));
     assert.ok(buyerNotes.includes(title + '\n' + url));
     assert.ok(!resourceNotes('customers').includes(url));
+  }
+});
+
+test('the buyer guide distinguishes all school-year lunches, halal requests and supplier orders', () => {
+  const buyerNotes = resourceNotes('buyers');
+  const workbook = researchSources.find(row => row.url === schoolMealRequests.report.url);
+  assert.equal(workbook?.topic, 'buyers');
+  assert.match(workbook.period, /through December 31, 2025/);
+  assert.deepEqual(Array.from(workbook.references, ref => ref.url), [schoolMealRequests.source.url]);
+  for (const text of [buyerNotes, procurementNotes().join('\n')]) {
+    assert.match(text, /39,426,798 school-year lunches through December 31, 2025/);
+    assert.match(text, /no separate count for halal meals/);
+    assert.match(text, /report due to the City Council by April 1, 2027/);
+    for (const ref of [schoolMealRequests.report, schoolMealRequests.source]) assert.ok(text.includes(ref.url));
   }
 });
 

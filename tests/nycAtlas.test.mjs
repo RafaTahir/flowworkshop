@@ -2,8 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NYC_BOROUGHS, NYC_SECTORS, NYC_SOURCES, getNYCSectorBrief, getNYCAtlasBrief, formatNYCSectorBrief, formatNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { NYC_MAP_BOROUGHS, NYC_MAP_FINANCE_VENUES, NYC_MAP_SCHOOLS } from '../src/features/nyc/mapGeometry.ts';
+import { summerHalalMeals } from '../src/features/nyc/summerHalalMeals.ts';
 
 const officialSectors = ['11', '21', '22', '23', '31-33', '42', '44-45', '48-49', '51', '52', '53', '54', '55', '56', '61', '62', '71', '72', '81', '92'];
+
+test('the atlas reports the published 2026 summer halal meal footprint by distinct listed address', () => {
+  assert.deepEqual(summerHalalMeals.counts, { bronx: 6, brooklyn: 8, manhattan: 6, queens: 8, 'staten-island': 2 });
+  assert.equal(summerHalalMeals.total, 30);
+  assert.match(summerHalalMeals.method, /distinct addresses.*grouped by the borough/);
+  assert.match(summerHalalMeals.limit, /historical service locations.*Meal uptake, order sizes and participants’ religious affiliation/);
+  const atlas = getNYCAtlasBrief();
+  const notes = formatNYCAtlasBrief();
+  const summer = notes.split('SUMMER HALAL MEAL LOCATIONS\n')[1].split('\nAFFILIATION RESEARCH')[0];
+  assert.ok(summer.includes('June 29–September 4, 2026 · General summer meal program window'));
+  assert.ok(summer.includes('30 listed summer halal meal locations citywide'));
+  for (const { id, name } of atlas.boroughs) assert.ok(summer.includes(`${name} · ${summerHalalMeals.counts[id]} listed summer halal meal locations`));
+  assert.ok(summer.includes('One Queens location was listed only through August 21, 2026.'));
+  for (const url of [
+    'https://pwsblobprd.schools.nyc/prd-pws/docs/default-source/school-menus/summer2024halal.pdf#page=1',
+    'https://www.schools.nyc.gov/school-life/summer-101',
+  ]) {
+    assert.ok(atlas.sources.some(source => source.url === url));
+    assert.equal(notes.split(url).length - 1, 1);
+  }
+  assert.ok(atlas.opportunities.find(opportunity => opportunity.title === 'School and institutional meals').body.includes(summerHalalMeals.supplierCheck));
+  assert.equal(Object.keys(NYC_MAP_SCHOOLS).length, 5);
+});
 
 test('all 20 NYC sectors have separate research and linked official evidence', () => {
   assert.deepEqual(NYC_SECTORS.map(sector => sector.code), officialSectors);

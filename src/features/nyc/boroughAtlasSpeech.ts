@@ -8,7 +8,8 @@ const aliases: Record<AtlasLayer, string[]> = {
   affiliation: ['affiliation', 'religious affiliation', 'Muslim religious affiliation', 'Muslim affiliation estimates', 'Muslim share', 'share of Muslim adults'],
   households: ['households', 'household income', 'median income', 'median household income', 'income', 'broadband', 'broadband access', 'income and broadband', 'internet access', 'mobile internet', 'cellular data', 'cellular only'],
   counseling: ['counseling', 'counselling', 'financial counselling', 'financial counseling services', 'free financial counseling', 'financial counseling locations'],
-  schools: ['school meals', 'halal meals', 'halal school food', 'school menus', 'halal school lunches', 'schools'],
+  schools: ['school meals', 'halal meals', 'halal school food', 'school menus', 'halal school lunches', 'schools',
+    'summer meals', 'summer halal meals', 'halal summer meals'],
   restaurants: ['restaurants', 'restaurant counts', 'restaurant businesses', 'places to eat'],
   population: ['population', 'residents', 'all residents', 'total residents', 'total population', 'population estimates'],
 };
@@ -17,6 +18,13 @@ const framing = new Set('a an the please show me us my map layer topic for in of
 function phrase(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/\bqueen['’]s\b/g, 'queens').replace(/['’]s\b/g, '').replace(/[’‘']/g, '').replace(/[^a-z0-9 ]/g, ' ')
     .split(/\s+/).filter(word => word && !framing.has(word)).join(' ');
+}
+
+function asksForSummerSites(part: string) {
+  const subject = part.replace(/^(?:how many|number|count) /, '')
+    .replace(/ (?:are there|were there|were listed|are listed)$/, '')
+    .replace(/^2026 | 2026$/g, '');
+  return /^(?:summer halal|halal summer|summer) meals? (?:sites?|locations?)$/.test(subject);
 }
 
 export function resolveAtlasSpeech(text: string, topics: Topics): SpokenMapChoice {
@@ -34,7 +42,7 @@ export function resolveAtlasSpeech(text: string, topics: Topics): SpokenMapChoic
   const remaining = words.trim();
   const topic = borough ? remaining.replace(/^and | and$/g, '') : remaining;
   if (borough && !topic) return { selection: { borough } };
-  const topicFor = (part: string) => atlasLayers.find(key =>
+  const topicFor = (part: string) => asksForSummerSites(part) ? 'schools' : atlasLayers.find(key =>
     [topics[key].label, ...aliases[key]].some(label => phrase(label) === part));
   const layer = topicFor(topic);
   if (layer) return { selection: borough ? { borough, layer } : { layer } };

@@ -35,7 +35,8 @@ import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
-import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { schoolFoodExample, schoolMealRequests } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { summerHalalMeals } from '../src/features/nyc/summerHalalMeals.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -495,10 +496,35 @@ test('static city buyers presents dated, sourced procurement evidence and a nati
   const school = main.split(`<details><summary>${schoolFoodExample.title}</summary>`)[1]?.split('</details>')[0];
   assert.ok(school?.includes(`href="${schoolFoodExample.source.url}"`));
   assert.ok(school.includes(schoolFoodExample.period));
+  assert.ok(school.includes(summerHalalMeals.supplierCheck));
+  assert.ok(school.includes(summerHalalMeals.limit));
+  assert.ok(school.includes(`${summerHalalMeals.total} listed summer halal meal locations citywide`));
+  assert.ok(school.includes('href="/nyc/muslim-markets?layer=schools#summer-halal-meal-locations"'));
+  assert.ok(school.includes(schoolMealRequests.reading));
+  assert.ok(school.includes(`href="${schoolMealRequests.report.url}"`));
+  assert.ok(school.includes(`href="${schoolMealRequests.source.url}"`));
+  assert.doesNotMatch(school, /<table/);
   const notes = procurementNotes().join('\n');
-  for (const passage of [procurementReport.source.limit, goodsBuyerExample.reading, schoolFoodExample.reading, schoolFoodExample.source.url]) {
+  for (const passage of [procurementReport.source.limit, goodsBuyerExample.reading, schoolFoodExample.reading, schoolFoodExample.source.url,
+    summerHalalMeals.supplierCheck, schoolMealRequests.reading, schoolMealRequests.report.url, schoolMealRequests.source.url]) {
     assert.ok(notes.includes(passage), passage);
   }
+});
+
+test('the static atlas lists historical summer halal meal locations by borough with original sources', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/muslim-markets'));
+  const mealPanel = html.match(/<details class="flow-summer-halal-meals">([\s\S]+?)<\/details>/)?.[1];
+  assert.ok(mealPanel);
+  assert.ok(mealPanel.includes(`<summary id="summer-halal-meal-locations">${summerHalalMeals.title}</summary>`));
+  assert.ok(mealPanel.includes(`<caption>${summerHalalMeals.period}</caption>`));
+  assert.match(mealPanel, /<th scope="col">Listed locations<\/th>/);
+  const rows = [...mealPanel.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>(\d+)<\/td><\/tr>/g)];
+  assert.deepEqual(rows.map(([, borough, count]) => [borough, Number(count)]),
+    [...boroughGeography.map(({ id, name }) => [name, summerHalalMeals.counts[id]]), ['Citywide', summerHalalMeals.total]]);
+  for (const evidence of [summerHalalMeals.method, summerHalalMeals.limit, summerHalalMeals.queensNote]) assert.ok(mealPanel.includes(evidence));
+  for (const source of summerHalalMeals.sources) assert.ok(mealPanel.includes(`href="${source.url}"`));
+  assert.ok(mealPanel.includes(`<a href="${buyerBriefPath}">Explore City buyers</a>`));
 });
 
 test('the static industry directory asks visitors to choose among 20 described sector links', async () => {

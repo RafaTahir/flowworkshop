@@ -7,6 +7,7 @@ import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import { statenIslandInvestHalal } from './statenIslandInvestHalal.ts';
 import { schoolFoodExample } from './schoolFoodPurchase.ts';
+import { summerHalalMealCount, summerHalalMeals } from './summerHalalMeals.ts';
 import {
   financeEventSources, formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_CELLULAR_ONLY_NOTE,
   NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
@@ -122,18 +123,21 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       sources: [...counseling.sources, NYC_SOURCES.counseling],
     };
   },
-  schools({ school }) {
+  schools({ borough, school }) {
     return {
       title: 'Halal school meals',
       evidence: [
         'One NYC Public Schools menu example · checked ' + NYC_CHECKED_ON,
         school.name + ' · ' + school.address,
         'The published menu listed halal breakfast and lunch options.',
+        summerHalalMeals.period,
+        summerHalalMealCount(borough.id),
+        ...(borough.id === 'queens' ? [summerHalalMeals.queensNote] : []),
       ],
       related: { title: 'Citywide purchasing example', values: [schoolFoodExample.period, schoolFoodExample.reading, schoolFoodExample.action] },
-      limit: 'The menu records an offering at one school on the checked date. Confirm current service, procurement, and order volumes with the buyer.',
+      limit: 'The menu records an offering at one school on the checked date. ' + summerHalalMeals.method + ' ' + summerHalalMeals.limit,
       question: 'What halal certification and weekly delivery volume did you require in your most recent school meal order?',
-      sources: [{ title: school.name + ' meal listing', url: school.url }, NYC_SOURCES.meals, schoolFoodExample.source],
+      sources: [{ title: school.name + ' meal listing', url: school.url }, NYC_SOURCES.meals, ...summerHalalMeals.sources, schoolFoodExample.source],
     };
   },
   restaurants(row) {

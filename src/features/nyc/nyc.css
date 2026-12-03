@@ -170,6 +170,12 @@ html.light .nyc-research {
 .nyc-table-wrap th a { display: inline-flex; align-items: center; min-height: 44px; }
 .nyc-table-select { min-height: 40px; color: var(--nyc-accent); text-align: left; }
 .nyc-table-select[aria-pressed="true"], .nyc-table-select:hover { text-decoration: underline; text-underline-offset: .2em; }
+.nyc-school-table table { width: 100%; table-layout: fixed; }
+.nyc-school-table :is(th, td) { white-space: normal; overflow-wrap: break-word; text-align: left; }
+.nyc-school-table th:first-child { width: 28%; }
+.nyc-school-table th:nth-child(2) { width: 25%; }
+.nyc-school-table td:nth-child(2) { font-weight: 650; }
+.nyc-school-table caption a { color: var(--nyc-accent); text-decoration: underline; }
 .nyc-household-table :is(th small, td > span), .nyc-household-profile dd small { display: block; }
 .nyc-household-profile dd small { font-size: .8125rem; font-weight: 500; }
 .nyc-household-details .nyc-table-wrap { margin-bottom: .75rem; }
@@ -294,6 +300,7 @@ html.light .nyc-research {
   .nyc-map-point { min-height: 40px; width: 40px; }
   .nyc-checks, .nyc-source-list { grid-template-columns: minmax(0, 1fr); }
   .nyc-table-wrap :is(th, td) { padding-inline: .75rem; }
+  .nyc-school-table :is(th, td) { padding-inline: .4rem; }
 }
 
 @media (max-width: 480px) {
