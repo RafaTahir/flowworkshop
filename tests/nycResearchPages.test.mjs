@@ -7,6 +7,7 @@ import { build, createServer, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
+import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
@@ -44,11 +45,23 @@ const sectorBriefs = NYC_SECTORS.map(({ code }) => {
   const filename = `flow-nyc-industry-${code}.txt`;
   return { directory, filename, path: directory + '/' + filename, content: formatNYCSectorBrief(code) };
 });
+const boroughPlanDirectory = '/nyc/investing/launch-plans';
+const boroughPlans = [
+  ['bronx', 'Bronx'],
+  ['brooklyn', 'Brooklyn'],
+  ['manhattan', 'Manhattan'],
+  ['queens', 'Queens'],
+  ['staten-island', 'Staten Island'],
+].map(([borough, name]) => {
+  const filename = `flow-nyc-${borough}-halal-investing-plan.txt`;
+  return { name, filename, path: boroughPlanDirectory + '/' + filename, content: formatActionPlan(buildBoroughInvestingPlan(borough), []) };
+});
 const textDownloads = [
   [checklistPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   [investingResearchDownloadPath, investingResearchText()],
+  ...boroughPlans.map(({ path, content }) => [path, content]),
   ...sectorBriefs.map(({ path, content }) => [path, content]),
 ];
 const missingBriefPaths = [
@@ -56,7 +69,26 @@ const missingBriefPaths = [
   '/nyc/industries/31-33/flow-nyc-industry-52.txt',
   '/nyc/industries/flow-nyc-industry-52.txt',
   '/nyc/investing/flow-nyc-industry-52.txt',
+  boroughPlanDirectory + '/flow-nyc-unknown-halal-investing-plan.txt',
+  '/nyc/investing/flow-nyc-queens-halal-investing-plan.txt',
 ];
+
+test('the static atlas offers exactly five unfilled borough launch plans in a native disclosure', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+  const atlas = render('/nyc/muslim-markets');
+  const downloadPanel = atlas.match(/<details class="flow-borough-plans" id="borough-investing-plans">\s*<summary>Download borough investing launch plans<\/summary>([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(downloadPanel);
+  const links = [...downloadPanel.matchAll(/<a href="([^"]+)" download="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
+  assert.deepEqual(links, boroughPlans.map(({ name, path, filename }) => [path, filename, 'Download ' + name + ' plan']));
+  assert.equal(new Set(boroughPlans.map(({ content }) => content)).size, 5);
+  for (const { name, content } of boroughPlans) {
+    assert.ok(content.includes(name));
+    assert.match(content, /^0 of [1-9]\d* tasks complete$/m);
+    assert.doesNotMatch(content, /^\[x\]/mi);
+  }
+  assert.ok(render('/nyc/investing').includes('<a href="/nyc/muslim-markets#borough-investing-plans">Download a borough investing plan</a>'));
+});
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
   assert.equal(targets.length, 25);
@@ -474,7 +506,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     const card = await fetch(base + screeningFieldCard.path);
     assert.match(card.headers.get('content-type'), /^text\/html/);
     assert.equal(await card.text(), renderScreeningFieldCard());
-    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path]) {
+    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
     }
@@ -488,7 +520,7 @@ test('Vite development serves exact research downloads and keeps the printable f
 test('Vite preview serves the published NYC documents on both slash variants and leaves ordinary assets alone', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
   const outDir = join(root, 'published');
-  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', paidPilotPath.slice(1), 'nyc/industries',
+  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', paidPilotPath.slice(1), boroughPlanDirectory.slice(1), 'nyc/industries',
     ...sectorBriefs.map(({ directory }) => directory.slice(1))];
   const files = {
     'index.html': '<h1>Root SPA</h1>',
