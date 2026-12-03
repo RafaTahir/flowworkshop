@@ -4,6 +4,7 @@ import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
 import { planTracker, usePlanTracking, type ActionStepId } from './actionProgress';
+import { actionPlanFilename, allIndustriesOption } from './planMetadata';
 import { ProgressNotice } from './ProgressNotice';
 import { entryHref, industryChoices } from './selection';
 import './actionProgress.css';
@@ -13,8 +14,7 @@ type PlanDownload = { location: DownloadLocation; copyText?: string };
 
 export default function ActionBrief({ city, industry, day }: { city: GlobeCity; industry: string; day?: string | null }) {
   const option = industryChoices(city).find(item => item.id === industry);
-  const chosen = option?.id ?? 'all';
-  const industryLabel = option?.label ?? 'All industries';
+  const { id: chosen, label: industryLabel } = option ?? allIndustriesOption;
   const plan = useMemo(() => buildActionPlan(city, chosen, industryLabel), [city, chosen, industryLabel]);
   const workspace = usePlanTracking();
   const tracked = workspace.plans.find(row => row.cityId === city.id && row.industry === chosen);
@@ -56,11 +56,10 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
   }
 
   function download(location: DownloadLocation) {
-    const filename = 'flow-' + city.id + '-' + chosen.replace(/[^a-zA-Z0-9-]/g, '-') + '-plan.txt';
     const text = formatActionPlan(plan, completed);
     setMessage('');
     try {
-      downloadText(filename, text);
+      downloadText(actionPlanFilename(city.id, chosen), text);
       setPlanDownload({ location });
     } catch {
       setPlanDownload({ location, copyText: text });

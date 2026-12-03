@@ -1,8 +1,8 @@
-import { CITY_BUSINESS } from '../../data/cityBusiness';
-import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMarketContext';
+import { CITY_BUSINESS } from '../../data/cityBusiness.ts';
+import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMarketContext.ts';
 import type { GlobeCity } from '../../data/globeCities';
-import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_SOURCES } from '../nyc';
-import type { ActionStepId } from './actionProgress';
+import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_SOURCES } from '../nyc/index.ts';
+import type { ActionStepId } from './planMetadata.ts';
 
 export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
 type Step = { id: ActionStepId; title: string; detail: string };

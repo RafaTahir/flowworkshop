@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
+import { GLOBE_CITIES } from '../src/data/globeCities.ts';
+import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
 import {
@@ -24,6 +26,10 @@ import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadat
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
+const checklistFilename = 'flow-new-york-all-plan.txt';
+const checklistPath = '/nyc/' + checklistFilename;
+const defaultPlan = buildActionPlan(GLOBE_CITIES.find(city => city.id === 'new-york'), 'all', 'All industries');
+const defaultChecklist = formatActionPlan(defaultPlan, []);
 
 test('Vercel serves the field card inline with the same filename offered by the download link', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
@@ -38,6 +44,7 @@ const sectorBriefs = NYC_SECTORS.map(({ code }) => {
   return { directory, filename, path: directory + '/' + filename, content: formatNYCSectorBrief(code) };
 });
 const textDownloads = [
+  [checklistPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   [investingResearchDownloadPath, investingResearchText()],
@@ -382,8 +389,18 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const shared = assets(documents.get('index.html'));
     assert.ok(shared.some(asset => asset.endsWith('.js')));
     assert.ok(shared.some(asset => asset.endsWith('.css')));
-    assert.doesNotMatch(documents.get('index.html'), /flow-research-heading|rel="canonical"/);
-    assert.ok(documents.get('index.html').includes(FLOW_DEFAULT_DESCRIPTION));
+    const home = documents.get('index.html');
+    assert.doesNotMatch(home, /flow-research-heading|rel="canonical"|client workspace|accessToken/i);
+    assert.ok(home.includes(FLOW_DEFAULT_DESCRIPTION));
+    assert.match(home, /<div id="root"><main[^>]+>\s*<h1[^>]*>Enter New York with a plan\.<\/h1>/i);
+    assert.ok(home.includes(`<a href="${checklistPath}" download="${checklistFilename}">Download the unfilled citywide NYC checklist</a>`));
+    assert.match(home, /citywide starting plan across all industries.*no saved selections or progress/);
+    for (const phase of defaultPlan.phases) assert.ok(home.includes(`Day ${phase.day} · ${phase.title}`));
+    for (const path of ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries']) assert.ok(home.includes(`href="${path}"`));
+    const checklist = downloads.get(checklistPath);
+    assert.match(checklist, /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
+    assert.equal((checklist.match(/^\[ \]/gm) || []).length, 6);
+    assert.doesNotMatch(checklist, /^\[x\]/m);
     for (const page of nycResearchPages) {
       const html = documents.get(page.path.slice(1) + '/index.html');
       const url = origin + page.path;
@@ -397,7 +414,7 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       assert.match(html, /<meta name="twitter:card" content="summary_large_image"/);
       assert.equal((html.match(/name="description"/g) ?? []).length, 1);
       assert.match(html, /<h2>Primary sources<\/h2>\s*<ul><li><a href="https:\/\//);
-      assert.doesNotMatch(html, /\/src\/main\.tsx|\/main\.js|\/client|accessToken/);
+      assert.doesNotMatch(html, /\/src\/main\.tsx|\/main\.js|\/client|accessToken|flow-public-entry/);
       assert.deepEqual(assets(html), shared);
     }
     const sectorDirectory = documents.get('nyc/industries/index.html');
@@ -440,7 +457,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     const card = await fetch(base + screeningFieldCard.path);
     assert.match(card.headers.get('content-type'), /^text\/html/);
     assert.equal(await card.text(), renderScreeningFieldCard());
-    for (const path of [screeningExampleDownloadPath('report'), sectorBriefs[0].path]) {
+    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
     }

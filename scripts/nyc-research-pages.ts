@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { GLOBE_CITIES } from '../src/data/globeCities.ts';
+import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
   investingDemandNote, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename,
@@ -351,6 +354,37 @@ function replaceTemplate(html: string, token: RegExp, replacement: string) {
   return html.replace(token, () => replacement);
 }
 
+function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildActionPlan>) {
+  const styles = `<style>
+    .flow-public-entry { box-sizing: border-box; max-width: 44rem; margin-inline: auto; padding: clamp(1rem, 5vw, 3rem); color: #162c23; background: #fff; font: 1rem/1.55 system-ui, sans-serif; }
+    .flow-public-entry h1 { margin: 0 0 .75rem; font: normal clamp(2.15rem, 6vw, 3.5rem)/1.07 Georgia, serif; }
+    .flow-public-entry h2 { margin: 1.25rem 0 .25rem; font-size: 1.2rem; font-weight: 650; }
+    .flow-public-entry p { margin: .75rem 0; }
+    .flow-public-entry a { display: inline-flex; align-items: center; min-height: 44px; color: #164932; text-decoration: underline; text-underline-offset: .18em; }
+    .flow-public-entry a:focus-visible { outline: 3px solid #247540; outline-offset: 3px; }
+    .flow-public-entry a[download] { box-sizing: border-box; max-width: 100%; padding: .55rem .9rem; border-radius: .4rem; background: #163d2c; color: #fff; font-weight: 650; text-decoration: none; }
+    .flow-public-entry ol { margin: .5rem 0 0; padding-inline-start: 1.4rem; list-style: decimal; }
+    .flow-public-entry nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  </style>`;
+  const download = linkMarkup({ title: nycStarterChecklist.label, url: nycStarterChecklist.path, download: nycStarterChecklist.filename });
+  const body = `<main class="flow-public-entry" aria-labelledby="flow-public-entry-heading">
+    <h1 id="flow-public-entry-heading">Enter New York with a plan.</h1>
+    <p>Use a 90-day checklist to find your first customers, run a small pilot and decide whether to expand. The checklist includes New York market evidence and links to the original sources.</p>
+    <p>${download}</p>
+    <p>The file is a citywide starting plan across all industries. Every task starts unchecked, and the file contains no saved selections or progress.</p>
+    <h2>What to do in your first 90 days</h2>
+    <ol>${plan.phases.map(phase => `<li>Day ${phase.day} · ${escapeHtml(phase.title)}</li>`).join('')}</ol>
+    <h2 id="flow-public-entry-research">Explore NYC research</h2>
+    <nav aria-labelledby="flow-public-entry-research">
+      ${linkMarkup({ title: 'NYC industries', url: '/nyc/industries' })}
+      ${linkMarkup({ title: 'Muslim markets in New York', url: '/nyc/muslim-markets' })}
+      ${linkMarkup({ title: 'Halal investing in New York', url: '/nyc/investing' })}
+    </nav>
+  </main>`;
+  const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');
+  return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');
+}
+
 export function renderNycResearchPage(template: string, page: ResearchPage) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
@@ -420,8 +454,12 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
 }
 
 export function nycResearchHtml(): Plugin {
+  const newYork = GLOBE_CITIES.find(city => city.id === 'new-york');
+  if (!newYork) throw new Error('The public NYC checklist requires the New York market.');
+  const starterPlan = buildActionPlan(newYork, allIndustriesOption.id, allIndustriesOption.label);
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
+    [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
     [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
     [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
@@ -434,6 +472,9 @@ export function nycResearchHtml(): Plugin {
   ]);
   return {
     name: 'flow-nyc-research-html',
+    transformIndexHtml(html, { server, originalUrl }) {
+      return server && originalUrl?.split('?', 1)[0] === '/' ? renderPublicEntryPage(html, starterPlan) : html;
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
@@ -469,6 +510,7 @@ export function nycResearchHtml(): Plugin {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
         }
         const template = index.source;
+        index.source = renderPublicEntryPage(template, starterPlan);
         for (const [path, { source }] of standaloneFiles) {
           this.emitFile({ type: 'asset', fileName: path.slice(1), source });
         }

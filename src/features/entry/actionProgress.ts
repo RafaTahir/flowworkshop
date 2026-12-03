@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { entryHref, publicBookmarkPrefix, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
+import { actionStepIds, type ActionStepId } from './planMetadata';
 
-export const actionStepIds = ['customers', 'alternatives', 'requirements', 'pilot', 'results', 'decision'] as const;
-export type ActionStepId = typeof actionStepIds[number];
+export { actionStepIds, type ActionStepId } from './planMetadata';
 type Field = ActionStepId | 'bookmark';
 type Change = SavedBrief & { field: Field; checked: boolean };
 export type TrackedPlan = SavedBrief & { bookmarked: boolean; completed: ActionStepId[] };
