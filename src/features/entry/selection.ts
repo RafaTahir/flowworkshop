@@ -26,10 +26,13 @@ const aliases: Record<string, string[]> = {
   'mexico-city': ['cdmx', 'c d m x', 'ciudad de mexico'], mumbai: ['bombay'],
   all: ['all industries', 'all sectors', 'whole market', 'all of them', 'everything', 'no preference'],
   '11': ['agriculture'], '21': ['mining', 'oil and gas'], '31-33': ['manufacturing'],
-  '42': ['wholesale'], '44-45': ['retail'], '48-49': ['transport', 'logistics', 'transportation', 'warehousing'],
-  '52': ['finance', 'banking', 'financial services', 'insurance', 'fintech'], '53': ['real estate'],
+  '42': ['wholesale'], '44-45': ['retail', 'grocery store', 'neighborhood grocery', 'halal grocery store'],
+  '48-49': ['transport', 'logistics', 'transportation', 'warehousing'],
+  '52': ['finance', 'banking', 'financial services', 'insurance', 'fintech', 'stock screening',
+    'halal investing', 'halal investing app', 'sharia compliant investing app', 'shariah compliant investing app'],
+  '53': ['real estate'],
   '54': ['professional services'], '61': ['education'], '62': ['healthcare', 'health care', 'social assistance'],
-  '71': ['entertainment'], '72': ['hospitality', 'food service', 'restaurants'], '92': ['government'],
+  '71': ['entertainment'], '72': ['hospitality', 'food service', 'restaurant', 'restaurants', 'catering', 'halal catering'], '92': ['government'],
 };
 const countryAliases: Record<string, string[]> = {
   'United States': ['usa', 'u s a', 'us', 'u s'], 'United Kingdom': ['uk', 'u k'],
