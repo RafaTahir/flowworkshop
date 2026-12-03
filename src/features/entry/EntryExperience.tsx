@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { isNYCSectorCode, readIndustryMeasure } from '../nyc/sectorNames';
 import { readAtlasSelection } from '../nyc/boroughAtlasRoute';
+import { readPilotBorough } from '../pilot/screeningPilotRoute';
 import { readPlanBorough } from './planBookmarks';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
@@ -22,6 +23,7 @@ export default function EntryExperience({route}: {route:string}) {
   const [section, id, detail] = path.split('/');
   const city = GLOBE_CITIES.find(item => item.id === id);
   const params = new URLSearchParams(query);
+  const pilotBorough = readPilotBorough('/' + path);
   let content;
   if (section === 'client') return <Suspense fallback={<main role="status">Opening private workspace…</main>}><ClientWorkspace/></Suspense>;
   if (section === 'saved') content = <SavedWork/>;
@@ -31,7 +33,7 @@ export default function EntryExperience({route}: {route:string}) {
     content = <ActionBrief key={path + query} city={city} industry={industry} borough={borough} day={params.get('day')}/>;
   }
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
-  else if (path === 'nyc/investing/pilot') content = <ScreeningPilot/>;
+  else if (path === 'nyc/investing/pilot' || pilotBorough) content = <ScreeningPilot key={path} borough={pilotBorough}/>;
   else if (path === 'nyc/investing/paid-pilots') content = <PaidPilotPage/>;
   else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')}/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
 import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
@@ -158,7 +159,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
           <p className="fe-outcome"><strong>What you’ll create</strong> {phase.deliverable}</p>
           {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
             <a className="fe-button" href={borough ? '/nyc/investing#fi-checks' : '/nyc/investing/pilot'}>{borough ? 'Review the launch requirements' : 'Test stock screening with NYC volunteers'}</a>}
-          {borough && phase.day === 30 && <a className="fe-button" href="/nyc/investing/pilot">Run the one-question screening test</a>}
+          {borough && phase.day === 30 && <a className="fe-button" href={screeningPilotPath(borough)}>Run the one-question screening test</a>}
           {borough && phase.day === 90 && <a className="fe-button" href="/nyc/investing/paid-pilots">Compare paid pilot results</a>}
         </li>)}
       </ol>

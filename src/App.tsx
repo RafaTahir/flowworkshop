@@ -28,7 +28,7 @@ export default function App() {
     let current = flowLocation(new URL(window.location.href));
     let currentMap = investingAtlasReturn(current.route, '', null, history.state?.flowAtlasReturn);
     function showAddress(address: string, returnMap = currentMap) {
-      const saveMap = returnMap !== null && history.state?.flowAtlasReturn !== returnMap;
+      const saveMap = (history.state?.flowAtlasReturn ?? null) !== returnMap;
       if (location.pathname + location.search + location.hash !== address || saveMap) {
         const state = saveMap ? { ...history.state, flowAtlasReturn: returnMap } : history.state;
         history.replaceState(state, '', address);

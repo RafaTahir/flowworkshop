@@ -4,6 +4,7 @@ import { formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_H
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { paidPilotPath } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
 import type { Finding, Phase } from './actionPlan.ts';
 
@@ -60,7 +61,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'TOOLS FOR THIS PILOT',
     'Compare products and fees · ' + guide + '#fi-products',
     'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
-    'Run the one-question volunteer test · ' + guide + '/pilot',
+    'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotPath,
     '',
     'PRIMARY SOURCES',

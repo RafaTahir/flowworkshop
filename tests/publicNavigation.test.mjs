@@ -14,18 +14,20 @@ const { flowLocation, investingAtlasReturn, investingPlanBorough, savedAtlasPath
 test('guide history can restore only a canonical borough map, including after filtering or a pilot visit', () => {
   const map = '/nyc/muslim-markets?borough=queens&layer=affiliation';
   assert.equal(investingAtlasReturn('#/nyc/investing', '#' + map, null), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing?filter=fund', '#/nyc/investing/pilot', map), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null, map), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', '#/nyc/investing/pilot', map, null), map);
+  const queensPilot = '#/nyc/investing/pilot/queens';
+  assert.equal(investingAtlasReturn('#/nyc/investing?filter=fund', queensPilot, map), map);
+  assert.equal(investingAtlasReturn(queensPilot, '#/nyc/investing', null, map), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', queensPilot, map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/investing', '#/nyc/investing/paid-pilots', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
   assert.equal(investingPlanBorough(map), 'queens');
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing', '#/nyc/muslim-markets', null)), 'manhattan');
   assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null)), undefined);
-  assert.equal(investingPlanBorough(investingAtlasReturn('#/nyc/investing/pilot', '#/entry/new-york?industry=52&borough=brooklyn', null)), 'brooklyn');
+  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', queensPilot, map, map), null);
+  assert.equal(investingAtlasReturn('#/nyc/investing/pilot/bronx', queensPilot, map, map), '/nyc/muslim-markets?borough=bronx');
   const queensPlan = '#/entry/new-york?industry=52&borough=queens';
-  assert.equal(investingAtlasReturn(queensPlan, '#/nyc/investing/pilot', map, null), map);
-  assert.equal(investingAtlasReturn('#/nyc/investing/pilot', queensPlan, map, null), map);
+  assert.equal(investingAtlasReturn(queensPlan, queensPilot, map, null), map);
+  assert.equal(investingAtlasReturn(queensPilot, queensPlan, map, null), map);
   assert.equal(investingAtlasReturn(queensPlan, '#/saved', '/nyc/muslim-markets?borough=bronx', null), '/nyc/muslim-markets?borough=queens');
   for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
     assert.equal(savedAtlasPath(input), null);
@@ -57,6 +59,8 @@ test('shared research addresses keep supported filters and keep private links in
     ['/#/nyc/investing?balance=1000', '#/nyc/investing?balance=1000', '/nyc/investing?balance=1000'],
     ['/nyc/investing?filter=managed&balance=9973', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],
     ['/nyc/investing/pilot?balance=25000', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
+    ['/#/nyc/investing/pilot/queens?count=1', '#/nyc/investing/pilot/queens', '/nyc/investing/pilot/queens'],
+    ['/nyc/investing/pilot/staten-island/index.html?choice=free', '#/nyc/investing/pilot/staten-island', '/nyc/investing/pilot/staten-island'],
     ['/nyc/investing/paid-pilots?spend=595&paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
     ['/#/nyc/investing/paid-pilots?paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
     ['/nyc/investing/pilot/?choice=monthly&count=9', '#/nyc/investing/pilot', '/nyc/investing/pilot'],

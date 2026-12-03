@@ -1,3 +1,6 @@
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { collectionLocation } from './screeningPilotRoute.ts';
+
 export type ScreeningChoice = 'free' | 'monthly' | 'neither';
 
 export const screeningQuestion = 'Which stock screening option would you choose?';
@@ -111,11 +114,13 @@ export function spokenScreeningChoice(text: string): ScreeningChoice | null {
   return null;
 }
 
-export function screeningTallyText(tally: ScreeningTally): string {
+export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBoroughId): string {
   const total = tallyTotal(tally);
   return [
     'NYC stock screening preference test',
-    total + ' of ' + screeningLimit + ' NYC volunteers counted',
+    collectionLocation(borough),
+    ...(borough ? ['The location identifies where the interviews were held. Participants may live elsewhere.'] : []),
+    total + ' of ' + screeningLimit + (borough ? ' volunteer answers counted' : ' NYC volunteers counted'),
     screeningFinding(tally),
     '',
     ...screeningOptions.map(option => option.label + ' · ' + tally.counts[option.id] + '\n' + option.detail),
