@@ -4,7 +4,7 @@ import { GLOBE_CITIES, type GlobeCity } from '../../data/globeCities';
 import { NYC_SECTORS } from '../nyc/sectors';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { allIndustriesOption } from './planMetadata';
-import { cityChoices, entryHref, industryChoices, resolveSpokenChoice, type Choice } from './selection';
+import { cityChoices, entryHref, industryChoices, resolveNycIndustryChoice, resolveSpokenChoice, type Choice } from './selection';
 
 const nycExamples = new Map<string, string>([
   [allIndustriesOption.id, 'Citywide starter checklist'],
@@ -21,7 +21,7 @@ export default function MarketPicker({ city }: { city?: GlobeCity }) {
   const href = (id: string) => city ? entryHref(city.id, id) : '#/markets/' + id;
   useEffect(() => { if (response) feedback.current?.focus(); }, [response]);
   const onAnswer = (text: string) => {
-    const result = resolveSpokenChoice(text, choices);
+    const result = isNycPicker ? resolveNycIndustryChoice(text, choices) : resolveSpokenChoice(text, choices);
     if (result.certain) window.location.hash = href(result.choices[0].id);
     else { setRegion(''); setResponse({ text, matches: result.choices }); }
   };

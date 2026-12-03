@@ -91,6 +91,29 @@ export function resolveSpokenChoice(text: string, choices: Choice[]): { certain:
   return { certain: false, choices: suggestions.map(option => option.choice) };
 }
 
+const businessNouns: Record<string, readonly string[]> = {
+  '44-45': ['grocery', 'groceries'],
+  '52': ['investing', 'investments'],
+};
+
+export function resolveNycIndustryChoice(text: string, choices: Choice[]) {
+  const match = resolveSpokenChoice(text, choices);
+  if (match.certain) return match;
+  const transcript = normalize(text);
+  if (spokenPhrase(text) === 'app' ||
+      /\b(?:no|not|never|dont|isnt|avoid|except|without|anything but|other than|instead of)\b/.test(transcript)) {
+    return { certain: false, choices: [] };
+  }
+  // A recognizer can get the business activity right and miss the words around it.
+  // Offer its tile for a separate confirmation. Only whole activity terms count.
+  const words = new Set(transcript.split(' '));
+  const suggested = choices.filter(choice => {
+    const terms = [choice.label, ...(aliases[choice.id] ?? []), ...(businessNouns[choice.id] ?? [])];
+    return match.choices.includes(choice) || terms.some(term => words.has(normalize(term)));
+  });
+  return { certain: false, choices: suggested };
+}
+
 export function matchChoices(text: string, choices: Choice[]) {
   return resolveSpokenChoice(text, choices).choices;
 }

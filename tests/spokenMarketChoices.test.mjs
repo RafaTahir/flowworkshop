@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 const bundle = await build({ stdin: { contents: "export * from './src/features/entry/selection'; export * from './src/data/globeCities';", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', write: false });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(createRequire(import.meta.url), mod, mod.exports);
-const { cityChoices, resolveSpokenChoice, industryChoices, GLOBE_CITIES } = mod.exports;
+const { cityChoices, resolveSpokenChoice, resolveNycIndustryChoice, industryChoices, GLOBE_CITIES } = mod.exports;
 const industries = industryChoices(GLOBE_CITIES.find(city => city.id === 'new-york'));
 
 function check(phrase, choices, certain, expectedIds) {
@@ -59,4 +59,20 @@ test('business activities select an NYC sector while broad or mixed answers offe
   check('grocery store or halal catering', industries, false, ['44-45', '72']);
   check('not a halal investing app', industries, false, []);
   check('halal investing app', cityChoices, false, []);
+});
+
+test('imperfect NYC transcripts suggest recognizable activities without opening a plan', () => {
+  for (const [transcript, ids] of [
+    ['hello investing up', ['52']], ['we operate grocery stores', ['44-45']],
+    ['hello investing up or retail', ['44-45', '52']], ['custom construction work', ['23']],
+    ['not investing', []], ["don't suggest retail", []], ['anything but finance', []],
+    ['reinvesting yesterday', []], ['hello new york', []], ['an app', []],
+  ]) {
+    const result = resolveNycIndustryChoice(transcript, industries);
+    assert.equal(result.certain, false, transcript);
+    assert.deepEqual(result.choices.map(choice => choice.id), ids, transcript);
+  }
+  for (const term of ['Finance and Insurance', 'NAICS code 52', 'no preference']) {
+    assert.deepEqual(resolveNycIndustryChoice(term, industries), resolveSpokenChoice(term, industries));
+  }
 });
