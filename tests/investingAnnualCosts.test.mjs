@@ -44,6 +44,7 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   assert.deepEqual(amounts('Musaffa Managed'), ['Below $500 minimum', '$60', '$120', '$187.50']);
   assert.deepEqual(amounts('Wahed Invest'), ['$60–$60.49', '$60–$64.90', '$60–$109', '$60–$182.50']);
   assert.deepEqual(amounts('SPUS'), ['$0.45', '$4.50', '$45', '$112.50']);
+  assert.deepEqual(amounts('HLAL'), ['$0.50', '$5', '$50', '$125']);
   assert.deepEqual(amounts('Zoya Pro'), annualBalances.map(() => '$59.99–$119.99 yearly'));
   assert.deepEqual(amounts('Musaffa Premium'), annualBalances.map(() => '$200 or $240'));
   assert.deepEqual(amounts('Robinhood self-directed cash account'), annualBalances.map(() => '$0'));
@@ -70,6 +71,13 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   assert.match(wahed.basis, /0%–100% fee-eligible holdings.*combined balance.*net liquidation value.*exempts Wahed-fund holdings.*Fund and some custody expenses/);
   assert.match(wahed.source.url, /BRCHR_VRSN_ID=1060902#page=6$/);
   assert.match(examples('SPUS')[0].basis, /0\.45%.*full balance is held in SPUS.*bid–ask spread/);
+  const hlal = examples('HLAL')[0];
+  assert.equal(hlal.kind, 'fund');
+  assert.match(hlal.basis, /0\.50%.*full balance is held in HLAL.*Brokerage charges and the bid–ask spread/);
+  assert.equal(hlal.source.url, 'https://www.sec.gov/Archives/edgar/data/1683471/000089418926029110/hlalsummary.htm');
+  const hlalProduct = investingProducts.find(product => product.name === hlal.name);
+  assert.equal(hlalProduct.price, '0.50% annual fund operating expenses');
+  assert.deepEqual(hlalProduct.sources[0], hlal.source);
   assert.match(examples('Zoya Pro')[0].basis, /one-year Pro listings.*Twelve monthly payments.*\$119\.88 or \$179\.88.*checkout/);
   assert.match(examples('Zoya Pro')[0].basis, /help center lists \$14\.99\/month or \$119\.99\/year/);
   assert.equal(examples('Zoya Pro')[0].references[0].url, 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost');

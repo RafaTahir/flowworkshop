@@ -6,13 +6,14 @@ import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
+  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type FundTicker, type InvestingFilter,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
+import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import '../voice/answers.css';
 import {
@@ -90,10 +91,33 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const [voiceHint, setVoiceHint] = useState('');
   const [serviceHint, setServiceHint] = useState('');
   const serviceTiles = useRef<HTMLDivElement>(null);
+  const requestedFund = useRef<FundTicker | undefined>(undefined);
   function chooseService(next: InvestingFilter) {
+    requestedFund.current = undefined;
     setServiceHint('');
     if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
   }
+  function chooseSpokenService(answer: string) {
+    const request = spokenInvestingService(answer);
+    if (!request) {
+      setServiceHint('Say one service or fund name, or say “compare halal funds” for both funds.');
+      return;
+    }
+    chooseService(request.filter);
+    if (request.fund && filter !== 'fund') {
+      requestedFund.current = request.fund;
+    } else if (request.fund) {
+      document.getElementById('fi-fund-' + request.fund)?.focus();
+    } else {
+      serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${request.filter}"]`)?.focus();
+    }
+  }
+  useEffect(() => {
+    if (filter === 'fund' && requestedFund.current) {
+      document.getElementById('fi-fund-' + requestedFund.current)?.focus();
+      requestedFund.current = undefined;
+    }
+  }, [filter]);
   function chooseBalance(next: AnnualBalance) {
     setVoiceHint('');
     if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
@@ -154,16 +178,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             onClick={() => chooseService(option)}
           >{investingFilters[option]}</button>)}
         </div>
-        <SpeakAnswer localOnly label="Speak a service" maxLength={100} onAnswer={answer => {
-          const next = spokenInvestingFilter(answer);
-          if (!next) {
-            setServiceHint('Say one service, such as “screen stocks” or “pick my own stocks”.');
-            return;
-          }
-          chooseService(next);
-          serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${next}"]`)?.focus();
-        }}/>
-        {serviceHint && <p className="fi-note" role="status">{serviceHint}</p>}
+        <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}/>
+        <p className="fi-note" role="status">{serviceHint || 'You can also say a fund name or ticker, such as HLAL or SPUS.'}</p>
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>
@@ -193,12 +209,24 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <p className="fi-note">{investingCostNote}</p>
         </div>
       </details>
+      {(filter === 'all' || filter === 'fund') && <details className="fi-launch-detail fi-fund-holdings">
+        <summary>{fundHoldings.heading}</summary>
+        <table>
+          <caption>{fundHoldings.period}</caption>
+          <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+          <tbody>{fundHoldings.rows.map(row => <tr key={row.company}>
+            <th scope="row">{row.company}</th><td>{row.spus}</td><td>{row.hlal}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th scope="row">{fundHoldings.combined.company}</th><td>{fundHoldings.combined.spus}</td><td>{fundHoldings.combined.hlal}</td></tr></tfoot>
+        </table>
+        <p>{fundHoldings.note}</p><Sources sources={fundHoldings.sources}/>
+      </details>}
       <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
       <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
         {products.map(product => <li key={filter + '/' + product.name} className="fi-product">
           <header>
             <p className="fi-label">{investingFilters[product.kind]}</p>
-            <h3>{product.name}</h3>
+            <h3 id={product.kind === 'fund' ? 'fi-fund-' + product.name : undefined} tabIndex={product.kind === 'fund' ? -1 : undefined}>{product.name}</h3>
             <p className="fi-price">{product.price}</p>
             <p className="fi-period">{product.period}</p>
             <p className="fi-product-summary">{product.summary}</p>

@@ -24,14 +24,45 @@ const servicePhrases: Record<InvestingFilter, readonly string[]> = {
   mainstream: ['mainstream', 'brokerage membership'],
 };
 
-export function spokenInvestingFilter(text: string): InvestingFilter | null {
-  const phrase = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/[-‐‑–]/g, ' ')
-    .replace(/^(?:please )?(?:show me |compare |i want to )?/, '').replace(/\s+please$/, '').replace(/\s+/g, ' ').trim();
+const fundNames = {
+  HLAL: 'wahed ftse usa sharia etf',
+  SPUS: 'sp funds sp 500 sharia industry exclusions etf',
+} as const;
+export type FundTicker = keyof typeof fundNames;
+type SpokenService = { filter: InvestingFilter; fund?: FundTicker };
+
+function namedFund(phrase: string): FundTicker | undefined {
+  const subject = phrase.replace(/^the /, '');
+  for (const ticker of Object.keys(fundNames) as FundTicker[]) {
+    const symbol = ticker.toLowerCase();
+    const name = fundNames[ticker];
+    if ([symbol, symbol + ' etf', symbol + ' fund', name, name + ' ' + symbol].includes(subject)) return ticker;
+  }
+}
+
+export function spokenInvestingService(text: string): SpokenService | null {
+  const phrase = text.toLowerCase().trim().replace(/[.!?]+$/, '')
+    .replace(/[-‐‑–()]/g, ' ').replace(/\b([a-z])\./g, '$1 ')
+    .replace(/\bs\s*(?:&|and)\s*p\b/g, 'sp').replace(/\s+/g, ' ').trim()
+    .replace(/\b(?:[a-z] )+[a-z]\b/g, letters => letters.replace(/ /g, ''))
+    .replace(/\bshariah\b/g, 'sharia').replace(/\bfive hundred\b/g, '500').replace(/\bfootsie\b/g, 'ftse')
+    .replace(/^(?:please )?(?:(?:can|could) you )?(?:i (?:want|would like) to )?(?:show me |compare |open |see |tell me about |what is )?(?:the )?/, '')
+    .replace(/,? please$/, '');
+
+  const fund = namedFund(phrase);
+  if (fund) return { filter: 'fund', fund };
+  const pair = phrase.split(/ (?:and|with|versus|vs\.?|to) /);
+  if (pair.length === 2 && namedFund(pair[0]) && namedFund(pair[1])) return { filter: 'fund' };
+  if (/^(?:(?:both|two) )?(?:halal |islamic |sharia(?: compliant)? )?(?:funds?|etfs?|exchange traded funds?)$/.test(phrase)) return { filter: 'fund' };
   for (const key of Object.keys(investingFilters) as InvestingFilter[]) {
     const label = investingFilters[key].toLowerCase().replace(/-/g, ' ');
-    if (phrase === label || servicePhrases[key].includes(phrase)) return key;
+    if (phrase === label || servicePhrases[key].includes(phrase)) return { filter: key };
   }
   return null;
+}
+
+export function spokenInvestingFilter(text: string): InvestingFilter | null {
+  return spokenInvestingService(text)?.filter ?? null;
 }
 
 export const annualBalances = [100, 1000, 10000, 25000] as const;

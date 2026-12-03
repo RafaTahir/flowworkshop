@@ -40,6 +40,16 @@ export const manzilTrading = {
   billingSource: { title: 'Manzil self-directed trading agreement, Appendix B', url: 'https://www.manzil.co/services-agreement#page=9' },
 };
 
+const hlalOperatingExpenseRate = 0.005;
+export const hlalFund = {
+  name: 'HLAL',
+  expenseLabel: `${(hlalOperatingExpenseRate * 100).toFixed(2)}%`,
+  source: {
+    title: 'HLAL September 2026 summary prospectus (SEC EDGAR)',
+    url: 'https://www.sec.gov/Archives/edgar/data/1683471/000089418926029110/hlalsummary.htm',
+  },
+};
+
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const musaffaAccountMinimums = {
   title: 'Musaffa account minimums, Form ADV Item 7',
@@ -137,6 +147,12 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
       amount: dollars(balance * 0.0045),
       basis: 'Annual fund operating expenses of 0.45%, assuming the full balance is held in SPUS. Brokerage costs and the bid–ask spread can apply separately.',
       source: { title: 'SPUS March 2026 summary prospectus (SEC EDGAR)', url: 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm' },
+    },
+    {
+      name: hlalFund.name, kind: 'fund',
+      amount: dollars(balance * hlalOperatingExpenseRate),
+      basis: `Annual fund operating expenses of ${hlalFund.expenseLabel}, assuming the full balance is held in HLAL. Brokerage charges and the bid–ask spread can apply separately.`,
+      source: hlalFund.source,
     },
     {
       name: 'Robinhood Gold', kind: 'mainstream',

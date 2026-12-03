@@ -9,6 +9,7 @@ import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.t
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
+import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -618,6 +619,16 @@ function investingProductsMarkup() {
     ${linkList(product.sources)}</details>`).join('\n');
 }
 
+function fundHoldingsMarkup() {
+  const row = ({ company, spus, hlal }: typeof fundHoldings.combined) =>
+    `<tr><th scope="row">${escapeHtml(company)}</th><td>${escapeHtml(spus)}</td><td>${escapeHtml(hlal)}</td></tr>`;
+  return `<details class="flow-fund-holdings"><summary>${escapeHtml(fundHoldings.heading)}</summary>
+    <table><caption>${escapeHtml(fundHoldings.period)}</caption>
+    <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+    <tbody>${fundHoldings.rows.map(row).join('')}</tbody><tfoot>${row(fundHoldings.combined)}</tfoot></table>
+    <p>${escapeHtml(fundHoldings.note)}</p>${linkList(fundHoldings.sources)}</details>`;
+}
+
 function dividendPurificationMarkup() {
   const { heading, description, examples } = dividendPurification;
   const rows = examples.map(example => `<li><h3>${escapeHtml(example.title)}</h3>
@@ -661,7 +672,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
       ${section.id === 'fi-checks' ? cashSettingsMarkup() + dividendPurificationMarkup() : ''}
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
-      ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}
+      ${section.id === 'fi-products' ? annualCostMarkup() + fundHoldingsMarkup() + investingProductsMarkup() : ''}
       ${section.id === 'fi-demand' ? demandEvidenceMarkup() : ''}
       ${section.sources.length ? linkList(section.sources) : ''}</section>`;
   });
@@ -800,6 +811,11 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-city-buyer-table caption { margin-top: 1rem; font-weight: 650; text-align: left; }
       .flow-city-buyer-table :is(th,td) { padding: .35rem; border-bottom: 1px solid #ccdad1; overflow-wrap: anywhere; text-align: right; vertical-align: top; }
       .flow-city-buyer-table th:first-child { width: 44%; text-align: left; }
+      .flow-fund-holdings summary { min-height: 44px; align-content: center; }
+      .flow-fund-holdings table { width: 100%; max-width: 36rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .flow-fund-holdings caption { text-align: left; margin-block: .75rem; }
+      .flow-fund-holdings :is(th, td) { padding: .45rem .35rem; border-bottom: 1px solid #ccdad1; text-align: right; }
+      .flow-fund-holdings tr > :first-child { text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>

@@ -1,8 +1,9 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
-import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
+import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
+import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
 import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
@@ -180,6 +181,15 @@ export const investingProducts: InvestingProduct[] = [
       source('S&P benchmark industry exclusions, November 2026', 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf#page=10')],
   },
   {
+    name: hlalFund.name, kind: 'fund', price: `${hlalFund.expenseLabel} annual fund operating expenses`, period: 'September 30, 2026 summary prospectus',
+    summary: 'Wahed’s Nasdaq-listed ETF seeks to track the FTSE Shariah USA Index. Shares trade through brokers that offer the fund.',
+    service: 'The benchmark screens large- and mid-cap U.S. stocks in the FTSE USA Index for business activities and financial ratios, then weights eligible stocks by market capitalization. The index is reconstituted quarterly. The prospectus describes ongoing and annual checks and says Yasaar reviews index constituents for potential purification. Wahed publishes a per-share purification amount each quarter.',
+    cost: 'The annual expense ratio covers operating the fund. Brokerage charges and the bid–ask spread can add trading costs. Wahed’s managed account has a separate advisory fee schedule. Screening subscriptions charge for research and alerts.',
+    question: 'How do the FTSE screening rules and holdings compare with SPUS, and what purification figures does each fund publish?',
+    sources: [hlalFund.source, source('Wahed HLAL fund documents and quarterly purification amounts', 'https://www.wahed.com/hlal'),
+      source('FTSE Yasaar index ground rules, sections 4–5', 'https://www.lseg.com/content/dam/ftse-russell/en_us/documents/ground-rules/ftse-yasaar-global-equity-shariah-index-series-ground-rules.pdf#page=9')],
+  },
+  {
     name: 'Robinhood Gold', kind: 'mainstream', cashExample: true, price: '$5/month or $50/year', period: 'US membership terms',
     summary: 'An optional brokerage membership with market data, eligible cash interest and margin features.',
     service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
@@ -242,10 +252,10 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: 'PRRI publishes county-level estimates of adult religious affiliation and reports a higher Muslim share in New York City than nationally. The estimates describe affiliation. Product use, investment account access and subscription demand require separate research.',
       question: 'Which opt-in channels would reach different boroughs and investor experience levels?',
       sources: [source('PRRI NYC demographic analysis', 'https://prri.org/spotlight/mapping-new-york-citys-religious-landscape-after-a-historic-mayoral-race/')] },
-    { title: 'Invested assets in a US Shariah-screened ETF', period: 'August 31, 2026 · Fund-wide',
-      finding: 'SPUS reported $3.136 billion in net assets in its SEC-filed holdings schedule. Assets reflect the fund as a whole, including changes in security prices. The filing gives no subscriber or borough breakdown.',
-      question: 'Which NYC investors already use funds like this, and what problems would a separate tool solve for them?',
-      sources: [source('SPUS schedule of investments (SEC EDGAR)', 'https://www.sec.gov/Archives/edgar/data/1742912/000200032426005927/spus-soi_83126.htm')] },
+    { title: 'Assets in two US Shariah-screened funds', period: 'August 31, 2026 · Fund-wide',
+      finding: 'SPUS reported $3.136 billion in net assets and HLAL reported $944.5 million on the same date. These amounts include changes in security prices. The filings give no subscriber or borough breakdown.',
+      question: 'When NYC volunteers already own a screened fund, what would they pay a separate tool to help them do?',
+      sources: fundHoldings.sources },
   ] },
 ];
 
@@ -317,6 +327,7 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
     ...annualComparisonFor(filter, balance).flatMap(row => [
       '', row.name + ' · ' + row.amount, row.basis, ...exportSources([row.source, ...(row.references ?? [])]),
     ]),
+    ...(['all', 'fund'].includes(filter) ? ['', formatFundHoldings()] : []),
     ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
   ].join('\n');
 }

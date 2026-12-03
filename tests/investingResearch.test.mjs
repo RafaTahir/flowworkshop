@@ -7,6 +7,7 @@ import {
 } from '../src/features/entry/investingResearchData.ts';
 import { nycBankingBarriers } from '../src/features/nyc/nycBankingBarriers.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
+import { fundHoldings, formatFundHoldings } from '../src/features/entry/fundHoldings.ts';
 
 test('spoken example balances accept one supported dollar amount', () => {
   for (const [answer, balance] of [
@@ -27,6 +28,25 @@ test('product filters partition the comparison by service', () => {
     return matches;
   });
   assert.deepEqual(new Set(filtered), new Set(investingProducts));
+});
+
+test('HLAL appears as a brokerage-traded FTSE fund with the index rules and its own expense ratio', () => {
+  const funds = investingProductsFor('fund');
+  assert.deepEqual(funds.map(product => product.name), ['SPUS', 'HLAL']);
+  const hlal = funds[1];
+  assert.equal(hlal.period, 'September 30, 2026 summary prospectus');
+  assert.match(hlal.summary, /Nasdaq-listed ETF.*FTSE Shariah USA Index.*brokers that offer the fund/);
+  assert.match(hlal.service, /large- and mid-cap U\.S\. stocks in the FTSE USA Index.*business activities and financial ratios.*market capitalization/);
+  assert.match(hlal.service, /reconstituted quarterly.*ongoing and annual checks.*Yasaar.*potential purification.*per-share purification amount/);
+  assert.match(hlal.cost, /Brokerage charges and the bid–ask spread.*managed account has a separate advisory fee schedule.*Screening subscriptions/);
+  assert.equal(hlal.sources.some(source => source.url === 'https://www.wahed.com/hlal'), true);
+  assert.equal(hlal.sources.some(source => source.url.includes('ftse-yasaar-global-equity-shariah-index-series-ground-rules.pdf')), true);
+  for (const notes of [investingComparisonText('fund', 10000), investingResearchText(10000)]) {
+    assert.ok(notes.includes(`HLAL · ${investingFilters.fund}\n${hlal.price} · ${hlal.period}`));
+    assert.match(notes, /HLAL · \$50/);
+    assert.ok(notes.includes(hlal.sources[0].url));
+  }
+  assert.doesNotMatch(investingComparisonText('managed'), /^HLAL · /m);
 });
 
 test('speaking a service accepts one label or intent and leaves ambiguous requests undecided', () => {
@@ -64,6 +84,20 @@ test('comparison download keeps all visible price terms, questions, and primary 
       assert.ok(!exported.includes(`${product.name} ·`));
     }
   }
+});
+
+test('the two August holdings schedules use their own total net assets for the common-stock comparison', () => {
+  assert.deepEqual([...fundHoldings.rows, fundHoldings.combined], [
+    { company: 'NVIDIA', spus: '13.81%', hlal: '12.80%' },
+    { company: 'Apple', spus: '12.02%', hlal: '11.61%' },
+    { company: 'Microsoft', spus: '9.73%', hlal: '9.55%' },
+    { company: 'Three stocks combined', spus: '35.56%', hlal: '33.96%' },
+  ]);
+  const holdings = formatFundHoldings();
+  for (const filter of Object.keys(investingFilters)) {
+    assert.equal(investingComparisonText(filter, 100).includes(holdings), ['all', 'fund'].includes(filter));
+  }
+  assert.ok(holdings.includes('August 31, 2026') && fundHoldings.sources.every(source => holdings.includes(source.url)));
 });
 
 test('research download retains dated local and national evidence plus the regulatory sources', () => {

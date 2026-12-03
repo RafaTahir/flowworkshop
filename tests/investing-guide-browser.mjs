@@ -280,7 +280,12 @@ try {
     await expectDestination(page, 'Launch checks', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
     await page.goto(guide + '?filter=fund');
-    await page.getByRole('link', { name: 'See two dividend purification examples', exact: true }).tap();
+    for (const name of ['SPUS', 'HLAL']) {
+      const fund = cards(page).filter({ has: page.getByRole('heading', { name, exact: true }) });
+      const purification = fund.getByRole('link', { name: 'See two dividend purification examples', exact: true });
+      assert.equal(await purification.getAttribute('href'), '#fi-purification');
+      if (name === 'HLAL') await purification.tap();
+    }
     await page.waitForURL(guide + '?filter=fund#fi-purification');
     await checkDividendExamples(page, true);
     await page.reload();

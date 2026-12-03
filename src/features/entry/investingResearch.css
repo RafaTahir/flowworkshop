@@ -24,6 +24,10 @@
 .fi-intro .fe-lede,
 .fi-intro .fe-date { margin-bottom: 0; }
 .fi-example { margin-block: .5rem; }
+.fi-fund-holdings table { width: 100%; max-width: 36rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fi-fund-holdings caption { margin-block: .75rem; text-align: left; }
+.fi-fund-holdings :is(th, td) { padding: .45rem .35rem; border-bottom: 1px solid var(--fi-border); text-align: right; }
+.fi-fund-holdings tr > :first-child { text-align: left; }
 .fi-example summary { color: var(--fi-link); font-weight: 650; min-height: 44px; cursor: pointer; align-content: center; }
 .fi-example [id] { scroll-margin-block-start: 5rem; }
 .fi-example-body { padding: clamp(.75rem, 2vw, 1.25rem); background: var(--fi-panel); border: 1px solid var(--fi-border); border-radius: .625rem; }
