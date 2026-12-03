@@ -51,12 +51,13 @@ async function expectSelection(page, borough) {
 async function expectRelatedViews(page, borough) {
   const legend = await map(page).locator('.nyc-map-note').innerText();
   assert.match(legend, /PRRI.*3%.*NYC adults.*2023/i);
-  assert.match(legend, /Darker boroughs were above.*Lighter boroughs were below/i);
+  assert.match(legend, /above or below the city figure/i);
   assert.doesNotMatch(legend, /finance programs|income|restaurants|all ages/i);
   await table(page).getByRole('columnheader', { name: 'Compared with 3% citywide', exact: true }).waitFor();
   assert.equal(await table(page).getByRole('row').count(), 6);
 
   const land = map(page).getByRole('img', { name: 'Land boundaries for the five New York City boroughs' });
+  await land.scrollIntoViewIfNeeded();
   const paths = await land.locator('path').evaluateAll(nodes => nodes.map(node => ({
     path: node.getAttribute('d'), shade: node.dataset.shade, selected: node.dataset.selected, fill: getComputedStyle(node).fill,
   })));
@@ -64,14 +65,22 @@ async function expectRelatedViews(page, borough) {
   const fills = new Map();
   for (const item of boroughs) {
     const shape = paths.find(candidate => candidate.path === NYC_MAP_BOROUGHS[item.fips].path);
-    assert.ok(shape, 'A named borough must match its mapped boundary: ' + item.name);
+    assert.ok(shape, 'Missing mapped boundary for ' + item.name);
     assert.equal(shape.shade, item.result === 'Above' ? '4' : '1', item.name + ' shade');
     assert.equal(shape.selected, String(item.id === borough.id));
     if (fills.has(item.result)) assert.equal(shape.fill, fills.get(item.result));
     fills.set(item.result, shape.fill);
-    const row = table(page).getByRole('row').filter({ has: table(page).getByRole('button', { name: item.name, exact: true }) });
+    const row = table(page).getByRole('row').filter({ has: page.getByRole('button', { name: item.name, exact: true }) });
     await row.getByRole('cell', { name: item.result, exact: true }).waitFor();
-    await mapLabel(page, item, item.id === borough.id).waitFor();
+    const label = mapLabel(page, item, item.id === borough.id);
+    await label.waitFor();
+    assert.equal(await label.evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      const map = el.closest('.nyc-map-canvas').getBoundingClientRect();
+      const center = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+      return bounds.left >= map.left - 1 && bounds.right <= map.right + 1 &&
+        bounds.top >= map.top - 1 && bounds.bottom <= map.bottom + 1 && el.contains(center);
+    }), true, item.name + ' map label must be visible and reachable');
   }
   assert.notEqual(fills.get('Above'), fills.get('Below'), 'The benchmark categories must render distinct fills');
 }
