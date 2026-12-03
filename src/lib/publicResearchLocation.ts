@@ -19,7 +19,7 @@ export function savedAtlasPath(value: unknown): string | null {
 /** Remember the map that led to a guide in this browser history entry. */
 export function investingAtlasReturn(next: string, previous: string, previousMap: string | null, saved: unknown) {
   const path = next.split('?')[0];
-  if (path !== '#/nyc/investing' && path !== '#/nyc/investing/pilot') return null;
+  if (!['#/nyc/investing', '#/nyc/investing/pilot', '#/nyc/investing/paid-pilots'].includes(path)) return null;
   return savedAtlasPath(saved) ?? savedAtlasPath(previous.slice(1)) ?? savedAtlasPath(previousMap) ?? atlasBasePath;
 }
 

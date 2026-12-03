@@ -26,7 +26,9 @@ In an industry brief, choose **Openings and closings** to compare employer locat
 
 Voice answers support on-device English recognition and an optional consent-based transcription service. A transcript is applied only after confirmation. The microphone is optional on the public planning path.
 
-The [stock screening customer test](https://flowworkshop.vercel.app/nyc/investing/pilot) lets a facilitator ask up to ten NYC volunteers one question. Participants can tap or speak a choice. The facilitator can download the totals before closing the tab. These responses measure stated preference. The private pilot comparison records actual payments and renewals.
+The [stock screening customer test](https://flowworkshop.vercel.app/nyc/investing/pilot) lets a facilitator ask up to ten NYC volunteers one question. Participants can tap or speak a choice. The facilitator can download the totals before closing the tab. These responses measure stated preference.
+
+Once customers have actually paid, use [Compare paid pilots](https://flowworkshop.vercel.app/nyc/investing/paid-pilots) to compare first payments, acquisition cost and eligible renewals across two cohorts. The facilitator enters aggregate counts, sees the totals behind each result and can download the comparison before closing the tab. A blank worksheet is also available for offline use.
 
 For a visit with unreliable internet, open the pilot before leaving and keep its tab open to count answers. The facilitator can also save the [one-question field card](https://flowworkshop.vercel.app/nyc/investing/pilot/field-card.html) for offline reading or print it with a private tally area.
 
@@ -48,4 +50,4 @@ Run `node scripts/audit-nyc-sources.mjs --list` to list public NYC research cita
 
 Record each verified improvement and the next research action between sessions. No unattended schedule is configured.
 
-The next commercial evidence to collect is the difference between an expressed interest in halal investing and buying a monthly subscription. Compare opt-in cohorts in the private workspace using the price offered, qualified people offered that price, first-month payments, acquisition spend, people due for renewal and second-month payments. Unknowns stay blank until the client provides observations. Public updates should also track changes in provider prices, borough-level evidence and subscription regulations with dates and sources.
+The next commercial evidence comes from customers who choose to pay for a screening subscription. A facilitator can compare two opt-in cohorts in one browser tab and download the results. The private workspace additionally supports saved client comparisons and targets when configured. Keep unknowns blank until the client has observations. Continue checking provider prices, borough-level evidence and subscription regulations against dated sources.

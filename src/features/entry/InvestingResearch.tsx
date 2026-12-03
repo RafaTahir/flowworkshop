@@ -96,6 +96,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <a className="fe-button fe-ink" href="/nyc/investing/pilot">Run a customer test</a>
           <span>One question. Get a tally of the options people choose.</span>
         </div>
+        <p className="fi-paid-link">Already made a paid offer? <a href="/nyc/investing/paid-pilots">Compare paid pilots</a></p>
       </div>
       <div>
         <InvestingDownload key={balance} balance={balance}/>

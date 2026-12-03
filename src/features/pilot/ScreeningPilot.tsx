@@ -186,6 +186,7 @@ export default function ScreeningPilot() {
       </ul>
     </details>
     <nav aria-label="Next research steps" className="fe-crosslinks">
+      <a href="/nyc/investing/paid-pilots">Compare paid pilots</a>
       <a href="/nyc/investing?filter=screening">Compare screening services</a>
       <a href="/#/entry/new-york?industry=52&day=90">Open the finance action plan</a>
       {workspaceConfig && <a href="/#/client">Open the private workspace for paid pilots</a>}

@@ -16,6 +16,8 @@ test('guide history can restore only a canonical borough map, including after fi
   assert.equal(investingAtlasReturn('#/nyc/investing', '#' + map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/investing?filter=fund', '#/nyc/investing/pilot', map), map);
   assert.equal(investingAtlasReturn('#/nyc/investing/pilot', '#/nyc/investing', null, map), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing/paid-pilots', '#/nyc/investing/pilot', map, null), map);
+  assert.equal(investingAtlasReturn('#/nyc/investing', '#/nyc/investing/paid-pilots', map, null), map);
   assert.equal(investingAtlasReturn('#/nyc/industries/52', '#/nyc/investing', map), null);
   for (const input of ['https://bad.example', '/nyc/muslim-markets?access_token=private', '/nyc/muslim-markets#private', { href: map }]) {
     assert.equal(savedAtlasPath(input), null);
@@ -38,6 +40,8 @@ test('shared research addresses keep supported filters and keep private links in
     ['/#/nyc/investing?balance=1000', '#/nyc/investing?balance=1000', '/nyc/investing?balance=1000'],
     ['/nyc/investing?filter=managed&balance=9973', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],
     ['/nyc/investing/pilot?balance=25000', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
+    ['/nyc/investing/paid-pilots?spend=595&paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
+    ['/#/nyc/investing/paid-pilots?paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
     ['/nyc/investing/pilot/?choice=monthly&count=9', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
     ['/#/nyc/investing/pilot?participant=test', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
     ['/#/nyc/muslim-markets?access_token=test', '#/nyc/muslim-markets', '/nyc/muslim-markets'],

@@ -121,7 +121,9 @@ export function screeningTallyText(tally: ScreeningTally): string {
     ...screeningOptions.map(option => option.label + ' · ' + tally.counts[option.id] + '\n' + option.detail),
     '',
     screeningScope,
-    ...(total === screeningLimit ? ['', 'Next paid test', screeningPaidTest, 'Sample screening report · https://flowworkshop.vercel.app/nyc/investing#fi-example-report', ''] : []),
+    ...(total === screeningLimit ? ['', 'Next paid test', screeningPaidTest,
+      'Sample screening report · https://flowworkshop.vercel.app/nyc/investing#fi-example-report',
+      'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots', ''] : []),
     'The free option is based on Zoya’s published screening tier. The $5 price is a proposal for this pilot.',
     screeningSource.title, screeningSource.url,
   ].join('\n');

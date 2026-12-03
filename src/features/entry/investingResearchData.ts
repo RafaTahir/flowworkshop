@@ -9,6 +9,7 @@ import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
+import { paidPilotChannelFinding } from '../pilot/paidPilotGuide.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
 
@@ -235,6 +236,7 @@ export const investingChecks: InvestingFinding[] = [
     question: screeningRecruitment.test,
     sources: screeningRecruitment.sources,
   },
+  paidPilotChannelFinding,
 ];
 
 export function investingProductsFor(filter: InvestingFilter): InvestingProduct[] {
@@ -268,6 +270,7 @@ export function investingResearchText(balance: AnnualBalance = defaultAnnualBala
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
     '', 'What to check before launch', ...investingChecks.flatMap(findingLines),
+    'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');
 }
