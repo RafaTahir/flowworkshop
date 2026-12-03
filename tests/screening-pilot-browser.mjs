@@ -63,17 +63,25 @@ async function expectTally(page, counts) {
   }
 }
 
-async function expectQuestion(page) {
-  await page.getByRole('heading', { name: 'Which stock screening option would you choose?', exact: true }).waitFor();
-  assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0, 'The interview must not show accumulated results');
+async function expectHiddenTally(page) {
+  assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0, 'The volunteer view must not show accumulated results');
+  assert.equal(await page.getByRole('main').locator('dt').count(), 0);
   assert.equal(await button(page, 'Download tally').count(), 0);
-  assert.equal(await button(page, 'Count this answer').isDisabled(), true);
 }
 
-async function expectCounted(page) {
-  await page.getByRole('heading', { name: 'Answer counted', exact: true }).waitFor();
-  assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0);
-  await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'Answer counted');
+async function expectQuestion(page) {
+  await page.waitForURL(pilot);
+  await page.getByRole('heading', { name: 'Which stock screening option would you choose?', exact: true }).waitFor();
+  await expectHiddenTally(page);
+  assert.equal(await button(page, 'Count this answer').isDisabled(), true);
+  assert.equal(await page.getByRole('group', { name: 'Stock screening options', exact: true })
+    .getByRole('button', { pressed: true }).count(), 0, 'A fresh interview must have no recorded or preselected answer');
+}
+
+async function expectHandback(page, title, checkFocus = true) {
+  await page.getByRole('heading', { name: title, exact: true }).waitFor();
+  await expectHiddenTally(page);
+  if (checkFocus) await page.waitForFunction(label => document.activeElement?.textContent.trim() === label, title);
 }
 
 async function readDownload(page, activate) {
@@ -86,7 +94,8 @@ async function readDownload(page, activate) {
 }
 
 const desktop = { viewport: { width: 1440, height: 960 } };
-const mobile = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const phoneWidth = Number(process.env.FLOW_MOBILE_WIDTH || 390);
+const mobile = { viewport: { width: phoneWidth, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const keyboard = control => control.press('Enter');
 const tap = control => control.tap();
 
@@ -105,6 +114,8 @@ try {
     await keyboard(button(page, 'Start an interview'));
     await expectQuestion(page);
     await keyboard(button(page, 'Skip without answering'));
+    await expectHandback(page, 'Interview skipped');
+    await keyboard(button(page, 'Return to tally'));
     await expectTally(page, [0, 0, 0]);
 
     await keyboard(button(page, 'Start an interview'));
@@ -113,6 +124,13 @@ try {
     await page.goBack();
     await page.waitForURL(guide);
     await page.goForward();
+    await expectQuestion(page);
+    await keyboard(button(page, choices[1]));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectQuestion(page);
+    await keyboard(button(page, 'Skip without answering'));
+    await expectHandback(page, 'Interview skipped');
+    await keyboard(button(page, 'Return to tally'));
     await expectTally(page, [0, 0, 0]);
 
     await keyboard(button(page, 'Start an interview'));
@@ -122,7 +140,9 @@ try {
     assert.equal(await button(page, choices[0]).evaluate(el => el === document.activeElement), true);
     await page.keyboard.press('Space');
     await keyboard(button(page, 'Count this answer'));
-    await expectCounted(page);
+    await expectHandback(page, 'Answer counted');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectHandback(page, 'Return the device', false);
     await keyboard(button(page, 'Return to tally'));
     await expectTally(page, [1, 0, 0]);
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -147,12 +167,12 @@ try {
     await editor.fill('five dollar monthly plan');
     await keyboard(button(page, 'Use this answer'));
     await keyboard(button(page, 'Count this answer'));
-    await expectCounted(page);
+    await expectHandback(page, 'Answer counted');
     await keyboard(button(page, 'Next interview'));
     await expectQuestion(page);
     await keyboard(button(page, choices[2]));
     await keyboard(button(page, 'Count this answer'));
-    await expectCounted(page);
+    await expectHandback(page, 'Answer counted');
     await keyboard(button(page, 'Return to tally'));
     await expectTally(page, [1, 1, 1]);
 
@@ -184,30 +204,39 @@ try {
     await expectTally(page, [0, 0, 0]);
     await tap(button(page, 'Start an interview'));
     await expectQuestion(page);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391));
+    assert.ok(await page.evaluate(width => document.documentElement.scrollWidth <= width + 1, phoneWidth));
     await tap(button(page, choices[1]));
     await tap(button(page, 'Skip without answering'));
+    await expectHandback(page, 'Interview skipped');
+    await tap(button(page, 'Return to tally'));
     await expectTally(page, [0, 0, 0]);
     await tap(button(page, 'Start an interview'));
     await expectQuestion(page);
     await tap(button(page, choices[2]));
     await tap(button(page, 'Count this answer'));
-    await expectCounted(page);
+    await expectHandback(page, 'Answer counted');
     await tap(button(page, 'Return to tally'));
     await expectTally(page, [0, 0, 1]);
     assert.match(await readDownload(page, tap), /Neither option[^\n]*\b1\b/i);
+    await tap(button(page, 'Start a new tally'));
+    await tap(button(page, 'Keep tally'));
+    await expectTally(page, [0, 0, 1]);
+    await tap(button(page, 'Start a new tally'));
+    await tap(button(page, 'Clear this tally'));
+    await expectTally(page, [0, 0, 0]);
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), tallyKey), null);
   });
-  console.log('Mobile touch flow, skipped answer, private volunteer screen and actual tally download passed.');
+  console.log(`Mobile (${phoneWidth}px) touch flow, skipped answer, private volunteer screen and actual tally download passed.`);
 
   await withPage(desktop, true, async page => {
     await page.goto(pilot, { waitUntil: 'domcontentloaded' });
     await expectTally(page, [0, 0, 0]);
-    await page.getByText(/^This browser couldn’t save your tally/).waitFor();
+    await page.getByText(/^This browser couldn’t save the latest tally/).waitFor();
     await keyboard(button(page, 'Start an interview'));
     await expectQuestion(page);
     await keyboard(button(page, choices[0]));
     await keyboard(button(page, 'Count this answer'));
-    await expectCounted(page);
+    await expectHandback(page, 'Answer counted');
     await keyboard(button(page, 'Return to tally'));
     await expectTally(page, [1, 0, 0]);
     assert.match(await readDownload(page, keyboard), /Free stock status[^\n]*\b1\b/i);

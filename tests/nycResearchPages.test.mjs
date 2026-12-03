@@ -34,7 +34,8 @@ test('build-time research pages use the fixed public paths and original sector a
   for (const [index, sector] of NYC_SECTORS.entries()) {
     assert.equal(sectors[index].heading, sector.title + ' in New York City');
     assert.ok(sectors[index].details.includes(sector.marketReading));
-    assert.ok(sectors[index].sources.some(source => source.url.startsWith('https://data.cityofnewyork.us/resource/ci93-uc8s.csv?')));
+    assert.ok(sectors[index].sources.some(source => new URL(source.url).searchParams.has('naics')));
+    assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES.sbsSuppliers.url));
     assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES[sector.regulation.sources[0]].url));
   }
 });

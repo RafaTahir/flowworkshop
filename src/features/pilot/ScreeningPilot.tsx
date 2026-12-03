@@ -12,7 +12,12 @@ import './screeningPilot.css';
 
 const storageKey = 'flow-nyc-screening-tally-v1';
 type TallyState = { tally: ScreeningTally; storage: 'tab' | 'memory' | 'invalid' };
-type Screen = 'tally' | 'interview' | 'counted';
+type Screen = 'tally' | 'interview' | 'counted' | 'skipped' | 'handback';
+function restoredScreen(session: TallyState): Screen {
+  const saved = window.history.state?.screeningScreen;
+  if (saved === 'interview' && session.storage !== 'invalid' && tallyTotal(session.tally) < screeningLimit) return 'interview';
+  return saved === 'interview' || saved === 'counted' || saved === 'skipped' ? 'handback' : 'tally';
+}
 // Retain a failed write across in-app navigation until the browser accepts it or the tab reloads.
 let pending: ScreeningTally | null = null;
 
@@ -27,7 +32,10 @@ function openTally(): TallyState {
 
 function saveTally(tally: ScreeningTally): TallyState {
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify(tally));
+    if (tallyTotal(tally) === 0) {
+      try { window.sessionStorage.removeItem(storageKey); }
+      catch { window.sessionStorage.setItem(storageKey, JSON.stringify(tally)); }
+    } else window.sessionStorage.setItem(storageKey, JSON.stringify(tally));
     pending = null;
     return { tally, storage: 'tab' };
   } catch {
@@ -38,12 +46,15 @@ function saveTally(tally: ScreeningTally): TallyState {
 
 export default function ScreeningPilot() {
   const [session, setSession] = useState(openTally);
-  const [screen, setScreen] = useState<Screen>('tally');
+  const [screen, setScreen] = useState<Screen>(() => restoredScreen(session));
   const [choice, setChoice] = useState<ScreeningChoice | null>(null);
   const [message, setMessage] = useState('');
   const [clearing, setClearing] = useState(false);
   const [copy, setCopy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const resetTrigger = useRef<HTMLButtonElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const wasClearing = useRef(false);
   const output = useRef<HTMLTextAreaElement>(null);
   const previousScreen = useRef(screen);
   const { tally, storage } = session;
@@ -59,8 +70,16 @@ export default function ScreeningPilot() {
   useEffect(() => {
     if (copy) { output.current?.focus(); output.current?.select(); }
   }, [copy]);
+  useEffect(() => {
+    if (clearing) keep.current?.focus();
+    else if (wasClearing.current) (resetTrigger.current ?? heading.current)?.focus();
+    wasClearing.current = clearing;
+  }, [clearing]);
 
   function show(next: Screen, feedback = '') {
+    // Restore the participant view on Back, Forward or reload without putting choices in the URL.
+    try { window.history.replaceState({ ...window.history.state, screeningScreen: next }, ''); }
+    catch { /* The active view still works when browser history storage is unavailable. */ }
     setChoice(null); setMessage(feedback); setClearing(false); setCopy(false); setScreen(next);
   }
   function update(next: ScreeningTally, feedback: string) {
@@ -97,16 +116,16 @@ export default function ScreeningPilot() {
     <p className="fs-feedback" role="status">{message}</p>
     <div className="fs-actions">
       <button type="button" className="fe-button fe-ink" disabled={!choice} onClick={count}>Count this answer</button>
-      <button type="button" className="fe-button" onClick={() => show('tally', 'Interview skipped. The tally is unchanged.')}>Skip without answering</button>
+      <button type="button" className="fe-button" onClick={() => show('skipped')}>Skip without answering</button>
     </div>
   </article>;
 
-  if (screen === 'counted') return <article className="fe-wrap fe-page fs-pilot">
-    <h1 ref={heading} tabIndex={-1}>Answer counted</h1>
+  if (screen !== 'tally') return <article className="fe-wrap fe-page fs-pilot">
+    <h1 ref={heading} tabIndex={-1}>{screen === 'counted' ? 'Answer counted' : screen === 'skipped' ? 'Interview skipped' : 'Return the device'}</h1>
     <p className="fe-lede">Thank you. Hand the device back to the person running the interviews.</p>
     <div className="fs-actions">
       <button type="button" className="fe-button fe-ink" onClick={() => show('tally')}>Return to tally</button>
-      {!full && <button type="button" className="fe-button" onClick={() => show('interview')}>Next interview</button>}
+      {!full && !invalid && <button type="button" className="fe-button" onClick={() => show('interview')}>Next interview</button>}
     </div>
   </article>;
 
@@ -129,16 +148,16 @@ export default function ScreeningPilot() {
     <p className="fs-feedback" role="status">{message}</p>
     {copy && <textarea className="fs-copy" ref={output} value={screeningTallyText(tally)} aria-label="Tally text" readOnly/>}
     {storage === 'memory' ? <div className="fs-storage" role="status">
-      <p>This browser couldn’t save your tally in this tab. Download it before reloading or closing the page.</p>
+      <p>This browser couldn’t save the latest tally. Reloading may restore earlier counts. Download any results before leaving the page.</p>
       {pending && <button type="button" className="fe-button" onClick={() => update(tally, 'Storage checked.')}>Retry saving</button>}
     </div> : !invalid && <p className="fs-storage">Only the counts and the last choice for Undo are saved in this tab. Download the tally before closing it. A shared link contains the question only.</p>}
     {(total > 0 || invalid) && (clearing ? <div className="fs-reset" role="group" aria-label="Confirm new tally">
       <p>Starting over clears this tab’s tally. Download any results you want to keep first.</p>
       <div className="fs-actions">
-        <button type="button" className="fe-button" onClick={() => setClearing(false)}>Keep tally</button>
+        <button type="button" className="fe-button" ref={keep} onClick={() => setClearing(false)}>Keep tally</button>
         <button type="button" className="fe-button" onClick={() => update(freshTally(), 'New tally started.')}>Clear this tally</button>
       </div>
-    </div> : <button type="button" className="fe-small-link" onClick={() => setClearing(true)}>Start a new tally</button>)}
+    </div> : <button type="button" className="fe-small-link" ref={resetTrigger} onClick={() => setClearing(true)}>Start a new tally</button>)}
     <details className="fe-disclosure"><summary>Where the price comparison comes from</summary>
       <p>Zoya publishes a free stock screening status and charges for detailed reports and status alerts. The $5 monthly option here is a proposed price to test.</p>
       <a href={screeningSource.url} target="_blank" rel="noopener noreferrer">{screeningSource.title}</a>

@@ -71,8 +71,8 @@ export const nycResearchPages: readonly ResearchPage[] = [
     const suppliers = getCertifiedSupplierLookup(sector.code);
     const primaryKeys = new Set([sector.demand.sources[0], sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
-      details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.scope],
-      sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.csv, suppliers.directory],
+      details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.coverage, suppliers.scope],
+      sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
   }),
 ];
