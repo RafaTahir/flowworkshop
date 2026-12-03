@@ -114,7 +114,7 @@ try {
     await summary.press('Enter');
     await card.getByText('Costs to check', { exact: true }).waitFor();
     await card.getByText('Ask before choosing', { exact: true }).waitFor();
-    await card.getByText(/Twelve renewals at the listed monthly rates total \$119\.88 or \$179\.88/).waitFor();
+    await card.getByText(/\$119\.88 or \$179\.88 before tax/).waitFor();
     assert.equal(await store.getAttribute('href'), storeUrl);
     await page.keyboard.press('Tab');
     assert.equal(await store.evaluate(el => el === document.activeElement), true);
@@ -142,7 +142,8 @@ try {
     await page.goto(`${guide}${query}#fi-demand`, { waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'NYC demand', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
-    assert.equal(await cards(page).count(), 1);
+    assert.equal(await cards(page).count(), 2);
+    await cards(page).getByRole('heading', { name: 'Musaffa Premium', exact: true }).waitFor();
     assert.equal(await zoya(page).locator('details[open]').count(), 1);
     await nav(page).getByRole('link', { name: 'Products', exact: true }).tap();
     await expectDestination(page, 'Products', query);

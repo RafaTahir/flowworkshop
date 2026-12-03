@@ -1,4 +1,6 @@
-import { investingFilters, type InvestingFilter } from './investingFilters.ts';
+import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
+import { spokenNumber } from '../voice/spokenValues.ts';
+import { annualCostRows, musaffaPremium } from './investingAnnualCosts.ts';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
@@ -46,7 +48,24 @@ const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://re
 const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
 const robinhoodFees = source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf');
 const robinhoodEligibility = source('Robinhood US brokerage eligibility', 'https://robinhood.com/us/en/support/articles/what-you-need-to-get-started/');
-export const investingCostNote = 'Cost examples assume a steady $10,000 balance where relevant and show only the named fee. Plan offers can vary. Broker, fund, and tax costs can apply separately.';
+export const investingCostNote = 'Product cards use a $10,000 example where a balance matters. Plan offers can vary. Broker, fund, and tax costs can apply separately.';
+export const annualCostNote = 'Assume the example balance stays the same for a year. Each amount covers the service named. Someone who uses a screening tool and owns a fund could pay both fees.';
+
+export function spokenAnnualBalance(answer: string): AnnualBalance | null {
+  const amount = answer.trim().toLowerCase().replace(/[.!?]$/, '')
+    .replace(/^(?:please )?(?:show me |choose |use )?/, '').replace(/\s+dollars?$/, '').trim();
+  if (!amount || /[%£€]|\b(?:percent|months?)\b/.test(amount)) return null;
+  const thousands = amount.match(/^\$?(1|10|25)\s*(?:k|thousand)$/);
+  return readAnnualBalance(thousands ? thousands[1] + '000' : spokenNumber(amount));
+}
+
+export function annualFeeHeading(balance: AnnualBalance) {
+  return 'Annual fees at $' + balance.toLocaleString('en-US');
+}
+
+export function annualComparisonFor(filter: InvestingFilter, balance: AnnualBalance) {
+  return annualCostRows(balance).filter(row => row.proposed || filter === 'all' || row.kind === filter);
+}
 export const investingDemandNote = 'The local activity helps identify places to learn from. NYC subscription uptake and willingness to pay still need direct testing.';
 
 export const investingProducts: InvestingProduct[] = [
@@ -54,11 +73,22 @@ export const investingProducts: InvestingProduct[] = [
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
     summary: 'Stock status is free. Pro adds screening reports and alerts when a status changes.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Zoya tracks the portfolio. A connected broker executes trades and holds assets.',
-    cost: 'Twelve renewals at the listed monthly rates total $119.88 or $179.88 before tax. The storefront also lists annual plans. Check broker charges separately.',
+    cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Check your offer at checkout and any separate broker charges.',
     question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'),
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya brokerage connections', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
+  },
+  {
+    name: 'Musaffa Premium', kind: 'screening',
+    price: `$${musaffaPremium.monthly}/month or $${musaffaPremium.prepaidAnnual} prepaid for one year`,
+    period: 'U.S. research subscription · July 13, 2026 Form ADV',
+    summary: 'See detailed stock and ETF compliance reports, portfolio tools and advanced research.',
+    service: 'Premium provides screening and research tools as a non-advisory service. Self-directed and managed investing accounts have their own advisory fee schedules.',
+    cost: `Twelve monthly payments total $${musaffaPremium.monthly * 12}. The prepaid one-year subscription costs $${musaffaPremium.prepaidAnnual}. Check the billing offered for your account.`,
+    question: 'What would I use often enough to justify paying for a year of screening reports?',
+    sources: [musaffaPremium.feeSource, musaffaPremium.featureSource,
+      source('Musaffa adviser record (SEC IAPD)', 'https://adviserinfo.sec.gov/firm/summary/338525')],
   },
   {
     name: 'Musaffa Self-Directed', kind: 'selfDirected', price: '$5/month below $24,000 advised', period: 'Direct account pricing',
@@ -208,11 +238,11 @@ export function investingProductsFor(filter: InvestingFilter): InvestingProduct[
   return filter === 'all' ? investingProducts : investingProducts.filter(product => product.kind === filter);
 }
 
-function exportSources(sources: InvestingSource[]): string[] {
+function exportSources(sources: readonly InvestingSource[]): string[] {
   return sources.map(item => `${item.title} — ${item.url}`);
 }
 
-export function investingComparisonText(filter: InvestingFilter): string {
+export function investingComparisonText(filter: InvestingFilter, balance: AnnualBalance = defaultAnnualBalance): string {
   return [
     `Compare US products — ${investingFilters[filter]}`,
     `Sources checked ${investingReview.label}.`, investingCostNote,
@@ -220,14 +250,18 @@ export function investingComparisonText(filter: InvestingFilter): string {
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
       product.question, ...exportSources(product.sources),
     ]),
+    '', annualFeeHeading(balance), annualCostNote,
+    ...annualComparisonFor(filter, balance).flatMap(row => [
+      '', row.name + ' · ' + row.amount, row.basis, ...exportSources([row.source, ...(row.references ?? [])]),
+    ]),
     ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
   ].join('\n');
 }
 
-export function investingResearchText(): string {
+export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance): string {
   const findingLines = (finding: InvestingFinding) => ['', finding.title, finding.period, finding.finding, finding.question, ...exportSources(finding.sources)];
   return [
-    'Halal investing in New York', '', investingComparisonText('all'),
+    'Halal investing in New York', '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
     '', 'What to check before launch', ...investingChecks.flatMap(findingLines),

@@ -5,7 +5,7 @@ import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
 import {
-  countAnswer, freshTally, parseScreeningTally, screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource,
+  countAnswer, freshTally, parseScreeningTally, screeningFieldCard, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest, screeningQuestion, screeningScenario, screeningScope, screeningSource,
   screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
 } from './screeningTally';
 import '../voice/answers.css';
@@ -132,18 +132,19 @@ export default function ScreeningPilot() {
 
   return <article className="fe-wrap fe-page fs-pilot">
     <a href="/nyc/investing" className="fe-back">‹ Investing guide</a>
-    <h1 ref={heading} tabIndex={-1}>Test a $5 screening subscription</h1>
-    <p className="fe-lede">Invite up to ten NYC volunteers, one at a time. Each person can tap or say which stock screening option they’d choose. You get a tally you can download.</p>
+    <h1 ref={heading} tabIndex={-1}>{full ? 'Screening test results' : 'Test a $5 screening subscription'}</h1>
+    <p className="fe-lede">{total ? screeningFinding(tally) : 'Invite up to ten NYC volunteers, one at a time. Each person can tap or say which stock screening option they’d choose. You get a tally you can download.'}</p>
     {invalid ? <p role="alert">This tab’s saved tally could not be read. Start a new tally to replace it.</p> : <>
       {!full && <button type="button" className="fe-button fe-ink" onClick={() => show('interview')}>Start an interview</button>}
       <section className="fs-summary" aria-labelledby="fs-totals">
         <h2 id="fs-totals">{total} of {screeningLimit} answers</h2>
         <dl>{screeningOptions.map(option => <div key={option.id}><dt>{option.label}</dt><dd>{tally.counts[option.id]}</dd></div>)}</dl>
-        <p>{full ? 'This group is complete. ' : ''}These choices measure stated preference. To measure paid demand, count actual first payments and renewals in a separate pilot.</p>
+        {total > 0 && <p>{screeningScope}</p>}
         <div className="fs-actions">
           <button type="button" className="fe-button" disabled={!total} onClick={download}><Download size={16} aria-hidden="true"/>Download tally</button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
         </div>
+        {full && <div className="fs-next-test"><h3>Next paid test</h3><p>{screeningPaidTest}</p></div>}
       </section>
     </>}
     <p className="fs-feedback" role="status">{message}</p>

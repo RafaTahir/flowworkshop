@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { investingFilterHref, investingFilters, investingGuideSections, isInvestingFilter, type InvestingFilter } from './investingFilters';
 import {
-  investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
-  investingProductsFor, investingResearchText, investingReview, type InvestingSource,
+  annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
+  isInvestingFilter, readAnnualBalance, type AnnualBalance, type InvestingFilter,
+} from './investingFilters';
+import SpeakAnswer from '../voice/SpeakAnswer';
+import '../voice/answers.css';
+import {
+  annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
+  investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
-function Sources({ sources }: { sources: InvestingSource[] }) {
+function Sources({ sources }: { sources: readonly InvestingSource[] }) {
   return <ul className="fi-sources" role="list" aria-label="Sources">
     {sources.map(item => <li key={item.url}>
       <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title} <ArrowUpRight size={14} aria-hidden="true" /></a>
@@ -16,7 +21,7 @@ function Sources({ sources }: { sources: InvestingSource[] }) {
   </ul>;
 }
 
-function InvestingDownload({ filter }: { filter?: InvestingFilter }) {
+function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; balance: AnnualBalance }) {
   const [result, setResult] = useState<{ text?: string } | null>(null);
   const output = useRef<HTMLTextAreaElement>(null);
   const title = filter ? 'Comparison' : 'Research';
@@ -28,7 +33,7 @@ function InvestingDownload({ filter }: { filter?: InvestingFilter }) {
   }, [result]);
 
   function download() {
-    const text = filter ? investingComparisonText(filter) : investingResearchText();
+    const text = filter ? investingComparisonText(filter, balance) : investingResearchText(balance);
     const filename = filter ? 'flow-us-investing-comparison.txt' : 'flow-nyc-halal-investing-research.txt';
     try { downloadText(filename, text); setResult({}); }
     catch { setResult({ text }); }
@@ -44,16 +49,30 @@ function InvestingDownload({ filter }: { filter?: InvestingFilter }) {
   </div>;
 }
 
-export default function InvestingResearch({ selected = null }: { selected?: string | null }) {
+export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
+  const explicitBalance = readAnnualBalance(balanceParam);
+  const balance = explicitBalance ?? defaultAnnualBalance;
+  const costs = useRef<HTMLDetailsElement>(null);
+  const [costsOpen, setCostsOpen] = useState(false);
+  const [voiceHint, setVoiceHint] = useState('');
+  function chooseBalance(next: AnnualBalance) {
+    setVoiceHint('');
+    if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
+  }
+  useEffect(() => {
+    if (explicitBalance !== null && costs.current) costs.current.open = true;
+  }, [explicitBalance]);
   const [comparison, demand, launch] = investingGuideSections;
   useEffect(() => {
     function focusFragment() {
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
-      if (!section) return;
-      const heading = document.getElementById(section.id);
+      const atCosts = window.location.hash === '#fi-costs';
+      if (!section && !atCosts) return;
+      if (atCosts && costs.current) costs.current.open = true;
+      const heading = document.getElementById(section?.id ?? 'fi-costs');
       heading?.focus({ preventScroll: true });
       heading?.scrollIntoView({ block: 'start' });
     }
@@ -75,7 +94,7 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
         </div>
       </div>
       <div>
-        <InvestingDownload/>
+        <InvestingDownload key={balance} balance={balance}/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
@@ -86,19 +105,46 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
     <section aria-labelledby={comparison.id}>
       <div className="fi-section-head">
         <h2 id={comparison.id} tabIndex={-1}>{comparison.heading}</h2>
-        <InvestingDownload key={filter} filter={filter}/>
+        <InvestingDownload key={filter + balance} filter={filter} balance={balance}/>
       </div>
       <fieldset className="fi-filter">
         <legend>Filter by service</legend>
         <div className="fe-tabs">
           {(Object.keys(investingFilters) as InvestingFilter[]).map(option => <button
             type="button" key={option} aria-pressed={filter === option} aria-controls="fi-results" onClick={() => {
-              if (option !== filter || invalid) window.location.hash = investingFilterHref(option);
+              if (option !== filter || invalid) window.location.hash = investingFilterHref(option, explicitBalance);
             }}
           >{investingFilters[option]}</button>)}
         </div>
       </fieldset>
-      <details className="fi-cost-method"><summary>How we compare costs</summary><p className="fi-note">{investingCostNote}</p></details>
+      <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
+        <summary id="fi-costs">Compare annual costs</summary>
+        <div className="fi-cost-body">
+          <fieldset className="fi-filter">
+            <legend>Example balance</legend>
+            <div className="fe-tabs">
+              {annualBalances.map(option => <button type="button" key={option} aria-pressed={option === balance}
+                onClick={() => chooseBalance(option)}>${option.toLocaleString('en-US')}</button>)}
+            </div>
+          </fieldset>
+          {costsOpen && <SpeakAnswer localOnly label="Speak a balance" maxLength={80} onAnswer={answer => {
+            const next = spokenAnnualBalance(answer);
+            if (next !== null) chooseBalance(next);
+            else setVoiceHint('Choose $1,000, $10,000 or $25,000.');
+          }}/>}
+          {voiceHint && <p className="fi-note" role="status">{voiceHint}</p>}
+          <h3 aria-live="polite" aria-atomic="true">{annualFeeHeading(balance)}</h3>
+          <p className="fi-note">{annualCostNote}</p>
+          <ul className="fi-annual-rows" role="list" aria-label="Annual fee examples">
+            {annualComparisonFor(filter, balance).map(row => <li key={row.name}>
+              <div className="fi-annual-head"><strong>{row.name}</strong><strong>{row.amount}</strong></div>
+              <p>{row.basis}</p>
+              <Sources sources={[row.source, ...(row.references ?? [])]}/>
+            </li>)}
+          </ul>
+          <p className="fi-note">{investingCostNote}</p>
+        </div>
+      </details>
       <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
       <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
         {products.map(product => <li key={filter + '/' + product.name} className="fi-product">

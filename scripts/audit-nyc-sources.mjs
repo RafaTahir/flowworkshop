@@ -23,6 +23,7 @@ export async function publicCatalog() {
         export { getCertifiedSupplierLookup } from './src/features/nyc/certifiedSuppliers.ts';
         export { researchSources, resourceNotes } from './src/features/resources/researchSources.ts';
         export { investingProducts, investingEvidence, investingChecks } from './src/features/entry/investingResearchData.ts';
+        export { annualBalances, annualCostRows } from './src/features/entry/investingAnnualCosts.ts';
       `,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),
       sourcefile: 'audit-nyc-catalog.ts',
@@ -36,7 +37,7 @@ export async function publicCatalog() {
   const module = { exports: {} };
   runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URLSearchParams });
   const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup,
-    researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks } = module.exports;
+    researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks, annualBalances, annualCostRows } = module.exports;
   const entries = new Map();
 
   function add(catalog, url, title) {
@@ -66,6 +67,14 @@ export async function publicCatalog() {
   }
   for (const item of [...investingProducts, ...investingEvidence.flatMap(group => group.findings), ...investingChecks]) {
     for (const citation of item.sources) add('investing research', citation.url, citation.title);
+  }
+  for (const balance of annualBalances) {
+    for (const row of annualCostRows(balance)) {
+      if (row.proposed) continue;
+      for (const citation of [row.source, ...(row.references ?? [])]) {
+        add('Annual fees · ' + row.name, citation.url, citation.title);
+      }
+    }
   }
 
   return [...entries.values()];

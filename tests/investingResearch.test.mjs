@@ -3,8 +3,16 @@ import assert from 'node:assert/strict';
 import { investingFilterHref, isInvestingFilter } from '../src/features/entry/investingFilters.ts';
 import {
   investingChecks, investingComparisonText, investingEvidence, investingFilters, investingProducts,
-  investingProductsFor, investingResearchText, investingReview,
+  investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance,
 } from '../src/features/entry/investingResearchData.ts';
+
+test('spoken example balances accept one supported dollar amount', () => {
+  for (const [answer, balance] of [
+    ['Please show me twenty-five thousand dollars.', 25000], ['$10,000', 10000],
+    ['use 25k', 25000], ['1 thousand', 1000], ['one thousand or ten thousand', null],
+    ['one thousand percent', null], ['£1000', null], ['five hundred dollars', null],
+  ]) assert.equal(spokenAnnualBalance(answer), balance, answer);
+});
 
 test('product filters partition the comparison by service', () => {
   assert.deepEqual(investingProductsFor('all'), investingProducts);

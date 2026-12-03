@@ -55,8 +55,9 @@ async function withPage(options, storageBlocked, exercise) {
 
 async function expectTally(page, counts) {
   await page.waitForURL(pilot);
-  await page.getByRole('heading', { name: 'Test a $5 screening subscription', exact: true }).waitFor();
-  await page.getByText(`${counts.reduce((sum, count) => sum + count, 0)} of 10 answers`, { exact: true }).waitFor();
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  await page.getByRole('heading', { name: total === 10 ? 'Screening test results' : 'Test a $5 screening subscription', exact: true }).waitFor();
+  await page.getByText(`${total} of 10 answers`, { exact: true }).waitFor();
   for (const [index, label] of choices.entries()) {
     const term = page.locator('dt').and(page.getByText(label, { exact: true }));
     assert.equal(await term.locator('xpath=following-sibling::dd[1]').innerText(), String(counts[index]));
@@ -66,6 +67,8 @@ async function expectTally(page, counts) {
 async function expectHiddenTally(page) {
   assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0, 'The volunteer view must not show accumulated results');
   assert.equal(await page.getByRole('main').locator('dt').count(), 0);
+  assert.equal(await page.getByText(/^The proposed \$5 monthly plan received/).count(), 0);
+  assert.equal(await page.getByRole('heading', { name: 'Next paid test' }).count(), 0);
   assert.equal(await button(page, 'Download tally').count(), 0);
   assert.equal(await page.getByText('Recruit at New York Fintech Week', { exact: true }).count(), 0);
 }
@@ -234,8 +237,31 @@ try {
     await tap(button(page, 'Clear this tally'));
     await expectTally(page, [0, 0, 0]);
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), tallyKey), null);
+
+    await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({
+      counts: { free: 4, monthly: 4, neither: 1 }, last: 'monthly',
+    })), tallyKey);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectTally(page, [4, 4, 1]);
+    await tap(button(page, 'Start an interview'));
+    await tap(button(page, 'Neither option'));
+    await tap(button(page, 'Count this answer'));
+    await expectHandback(page, 'Answer counted');
+    assert.equal(await button(page, 'Next interview').count(), 0);
+    await tap(button(page, 'Return to tally'));
+    await expectTally(page, [4, 4, 2]);
+    const result = page.getByText(/^The proposed \$5 monthly plan received 4 of 10 answers in this group/);
+    const complete = await readDownload(page, tap);
+    assert.match(await result.innerText(), /tied for the most choices at 4 each/);
+    assert.ok(complete.includes(await result.innerText()));
+    assert.ok(complete.includes(await page.getByText(/^In a separate opt-in pilot/).innerText()));
+    assert.ok(await page.evaluate(width => document.documentElement.scrollWidth <= width + 1, phoneWidth));
+    await tap(button(page, 'Undo last answer'));
+    await expectTally(page, [4, 4, 1]);
+    await page.getByText(/4 of 9 answers so far/).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Next paid test' }).count(), 0);
   });
-  console.log(`Mobile (${phoneWidth}px) touch flow, skipped answer, private volunteer screen and actual tally download passed.`);
+  console.log(`Mobile (${phoneWidth}px) touch flow, private handback, completed tie, matching download and undo passed.`);
 
   await withPage(desktop, true, async page => {
     await page.goto(pilot, { waitUntil: 'domcontentloaded' });

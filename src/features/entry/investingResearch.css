@@ -73,7 +73,16 @@
 .fi-research h2[id] { scroll-margin-block-start: 5rem; }
 .fi-research :is(summary, h2[tabindex]):focus-visible { outline: 2px solid var(--fi-link); outline-offset: 2px; }
 .fi-cost-method summary, .fi-product summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--fi-link); font-weight: 650; }
-.fi-cost-method summary { width: fit-content; font-size: .9rem; }
+.fi-cost-method { margin-block: .75rem; border-block: 1px solid var(--fi-border); }
+.fi-cost-method summary { padding: .35rem .25rem; scroll-margin-block-start: 5rem; }
+.fi-cost-body { padding: .5rem .25rem .75rem; }
+.fi-cost-body .fi-filter { margin: 0 0 .5rem; }
+.fi-cost-body h3 { font-weight: 700; margin: 1rem 0 .25rem; font-size: 1.2rem; }
+.fi-annual-rows { list-style: none; margin: .75rem 0; padding: 0; }
+.fi-annual-rows > li { border-top: 1px solid var(--fi-border); padding: .8rem 0 .35rem; overflow-wrap: anywhere; }
+.fi-annual-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .1rem 1rem; }
+.fi-annual-head strong:last-child { color: var(--fi-link); font-variant-numeric: tabular-nums; }
+.fi-annual-rows p { margin: .25rem 0 0; color: var(--fi-muted); max-width: 80ch; }
 
 .fi-filter {
   min-inline-size: 0;

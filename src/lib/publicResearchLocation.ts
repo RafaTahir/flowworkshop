@@ -1,4 +1,4 @@
-import { isInvestingFilter } from '../features/entry/investingFilters';
+import { investingFilterHref, isInvestingFilter, readAnnualBalance } from '../features/entry/investingFilters';
 import { atlasBasePath, atlasPath, readAtlasSelection } from '../features/nyc/boroughAtlasRoute';
 import { getNycResearchMetadata } from './nycResearchMetadata';
 
@@ -15,8 +15,11 @@ export function flowLocation(url: URL) {
   if (isPublicResearchPath(destination)) {
     const params = new URLSearchParams(fromFragment ? fromFragment[1] : url.search);
     const filter = params.get('filter');
-    const query = destination === '/nyc/investing' && isInvestingFilter(filter) && filter !== 'all' ? '?filter=' + filter : '';
-    const address = destination === atlasBasePath ? atlasPath(readAtlasSelection(params)) : destination + query;
+    let address = destination;
+    if (destination === atlasBasePath) address = atlasPath(readAtlasSelection(params));
+    if (destination === '/nyc/investing') {
+      address = investingFilterHref(isInvestingFilter(filter) ? filter : 'all', readAnnualBalance(params.get('balance'))).slice(1);
+    }
     const anchor = !hasRouteHash && /^#[a-z][\w-]*$/i.test(url.hash) ? url.hash : '';
     return { route: '#' + address, address: address + anchor };
   }

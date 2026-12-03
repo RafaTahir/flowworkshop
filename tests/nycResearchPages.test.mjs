@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
+import { annualBalances } from '../src/features/entry/investingFilters.ts';
+import { annualComparisonFor, annualCostNote, annualFeeHeading } from '../src/features/entry/investingResearchData.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
@@ -102,6 +104,27 @@ test('initial HTML supplies a separate optional recruiting disclosure and exclud
   for (const path of ['submit-event', 'priority-listing-terms']) {
     const href = `href="https://www.newyorkfintechweek.org/${path}"`;
     assert.ok(disclosure.includes(href) && checks.includes(href));
+  }
+});
+
+test('the initial investing HTML has closed annual-cost examples with every fee and source at each balance', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = nycResearchPages.find(page => page.path === '/nyc/investing');
+  const html = renderNycResearchPage(template, guide);
+  const products = html.split('<section aria-labelledby="fi-products">')[1].split('</section>')[0];
+  assert.match(products, /<details class="flow-annual-costs"><summary id="fi-costs">Compare annual costs<\/summary>/);
+  assert.ok(products.includes(annualCostNote));
+  const disclosures = [...products.matchAll(/<details class="flow-annual-balance"><summary>([^<]+)<\/summary>([\s\S]*?)<\/details>/g)];
+  assert.deepEqual(disclosures.map(match => match[1]), annualBalances.map(annualFeeHeading));
+  assert.doesNotMatch(products, /<details[^>]*\sopen(?:[\s=>]|$)/);
+  for (const [index, balance] of annualBalances.entries()) {
+    const block = disclosures[index][2];
+    for (const row of annualComparisonFor('all', balance)) {
+      assert.ok(block.includes(`${row.name} · ${row.amount}`), `${row.name} at ${balance}`);
+      for (const source of [row.source, ...(row.references ?? [])]) {
+        assert.ok(block.includes(`href="${source.url.replaceAll('&', '&amp;')}"`));
+      }
+    }
   }
 });
 

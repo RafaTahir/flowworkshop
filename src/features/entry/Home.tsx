@@ -25,7 +25,7 @@ export default function Home() {
       <div className="fe-hero-copy">
         <p className="fe-overline"><span className="fe-rule"/> Featured market</p>
         <h1 id="fe-home-title">Enter New York<br/><em>with a plan.</em></h1>
-        <p>Find your first customers, see who already serves them, and decide what to do in your first 90 days.</p>
+        <p>Get a downloadable 90-day checklist with New York market evidence and source links. Use it to find customers and compare competitors.</p>
         <a className="fe-button fe-primary" href="#/entry/new-york"><BookOpen size={18}/>Open the New York market-entry plan</a>
         <a className="fe-hero-secondary" href="#/markets">Explore another market</a>
       </div>

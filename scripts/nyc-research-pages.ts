@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { investingGuideSections } from '../src/features/entry/investingFilters.ts';
-import { investingChecks, investingCostNote, investingDemandNote, investingProducts, investingReview } from '../src/features/entry/investingResearchData.ts';
+import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import {
+  annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote,
+  investingDemandNote, investingProducts, investingReview,
+} from '../src/features/entry/investingResearchData.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
@@ -213,6 +216,20 @@ function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
 }
 
+function annualCostMarkup() {
+  const balances = annualBalances.map(balance => {
+    const rows = annualComparisonFor('all', balance).map(row =>
+      `<li><strong>${escapeHtml(row.name)} · ${escapeHtml(row.amount)}</strong>
+        <p>${escapeHtml(row.basis)}</p>${linkList([row.source, ...(row.references ?? [])])}</li>`,
+    ).join('\n');
+    return `<details class="flow-annual-balance"><summary>${escapeHtml(annualFeeHeading(balance))}</summary>
+      <ul class="flow-annual-rows">${rows}</ul></details>`;
+  });
+  return `<details class="flow-annual-costs"><summary id="fi-costs">Compare annual costs</summary>
+    <p>${escapeHtml(annualCostNote)}</p>
+    ${balances.join('\n')}</details>`;
+}
+
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const nav = sections.map(section => linkMarkup({ title: section.label, url: '#' + section.id })).join('\n');
   const content = sections.map(section => {
@@ -220,6 +237,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
+      ${section.id === 'fi-products' ? annualCostMarkup() : ''}
       ${linkList(section.sources)}</section>`;
   });
   return '<nav class="flow-guide-nav" aria-label="In this guide">' + nav + '</nav>\n' + content.join('\n');
@@ -250,6 +268,13 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
+      .flow-annual-costs { margin-block: 1rem; }
+      .flow-annual-costs summary { font-weight: 650; scroll-margin-top: .75rem; }
+      .flow-annual-balance { margin-inline-start: .75rem; }
+      .flow-research-document .flow-annual-rows { list-style: none; padding: 0; overflow-wrap: anywhere; }
+      .flow-annual-rows > li { margin-block: .75rem 1rem; }
+      .flow-annual-rows > li p { margin-block: .25rem; }
+      .flow-annual-rows a { display: inline-block; min-height: 40px; align-content: center; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>

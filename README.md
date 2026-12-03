@@ -4,13 +4,15 @@ Flow opens a public New York market-entry action plan in one tap. Choose another
 
 ## Local development
 
-Use Vercel exclusively for hosting and previews. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.
+Build and edit the app directly in this Git repository. Use Vercel exclusively for hosted previews and production. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.
 
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
 
 The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
 
 In the investing guide, choose Products, NYC demand or Launch checks and copy the address to share that section. The link keeps the selected product category. For example, `/nyc/investing?filter=screening#fi-checks` opens the launch checklist with screening tools selected.
+
+Choose **Compare annual costs** and tap or speak an example balance. The comparison and research downloads keep that balance. A [fund comparison at $25,000](https://flowworkshop.vercel.app/nyc/investing?filter=fund&balance=25000#fi-costs) shows the annual fund expense alongside the proposed screening subscription.
 
 The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
 

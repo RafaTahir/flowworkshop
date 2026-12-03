@@ -16,6 +16,9 @@
 .fs-summary dl { display: grid; gap: .35rem; margin: .75rem 0; }
 .fs-summary dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--fe-line); padding: .25rem 0; }
 .fs-summary dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.fs-next-test { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--fe-line); }
+.fs-next-test h3 { font-weight: 650; }
+.fs-summary .fs-next-test p { margin-bottom: 0; }
 .fs-summary p, .fs-storage, .fs-pilot details p, .fs-reset p { color: var(--fe-muted); margin: .65rem 0; }
 .fs-storage, .fs-feedback { font-size: .9rem; }
 .fs-feedback:not(:empty) { margin-block: .75rem; }

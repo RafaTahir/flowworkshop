@@ -23,6 +23,8 @@ export const screeningSource = {
   url: 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription',
 };
 export const screeningLimit = 10;
+export const screeningScope = 'No payment was collected. These are stated preferences in a small convenience sample. Paid conversion and citywide demand require separate evidence.';
+export const screeningPaidTest = 'In a separate opt-in pilot, offer the $5 monthly plan alongside the free option. Count first payments among eligible people who saw the offer. Count month-two renewals among subscribers due to renew.';
 
 export function freshTally(): ScreeningTally {
   return { counts: { free: 0, monthly: 0, neither: 0 }, last: null };
@@ -30,6 +32,25 @@ export function freshTally(): ScreeningTally {
 
 export function tallyTotal({ counts }: ScreeningTally): number {
   return counts.free + counts.monthly + counts.neither;
+}
+
+export function screeningFinding(tally: ScreeningTally): string {
+  const total = tallyTotal(tally);
+  if (!total) return 'No answers have been counted.';
+  const complete = total === screeningLimit;
+  const progress = complete ? 'in this group' : 'so far';
+  const unit = total === 1 ? 'answer' : 'answers';
+  const paid = `The proposed $5 monthly plan received ${tally.counts.monthly} of ${total} ${unit} ${progress}.`;
+  if (!complete) return paid;
+
+  const highest = Math.max(...Object.values(tally.counts));
+  const leaders = screeningOptions.filter(option => tally.counts[option.id] === highest);
+  if (leaders.length > 1) {
+    const names = leaders.map(option => '“' + option.label + '”').join(' and ');
+    return `${paid} ${names} tied for the most choices at ${highest} each.`;
+  }
+  if (leaders[0].id === 'monthly') return paid + ' It was the most frequently chosen option.';
+  return `${paid} “${leaders[0].label}” received the most choices (${highest} of ${total}).`;
 }
 
 export function countAnswer(tally: ScreeningTally, choice: ScreeningChoice): ScreeningTally {
@@ -91,13 +112,16 @@ export function spokenScreeningChoice(text: string): ScreeningChoice | null {
 }
 
 export function screeningTallyText(tally: ScreeningTally): string {
+  const total = tallyTotal(tally);
   return [
     'NYC stock screening preference test',
-    tallyTotal(tally) + ' of ' + screeningLimit + ' NYC volunteers counted',
+    total + ' of ' + screeningLimit + ' NYC volunteers counted',
+    screeningFinding(tally),
     '',
     ...screeningOptions.map(option => option.label + ' · ' + tally.counts[option.id] + '\n' + option.detail),
     '',
-    'No payment was collected. These are stated preferences in a small convenience sample. Paid conversion and citywide demand require separate evidence.',
+    screeningScope,
+    ...(total === screeningLimit ? ['', 'Next paid test', screeningPaidTest, ''] : []),
     'The free option is based on Zoya’s published screening tier. The $5 price is a proposal for this pilot.',
     screeningSource.title, screeningSource.url,
   ].join('\n');

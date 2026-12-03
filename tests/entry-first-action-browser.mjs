@@ -17,7 +17,7 @@ function task(page, title) {
 }
 
 function nextAction(page, day, title) {
-  return page.getByRole('button', { name: `Next action · By day ${day} ${title}`, exact: true });
+  return page.getByRole('button', { name: `View next task · By day ${day} ${title}`, exact: true });
 }
 
 async function expectProgress(page, done) {
@@ -55,10 +55,13 @@ async function withPage(width, exercise) {
 
 async function verifyOpening(page, activate, width) {
   await page.goto(homeUrl, { waitUntil: 'domcontentloaded' });
+  await page.getByText(/^Get a downloadable 90-day checklist with New York market evidence and source links/).waitFor();
   await activate(page.getByRole('link', { name: 'Open the New York market-entry plan', exact: true }));
   await page.waitForURL(planUrl);
   await page.getByRole('heading', { name: 'New York City', exact: true }).waitFor();
   await expectProgress(page, 0);
+  await page.getByText('All industries · Your download includes a 6-task checklist for the first 90 days, market evidence and source links.', { exact: true }).waitFor();
+  assert.equal(await page.getByText('What you’ll create', { exact: true }).count(), 3);
   const next = nextAction(page, 30, customerTask);
   const first = task(page, customerTask);
   const instructionId = await first.getAttribute('aria-describedby');
@@ -122,7 +125,7 @@ try {
     }
     await expectProgress(page, 6);
     await page.getByText('Plan complete. Download your checklist and market evidence.', { exact: true }).waitFor();
-    assert.equal(await page.getByRole('button', { name: /^Next action/ }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: /^View next task/ }).count(), 0);
     const reopen = task(page, 'Choose your next move');
     await reopen.press('Space');
     await expectProgress(page, 5);

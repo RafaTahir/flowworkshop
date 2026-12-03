@@ -1,0 +1,107 @@
+import { annualBalances, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
+
+export { annualBalances, type AnnualBalance } from './investingFilters.ts';
+
+export const annualCostsCheckedOn = '2026-12-03';
+
+type FeeSource = { title: string; url: string };
+
+export type AnnualCostRow = {
+  name: string;
+  kind: Exclude<InvestingFilter, 'all'>;
+  amount: string;
+  basis: string;
+  source: FeeSource;
+  references?: readonly FeeSource[];
+  proposed?: true;
+};
+
+export const musaffaPremium = {
+  monthly: 20,
+  prepaidAnnual: 200,
+  feeSource: { title: 'Musaffa U.S. Premium fee in Form ADV, Item 5C', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13' },
+  featureSource: { title: 'Musaffa app features and Premium FAQ', url: 'https://musaffa.com/halal-investing-app/#faq' },
+};
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+function dollars(amount: number) {
+  return currency.format(amount).replace(/\.00$/, '');
+}
+
+export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
+  if (!annualBalances.includes(balance)) throw new RangeError('Choose one of the three example balances.');
+
+  const selfDirectedAssetFee = balance >= 24000;
+  const managedAssetFee = balance >= 15000;
+  const managedMonthlyFee = balance < 5000 ? 5 : 10;
+
+  return [
+    {
+      name: 'Proposed $5 screening plan', kind: 'screening', proposed: true,
+      amount: dollars(5 * 12),
+      basis: 'Twelve $5 payments for screening explanations and alerts would equal '
+        + (60 / balance).toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 2 })
+        + ' of this example balance. The pilot asks volunteers to choose an option and collects no payments.',
+      source: { title: 'Flow screening price test', url: 'https://flowworkshop.vercel.app/nyc/investing/pilot' },
+    },
+    {
+      name: 'Zoya Pro', kind: 'screening',
+      amount: '$59.99–$119.99 yearly',
+      basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $9.99 or $14.99 total ${dollars(9.99 * 12)} or ${dollars(14.99 * 12)}, respectively. Check your offer at checkout. Tax may apply.`,
+      source: { title: 'Zoya U.S. App Store purchases', url: 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610' },
+    },
+    {
+      name: 'Musaffa Premium', kind: 'screening',
+      amount: `${dollars(musaffaPremium.prepaidAnnual)} or ${dollars(musaffaPremium.monthly * 12)}`,
+      basis: `Standalone U.S. research subscription. One ${dollars(musaffaPremium.prepaidAnnual)} prepaid year or twelve ${dollars(musaffaPremium.monthly)} monthly payments. Advisory accounts use separate fee schedules.`,
+      source: musaffaPremium.feeSource,
+      references: [musaffaPremium.featureSource],
+    },
+    {
+      name: 'Musaffa Self-Directed', kind: 'selfDirected',
+      amount: dollars(selfDirectedAssetFee ? balance * 0.0025 : 5 * 12),
+      basis: (selfDirectedAssetFee ? 'Direct advisory fee of 0.25% a year on $24,000–$99,999 advised.' : 'Direct advisory fee of $5 a month below $24,000 advised.')
+        + ' Apple separately lists Invest Monthly at $15, or $180 for twelve payments. Confirm which charges apply to your account.',
+      source: { title: 'Musaffa adviser brochure, Item 5', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=11' },
+      references: [
+        { title: 'Musaffa direct self-directed pricing and exclusions', url: 'https://musaffa.com/halal-investing-pricing/' },
+        { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
+      ],
+    },
+    {
+      name: 'Robinhood self-directed cash account', kind: 'selfDirected',
+      amount: '$0',
+      basis: 'Account opening and maintenance. Robinhood charges $0 commissions for U.S.-listed stocks and ETFs in the app or website. Regulatory sale and outgoing transfer fees can apply.',
+      source: { title: 'Robinhood U.S. account and trading fees', url: 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/' },
+      references: [{ title: 'Robinhood Financial standard fee schedule', url: 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf#page=1' }],
+    },
+    {
+      name: 'Wahed Invest', kind: 'managed',
+      amount: `$60–${dollars(60 + balance * 0.0049)}`,
+      basis: 'Wrap bounds at 0%–100% fee-eligible holdings. $60 fixed plus 0.49% on the eligible portion of the combined balance. Wahed uses the greater of portfolio or net liquidation value and exempts Wahed-fund holdings from the percentage charge. Fund and some custody expenses are separate.',
+      source: { title: 'Wahed October 2026 wrap brochure (SEC IAPD)', url: 'https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1060902#page=6' },
+      references: [{ title: 'Wahed U.S. pricing and holdings calculator', url: 'https://www.wahed.com/pricing' }],
+    },
+    {
+      name: 'Musaffa Managed', kind: 'managed',
+      amount: dollars(managedAssetFee ? balance * 0.0075 : managedMonthlyFee * 12),
+      basis: (managedAssetFee ? 'Annual wrap fee of 0.75% on $15,000–$99,999 managed.' : `Wrap fee of ${dollars(managedMonthlyFee)} a month at this balance.`)
+        + ' Fund expenses and certain custody charges can apply separately.',
+      source: { title: 'Musaffa managed wrap brochure, Item 4', url: 'https://musaffa.com/assets/20260518_Musaffa-Wrap-Fee-Program-Brochure.pdf#page=5' },
+      references: [{ title: 'Musaffa managed pricing tiers', url: 'https://musaffa.com/managed-investing-pricing/' }],
+    },
+    {
+      name: 'SPUS', kind: 'fund',
+      amount: dollars(balance * 0.0045),
+      basis: 'Annual fund operating expenses of 0.45%, assuming the full balance is held in SPUS. Brokerage costs and the bid–ask spread can apply separately.',
+      source: { title: 'SPUS March 2026 summary prospectus (SEC EDGAR)', url: 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm' },
+    },
+    {
+      name: 'Robinhood Gold', kind: 'mainstream',
+      amount: `$50 or ${dollars(5 * 12)}`,
+      basis: 'Optional membership. One $50 annual payment or twelve $5 monthly payments after any trial. Brokerage and margin charges are separate.',
+      source: { title: 'Robinhood Gold Agreement', url: 'https://cdn.robinhood.com/assets/robinhood/legal/Robinhood%20Gold%20Agreement.pdf#page=1' },
+    },
+  ];
+}
