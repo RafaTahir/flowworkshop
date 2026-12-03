@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeVoiceHandler, validWave } from '../supabase/functions/flow-voice/handler.ts';
-import { spokenDate, spokenNumber } from '../src/features/voice/spokenValues.ts';
+import { spokenDate, spokenDigitSuggestion, spokenNumber } from '../src/features/voice/spokenValues.ts';
 
 test('spoken amounts and named dates support ordinary dictation and preserve explicit zero', () => {
   assert.equal(spokenNumber('one hundred and twenty five point zero five dollars'), '125.05');
@@ -12,6 +12,25 @@ test('spoken amounts and named dates support ordinary dictation and preserve exp
   assert.equal(spokenDate('December third two thousand twenty six'), '2026-12-03');
   assert.equal(spokenDate('2026-02-31'), null);
   assert.equal(spokenDate('April thirty first twenty twenty six'), null);
+});
+
+test('whole-word digit homophones offer a suggestion separate from strict number parsing', () => {
+  for (const [input, digit] of [['for', '4'], ['  FORE.  ', '4'], ['To!', '2'], ['too', '2'], ['Won?', '1'], ['\tATE\n', '8']]) {
+    assert.equal(spokenDigitSuggestion(input), digit);
+    assert.equal(spokenNumber(input), null);
+  }
+});
+
+test('digit suggestions exclude valid numbers, longer speech, repeated punctuation and lookalikes', () => {
+  for (const [input, number] of [['4', '4'], ['four.', '4'], ['one', '1'], ['two', '2'], ['eight', '8'], ['twenty four', '24']]) {
+    assert.equal(spokenDigitSuggestion(input), null);
+    assert.equal(spokenNumber(input), number);
+  }
+  for (const input of ['for now', 'for dollars', 'the one that won', 'too many', 'ate breakfast', 'hello', '', 'for..', 'won?!', 'too!!', 'for,', 'for .', 'fοr', 'ｔｏ', 'f0r']) {
+    assert.equal(spokenDigitSuggestion(input), null, input);
+  }
+  assert.equal(spokenNumber('twenty for'), null);
+  assert.equal(spokenNumber('too dollars'), null);
 });
 
 const origin = 'https://example.test';

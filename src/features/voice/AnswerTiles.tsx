@@ -1,6 +1,6 @@
 import { Children, isValidElement, useRef, useState, type ReactNode, type RefObject } from 'react';
 import SpeakAnswer from './SpeakAnswer';
-import { spokenDate, spokenNumber } from './spokenValues';
+import { spokenDate, spokenDigitSuggestion, spokenNumber } from './spokenValues';
 
 interface Field {
   value: number | string;
@@ -89,13 +89,20 @@ export function TileNumber({ value, onChoose, label, id, min, max, step, localOn
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
+  function allowed(number: number) {
+    if (min !== undefined && number < Number(min)) return false;
+    if (max !== undefined && number > Number(max)) return false;
+    return Number.isFinite(number) && (step !== '1' || Number.isInteger(number));
+  }
+  function suggestDigit(transcript: string) {
+    const digit = spokenDigitSuggestion(transcript);
+    return digit !== null && allowed(Number(digit)) ? digit : null;
+  }
   function apply(input: string) {
     if (disabled) return;
     const numeric = spokenNumber(input) ?? '';
     const number = Number(numeric);
-    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric) || !Number.isFinite(number) ||
-        (min !== undefined && number < Number(min)) || (max !== undefined && number > Number(max)) ||
-        (step === '1' && !Number.isInteger(number))) {
+    if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric) || !allowed(number)) {
       setMessage('Choose a valid amount' + (min !== undefined ? ' of at least ' + min : '') + (max !== undefined ? ' up to ' + max : '') + '.');
       return;
     }
@@ -112,7 +119,7 @@ export function TileNumber({ value, onChoose, label, id, min, max, step, localOn
         <button type="button" onClick={() => setDraft(draft.slice(0, -1))}>⌫</button></span>
       <span className="answer-choices"><button type="button" disabled={!draft} onClick={() => apply(draft)}>Use amount</button>
         <button type="button" onClick={() => { onChoose(''); setOpen(false); }}>Clear</button>
-        <SpeakAnswer label="Say amount" localOnly={localOnly} onAnswer={apply}/></span>
+        <SpeakAnswer label="Say amount" localOnly={localOnly} suggestAnswer={suggestDigit} onAnswer={apply}/></span>
       {message && <span role="status">{message}</span>}
     </span>}
   </span>;

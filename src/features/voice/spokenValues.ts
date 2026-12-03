@@ -3,6 +3,7 @@ const tens = ['twenty','thirty','forty','fifty','sixty','seventy','eighty','nine
 const scales: Record<string, number> = { thousand: 1000, million: 1000000, billion: 1000000000, trillion: 1000000000000 };
 const ordinals = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' ');
 const months = 'january february march april may june july august september october november december'.split(' ');
+const digitSuggestions = new Map([['for', '4'], ['fore', '4'], ['to', '2'], ['too', '2'], ['won', '1'], ['ate', '8']]);
 
 function integer(tokens: string[]): number | null {
   if (!tokens.length) return null;
@@ -45,6 +46,12 @@ export function spokenNumber(input: string): string | null {
     decimals = '.' + digits.join('');
   }
   return (negative ? '-' : '') + whole + decimals;
+}
+
+/** Offer a separate confirmation choice for an isolated speech homophone. */
+export function spokenDigitSuggestion(input: string): string | null {
+  const word = input.trim().toLowerCase().replace(/[.!?]$/, '');
+  return digitSuggestions.get(word) ?? null;
 }
 
 function dayOfMonth(words: string[]) {
