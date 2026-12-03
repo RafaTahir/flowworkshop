@@ -7,6 +7,7 @@ import { investorMobileTrading, investorParticipation } from '../nyc/investorPar
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
+import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { queensMuseumWorkshopFinding } from '../nyc/queensMuseumWorkshop.ts';
 import { statenIslandFinancialEducation } from '../nyc/statenIslandFinancialEducation.ts';
@@ -44,7 +45,7 @@ interface InvestingFinding {
   period: string;
   finding: string;
   question: string;
-  sources: InvestingSource[];
+  sources: readonly InvestingSource[];
 }
 
 interface InvestingEvidenceGroup {
@@ -184,6 +185,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
   { title: 'Activity in New York City', findings: [
     baruchScreeningPractice,
     queensLanguageAccess,
+    nycBankingBarriers,
     queensMuseumWorkshopFinding,
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
