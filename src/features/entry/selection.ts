@@ -2,6 +2,8 @@ import { GLOBE_CITIES, type GlobeCity } from '../../data/globeCities';
 import { NYC_SECTORS } from '../nyc';
 import { spokenNumber } from '../voice/spokenValues';
 
+export { entryHref, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
+
 export type Choice = { id: string; label: string; detail?: string };
 export const cityChoices: Choice[] = GLOBE_CITIES.map(city => ({ id: city.id, label: city.name, detail: city.country }));
 
@@ -10,11 +12,6 @@ export function industryChoices(city: GlobeCity): Choice[] {
     ? NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title }))
     : city.industries.map(label => ({ id: label, label }));
   return [{ id: 'all', label: 'All industries' }, ...sectors];
-}
-
-export function entryHref(cityId: string, industry = 'all') {
-  const base = '#/entry/' + encodeURIComponent(cityId);
-  return industry === 'all' ? base : base + '?industry=' + encodeURIComponent(industry);
 }
 
 function normalize(text: string) {
@@ -92,32 +89,4 @@ export function resolveSpokenChoice(text: string, choices: Choice[]): { certain:
 
 export function matchChoices(text: string, choices: Choice[]) {
   return resolveSpokenChoice(text, choices).choices;
-}
-
-export type SavedBrief = { cityId: string; industry: string };
-const KEY_PREFIX = 'flow-public-action-plan-v1:';
-
-export function readSavedBriefs(): SavedBrief[] {
-  const saved: SavedBrief[] = [];
-  const storage = window.localStorage;
-  for (let index = 0; index < storage.length; index++) {
-    const key = storage.key(index);
-    if (!key?.startsWith(KEY_PREFIX)) continue;
-    const value = storage.getItem(key);
-    if (value === null) continue;
-    try {
-      const record = JSON.parse(value);
-      if (record && typeof record.cityId === 'string' && typeof record.industry === 'string') saved.push(record);
-    } catch {
-      // A damaged bookmark should not hide the other saved plans.
-      continue;
-    }
-  }
-  return saved.sort((a, b) => a.cityId.localeCompare(b.cityId) || a.industry.localeCompare(b.industry));
-}
-
-export function saveSelection(selection: SavedBrief, saved: boolean) {
-  const key = KEY_PREFIX + entryHref(selection.cityId, selection.industry);
-  if (saved) window.localStorage.setItem(key, JSON.stringify(selection));
-  else window.localStorage.removeItem(key);
 }

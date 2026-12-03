@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
@@ -8,7 +8,7 @@ import { ProgressNotice } from './ProgressNotice';
 import { entryHref, industryChoices } from './selection';
 import './actionProgress.css';
 
-export default function ActionBrief({ city, industry }: { city: GlobeCity; industry: string }) {
+export default function ActionBrief({ city, industry, day }: { city: GlobeCity; industry: string; day?: string | null }) {
   const option = industryChoices(city).find(item => item.id === industry);
   const chosen = option?.id ?? 'all';
   const industryLabel = option?.label ?? 'All industries';
@@ -20,6 +20,12 @@ export default function ActionBrief({ city, industry }: { city: GlobeCity; indus
   const status = checklistStatus(plan.phases, completed);
   const selection = { cityId: city.id, industry: chosen };
   const tiles = useRef(new Map<ActionStepId, HTMLButtonElement>());
+  const phaseHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!phaseHeading.current) return;
+    const frame = window.requestAnimationFrame(() => phaseHeading.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [day]);
   const [message, setMessage] = useState('');
   const [showText, setShowText] = useState(false);
   const [showLink, setShowLink] = useState(false);
@@ -99,7 +105,8 @@ export default function ActionBrief({ city, industry }: { city: GlobeCity; indus
         <p className="fe-next-task fe-finished"><Check aria-hidden="true"/><strong>Plan complete. Download your checklist and market evidence.</strong></p>}
       <ol className="fe-milestones">
         {plan.phases.map(phase => <li key={phase.day}>
-          <p className="fe-overline">By day {phase.day}</p><h3>{phase.title}</h3>
+          <p className="fe-overline">By day {phase.day}</p><h3 tabIndex={-1}
+            ref={day === String(phase.day) ? phaseHeading : undefined}>{phase.title}</h3>
           <ul className="fe-task-list">{phase.steps.map(step => {
             const checked = completed.includes(step.id);
             return <li key={step.id}><button type="button" role="checkbox" aria-checked={checked}

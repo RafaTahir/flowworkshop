@@ -21,6 +21,11 @@ try {
     await open.waitFor();
     assert.equal(await page.locator('input:visible,select:visible,textarea:visible').count(), 0);
     await noOverflow();
+    await page.getByRole('navigation', {name:'Preview the New York plan'}).getByRole('link', {name:/By day 60/}).click();
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Run one small pilot');
+    assert.match(await page.title(), /New York City action plan/);
+    await page.goBack();
+    await open.waitFor();
     await open.click();
     await page.getByRole('heading',{name:'New York City',exact:true}).waitFor();
     const download = page.waitForEvent('download');
