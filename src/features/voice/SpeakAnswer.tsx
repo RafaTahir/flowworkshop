@@ -33,7 +33,11 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
   const [message, setMessage] = useState('');
   const session = useRef<{ stop?: () => void; cancel?: () => void; timer?: number }>({});
   const version = useRef(0);
+  const controls = useRef<HTMLSpanElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const onDeviceChoice = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
+  const restoreOpener = useRef(false);
   const endpoint = localOnly ? null : configuredEndpoint();
   useEffect(() => {
     function interrupt() {
@@ -51,7 +55,17 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     document.addEventListener('visibilitychange', onHidden);
     return () => { interrupt(); document.removeEventListener('visibilitychange', onHidden); };
   }, []);
-  useEffect(() => { if (phase === 'device') editor.current?.focus(); }, [phase]);
+  useEffect(() => {
+    if (phase === 'idle' && restoreOpener.current) {
+      restoreOpener.current = false;
+      opener.current?.focus();
+      return;
+    }
+    const focused = document.activeElement;
+    if (focused !== document.body && !controls.current?.contains(focused)) return;
+    if (phase === 'consent') onDeviceChoice.current?.focus();
+    if (phase === 'device' || phase === 'review') editor.current?.focus();
+  }, [phase]);
 
   function clear() {
     version.current++;
@@ -191,9 +205,9 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
     onAnswer(answer);
   }
 
-  return <span className="flow-voice">
-    {phase === 'idle' && <button type="button" onClick={() => void begin()}><Mic size={15} aria-hidden="true"/>{label}</button>}
-    {phase === 'consent' && <><span>Speak for up to 30 seconds. On-device English downloads a 41 MB model the first time. Your audio stays on this device. <a href="/licenses/voice-vosk.txt" target="_blank" rel="noreferrer">Model license</a></span><button type="button" onClick={() => void record('offline')}>Use on-device English</button>
+  return <span className="flow-voice" ref={controls}>
+    {phase === 'idle' && <button ref={opener} type="button" onClick={() => void begin()}><Mic size={15} aria-hidden="true"/>{label}</button>}
+    {phase === 'consent' && <><span>Speak for up to 30 seconds. On-device English downloads a 41 MB model the first time. Your audio stays on this device. <a href="/licenses/voice-vosk.txt" target="_blank" rel="noreferrer">Model license</a></span><button ref={onDeviceChoice} type="button" onClick={() => void record('offline')}>Use on-device English</button>
       {endpoint && <><span>{['localhost','127.0.0.1'].includes(new URL(endpoint).hostname) ? 'Alternatively, let the local Flow speech service transcribe this recording on your computer.' : 'Alternatively, send this recording through Flow to Deepgram for transcription. The audio is discarded after processing.'}</span>
         <button type="button" onClick={() => void record('server')}>Allow this one recording</button></>}
       <button type="button" onClick={() => fallback('Use your keyboard’s dictation option.')}>Use device dictation</button></>}
@@ -207,7 +221,7 @@ export default function SpeakAnswer({ onAnswer, label = 'Speak your answer', max
       <button type="button" disabled={!draft.trim()} onClick={accept}>Use this answer</button>
       <button type="button" onClick={() => void begin()}>Try again</button>
     </>}
-    {phase !== 'idle' && <button type="button" onClick={clear}>Cancel</button>}
+    {phase !== 'idle' && <button type="button" onClick={() => { restoreOpener.current = true; clear(); }}>Cancel</button>}
     {message && <span role="status">{message}</span>}
   </span>;
 }
