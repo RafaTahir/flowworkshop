@@ -11,20 +11,22 @@ import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadat
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
-const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
+const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
-  assert.equal(targets.length, 23);
+  assert.equal(targets.length, 24);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
   assert.equal(new Set(nycResearchPages.map(page => page.description)).size, targets.length);
   assert.ok(nycResearchPages.every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
 
-  const [investing, atlas, industries, ...sectors] = nycResearchPages;
+  const [investing, atlas, industries, pilot, ...sectors] = nycResearchPages;
+  assert.equal(pilot.heading, 'Test a $5 screening subscription');
+  assert.ok(investing.links.some(link => link.url === pilot.path));
   assert.ok(investing.sources.some(source => source.url === 'https://ag.ny.gov/investment-advisers-faq'));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.usbcci.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prri.url));
   assert.ok(atlas.sources.some(source => source.url === NYC_SOURCES.prriMap.url));
-  assert.deepEqual(industries.links.map(link => link.url), targets.slice(3));
+  assert.deepEqual(industries.links.map(link => link.url), targets.slice(4));
   for (const page of nycResearchPages) {
     const metadata = getNycResearchMetadata('#' + page.path + '?test=hidden');
     assert.deepEqual(metadata, { path: page.path, heading: page.heading, title: page.title, description: page.description });
@@ -32,6 +34,7 @@ test('build-time research pages use the fixed public paths and original sector a
   for (const [index, sector] of NYC_SECTORS.entries()) {
     assert.equal(sectors[index].heading, sector.title + ' in New York City');
     assert.ok(sectors[index].details.includes(sector.marketReading));
+    assert.ok(sectors[index].sources.some(source => source.url.startsWith('https://data.cityofnewyork.us/resource/ci93-uc8s.csv?')));
     assert.ok(sectors[index].sources.some(source => source.url === NYC_SOURCES[sector.regulation.sources[0]].url));
   }
 });
@@ -83,7 +86,7 @@ test('in-app research navigation replaces previous tags and restores default met
   assert.equal(doc.head.querySelector('link[rel="canonical"]').getAttribute('href'), origin + '/nyc/muslim-markets');
 });
 
-test('Vite emits twenty-three index documents with crawlable content and the built SPA entry assets', async () => {
+test('Vite emits all twenty-four public research documents with crawlable content and the built SPA entry assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-html-'));
   try {
     const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');

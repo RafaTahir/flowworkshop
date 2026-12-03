@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { investingChecks } from '../src/features/entry/investingResearchData.ts';
+import { screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
@@ -11,6 +13,7 @@ type ResearchContent = {
   details: readonly string[];
   sources: readonly Link[];
   links?: readonly Link[];
+  linksHeading?: string;
 };
 type ResearchPage = NycResearchMetadata & ResearchContent;
 
@@ -37,6 +40,8 @@ const hubs: readonly ResearchPage[] = [
       'Local financial education provides examples of community activity. Measure willingness to pay for investing tools through voluntary research and actual subscription offers.',
     ],
     sources: [...investingRegulators, NYC_SOURCES.mcn],
+    linksHeading: 'Test the proposed price',
+    links: [{ title: 'Run a customer test', url: '/nyc/investing/pilot' }],
   }),
   researchPage('/nyc/muslim-markets', {
     details: [
@@ -55,10 +60,21 @@ const hubs: readonly ResearchPage[] = [
 
 export const nycResearchPages: readonly ResearchPage[] = [
   ...hubs,
-  ...NYC_SECTORS.map((sector, index) => researchPage(sectorLinks[index].url, {
-    details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot],
-    sources: [...new Set([sector.demand.sources[0], sector.regulation.sources[0], 'qcew' as const])].map(key => NYC_SOURCES[key]),
-  })),
+  researchPage('/nyc/investing/pilot', {
+    details: [
+      'Invite up to ten volunteers, one at a time, to choose between a free stock status, a proposed $5 monthly plan with explanations and alerts, or neither.',
+      'Open the interactive test to tally choices on this device. Participation is voluntary. The result measures stated preference and involves no purchase.',
+    ],
+    sources: [screeningSource],
+  }),
+  ...NYC_SECTORS.map((sector, index) => {
+    const suppliers = getCertifiedSupplierLookup(sector.code);
+    const primaryKeys = new Set([sector.demand.sources[0], sector.regulation.sources[0], 'qcew' as const]);
+    return researchPage(sectorLinks[index].url, {
+      details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.scope],
+      sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.csv, suppliers.directory],
+    });
+  }),
 ];
 
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -103,7 +119,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     <p>${description}</p>
     ${page.details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n')}
-    ${page.links ? '<h2>Industries</h2>' + linkList(page.links) : ''}
+    ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     <h2>Primary sources</h2>
     ${linkList(page.sources)}
   </main>`;

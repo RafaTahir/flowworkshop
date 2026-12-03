@@ -1,6 +1,7 @@
 import { investingFilters, type InvestingFilter } from './investingFilters.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
+import { screeningSource } from '../pilot/screeningTally.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
 
@@ -37,7 +38,6 @@ interface InvestingEvidenceGroup {
 
 const source = (title: string, url: string): InvestingSource => ({ title, url });
 
-const zoyaTiers = source('Zoya free and Pro feature comparison', 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription');
 const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_338525.pdf');
 const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
 const robinhoodFees = source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf');
@@ -52,7 +52,7 @@ export const investingProducts: InvestingProduct[] = [
     cost: 'Twelve renewals at the listed monthly rates total $119.88 or $179.88 before tax. The storefront also lists annual plans. Check broker charges separately.',
     question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'),
-      zoyaTiers, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
+      screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya brokerage connections', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
   },
   {
@@ -70,7 +70,7 @@ export const investingProducts: InvestingProduct[] = [
     cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
     question: 'How many of ten NYC volunteers would choose a proposed $5/month plan for explanations and alerts when a stock’s screening status is free? A no-payment pilot measures stated preference.',
     sources: [robinhoodFees, source('Robinhood trading and account charges', 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/'),
-      source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility, zoyaTiers],
+      source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility, screeningSource],
   },
   {
     name: 'Wahed Invest', kind: 'managed', price: '0.49% + $60/year below $100,000', period: 'US wrap-fee schedule',
@@ -148,12 +148,17 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
 ];
 
 export const investingChecks: InvestingFinding[] = [
-  { title: 'Identify who gives advice and handles trades', period: 'United States and New York State',
-    finding: 'The SEC identifies trade execution, solicitation, transaction-based compensation and handling customer assets as factors in broker-dealer analysis. Adviser registration depends on services, where the firm operates, and any applicable exemptions or federal registration rules.',
-    question: 'Who publishes research, makes personalized recommendations, handles orders or holds assets? Can I match each legal name to its disclosures and registry record?',
-    sources: [source('New York Attorney General adviser FAQ', 'https://ag.ny.gov/investment-advisers-faq'),
-      source('SEC investment adviser overview', 'https://www.sec.gov/files/divisions/investment/iaregulation/memoia.htm'),
-      source('SEC broker-dealer guidance', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'),
+  { title: 'Does a paid stock screen give investment advice?', period: 'Federal and New York law · checked December 3, 2026',
+    finding: 'Federal adviser law can cover a business paid to publish stock analysis. In Lowe v. SEC, the federal publisher exclusion covered independent, impersonal newsletters available to the public and issued without timing them to market events. New York separately addresses paid securities reports issued as a regular business to the public in or from the state. Its publisher exclusion names bona fide newspapers and news magazines.',
+    question: 'Would everyone see the same scheduled stock report? Would the app also tell someone to buy or sell based on their holdings or goals?',
+    sources: [source('Federal adviser definition and publisher exclusion, 15 U.S.C. §80b–2(a)(11)', 'https://uscode.house.gov/us/usc/t15/s80b-2/'),
+      source('Lowe v. SEC, US Supreme Court, June 10, 1985', 'https://www.govinfo.gov/content/pkg/USREPORTS-472/pdf/USREPORTS-472-181.pdf#page=29'),
+      source('New York General Business Law §359-eee(1)(a)', 'https://www.nysenate.gov/legislation/laws/GBS/359-EEE'),
+      source('New York Attorney General adviser FAQ', 'https://ag.ny.gov/investment-advisers-faq')] },
+  { title: 'Who handles trades and holds the assets?', period: 'United States · SEC guidance, September 4, 2024',
+    finding: 'The SEC lists soliciting or executing trades, receiving fees tied to a transaction’s size or outcome, and handling customer funds or securities as factors in deciding whether a firm acts as a broker.',
+    question: 'Which firm takes the order, which broker executes it, who holds the assets, and does the app earn a fee per trade? Can I verify the broker’s legal name and registration?',
+    sources: [source('SEC broker-dealer guidance', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'),
       source('FINRA BrokerCheck', 'https://brokercheck.finra.org/')] },
   { title: 'Read the screening and purification method', period: 'Published standards and a 2022 SEC settlement',
     finding: 'AAOIFI publishes its shares-and-bonds standard. MSCI’s Islamic index series illustrate how total assets and average market capitalization produce different screens. In its Wahed settlement, the SEC found deficiencies in documented Shariah compliance procedures and disclosures about affiliated funds.',
@@ -184,6 +189,7 @@ export function investingComparisonText(filter: InvestingFilter): string {
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.service, product.cost,
       product.question, ...exportSources(product.sources),
     ]),
+    ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
   ].join('\n');
 }
 

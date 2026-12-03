@@ -55,6 +55,10 @@ export default function InvestingResearch({ selected = null }: { selected?: stri
         <p className="fe-overline"><Landmark size={15} aria-hidden="true" /> NYC finance research</p>
         <h1>Halal investing in New York</h1>
         <p className="fe-lede">Compare what US investors pay, see where there’s local activity, and check what’s still unknown about demand.</p>
+        <div className="fi-run-test">
+          <a className="fe-button fe-ink" href="/nyc/investing/pilot">Run a customer test</a>
+          <span>One question. Get a tally of the options people choose.</span>
+        </div>
       </div>
       <div>
         <InvestingDownload/>

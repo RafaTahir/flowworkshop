@@ -14,6 +14,11 @@ export type NycResearchMetadata = {
 
 const hubs = [
   {
+    path: '/nyc/investing/pilot',
+    heading: 'Test a $5 screening subscription',
+    description: 'Ask NYC volunteers one question about free stock screening and a proposed $5 monthly plan. Collect their choices in this tab and download the totals.',
+  },
+  {
     path: '/nyc/investing',
     heading: 'Halal investing in New York City',
     description: 'Compare halal investing services available in the United States, with a New York focus on costs, screening methods, and who provides advice or handles trades.',

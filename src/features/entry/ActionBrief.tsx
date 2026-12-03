@@ -118,6 +118,8 @@ export default function ActionBrief({ city, industry, day }: { city: GlobeCity; 
             </button></li>;
           })}</ul>
           <p className="fe-outcome"><strong>Deliverable</strong> {phase.deliverable}</p>
+          {city.id === 'new-york' && chosen === '52' && phase.steps.some(step => step.id === 'pilot') &&
+            <a className="fe-button" href="/nyc/investing/pilot">Test stock screening with NYC volunteers</a>}
         </li>)}
       </ol>
     </section>

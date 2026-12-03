@@ -1,0 +1,220 @@
+/** Run against Flow with Chromium and a fresh, synthetic browser session. */
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:5173').origin;
+const guide = origin + '/nyc/investing?filter=screening';
+const pilot = origin + '/nyc/investing/pilot';
+const choices = ['Free stock status', '$5 monthly plan', 'Neither option'];
+const tallyKey = 'flow-nyc-screening-tally-v1';
+const testId = 'SYNTHETIC-PARTICIPANT-PD4802';
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
+});
+
+function button(page, name) {
+  return page.getByRole('button', { name, exact: true });
+}
+
+async function withPage(options, storageBlocked, exercise) {
+  const context = await browser.newContext({ ...options, acceptDownloads: true, serviceWorkers: 'block' });
+  const writes = [];
+  try {
+    await context.route('**/*', route => {
+      const method = route.request().method();
+      if (method !== 'GET' && method !== 'HEAD') {
+        writes.push(method);
+        return route.abort();
+      }
+      return new URL(route.request().url()).origin === origin ? route.continue() : route.abort();
+    });
+    await context.addInitScript(blocked => {
+      // Exercise the device-dictation editor without invoking a real microphone or speech service.
+      Object.defineProperty(window, 'SpeechRecognition', { value: undefined });
+      Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined });
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
+      if (blocked) Object.defineProperty(window, 'sessionStorage', {
+        get() { throw new DOMException('Synthetic storage denial', 'SecurityError'); },
+      });
+    }, storageBlocked);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(15_000);
+    page.setDefaultNavigationTimeout(45_000);
+    await exercise(page, context);
+    assert.deepEqual(writes, [], 'The customer test must not make write requests');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+async function expectTally(page, counts) {
+  await page.waitForURL(pilot);
+  await page.getByRole('heading', { name: 'Test a $5 screening subscription', exact: true }).waitFor();
+  await page.getByText(`${counts.reduce((sum, count) => sum + count, 0)} of 10 answers`, { exact: true }).waitFor();
+  for (const [index, label] of choices.entries()) {
+    const term = page.locator('dt').and(page.getByText(label, { exact: true }));
+    assert.equal(await term.locator('xpath=following-sibling::dd[1]').innerText(), String(counts[index]));
+  }
+}
+
+async function expectQuestion(page) {
+  await page.getByRole('heading', { name: 'Which stock screening option would you choose?', exact: true }).waitFor();
+  assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0, 'The interview must not show accumulated results');
+  assert.equal(await button(page, 'Download tally').count(), 0);
+  assert.equal(await button(page, 'Count this answer').isDisabled(), true);
+}
+
+async function expectCounted(page) {
+  await page.getByRole('heading', { name: 'Answer counted', exact: true }).waitFor();
+  assert.equal(await page.getByText(/^\d+ of 10 answers$/).count(), 0);
+  await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'Answer counted');
+}
+
+async function readDownload(page, activate) {
+  const [download] = await Promise.all([page.waitForEvent('download'), activate(button(page, 'Download tally'))]);
+  assert.equal(download.suggestedFilename(), 'flow-nyc-screening-test.txt');
+  assert.equal(await download.failure(), null);
+  const text = await readFile(await download.path(), 'utf8');
+  assert.doesNotMatch(text, new RegExp(testId));
+  return text;
+}
+
+const desktop = { viewport: { width: 1440, height: 960 } };
+const mobile = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const keyboard = control => control.press('Enter');
+const tap = control => control.tap();
+
+try {
+  await withPage(desktop, false, async (page, context) => {
+    await page.goto(guide, { waitUntil: 'domcontentloaded' });
+    const start = page.getByRole('link', { name: 'Run a customer test', exact: true });
+    await keyboard(start);
+    await expectTally(page, [0, 0, 0]);
+    await page.goBack();
+    await page.waitForURL(guide);
+    await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
+    await page.goForward();
+    await expectTally(page, [0, 0, 0]);
+
+    await keyboard(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await keyboard(button(page, 'Skip without answering'));
+    await expectTally(page, [0, 0, 0]);
+
+    await keyboard(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await keyboard(button(page, choices[2]));
+    await page.goBack();
+    await page.waitForURL(guide);
+    await page.goForward();
+    await expectTally(page, [0, 0, 0]);
+
+    await keyboard(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'Which stock screening option would you choose?');
+    await page.keyboard.press('Tab');
+    assert.equal(await button(page, choices[0]).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('Space');
+    await keyboard(button(page, 'Count this answer'));
+    await expectCounted(page);
+    await keyboard(button(page, 'Return to tally'));
+    await expectTally(page, [1, 0, 0]);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectTally(page, [1, 0, 0]);
+
+    await keyboard(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    const speech = button(page, 'Speak my choice');
+    const editor = page.getByRole('textbox', { name: 'Review your spoken answer', exact: true });
+    await keyboard(speech);
+    await editor.fill(testId);
+    await keyboard(button(page, 'Cancel'));
+    await speech.waitFor();
+    assert.equal(await speech.evaluate(el => el === document.activeElement), true);
+    await expectQuestion(page);
+    await keyboard(speech);
+    await editor.fill(testId);
+    await keyboard(button(page, 'Use this answer'));
+    await page.getByText(/^Choose one tile or say/).waitFor();
+    await expectQuestion(page);
+    await keyboard(speech);
+    await editor.fill('five dollar monthly plan');
+    await keyboard(button(page, 'Use this answer'));
+    await keyboard(button(page, 'Count this answer'));
+    await expectCounted(page);
+    await keyboard(button(page, 'Next interview'));
+    await expectQuestion(page);
+    await keyboard(button(page, choices[2]));
+    await keyboard(button(page, 'Count this answer'));
+    await expectCounted(page);
+    await keyboard(button(page, 'Return to tally'));
+    await expectTally(page, [1, 1, 1]);
+
+    await keyboard(button(page, 'Undo last answer'));
+    await expectTally(page, [1, 1, 0]);
+    const downloaded = await readDownload(page, keyboard);
+    assert.match(downloaded, /Free stock status[^\n]*\b1\b/i);
+    assert.match(downloaded, /\$5 monthly plan[^\n]*\b1\b/i);
+    assert.match(downloaded, /Neither option[^\n]*\b0\b/i);
+    assert.match(downloaded, /No payment was collected\. These are stated preferences/i);
+    assert.deepEqual(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), tallyKey), {
+      counts: { free: 1, monthly: 1, neither: 0 }, last: null,
+    });
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), tallyKey), null);
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])), new RegExp(testId));
+
+    const otherTab = await context.newPage();
+    try {
+      await otherTab.goto(pilot, { waitUntil: 'domcontentloaded' });
+      await expectTally(otherTab, [0, 0, 0]);
+    } finally {
+      await otherTab.close();
+    }
+  });
+  console.log('Desktop keyboard and synthetic dictation, Back/Forward, consent, tab isolation, reload, undo and actual tally download passed.');
+
+  await withPage(mobile, false, async page => {
+    await page.goto(pilot, { waitUntil: 'domcontentloaded' });
+    await expectTally(page, [0, 0, 0]);
+    await tap(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391));
+    await tap(button(page, choices[1]));
+    await tap(button(page, 'Skip without answering'));
+    await expectTally(page, [0, 0, 0]);
+    await tap(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await tap(button(page, choices[2]));
+    await tap(button(page, 'Count this answer'));
+    await expectCounted(page);
+    await tap(button(page, 'Return to tally'));
+    await expectTally(page, [0, 0, 1]);
+    assert.match(await readDownload(page, tap), /Neither option[^\n]*\b1\b/i);
+  });
+  console.log('Mobile touch flow, skipped answer, private volunteer screen and actual tally download passed.');
+
+  await withPage(desktop, true, async page => {
+    await page.goto(pilot, { waitUntil: 'domcontentloaded' });
+    await expectTally(page, [0, 0, 0]);
+    await page.getByText(/^This browser couldn’t save your tally/).waitFor();
+    await keyboard(button(page, 'Start an interview'));
+    await expectQuestion(page);
+    await keyboard(button(page, choices[0]));
+    await keyboard(button(page, 'Count this answer'));
+    await expectCounted(page);
+    await keyboard(button(page, 'Return to tally'));
+    await expectTally(page, [1, 0, 0]);
+    assert.match(await readDownload(page, keyboard), /Free stock status[^\n]*\b1\b/i);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectTally(page, [0, 0, 0]);
+  });
+  console.log('Blocked session storage still permits counting and download, with a fresh tally on reload.');
+} finally {
+  await browser.close();
+}
