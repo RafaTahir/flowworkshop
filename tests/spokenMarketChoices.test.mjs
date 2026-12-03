@@ -48,3 +48,15 @@ test('spoken sector aliases, NAICS numbers, and grouped sectors use only availab
   assert.ok(resolveSpokenChoice('services', industries).choices.length > 1);
   check('NAICS 52', cityChoices, false, []);
 });
+
+test('business activities select an NYC sector while broad or mixed answers offer choices', () => {
+  for (const phrase of ['halal investing app', 'a Shariah-compliant investing app', 'Sharia-compliant investing app', 'stock screening']) {
+    check(phrase, industries, true, ['52']);
+  }
+  check('a grocery store', industries, true, ['44-45']);
+  check('halal catering', industries, true, ['72']);
+  check('halal', industries, false, ['44-45', '52', '72']);
+  check('grocery store or halal catering', industries, false, ['44-45', '72']);
+  check('not a halal investing app', industries, false, []);
+  check('halal investing app', cityChoices, false, []);
+});

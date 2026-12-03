@@ -3,7 +3,7 @@ import { spokenNumber } from '../voice/spokenValues.ts';
 import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
-import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
+import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
@@ -210,10 +210,10 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit,
       question: halalInvestingInterest.question,
       sources: [halalInvestingInterest.dataset, halalInvestingInterest.table, halalInvestingInterest.license] },
-    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
-      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
+    { title: 'Investment ownership and risk in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
+      finding: investorParticipationReading,
       question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
-      sources: [investorParticipation.summary, investorParticipation.data] },
+      sources: [investorParticipation.summary, ...investorParticipation.riskReferences, investorParticipation.data] },
   ] },
   { title: 'Demographic and US product context', findings: [
     { title: householdSpending.title, period: householdSpending.period,

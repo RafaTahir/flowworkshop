@@ -3,16 +3,32 @@ export const investorParticipation = {
   period: 'June–October 2024',
   scope: 'New York State · 500 adults, state-weighted online survey',
   finding: '38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts.',
+  riskFinding: 'On a separate question about whether a single company’s stock usually offers a safer return than a stock mutual fund, 45% correctly answered false, 44% answered “don’t know,” and 10% answered true.',
+  method: 'The survey recruited adults from opt-in online panels using quotas. State weights adjust for age and gender together, ethnicity, and education. The table rounds the percentages and omits the share who declined to answer.',
   limit: 'A local pilot would need to measure how many NYC Muslim investors would pay for a Shariah-compliant app.',
   summary: {
-    title: '2024 National Financial Capability Study state summaries (ZIP) · New York, p. 2',
+    title: '2024 National Financial Capability Study state summaries (ZIP) · New York, pp. 2 and 4',
     url: 'https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/2024-NFCS-State-Summaries.zip',
   },
   data: {
     title: 'FINRA Foundation survey data, questionnaire and methodology',
     url: 'https://www.finrafoundation.org/knowledge-we-gain-share/nfcs/data-and-downloads',
   },
+  riskReferences: [
+    {
+      title: 'State-by-State survey questionnaire · Investment risk (M10)',
+      url: 'https://finrafoundation.org/sites/finrafoundation/files/2025-07/NFCS-2024-State-by-State-Questionnaire.pdf#page=33',
+    },
+    {
+      title: 'State-by-State survey methodology and weighting',
+      url: 'https://finrafoundation.org/sites/finrafoundation/files/2025-07/NFCS-2024-State-by-State-Methodology.pdf#page=2',
+    },
+  ],
 };
+
+export const investorParticipationReading = [
+  investorParticipation.finding, investorParticipation.riskFinding, investorParticipation.method, investorParticipation.limit,
+].join(' ');
 
 export const investorMobileTrading = {
   title: 'Mobile app trading among U.S. investors',
