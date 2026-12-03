@@ -5,6 +5,7 @@ import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -324,8 +325,14 @@ function paragraphs(details: readonly string[]) {
 }
 
 function boroughPlanChooserMarkup() {
-  const boroughs = boroughPlanDownloads.map(({ name, path }) => ({ title: name, url: path }));
-  return `<nav class="flow-guide-nav" aria-label="Borough plans">${linkList(boroughs)}</nav>
+  const boroughs = boroughPlanDownloads.map(({ id, name, path }) => {
+    const labelId = 'flow-borough-choice-' + id;
+    const evidenceId = labelId + '-evidence';
+    return `<li><a href="${escapeHtml(path)}" aria-labelledby="${labelId}" aria-describedby="${evidenceId}">
+      <strong id="${labelId}">${escapeHtml(name)}</strong><small id="${evidenceId}">${escapeHtml(boroughPlanPreviews[id])}</small>
+    </a></li>`;
+  });
+  return `<nav class="flow-borough-choices" aria-label="Borough plans"><ul>${boroughs.join('\n')}</ul></nav>
     <nav class="flow-guide-nav" aria-label="Compare investing options">
       ${linkMarkup({ title: 'Compare investing products', url: '/nyc/investing#fi-products' })}
       ${linkMarkup({ title: 'Compare boroughs on the atlas', url: atlasBasePath })}
@@ -522,6 +529,11 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
       .flow-guide-nav a, .flow-brief-download a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-research-document .flow-borough-choices ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
+      .flow-research-document .flow-borough-choices a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
+      .flow-borough-choices a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
+      .flow-borough-choices strong { text-decoration: underline; text-underline-offset: .2em; }
+      .flow-borough-choices small { display: block; }
       .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }

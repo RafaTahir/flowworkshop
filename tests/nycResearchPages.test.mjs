@@ -8,6 +8,7 @@ import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeni
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
+import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -24,6 +25,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
@@ -189,13 +191,37 @@ test('the borough chooser serves five native plan links in geographic order and 
   assert.ok(html.includes(`<h1 id="flow-research-heading">${boroughChooserHeading}</h1>`));
   assert.ok(html.includes(`<p>${boroughChooserDescription}</p>`));
   assert.doesNotMatch(html, /<h2>Primary sources<\/h2>/);
-  const links = label => {
-    const nav = html.split(`aria-label="${label}">`)[1]?.split('</nav>')[0];
-    assert.ok(nav, label);
-    return [...nav.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
+  const navContents = label => {
+    const contents = html.split(`aria-label="${label}">`)[1]?.split('</nav>')[0];
+    assert.ok(contents, label);
+    return contents;
   };
-  assert.deepEqual(links('Borough plans'), boroughPlans.map(({ name, documentPath }) => [documentPath, name]));
-  assert.deepEqual(links('Compare investing options'), [
+  assert.deepEqual(boroughPlanPreviews, {
+    bronx: 'Saving and debt workshop',
+    brooklyn: 'Housing finance at the Habibi Tech Summit',
+    manhattan: 'Stock screening at Baruch College',
+    queens: 'Investing workshop at the Queens Museum',
+    'staten-island': 'College financial education',
+  });
+  const evidenceSources = {
+    bronx: NYC_SOURCES.mcn.url,
+    brooklyn: NYC_SOURCES.habibiTech.url,
+    manhattan: baruchScreeningPractice.sources[0].url,
+    queens: NYC_SOURCES.queensMuseumRecap.url,
+    'staten-island': NYC_SOURCES.statenIslandFinancialEducation.url,
+  };
+  const options = [...navContents('Borough plans').matchAll(/<a href="([^"]+)" aria-labelledby="([^"]+)" aria-describedby="([^"]+)">([\s\S]*?)<\/a>/g)];
+  assert.equal(options.length, boroughPlans.length);
+  for (const [index, { borough, name, documentPath }] of boroughPlans.entries()) {
+    const [, href, labelId, evidenceId, tile] = options[index];
+    assert.equal(href, documentPath);
+    assert.ok(tile.includes(`<strong id="${labelId}">${name}</strong>`));
+    assert.ok(tile.includes(`<small id="${evidenceId}">${boroughPlanPreviews[borough]}</small>`));
+    const planPage = renderNycResearchPage(template, nycResearchPages.find(item => item.path === documentPath));
+    assert.ok(planPage.includes(`href="${evidenceSources[borough]}"`), borough);
+  }
+  const comparison = [...navContents('Compare investing options').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
+  assert.deepEqual(comparison, [
     ['/nyc/investing#fi-products', 'Compare investing products'],
     ['/nyc/muslim-markets', 'Compare boroughs on the atlas'],
   ]);
