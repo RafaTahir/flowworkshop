@@ -1,4 +1,5 @@
 import { isInvestingFilter } from '../features/entry/investingFilters';
+import { atlasBasePath, atlasPath, readAtlasSelection } from '../features/nyc/boroughAtlasRoute';
 import { getNycResearchMetadata } from './nycResearchMetadata';
 
 /** Only these public routes have a corresponding static document on Vercel. */
@@ -15,7 +16,7 @@ export function flowLocation(url: URL) {
     const params = new URLSearchParams(fromFragment ? fromFragment[1] : url.search);
     const filter = params.get('filter');
     const query = destination === '/nyc/investing' && isInvestingFilter(filter) && filter !== 'all' ? '?filter=' + filter : '';
-    const address = destination + query;
+    const address = destination === atlasBasePath ? atlasPath(readAtlasSelection(params)) : destination + query;
     const anchor = !hasRouteHash && /^#[a-z][\w-]*$/i.test(url.hash) ? url.hash : '';
     return { route: '#' + address, address: address + anchor };
   }

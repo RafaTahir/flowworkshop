@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
+import { atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { formatNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
+
+const origin = 'https://flowworkshop.vercel.app';
+const layers = ['finance', 'households', 'counseling', 'schools', 'restaurants', 'population'];
+
+test('each borough and layer exports a focused note with one buyer question and the matching public atlas link', () => {
+  const entireAtlas = formatNYCAtlasBrief();
+  for (const borough of boroughGeography) {
+    for (const layer of layers) {
+      const brief = formatBoroughBrief(borough.id, layer);
+      assert.ok(brief.startsWith(`FLOW / NYC BOROUGH FIELD NOTE\n${borough.name} · ${borough.county} (${borough.fips})\n`));
+      assert.match(brief, /\nHOW TO READ IT\n[^\n]+/);
+      assert.match(brief, /\nBUYER RESEARCH QUESTION\n[^\n]+\?\n\nSOURCES\n/);
+      assert.ok(brief.endsWith(origin + atlasPath({ borough: borough.id, layer })));
+    }
+  }
+  assert.equal(formatNYCAtlasBrief(), entireAtlas);
+  assert.throws(() => formatBoroughBrief('unrecognized', 'finance'), /Choose a borough and supported map layer/);
+  assert.throws(() => formatBoroughBrief('queens', '__proto__'), /Choose a borough and supported map layer/);
+});
+
+test('finance preserves the Queens organizer evidence, with separately scoped private employer figures', () => {
+  const brief = formatBoroughBrief('queens', 'finance');
+  assert.match(brief, /1 documented program in this atlas/);
+  assert.match(brief, /USBCCI Islamic home finance panel · May 3, 2025 · Organizer recap/);
+  assert.match(brief, /102-05 Ditmars Boulevard/);
+  assert.match(brief, /All covered private employers · 2025 annual averages\n1,404 establishments/);
+  assert.match(brief, /https:\/\/data\.bls\.gov\/cew\/data\/api\/2025\/a\/area\/36081\.csv/);
+  assert.ok(brief.includes(NYC_SOURCES.usbcci.url));
+  assert.ok(brief.includes(NYC_SOURCES.usbcciVenue.url));
+  assert.doesNotMatch(brief, /Baruch Islamic Finance Conference|Habibi Tech Summit/);
+  assert.match(formatBoroughBrief('staten-island', 'finance'), /Program coverage remains open in these atlas sources/);
+});
+
+test('household notes preserve Queens ACS measures, units and uncertainty', () => {
+  const brief = formatBoroughBrief('queens', 'households');
+  assert.match(brief, /2025 ACS 1-year estimates · U\.S\. Census Bureau · 90% margins of error/);
+  assert.match(brief, /Median household income · \$88,018 ±\$2,537 · 2025 inflation-adjusted USD/);
+  assert.match(brief, /Broadband · 94\.4% ±0\.7 percentage points \(approximate margin\)/);
+  assert.match(brief, /815,778 ±8,616 households with broadband of 864,508 ±6,241 households/);
+  assert.ok(brief.includes(NYC_SOURCES.acsIncome.url));
+  assert.ok(brief.includes(NYC_SOURCES.acsBroadband.url));
+  assert.ok(brief.endsWith(origin + '/nyc/muslim-markets?borough=queens&layer=households'));
+  assert.doesNotMatch(brief, /USBCCI|P\.S\. 182/);
+});
+
+test('the other four layers cite the selected listing or dated observation', () => {
+  const counseling = formatBoroughBrief('queens', 'counseling');
+  assert.match(counseling, /One free financial counseling listing · checked 2026-12-03\nUrban Upbound/);
+  assert.match(counseling, /13-11 40th Avenue/);
+  assert.ok(counseling.includes(NYC_SOURCES.urbanUpboundCounseling.url));
+  assert.ok(counseling.includes(NYC_SOURCES.counseling.url));
+
+  const school = formatBoroughBrief('queens', 'schools');
+  assert.match(school, /One NYC Public Schools menu example · checked 2026-12-03\nP\.S\. 182 Samantha Smith/);
+  assert.match(school, /published menu listed halal breakfast and lunch options/);
+  assert.match(school, /https:\/\/www\.schools\.nyc\.gov\/schools\/Q182/);
+
+  const restaurants = formatBoroughBrief('queens', 'restaurants');
+  assert.match(restaurants, /NAICS 7225 · Private establishments · 2025 annual averages\n5,121 restaurant establishments/);
+  assert.match(restaurants, /special food service establishments · NAICS 7223/);
+  assert.match(restaurants, /grocery and convenience establishments · NAICS 4451/);
+  assert.match(restaurants, /https:\/\/data\.bls\.gov\/cew\/data\/api\/2025\/a\/area\/36081\.csv/);
+  assert.doesNotMatch(restaurants, /halal restaurant establishments|P\.S\. 182/);
+
+  const population = formatBoroughBrief('queens', 'population');
+  assert.match(population, /2,358,182 residents of all ages · estimated population on July 1, 2025/);
+  assert.ok(population.includes(NYC_SOURCES.population.url));
+  assert.doesNotMatch(population, /restaurant establishments|with broadband/);
+});

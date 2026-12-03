@@ -61,6 +61,19 @@ test('research download retains dated local and national evidence plus the regul
   }
 });
 
+test('Brooklyn summit proceedings and their limits appear in the investing guide and research notes', () => {
+  const group = investingEvidence.find(item => item.title === 'Activity in New York City');
+  const row = group.findings.find(item => item.title === 'Housing finance at the Habibi Tech Summit');
+  assert.ok(row);
+  assert.equal(row.period, 'August 30, 2025 · Industry City, Brooklyn · In person · Organizer recap');
+  assert.match(row.finding, /recorded main stage describes interest-free home financing and halal real-estate investment/);
+  assert.match(row.finding, /Session attendance and interest in a retail investing app remain unknown/);
+  assert.equal(row.sources[0].url, 'https://www.aisdg.com/initiatives/habibi-tech');
+  const notes = investingResearchText();
+  for (const field of [row.title, row.period, row.finding, row.question, row.sources[0].url]) assert.ok(notes.includes(field));
+  assert.ok(!investingComparisonText('all').includes(row.title));
+});
+
 test('the investing guide and research download share the statewide benchmark and the local pilot question', () => {
   const group = investingEvidence.find(item => item.title === 'Demographic and US product context');
   const row = group?.findings.find(item => item.title === 'Investing outside retirement accounts in New York State');
@@ -78,6 +91,21 @@ test('the investing guide and research download share the statewide benchmark an
   assert.ok(!investingComparisonText('all').includes(row.title));
 });
 
+test('screening comparison and full research preserve Zoya’s free baseline, paid features and provider interpretation', () => {
+  const zoya = investingProductsFor('screening').find(product => product.name === 'Zoya Pro');
+  assert.ok(zoya);
+  assert.equal(zoya.price, '$9.99 or $14.99 for one month');
+  assert.equal(zoya.period, 'US iPhone listing');
+  assert.match(zoya.service, /Free users can check a stock’s status under AAOIFI/);
+  assert.match(zoya.service, /Pro adds detailed reports, more screening rulebooks, email alerts when a status changes/);
+  assert.match(zoya.service, /independent interpretation of each standard/);
+  for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
+    for (const field of [zoya.price, zoya.period, zoya.service, investingReview.label]) assert.ok(notes.includes(field));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'));
+  }
+});
+
 test('self-directed clients can compare a mainstream cash brokerage with paid screening and trading', () => {
   const rows = investingProductsFor('selfDirected');
   const cash = rows.find(item => item.name === 'Robinhood self-directed cash account');
@@ -88,10 +116,11 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   assert.match(cash.service, /Margin borrowing requires a separate account type/);
   assert.match(cash.service, /18 or older.*SSN.*residential address.*visa/);
   assert.match(cash.cost, /maintenance cost \$0.*Regulatory charges.*transfers/);
-  assert.match(cash.question, /how many of ten volunteers.*proposed \$5\/month/i);
+  assert.match(cash.question, /how many of ten NYC volunteers would choose a proposed \$5\/month.*explanations and alerts.*stock’s screening status is free/i);
+  assert.match(cash.question, /no-payment pilot measures stated preference/i);
   const exported = investingComparisonText('selfDirected');
   assert.ok(exported.includes(cash.question));
-  for (const suffix of ['RHF%20Fee%20Schedule.pdf', '/trading-fees-on-robinhood/', '/robinhood-accounts/', '/what-you-need-to-get-started/']) {
+  for (const suffix of ['RHF%20Fee%20Schedule.pdf', '/trading-fees-on-robinhood/', '/robinhood-accounts/', '/what-you-need-to-get-started/', '/8455907-what-is-included-in-a-zoya-pro-subscription']) {
     assert.ok(cash.sources.some(item => item.url.endsWith(suffix)) && exported.includes(suffix));
   }
   assert.doesNotMatch(exported, /Robinhood Gold ·/);

@@ -1,4 +1,6 @@
 import { NYC_SECTORS } from './sectors.ts';
+import { boroughGeography } from './boroughAtlasRoute.ts';
+import { habibiTechSummit } from './habibiTechSummit.ts';
 import { ACS_HOUSEHOLDS_2025, QCEW_2025, TAXABLE_2026 } from './snapshot.ts';
 import { NYC_SOURCES, type NYCSource, type NYCSourceKey } from './sources.ts';
 import { getNYCNonemployerSector, NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, type NYCNesSector } from './nonemployer.ts';
@@ -18,15 +20,9 @@ export const NYC_TAX_PERIOD = 'June–August 2026';
 export const NYC_HOUSEHOLD_PERIOD = '2025 ACS 1-year estimates';
 export const NYC_HOUSEHOLD_NOTE = 'The broadband share uses all households as its denominator and includes cellular data plans. The figures describe general household conditions. Test price and digital access with your intended customers.';
 
-export const NYC_BOROUGHS = [
-  { id: 'bronx', fips: '36005', name: 'Bronx', county: 'Bronx County', population: 1406332 },
-  { id: 'brooklyn', fips: '36047', name: 'Brooklyn', county: 'Kings County', population: 2653963 },
-  { id: 'manhattan', fips: '36061', name: 'Manhattan', county: 'New York County', population: 1664862 },
-  { id: 'queens', fips: '36081', name: 'Queens', county: 'Queens County', population: 2358182 },
-  { id: 'staten-island', fips: '36085', name: 'Staten Island', county: 'Richmond County', population: 501290 },
-] as const;
-
-type Borough = typeof NYC_BOROUGHS[number];
+const populationByCounty = { '36005': 1406332, '36047': 2653963, '36061': 1664862, '36081': 2358182, '36085': 501290 };
+type Borough = typeof boroughGeography[number] & { readonly population: number };
+export const NYC_BOROUGHS: readonly Borough[] = boroughGeography.map(borough => ({ ...borough, population: populationByCounty[borough.fips] }));
 export type NYCBoroughFips = Borough['fips'];
 
 type ACSEstimate = Readonly<{ estimate: number; marginOfError: number }>;
@@ -131,6 +127,7 @@ const FINANCE_EVENTS = [
     scope: 'The U.S.-Bangladesh Chamber of Commerce & Industry reports a panel on Islamic financing and interest-free models at its real estate expo. The topic was home finance. Demand for an investing subscription requires direct testing.',
     source: NYC_SOURCES.usbcci,
   },
+  habibiTechSummit,
 ] as const;
 
 export type NYCFinanceEvent = typeof FINANCE_EVENTS[number];
@@ -328,7 +325,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
   });
   const relevant = [
     'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
-    'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'usbcci', 'usbcciVenue', 'counseling', 'arivaCounseling', 'arivaLocations',
+    'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'usbcci', 'usbcciVenue', 'habibiTech', 'counseling', 'arivaCounseling', 'arivaLocations',
     'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
     ...HOUSEHOLD_SOURCE_KEYS,
   ] as const;
