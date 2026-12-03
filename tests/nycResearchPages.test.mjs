@@ -12,6 +12,8 @@ import {
   screeningExampleOptions, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario } from '../src/features/pilot/screeningTally.ts';
+import { paidPilotPath, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
+import { formatPaidPilotWorksheet } from '../src/features/pilot/paidPilotResults.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
@@ -28,15 +30,18 @@ test('Vercel serves the field card inline with the same filename offered by the 
   const disposition = route?.headers.find(header => header.key.toLowerCase() === 'content-disposition');
   assert.equal(disposition?.value, `inline; filename="${screeningFieldCard.filename}"`);
 });
-const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
+const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath, ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code)];
 
 test('build-time research pages use the fixed public paths and original sector and source metadata', () => {
-  assert.equal(targets.length, 24);
+  assert.equal(targets.length, 25);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
   assert.equal(new Set(nycResearchPages.map(page => page.description)).size, targets.length);
   assert.ok(nycResearchPages.every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
 
-  const [investing, atlas, industries, pilot, ...sectors] = nycResearchPages;
+  const [investing, atlas, industries, pilot, paid, ...sectors] = nycResearchPages;
+  assert.equal(paid.heading, 'Compare paid pilots');
+  assert.ok(paid.sources.some(source => source.url === paidPilotPaymentSource.url));
+  assert.ok(pilot.links.some(link => link.url === paid.path));
   assert.equal(pilot.heading, 'Test a $5 screening subscription');
   assert.ok(investing.links.some(link => link.url === pilot.path));
   assert.ok(investing.sources.some(source => source.url === 'https://ag.ny.gov/investment-advisers-faq'));
@@ -52,7 +57,7 @@ test('build-time research pages use the fixed public paths and original sector a
   ]);
   assert.ok(atlas.details.some(detail => detail.includes('free screening, a proposed $5 monthly plan and neither')
     && detail.includes('printable tally')));
-  assert.deepEqual(industries.links.map(link => link.url), targets.slice(4));
+  assert.deepEqual(industries.links.map(link => link.url), sectors.map(page => page.path));
   const farmPage = sectors.find(page => page.path === '/nyc/industries/11');
   assert.ok(farmPage.details.some(detail => detail.includes('52 farms across New York City')));
   const countyProfiles = farmPage.sources.filter(source => source.id?.startsWith('nass-farms-2022-'));
@@ -95,6 +100,9 @@ test('investing fragments target sourced, focusable headings in the initial HTML
   assert.match(html, /NFCS_Investor_Survey_Report_White_Paper\.pdf#page=14/);
   assert.match(html, /Among 39 responses labeled New York.*23% selected halal investing/);
   assert.match(html, /href="\/nyc\/investing\/pilot">Run a customer test</);
+  const channelSection = html.split('<section aria-labelledby="fi-checks">')[1].split('</section>')[0];
+  assert.match(channelSection, /500 NYC residents aged 21–75.*32% cited a professional adviser, 31% YouTube and 29% family/);
+  assert.match(channelSection, /charles-schwab-mws-2024-fact-sheet_new-york\.pdf#page=2/);
   assert.match(html, /<h2>Primary sources<\/h2>/);
   for (const page of otherPages) {
     assert.doesNotMatch(renderNycResearchPage(template, page), /aria-label="In this guide"|href="#fi-|id="fi-/);
@@ -250,7 +258,7 @@ test('in-app research navigation replaces previous tags and restores default met
   assert.equal(doc.head.querySelector('link[rel="canonical"]').getAttribute('href'), origin + '/nyc/muslim-markets');
 });
 
-test('Vite emits all twenty-four public research documents with crawlable content and the built SPA entry assets', async () => {
+test('Vite emits all public research documents with crawlable content and the built SPA entry assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-html-'));
   try {
     const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -262,7 +270,9 @@ test('Vite emits all twenty-four public research documents with crawlable conten
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
     const samples = output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt'));
-    assert.deepEqual(samples.map(file => file.fileName).sort(), screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1)).sort());
+    assert.deepEqual(samples.map(file => file.fileName).sort(), [paidPilotWorksheetPath.slice(1), ...screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1))].sort());
+    assert.equal(samples.find(file => file.fileName === paidPilotWorksheetPath.slice(1)).source, formatPaidPilotWorksheet());
+    assert.ok(documents.get(paidPilotPath.slice(1) + '/index.html').includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
     for (const view of screeningExampleViews) {
       const sample = samples.find(file => '/' + file.fileName === screeningExampleDownloadPath(view));
       assert.equal(sample.source, formatScreeningExample(view));
@@ -308,9 +318,12 @@ test('Vite emits all twenty-four public research documents with crawlable conten
 });
 
 async function assertScreeningDownloads(base) {
-  for (const view of screeningExampleViews) {
-    const url = base + screeningExampleDownloadPath(view) + '?source=fixture';
-    const expected = formatScreeningExample(view);
+  const downloads = [
+    ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
+    [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
+  ];
+  for (const [path, expected] of downloads) {
+    const url = base + path + '?source=fixture';
     const headers = { 'Accept-Encoding': 'identity' };
     const [get, head] = await Promise.all([fetch(url, { headers }), fetch(url, { headers, method: 'HEAD' })]);
     for (const response of [get, head]) {
@@ -349,10 +362,12 @@ test('Vite development serves exact sample downloads and keeps the printable fie
 test('Vite preview serves the published NYC documents on both slash variants and leaves ordinary assets alone', async () => {
   const root = await mkdtemp(join(tmpdir(), 'flow-research-preview-'));
   const outDir = join(root, 'published');
-  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', 'nyc/industries', 'nyc/industries/31-33'];
+  const folders = ['assets', 'nyc', 'nyc/investing', 'nyc/investing/examples', paidPilotPath.slice(1), 'nyc/industries', 'nyc/industries/31-33'];
   const files = {
     'index.html': '<h1>Root SPA</h1>',
     'nyc/investing/index.html': '<h1>Halal investing in New York City</h1>',
+    [paidPilotPath.slice(1) + '/index.html']: '<h1>Compare paid pilots</h1>',
+    [paidPilotWorksheetPath.slice(1)]: formatPaidPilotWorksheet(),
     'nyc/industries/31-33/index.html': '<h1>Manufacturing in New York City</h1>',
     'assets/entry.js': 'void "Existing JavaScript asset";',
     ...Object.fromEntries(screeningExampleViews.map(view => [screeningExampleDownloadPath(view).slice(1), formatScreeningExample(view)])),
@@ -372,7 +387,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     });
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertScreeningDownloads(base);
-    for (const route of ['/nyc/investing', '/nyc/industries/31-33']) {
+    for (const route of ['/nyc/investing', paidPilotPath, '/nyc/industries/31-33']) {
       const html = files[route.slice(1) + '/index.html'];
       for (const variant of ['', '/', '?test=hidden', '/?test=hidden']) {
         const response = await fetch(base + route + variant, { redirect: 'manual' });

@@ -14,6 +14,11 @@ export type NycResearchMetadata = {
 
 const hubs = [
   {
+    path: '/nyc/investing/paid-pilots',
+    heading: 'Compare paid pilots',
+    description: 'Compare first payments, acquisition cost and month-two renewals for two NYC screening pilots. Enter aggregate totals in this tab and download the comparison.',
+  },
+  {
     path: '/nyc/investing/pilot',
     heading: 'Test a $5 screening subscription',
     description: 'Ask NYC volunteers one question about free stock screening and a proposed $5 monthly plan. Collect their choices in this tab and download the totals.',

@@ -193,6 +193,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
 
     <section className="fi-findings" aria-labelledby={launch.id}>
       <h2 id={launch.id} tabIndex={-1}>{launch.heading}</h2>
+      <a className="fe-button" href="/nyc/investing/paid-pilots">Compare paid pilots</a>
       <ul className="fi-evidence-list" role="list">
         {investingChecks.map(finding => <li key={finding.title} className="fi-evidence">
           <h3>{finding.title}</h3>

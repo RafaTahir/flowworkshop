@@ -11,6 +11,8 @@ import {
   screeningExampleOptions, screeningExamplePlan, screeningExampleSources, screeningExampleViews,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
+import { paidPilotChannelFinding, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotWorksheetFilename, paidPilotWorksheetPath } from '../src/features/pilot/paidPilotGuide.ts';
+import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { screeningFieldCard, screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
@@ -85,13 +87,16 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
     sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology, ...queensLanguageAccess.sources],
   },
   'fi-checks': {
+    action: { title: 'Compare paid pilots', url: paidPilotPath },
     details: [
       'Would everyone see the same stock report, or would the app recommend trades based on someone’s holdings? Paid stock analysis can raise federal and New York adviser-registration questions.',
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
       screeningRecruitment.title + ' · ' + screeningRecruitment.period + '. ' + screeningRecruitment.steps,
       screeningRecruitment.test + ' ' + screeningRecruitment.limits,
+      paidPilotChannelFinding.period + '. ' + paidPilotChannelFinding.finding,
+      paidPilotChannelFinding.question,
     ],
-    sources: [...investingRegulators, ...screeningRecruitment.sources],
+    sources: [...investingRegulators, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
   },
 };
 
@@ -135,10 +140,25 @@ export const nycResearchPages: readonly ResearchPage[] = [
     ],
     sources: [screeningSource],
     disclosure: recruitmentDisclosure,
-    linksHeading: 'Take the interview offline',
+    linksHeading: 'Facilitator tools',
     links: [
       { title: 'Open the field card', url: screeningFieldCard.path },
       { title: 'Save for offline use', url: screeningFieldCard.path, download: screeningFieldCard.filename },
+      { title: 'Compare paid pilots', url: paidPilotPath },
+    ],
+  }),
+  researchPage(paidPilotPath, {
+    details: [
+      'After making the offer to two groups, use payment records to enter each group’s totals. Keep volunteer interview choices in the one-question test.',
+      ...paidPilotMethods,
+      'Use the same eligibility, spending period and refund rules for both cohorts. Compare the counts alongside the percentages, particularly when only a few people have paid.',
+      paidPilotPaymentNote,
+    ],
+    sources: [paidPilotPaymentSource],
+    linksHeading: 'Work offline',
+    links: [
+      { title: 'Download blank worksheet', url: paidPilotWorksheetPath, download: paidPilotWorksheetFilename },
+      { title: 'Back to the screening test', url: '/nyc/investing/pilot' },
     ],
   }),
   ...NYC_SECTORS.map((sector, index) => {
@@ -364,6 +384,7 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
+    [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
     ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), {
       source: formatScreeningExample(view), contentType: 'text/plain; charset=utf-8',
     }] as const),
