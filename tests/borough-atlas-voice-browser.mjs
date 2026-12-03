@@ -55,6 +55,7 @@ try {
   for (const [phrase, layer, label] of [
     ['Show Muslim affiliation please', 'affiliation', 'Muslim affiliation'],
     ['household income', 'households', 'Household context'],
+    ['cellular data in Queens', 'households', 'Household context'],
     ['financial counselling', 'counseling', 'Financial counseling'],
     ['school menus', 'schools', 'Halal school meals'],
     ['restaurant counts', 'restaurants', 'Restaurant establishments'],

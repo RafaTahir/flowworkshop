@@ -6,7 +6,7 @@ type SpokenMapChoice = { selection: Partial<AtlasSelection> } | { message: strin
 const aliases: Record<AtlasLayer, string[]> = {
   finance: ['Islamic finance', 'Islamic investing', 'halal investing', 'Islamic finance workshops', 'investing workshops', 'finance programs', 'finance events', 'programs'],
   affiliation: ['affiliation', 'religious affiliation', 'Muslim religious affiliation', 'Muslim affiliation estimates', 'Muslim share', 'share of Muslim adults'],
-  households: ['households', 'household income', 'median income', 'median household income', 'income', 'broadband', 'broadband access', 'income and broadband'],
+  households: ['households', 'household income', 'median income', 'median household income', 'income', 'broadband', 'broadband access', 'income and broadband', 'internet access', 'mobile internet', 'cellular data', 'cellular only'],
   counseling: ['counseling', 'counselling', 'financial counselling', 'financial counseling services', 'free financial counseling', 'financial counseling locations'],
   schools: ['school meals', 'halal meals', 'halal school food', 'school menus', 'halal school lunches', 'schools'],
   restaurants: ['restaurants', 'restaurant counts', 'restaurant businesses', 'places to eat'],

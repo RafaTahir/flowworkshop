@@ -559,7 +559,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </div>
         <div className="nyc-map-foot" ref={mapFooter}>
           {sourceLink(NYC_SOURCES.boundaries)}
-          <SpeakAnswer localOnly onAnswer={chooseSpokenMap} label="Speak a borough or map topic" maxLength={100} />
+          <SpeakAnswer onAnswer={chooseSpokenMap} label="Speak a borough or map topic" maxLength={100} />
           <button type="button" className="nyc-button nyc-jump-profile" onClick={() => profileHeading.current?.focus()}>Read {station.borough.name} details</button>
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
