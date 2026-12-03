@@ -10,7 +10,9 @@ const origin = 'https://flowworkshop.vercel.app';
 
 test('each borough and layer exports a focused note with one buyer question and the matching public atlas link', () => {
   const entireAtlas = formatNYCAtlasBrief();
+  const atlas = getNYCAtlasBrief();
   for (const borough of boroughGeography) {
+    const row = atlas.activity.find(item => item.borough.id === borough.id);
     for (const layer of atlasLayers) {
       const brief = formatBoroughBrief(borough.id, layer);
       assert.ok(brief.startsWith(`FLOW / NYC BOROUGH FIELD NOTE\n${borough.name} · ${borough.county} (${borough.fips})\n`));
@@ -21,6 +23,13 @@ test('each borough and layer exports a focused note with one buyer question and 
       assert.ok(demographicContext.startsWith(`2020 U.S. Religion Census · ${borough.county} · https://thearda.com/us-religion/census/congregational-membership?c=${borough.fips}&t=0&y=2020&y2=0\n`));
       assert.match(demographicContext, /Congregational adherents.*per 1,000 people in the county’s total population/);
       assert.ok(brief.endsWith(origin + atlasPath({ borough: borough.id, layer })));
+      assert.equal(brief.includes(origin + '/nyc/investing/launch-plans/' + borough.id), layer === 'finance' || layer === 'affiliation');
+      const local = boroughLayerNote(row, layer, atlas).localEvidence;
+      if (local) {
+        for (const detail of [local.period, local.finding, ...local.sources.map(item => item.url)]) {
+          assert.ok(entireAtlas.includes(detail) && brief.includes(detail));
+        }
+      }
     }
   }
   assert.equal(formatNYCAtlasBrief(), entireAtlas);
@@ -52,7 +61,7 @@ test('only Queens affiliation adds the separate local survey and its sources to 
   }
 });
 
-test('only Manhattan finance adds the Baruch training manual, with one link per source and the same program count', () => {
+test('the Baruch manual belongs to Manhattan finance notes and the citywide pilot resources', () => {
   const atlas = getNYCAtlasBrief();
   const { title, period, finding, sources, question } = baruchScreeningPractice;
   for (const row of atlas.activity) for (const layer of atlasLayers) {
@@ -72,7 +81,8 @@ test('only Manhattan finance adds the Baruch training manual, with one link per 
   assert.match(manhattan, /2 documented programs in this atlas/);
   assert.match(manhattan, /Baruch Islamic Finance Conference/);
   assert.ok(manhattan.indexOf(title) > manhattan.indexOf('\nSOURCES\n'));
-  assert.ok(!formatNYCAtlasBrief().includes(title));
+  const [programs, resources] = formatNYCAtlasBrief().split('LOCAL RESEARCH FOR AN INVESTING PILOT');
+  assert.ok(!programs.includes(title) && resources.includes(title));
 });
 
 test('finance preserves the Queens organizer evidence, with separately scoped private employer figures', () => {
@@ -101,10 +111,13 @@ test('household notes preserve Queens ACS measures, units and uncertainty', () =
   assert.match(brief, /Median household income · \$88,018 ±\$2,537 · 2025 inflation-adjusted USD/);
   assert.match(brief, /Broadband · 94\.4% ±0\.7 percentage points \(approximate margin\)/);
   assert.match(brief, /815,778 ±8,616 households with broadband of 864,508 ±6,241 households/);
+  assert.match(brief, /Cellular-only internet subscriptions · 18\.7% of all households ±0\.9 percentage points \(approximate 90% margin\) · 161,489 ±7,719 of 864,508 ±6,241 households/);
+  assert.match(brief, /Connection quality, religion and investing behavior require separate evidence/);
   assert.ok(brief.includes(NYC_SOURCES.acsIncome.url));
   assert.ok(brief.includes(NYC_SOURCES.acsBroadband.url));
+  assert.ok(brief.includes(NYC_SOURCES.acsSubscriptionDefinitions.url));
   assert.ok(brief.endsWith(origin + '/nyc/muslim-markets?borough=queens&layer=households'));
-  assert.doesNotMatch(brief, /USBCCI|P\.S\. 182/);
+  assert.doesNotMatch(brief, /USBCCI|P\.S\. 182|110,554/);
 });
 
 test('the other four layers cite the selected listing or dated observation', () => {

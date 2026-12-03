@@ -130,7 +130,7 @@ try {
     await expectSelection(page, 'Manhattan', 'finance', '');
     await expectMapCenters(page, 'finance', 'click');
 
-    const citywide = page.getByRole('button', { name: 'Download brief', exact: true });
+    const citywide = page.getByRole('link', { name: 'Download citywide brief', exact: true });
     const citywideBefore = await downloadText(page, citywide, 'flow-nyc-muslim-markets.txt', button => button.press('Enter'));
 
     const queens = mapBorough(page, 'Queens');
@@ -153,8 +153,15 @@ try {
     await page.goForward();
     await expectSelection(page, 'Queens', 'households', '?borough=queens&layer=households');
 
-    const note = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
+    const note = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
     queensText = await downloadText(page, note, 'flow-nyc-queens-households.txt', button => button.press('Enter'));
+    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-households.txt');
+    const read = profile(page).locator('summary').filter({ hasText: 'Read or copy text' });
+    await read.press('Enter');
+    const textBox = profile(page).getByRole('textbox', { name: 'Queens notes text', exact: true });
+    await textBox.focus();
+    assert.equal(await textBox.inputValue(), queensText);
+    assert.ok(await textBox.evaluate(el => el.readOnly && el.selectionStart === 0 && el.selectionEnd === el.value.length));
     assert.match(queensText, /Queens/);
     assert.match(queensText, /household income/i);
     assert.match(queensText, /broadband/i);
@@ -176,6 +183,8 @@ try {
 
     await layerButton(page, 'schools').press('Enter');
     await expectSelection(page, 'Queens', 'schools', '?borough=queens&layer=schools');
+    assert.equal(await textBox.count(), 0);
+    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-schools.txt');
     await expectMapCenters(page, 'schools', 'click');
   });
   console.log('Desktop keyboard selection, history, and actual selected and citywide downloads passed.');
@@ -190,7 +199,7 @@ try {
     await map(page).getByRole('button', { name: 'Read Queens details', exact: true }).tap();
     assert.equal(await profile(page).getByRole('heading', { name: 'Queens', exact: true }).evaluate(el => el === document.activeElement), true);
     await profile(page).getByRole('heading', { name: 'Household income and broadband', exact: true }).waitFor();
-    const note = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
+    const note = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
     assert.equal(await downloadText(page, note, 'flow-nyc-queens-households.txt', button => button.tap()), queensText);
 
     await layerButton(page, 'schools').tap();
@@ -231,7 +240,7 @@ try {
     await expectSelection(page, 'Queens', 'finance', '?borough=queens');
     await page.waitForFunction(title => document.activeElement?.textContent.trim() === title, museumTitle);
     const museumCard = profile(page).getByRole('heading', { name: museumTitle, exact: true }).locator('..');
-    const financeDownload = profile(page).getByRole('button', { name: 'Download Queens notes', exact: true });
+    const financeDownload = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
     const financeText = await downloadText(page, financeDownload, 'flow-nyc-queens-finance.txt', button => button.tap());
     assert.match(financeText, /2 documented programs in this atlas/);
     for (const source of museumSources) {

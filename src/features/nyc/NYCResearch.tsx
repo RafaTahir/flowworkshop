@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
-import { downloadText } from '../../lib/downloadText';
+import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
+import { resolveAtlasSpeech } from './boroughAtlasSpeech';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
 import {
@@ -14,7 +15,7 @@ import {
 import { businessDynamicsReading } from './businessDynamicsReading';
 import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend';
 import {
-  NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
+  NYC_BOROUGHS, NYC_CELLULAR_ONLY_LABEL, NYC_CELLULAR_ONLY_NOTE, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
   financeEventSources, formatNYCAtlasBrief, getNYCAtlasBrief, getNYCSectorBrief,
   type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
@@ -58,20 +59,18 @@ function Sources({ sources, limitations }: { sources: readonly NYCSource[]; limi
   </details>;
 }
 
-function Download({ file, content, label = 'Download brief', textLabel = 'Brief text' }: { file: string; content: () => string; label?: string; textLabel?: string }) {
-  const [state, setState] = useState<'ready' | 'downloaded' | 'copy'>('ready');
-  function download() {
-    try {
-      downloadText(file, content());
-      setState('downloaded');
-    } catch {
-      setState('copy');
-    }
-  }
+function AtlasDownload({ file, content, label, textLabel, topic }: {
+  file: { path: string; filename: string }; content: () => string; label: string; textLabel: string; topic?: string;
+}) {
+  const [reading, setReading] = useState(false);
   return <div className="nyc-download">
-    <button type="button" className="nyc-button" onClick={download}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</button>
-    <p className="nyc-subtle" role="status">{state === 'copy' ? 'Download unavailable. Select and copy your brief below.' : state === 'downloaded' && 'Brief sent to downloads.'}</p>
-    {state === 'copy' && <pre className="nyc-brief-text" tabIndex={0} role="region" aria-label={textLabel}>{content()}</pre>}
+    {topic && <p className="nyc-subtle">{topic} · Text file with sources</p>}
+    <a className="nyc-button" href={file.path} download={file.filename}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</a>
+    <details className="nyc-read-brief" onToggle={event => setReading(event.currentTarget.open)}>
+      <summary>Read or copy text<span className="sr-only"> · {textLabel}</span></summary>
+      {reading && <textarea className="nyc-brief-text" aria-label={textLabel} readOnly rows={8} value={content()}
+        onFocus={event => event.currentTarget.select()} />}
+    </details>
   </div>;
 }
 
@@ -186,12 +185,27 @@ function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief })
   </>;
 }
 
-function BroadbandShare({ row }: { row: NYCHouseholdRow }) {
-  return <>{row.broadbandPercent.estimate.toFixed(1)}% <small>±{row.broadbandPercent.marginOfError.toFixed(1)} percentage points</small></>;
+function HouseholdShare({ value }: { value: NYCHouseholdRow['broadbandPercent'] }) {
+  return <>{value.estimate.toFixed(1)}% <small>±{value.marginOfError.toFixed(1)} percentage points</small></>;
 }
 
 function Estimate({ value, formatter = wholeNumber }: { value: NYCHouseholdRow['medianIncome']; formatter?: Intl.NumberFormat }) {
   return <>{formatter.format(value.estimate)} <small>±{formatter.format(value.marginOfError)}</small></>;
+}
+
+function CellularOnlyAccess({ rows }: { rows: readonly NYCHouseholdRow[] }) {
+  const compare = rows.length > 1;
+  return <details className="nyc-employer-context">
+    <summary>{compare ? 'Compare cellular-only internet subscriptions' : NYC_CELLULAR_ONLY_LABEL}</summary>
+    <p className="nyc-subtle">{NYC_CELLULAR_ONLY_NOTE}</p>
+    <p className="nyc-subtle">{NYC_HOUSEHOLD_PERIOD} · 90% margins of error · percentage margins are approximate</p>
+    <ul>{rows.map(row => <li key={row.geoid}>
+      {compare && <><strong>{row.borough.name}</strong> · </>}
+      <HouseholdShare value={row.cellularOnlyPercent} /><br />
+      <Estimate value={row.cellularOnlyHouseholds} /> of <Estimate value={row.totalHouseholds} /> households
+    </li>)}</ul>
+    {sourceLink(NYC_SOURCES.acsSubscriptionDefinitions)}
+  </details>;
 }
 
 function HouseholdTable({ rows, selected, onChoose }: {
@@ -199,22 +213,25 @@ function HouseholdTable({ rows, selected, onChoose }: {
   selected?: NYCBoroughFips;
   onChoose?: (fips: NYCBoroughFips) => void;
 }) {
-  return <div className="nyc-table-wrap nyc-household-table" tabIndex={0} role="region" aria-label={onChoose ? 'Compare the NYC boroughs' : 'Borough household estimates'}>
-    <table>
-      <caption>U.S. Census Bureau · {NYC_HOUSEHOLD_PERIOD} · 90% margins of error</caption>
-      <thead><tr>
-        <th scope="col">Borough</th><th scope="col">Median household income<small>2025 inflation-adjusted USD</small></th>
-        <th scope="col">Broadband share<small>Approximate margin of error</small></th>
-        <th scope="col">Households with broadband<small>of all households</small></th>
-      </tr></thead>
-      <tbody>{rows.map(row => <tr key={row.geoid}>
-        <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
-        <td><Estimate value={row.medianIncome} formatter={usd} /></td>
-        <td><BroadbandShare row={row} /></td>
-        <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
-      </tr>)}</tbody>
-    </table>
-  </div>;
+  return <>
+    <div className="nyc-table-wrap nyc-household-table" tabIndex={0} role="region" aria-label={onChoose ? 'Compare the NYC boroughs' : 'Borough household estimates'}>
+      <table>
+        <caption>U.S. Census Bureau · {NYC_HOUSEHOLD_PERIOD} · 90% margins of error</caption>
+        <thead><tr>
+          <th scope="col">Borough</th><th scope="col">Median household income<small>2025 inflation-adjusted USD</small></th>
+          <th scope="col">Broadband share<small>Approximate margin of error</small></th>
+          <th scope="col">Households with broadband<small>of all households</small></th>
+        </tr></thead>
+        <tbody>{rows.map(row => <tr key={row.geoid}>
+          <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
+          <td><Estimate value={row.medianIncome} formatter={usd} /></td>
+          <td><HouseholdShare value={row.broadbandPercent} /></td>
+          <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <CellularOnlyAccess rows={rows} />
+  </>;
 }
 
 function HouseholdNotes() {
@@ -390,15 +407,14 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
 }
 
 const atlas = getNYCAtlasBrief();
-const boroughChoices = NYC_BOROUGHS.map(borough => ({ id: borough.fips, label: borough.name }));
 const layers = {
-  finance: { label: 'Islamic finance programs', description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
-  affiliation: { label: 'Muslim affiliation', description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
-  households: { label: 'Household context', description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
-  counseling: { label: 'Financial counseling', description: 'Select a borough for one verified free financial counseling location and its provider links.' },
-  schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
-  restaurants: { label: 'Restaurant establishments', description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
-  population: { label: 'Borough population', description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
+  finance: { label: atlasLayerLabels.finance, description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
+  affiliation: { label: atlasLayerLabels.affiliation, description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
+  households: { label: atlasLayerLabels.households, description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
+  counseling: { label: atlasLayerLabels.counseling, description: 'Select a borough for one verified free financial counseling location and its provider links.' },
+  schools: { label: atlasLayerLabels.schools, description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
+  restaurants: { label: atlasLayerLabels.restaurants, description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
+  population: { label: atlasLayerLabels.population, description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
 } as const satisfies Record<AtlasLayer, { label: string; description: string }>;
 
 function programsFor(fips: NYCBoroughFips) {
@@ -439,6 +455,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const programToFocus = useRef<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
   const profileHeading = useRef<HTMLHeadingElement>(null);
+  const focusSpokenProfile = useRef(false);
+  const mapFooter = useRef<HTMLDivElement>(null);
   const planChoices = useRef<HTMLDetailsElement>(null);
   const station = atlas.activity.find(row => row.borough.id === borough)!;
   const selected = station.borough.fips;
@@ -463,7 +481,9 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
+    else if (focusSpokenProfile.current) profileHeading.current?.focus();
     programToFocus.current = null;
+    focusSpokenProfile.current = false;
   }, [borough, layer]);
 
   function changeView(next: AtlasSelection, program?: NYCFinanceEvent['id']) {
@@ -482,12 +502,17 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
     changeView({ borough: next.id, layer }, program);
   }
 
-  function chooseSpokenBorough(answer: string) {
-    const result = resolveSpokenChoice(answer.replace(/\bborough\b/gi, ''), boroughChoices);
-    const borough = result.certain && NYC_BOROUGHS.find(item => item.fips === result.choices[0]?.id);
-    if (borough) chooseBorough(borough.fips);
-    else if (result.choices.length > 1) setVoiceMessage('Choose one borough: ' + result.choices.map(item => item.label).join(' or ') + '.');
-    else setVoiceMessage('Choose a borough from the map or say its name again.');
+  function chooseSpokenMap(answer: string) {
+    const result = resolveAtlasSpeech(answer, layers);
+    if ('message' in result) {
+      setVoiceMessage(result.message);
+      requestAnimationFrame(() => mapFooter.current?.querySelector<HTMLButtonElement>('.flow-voice button')?.focus());
+      return;
+    }
+    const next = { ...selection, ...result.selection };
+    if (next.borough === borough && next.layer === layer) profileHeading.current?.focus();
+    else focusSpokenProfile.current = true;
+    changeView(next);
   }
 
   return <>
@@ -496,7 +521,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <h1>Muslim markets in New York</h1>
         <p>{atlas.religion.cityFinding} {atlas.religion.queensFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p>
       </div>
-      <Download file="flow-nyc-muslim-markets.txt" content={formatNYCAtlasBrief} />
+      <AtlasDownload file={atlasDownload} content={formatNYCAtlasBrief} label={atlasDownload.label} textLabel="Citywide brief text" />
     </header>
     <section className="nyc-investing-intro">
       <div>
@@ -550,18 +575,18 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             </button>
           </span>)}
         </div>
-        <div className="nyc-map-foot">
+        <div className="nyc-map-foot" ref={mapFooter}>
           {sourceLink(NYC_SOURCES.boundaries)}
-          <SpeakAnswer onAnswer={chooseSpokenBorough} label="Speak a borough" maxLength={80} />
+          <SpeakAnswer onAnswer={chooseSpokenMap} label="Speak a borough or map topic" maxLength={100} />
           <button type="button" className="nyc-button nyc-jump-profile" onClick={() => profileHeading.current?.focus()}>Read {station.borough.name} details</button>
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
       <section id="nyc-selected-borough" className="nyc-borough-profile" aria-label="Selected borough details">
-        <p className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
+        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
-          <h2 tabIndex={-1} ref={profileHeading}>{station.borough.name}</h2>
+          <h2 tabIndex={-1} ref={profileHeading} aria-describedby="nyc-current-map-topic">{station.borough.name}</h2>
         </div>
         {(layer === 'finance' || layer === 'affiliation') &&
           <a className="nyc-button nyc-primary" href={boroughInvestingPlanPath(borough)}>Open the {station.borough.name} investing plan<ArrowRight size={17} aria-hidden="true"/></a>}
@@ -604,10 +629,11 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
           <p className="nyc-subtle">{NYC_HOUSEHOLD_PERIOD} · 90% margins of error</p>
           <dl className="nyc-household-profile">
             <div><dt>Median household income · 2025 USD</dt><dd><Estimate value={station.households.medianIncome} formatter={usd} /></dd></div>
-            <div><dt>Households with broadband · approximate margin</dt><dd><BroadbandShare row={station.households} /></dd></div>
+            <div><dt>Households with broadband · approximate margin</dt><dd><HouseholdShare value={station.households.broadbandPercent} /></dd></div>
             <div><dt>Households with broadband · count</dt><dd><Estimate value={station.households.broadbandHouseholds} /></dd></div>
             <div><dt>All households · count</dt><dd><Estimate value={station.households.totalHouseholds} /></dd></div>
           </dl>
+          <CellularOnlyAccess rows={[station.households]} />
         </> : <div className="nyc-school-note">
           <h3>{note.title}</h3>
           {note.evidence.map(text => <p key={text}>{text}</p>)}
@@ -627,8 +653,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             <p className="nyc-subtle">Download a tally of volunteers’ choices between free screening, a proposed $5 monthly plan and neither.</p>
           </>}
         </div>
-        <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
-          file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
+        <AtlasDownload key={borough + '/' + layer} file={boroughNoteDownload(borough, layer)} content={() => formatBoroughBrief(borough, layer)}
+          label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'} topic={atlasLayerLabels[layer]} />
         {note.localEvidence && <details className="nyc-employer-context">
           <summary>{note.localEvidence.title}</summary>
           <p className="nyc-subtle">{note.localEvidence.period}</p>

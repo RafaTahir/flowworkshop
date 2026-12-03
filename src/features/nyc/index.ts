@@ -6,6 +6,9 @@ import { businessDynamicsHeading, businessDynamicsReading } from './businessDyna
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
+import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
+import { queensLanguageAccess } from './queensLanguageAccess.ts';
+import { boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 import { householdSpending } from './householdSpending.ts';
 import { affiliationSummary } from './boroughAffiliation.ts';
@@ -27,6 +30,8 @@ export const NYC_POPULATION_PERIOD = 'July 1, 2025';
 export const NYC_TAX_PERIOD = 'June–August 2026';
 export const NYC_HOUSEHOLD_PERIOD = '2025 ACS 1-year estimates';
 export const NYC_HOUSEHOLD_NOTE = 'The broadband share uses all households as its denominator and includes cellular data plans. The figures describe general household conditions. Test price and digital access with your intended customers.';
+export const NYC_CELLULAR_ONLY_LABEL = 'Cellular-only internet subscriptions';
+export const NYC_CELLULAR_ONLY_NOTE = 'This is the share of all households that report a cellular data plan as their only internet subscription. Households can still use other devices or free internet. Connection quality, religion and investing behavior require separate evidence.';
 
 const populationByCounty = { '36005': 1406332, '36047': 2653963, '36061': 1664862, '36081': 2358182, '36085': 501290 };
 type Borough = typeof boroughGeography[number] & { readonly population: number };
@@ -41,23 +46,35 @@ export type NYCHouseholdRow = Readonly<{
   totalHouseholds: ACSEstimate;
   broadbandHouseholds: ACSEstimate;
   broadbandPercent: ACSEstimate;
+  cellularOnlyHouseholds: ACSEstimate;
+  cellularOnlyPercent: ACSEstimate;
 }>;
 
-const HOUSEHOLD_SOURCE_KEYS = ['acsIncome', 'acsBroadband', 'acsGeo', 'acsPrecision', 'acsLicense'] as const;
-const HOUSEHOLD_ROWS: readonly NYCHouseholdRow[] = NYC_BOROUGHS.map(borough => {
-  const [income, incomeMoe, total, totalMoe, broadband, broadbandMoe] = ACS_HOUSEHOLDS_2025[borough.fips];
-  const share = broadband / total;
+function householdShare(subgroup: ACSEstimate, total: ACSEstimate): ACSEstimate {
+  const share = subgroup.estimate / total.estimate;
   // Census handbook formula 6. Use the ratio formula if the radicand for the proportion is negative.
-  const denominatorTerm = (share * totalMoe) ** 2;
-  const radicand = broadbandMoe ** 2 - denominatorTerm;
-  const shareMoe = Math.sqrt(radicand >= 0 ? radicand : broadbandMoe ** 2 + denominatorTerm) / total;
+  const denominatorTerm = (share * total.marginOfError) ** 2;
+  const subgroupVariance = subgroup.marginOfError ** 2;
+  const radicand = subgroupVariance - denominatorTerm;
+  const shareMoe = Math.sqrt(radicand >= 0 ? radicand : subgroupVariance + denominatorTerm) / total.estimate;
+  return { estimate: share * 100, marginOfError: shareMoe * 100 };
+}
+
+const HOUSEHOLD_SOURCE_KEYS = ['acsIncome', 'acsBroadband', 'acsSubscriptionDefinitions', 'acsGeo', 'acsPrecision', 'acsLicense'] as const;
+const HOUSEHOLD_ROWS: readonly NYCHouseholdRow[] = NYC_BOROUGHS.map(borough => {
+  const [income, incomeMoe, total, totalMoe, broadband, broadbandMoe, cellularOnly, cellularOnlyMoe] = ACS_HOUSEHOLDS_2025[borough.fips];
+  const totalHouseholds = { estimate: total, marginOfError: totalMoe };
+  const broadbandHouseholds = { estimate: broadband, marginOfError: broadbandMoe };
+  const cellularOnlyHouseholds = { estimate: cellularOnly, marginOfError: cellularOnlyMoe };
   return {
     borough,
     geoid: `0500000US${borough.fips}`,
     medianIncome: { estimate: income, marginOfError: incomeMoe },
-    totalHouseholds: { estimate: total, marginOfError: totalMoe },
-    broadbandHouseholds: { estimate: broadband, marginOfError: broadbandMoe },
-    broadbandPercent: { estimate: share * 100, marginOfError: shareMoe * 100 },
+    totalHouseholds,
+    broadbandHouseholds,
+    broadbandPercent: householdShare(broadbandHouseholds, totalHouseholds),
+    cellularOnlyHouseholds,
+    cellularOnlyPercent: householdShare(cellularOnlyHouseholds, totalHouseholds),
   };
 });
 
@@ -404,17 +421,31 @@ function prettySources(sources: readonly NYCSource[]) {
   return sources.map(item => `- ${item.title} · ${item.publisher} [${item.use}]\n  ${item.scope}\n  ${item.url}`).join('\n');
 }
 
+export function formatNYCCellularOnly({ cellularOnlyHouseholds, cellularOnlyPercent, totalHouseholds }: NYCHouseholdRow): string {
+  return [
+    `${cellularOnlyPercent.estimate.toFixed(1)}% of all households ±${cellularOnlyPercent.marginOfError.toFixed(1)} percentage points (approximate 90% margin)`,
+    `${number.format(cellularOnlyHouseholds.estimate)} ±${number.format(cellularOnlyHouseholds.marginOfError)} of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} households`,
+  ].join(' · ');
+}
+
 function householdExport(rows: readonly NYCHouseholdRow[]): string[] {
   return [
     `HOUSEHOLD CONTEXT · U.S. Census Bureau · ${NYC_HOUSEHOLD_PERIOD}`,
-    'Median household income is in 2025 inflation-adjusted USD. All ± values are 90% margins of error. Broadband shares and their percentage-point margins are calculated from the published household counts.',
+    'Median household income is in 2025 inflation-adjusted USD. All ± values are 90% margins of error. Subscription shares and their percentage-point margins are calculated from the published household counts.',
     NYC_HOUSEHOLD_NOTE,
-    ...rows.map(({ borough, geoid, medianIncome, totalHouseholds, broadbandHouseholds, broadbandPercent }) => [
-      `${borough.name} · ${borough.county} · ${geoid}`,
-      `${usd.format(medianIncome.estimate)} ±${usd.format(medianIncome.marginOfError)} median income`,
-      `${number.format(broadbandHouseholds.estimate)} ±${number.format(broadbandHouseholds.marginOfError)} with broadband of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} total households`,
-      `${broadbandPercent.estimate.toFixed(1)}% ±${broadbandPercent.marginOfError.toFixed(1)} percentage points (approximate margin)`,
-    ].join(' · ')),
+    NYC_CELLULAR_ONLY_NOTE,
+    ...rows.flatMap(row => {
+      const { borough, geoid, medianIncome, totalHouseholds, broadbandHouseholds, broadbandPercent } = row;
+      return [
+        [
+          `${borough.name} · ${borough.county} · ${geoid}`,
+          `${usd.format(medianIncome.estimate)} ±${usd.format(medianIncome.marginOfError)} median income`,
+          `${number.format(broadbandHouseholds.estimate)} ±${number.format(broadbandHouseholds.marginOfError)} with broadband of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} total households`,
+          `${broadbandPercent.estimate.toFixed(1)}% ±${broadbandPercent.marginOfError.toFixed(1)} percentage points (approximate margin)`,
+        ].join(' · '),
+        NYC_CELLULAR_ONLY_LABEL + ' · ' + formatNYCCellularOnly(row),
+      ];
+    }),
   ];
 }
 
@@ -534,9 +565,13 @@ export function formatNYCAtlasBrief(): string {
       ...counseling.sources.map(item => item.url),
     ].join('\n')),
     '',
-    statenIslandFinancialEducation.title,
-    statenIslandFinancialEducation.period,
-    statenIslandFinancialEducation.finding,
+    'LOCAL RESEARCH FOR AN INVESTING PILOT',
+    ...[baruchScreeningPractice, queensLanguageAccess, statenIslandFinancialEducation].flatMap(resource => [
+      '', resource.title, resource.period, resource.finding,
+      ...resource.sources.map(source => source.title + ' · ' + source.url),
+    ]),
+    '',
+    'Choose a borough launch plan · https://flowworkshop.vercel.app/nyc/muslim-markets#' + boroughInvestingPlansFragment,
     '',
     ...householdExport(brief.activity.map(row => row.households)),
     '',

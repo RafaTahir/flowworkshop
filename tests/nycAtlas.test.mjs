@@ -224,3 +224,33 @@ test('2025 ACS household context matches the county files and preserves uncertai
     assert.match(exported, /ACS margins of error for derived estimates/);
   }
 });
+
+test('cellular-only internet subscription estimates and margins use all households in each county', () => {
+  const atlas = getNYCAtlasBrief();
+  const finance = getNYCSectorBrief('52');
+  const rows = atlas.activity.map(({ households }) => households);
+  // ACS B28002_E001/M001 and E006/M006 in county GEO_ID order.
+  const published = [
+    ['0500000US36005', 551255, 3829, 110554, 6592, '20.055', '1.188'],
+    ['0500000US36047', 994702, 6980, 140651, 7921, '14.140', '0.790'],
+    ['0500000US36061', 827511, 9477, 120342, 8300, '14.543', '0.989'],
+    ['0500000US36081', 864508, 6241, 161489, 7719, '18.680', '0.883'],
+    ['0500000US36085', 174613, 2594, 28323, 3447, '16.220', '1.959'],
+  ];
+  assert.deepEqual(rows.map(row => [
+    row.geoid,
+    row.totalHouseholds.estimate, row.totalHouseholds.marginOfError,
+    row.cellularOnlyHouseholds.estimate, row.cellularOnlyHouseholds.marginOfError,
+    row.cellularOnlyPercent.estimate.toFixed(3), row.cellularOnlyPercent.marginOfError.toFixed(3),
+  ]), published);
+
+  for (const sources of [atlas.sources, finance.sources]) {
+    assert.match(sources.find(source => source.id === 'acs-2025-b28002').scope, /B28002_E001\/M001.*B28002_E006\/M006/);
+    assert.equal(sources.find(source => source.id === 'acs-2025-b28002-variables').url, 'https://api.census.gov/data/2025/acs/acs1/groups/B28002.html');
+  }
+  for (const exported of [formatNYCAtlasBrief(), formatNYCSectorBrief('52')]) {
+    assert.equal(exported.match(/^Cellular-only internet subscriptions · /gm)?.length, 5);
+    assert.match(exported, /^Cellular-only internet subscriptions · 18\.7% of all households ±0\.9 percentage points \(approximate 90% margin\) · 161,489 ±7,719 of 864,508 ±6,241 households$/m);
+    assert.match(exported, /Households can still use other devices or free internet/);
+  }
+});

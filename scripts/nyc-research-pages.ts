@@ -27,9 +27,11 @@ import { businessDynamicsHeading, businessDynamicsReading } from '../src/feature
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
-import { formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
-import { atlasBasePath, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasBasePath, atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
@@ -125,6 +127,7 @@ const hubs: readonly ResearchPage[] = [
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
   }),
   researchPage(atlasBasePath, {
+    briefDownload: { title: atlasDownload.label, url: atlasDownload.path, download: atlasDownload.filename },
     details: [
       NYC_SOURCES.usbcci.scope,
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
@@ -288,6 +291,20 @@ function boroughPlanDownloadsMarkup() {
     <summary>Download borough investing launch plans</summary>
     <p>Each text file includes an unfilled launch checklist and sources for the selected borough.</p>
     ${linkList(boroughPlanDownloads)}</details>`;
+}
+
+function boroughNoteDownloadsMarkup() {
+  const boroughs = boroughGeography.map(({ id, name }) => {
+    const topics = atlasLayers.map(layer => {
+      const { path, filename } = boroughNoteDownload(id, layer);
+      return { title: atlasLayerLabels[layer], url: path, download: filename };
+    });
+    return `<details><summary>${escapeHtml(name)}</summary>${linkList(topics)}</details>`;
+  });
+  return `<details class="flow-atlas-notes" id="borough-field-notes">
+    <summary>Download borough field notes</summary>
+    <p>Choose a borough and topic to save its evidence and sources.</p>
+    ${boroughs.join('\n')}</details>`;
 }
 
 function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
@@ -458,7 +475,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a, .flow-borough-plans a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
@@ -467,7 +484,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
-      .flow-borough-plans summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-borough-plans, .flow-atlas-notes) summary { min-height: 44px; font-weight: 650; }
+      .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
@@ -497,7 +515,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
-    ${page.path === atlasBasePath ? boroughPlanDownloadsMarkup() : ''}
+    ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${paragraphs(page.details)}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
@@ -527,6 +545,10 @@ export function nycResearchHtml(): Plugin {
     [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
     [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
+    [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],
+    ...boroughGeography.flatMap(({ id }) => atlasLayers.map(layer => [boroughNoteDownload(id, layer).path, {
+      source: formatBoroughBrief(id, layer), contentType: 'text/plain; charset=utf-8',
+    }] as const)),
     ...boroughPlanDownloads.map(({ plan, url }) => [url, {
       source: formatActionPlan(plan, []), contentType: 'text/plain; charset=utf-8',
     }] as const),

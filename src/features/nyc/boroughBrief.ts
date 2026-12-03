@@ -1,10 +1,12 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
+import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import {
-  financeEventSources, getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
+  financeEventSources, formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_CELLULAR_ONLY_NOTE,
+  NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
   NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SOURCES, type NYCAtlasBrief,
   type NYCMarketActivity, type NYCSource,
 } from './index.ts';
@@ -87,10 +89,11 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
         `Median household income · ${usd.format(medianIncome.estimate)} ±${usd.format(medianIncome.marginOfError)} · 2025 inflation-adjusted USD`,
         `Broadband · ${broadbandPercent.estimate.toFixed(1)}% ±${broadbandPercent.marginOfError.toFixed(1)} percentage points (approximate margin)`,
         `${number.format(broadbandHouseholds.estimate)} ±${number.format(broadbandHouseholds.marginOfError)} households with broadband of ${number.format(totalHouseholds.estimate)} ±${number.format(totalHouseholds.marginOfError)} households`,
+        NYC_CELLULAR_ONLY_LABEL + ' · ' + formatNYCCellularOnly(households),
       ],
-      limit: 'The broadband share includes cellular data plans and uses all households as its denominator. The figures describe the borough’s households as a whole.',
+      limit: 'The broadband share includes cellular data plans and uses all households as its denominator. ' + NYC_CELLULAR_ONLY_NOTE,
       question: 'When you last opened an account online, which device did you use and where, if anywhere, did you need help?',
-      sources: [NYC_SOURCES.acsIncome, NYC_SOURCES.acsBroadband, NYC_SOURCES.acsPrecision],
+      sources: [NYC_SOURCES.acsIncome, NYC_SOURCES.acsBroadband, NYC_SOURCES.acsSubscriptionDefinitions, NYC_SOURCES.acsPrecision],
     };
   },
   counseling({ counseling }) {
@@ -190,6 +193,10 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     `${religionReport.title} · ${religionReport.url}`,
     religionReport.scope,
     '',
+    ...(layer === 'finance' || layer === 'affiliation' ? [
+      'OPEN THE BOROUGH INVESTING LAUNCH PLAN',
+      new URL(boroughInvestingPlanPath(boroughId), 'https://flowworkshop.vercel.app').href, '',
+    ] : []),
     'OPEN THE ATLAS',
     new URL(atlasPath({ borough: boroughId, layer }), 'https://flowworkshop.vercel.app').href,
   ].join('\n');

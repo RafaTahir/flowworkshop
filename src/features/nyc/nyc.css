@@ -243,7 +243,8 @@ html.light .nyc-research {
   .nyc-jump-profile { display: inline-flex; }
 }
 .nyc-download { min-width: 0; }
-.nyc-brief-text { max-width: 62ch; max-height: 19rem; overflow: auto; padding: .8rem; margin: .5rem 0; border: 1px solid var(--nyc-line); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; }
+.nyc-read-brief summary { min-height: 44px; align-content: center; color: var(--nyc-accent); cursor: pointer; }
+.nyc-brief-text { display: block; width: 100%; max-width: 62ch; box-sizing: border-box; resize: vertical; padding: .8rem; margin: .5rem 0; border: 1px solid var(--nyc-line); font: inherit; font-size: 1rem; }
 .nyc-demographics-link { color: var(--nyc-accent); text-decoration: underline; text-underline-offset: .18em; }
 .nyc-employer-context { margin-top: 1rem; border-top: 1px solid var(--nyc-line); }
 .nyc-employer-context summary { padding: .8rem 0; cursor: pointer; font-weight: 600; }
