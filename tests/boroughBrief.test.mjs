@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
+import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
+import { boroughLayerNote, formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
-import { formatNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
+import { formatNYCAtlasBrief, getNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
@@ -49,6 +50,29 @@ test('only Queens affiliation adds the separate local survey and its sources to 
     assert.ok(!text.includes(question));
     if (expected) assert.ok(text.indexOf(title) > text.indexOf(NYC_SOURCES.prriMap.url));
   }
+});
+
+test('only Manhattan finance adds the Baruch training manual, with one link per source and the same program count', () => {
+  const atlas = getNYCAtlasBrief();
+  const { title, period, finding, sources, question } = baruchScreeningPractice;
+  for (const row of atlas.activity) for (const layer of atlasLayers) {
+    const id = row.borough.id;
+    const expected = id === 'manhattan' && layer === 'finance';
+    const { localEvidence } = boroughLayerNote(row, layer, atlas);
+    assert.equal(localEvidence?.title === title, expected, id + '/' + layer);
+
+    const text = formatBoroughBrief(id, layer);
+    for (const field of [title, period, finding, ...sources.map(source => source.url)]) {
+      assert.equal(text.split(field).length - 1, expected ? 1 : 0, id + '/' + layer + ' · ' + field);
+    }
+    assert.ok(!text.includes(question));
+  }
+
+  const manhattan = formatBoroughBrief('manhattan', 'finance');
+  assert.match(manhattan, /2 documented programs in this atlas/);
+  assert.match(manhattan, /Baruch Islamic Finance Conference/);
+  assert.ok(manhattan.indexOf(title) > manhattan.indexOf('\nSOURCES\n'));
+  assert.ok(!formatNYCAtlasBrief().includes(title));
 });
 
 test('finance preserves the Queens organizer evidence, with separately scoped private employer figures', () => {

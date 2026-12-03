@@ -1,4 +1,5 @@
 import { NYC_SOURCES } from '../nyc/sources';
+import { baruchEquitiesManual, baruchScreeningPractice } from '../nyc/baruchScreeningPractice';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
@@ -39,6 +40,10 @@ export const bankAccessReport = {
 };
 
 export const researchSources: Resource[] = [
+  { topic: 'customers', ...baruchEquitiesManual, publisher: 'Baruch Islamic Investment Research Group',
+    scope: 'Manhattan · Student analyst training', period: 'August 2026',
+    question: 'What does a local student analyst record when screening a stock?',
+    limit: baruchScreeningPractice.finding + ' The manual provides no figures on paid subscriptions.' },
   { topic: 'customers', title: halalInvestingInterest.dataset.title, url: halalInvestingInterest.dataset.url,
     publisher: halalInvestingInterest.publisher, scope: halalInvestingInterest.scope, period: halalInvestingInterest.period,
     question: halalInvestingInterest.question,

@@ -12,6 +12,8 @@ The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-sp
 
 In the investing guide, choose Products, NYC demand or Launch checks and copy the address to share that section. The link keeps the selected product category. For example, `/nyc/investing?filter=screening#fi-checks` opens the launch checklist with screening tools selected.
 
+Under **NYC demand**, open city, state or wider market evidence to see the original sources and their limits. The [complete research notes](https://flowworkshop.vercel.app/nyc/investing/flow-nyc-halal-investing-research.txt) include every group and the default $10,000 fee example and can be saved without JavaScript.
+
 Choose **Compare annual costs** and tap or speak an example balance. The comparison and research downloads keep that balance. A [fund comparison at $25,000](https://flowworkshop.vercel.app/nyc/investing?filter=fund&balance=25000#fi-costs) shows the annual fund expense alongside the proposed screening subscription.
 
 Open the [sample screening explanation](https://flowworkshop.vercel.app/nyc/investing#fi-example-report) or the [sample change alert](https://flowworkshop.vercel.app/nyc/investing#fi-example-alert) to see what the proposed monthly service could provide. Both use a fictional company and can be downloaded as text. The facilitator gets a link to the report after completing the preference test.

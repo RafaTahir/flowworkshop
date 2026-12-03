@@ -25,7 +25,7 @@
 .fi-intro .fe-date { margin-bottom: 0; }
 .fi-example { margin-block: .5rem; }
 .fi-example summary { color: var(--fi-link); font-weight: 650; min-height: 44px; cursor: pointer; align-content: center; }
-.fi-example [id] { scroll-margin-block-start: 4rem; }
+.fi-example [id] { scroll-margin-block-start: 5rem; }
 .fi-example-body { padding: clamp(.75rem, 2vw, 1.25rem); background: var(--fi-panel); border: 1px solid var(--fi-border); border-radius: .625rem; }
 .fi-example-body .fe-tabs { margin: 0 0 .9rem; }
 .fi-example-body .fe-tabs button { min-height: 44px; }
@@ -184,7 +184,14 @@
 
 .fi-sources svg { flex-shrink: 0; }
 
-.fi-evidence-group > h3 { color: var(--fi-ink); font-size: 1.15rem; font-weight: 720; margin: 1.125rem 0 .5rem; }
+.fi-evidence-group { border-bottom: 1px solid var(--fi-border); }
+.fi-evidence-group > summary {
+  min-height: 48px; padding: .7rem .15rem; align-content: center;
+  color: var(--fi-link); cursor: pointer; scroll-margin-block-start: 5rem;
+}
+.fi-evidence-group > summary h3 { display: inline; font-size: 1.05rem; font-weight: 650; }
+.fi-evidence-group > summary small { display: inline-block; color: var(--fi-muted); font-size: .85rem; font-weight: 500; }
+.fi-evidence-group[open] > .fi-evidence-list { margin-bottom: .9rem; }
 .fi-evidence { display: flex; flex-direction: column; padding: 1rem 1.25rem .625rem; }
 .fi-evidence :is(h3, h4) { font-size: 1.1rem; line-height: 1.35; color: var(--fi-ink); font-weight: 700; }
 .fi-evidence > p { color: var(--fi-muted); margin: .375rem 0; }
