@@ -16,12 +16,17 @@ export function boroughInvestingPlanPath(borough: AtlasBoroughId) {
   return boroughInvestingPlansPath + '/' + borough;
 }
 
+const planFraming = new Set((
+  'i we am are would like want please can you get give open show take me us my our to a an the in for ' +
+  'build building create start starting launch launching entry business market plan checklist mobile app platform'
+).split(' '));
+
 export function spokenBoroughInvestingPlan(text: string): string | null {
-  let intent = text.normalize('NFKC').toLowerCase().replace(/\bqueen['’]s\b/g, 'queens').replace(/\b(i|we)['’]d\b/g, '$1 would')
+  let intent = text.normalize('NFKC').toLowerCase().replace(/\bqueen['’]s\b/g, 'queens')
+    .replace(/\b(i|we)['’]d\b/g, '$1 would').replace(/\bi['’]m\b/g, 'i am').replace(/\bwe['’]re\b/g, 'we are')
     .replace(/[^a-z0-9]+/g, ' ')
     .replace(/\b(?:new york(?: city)?|nyc|the borough of)\b/g, ' ')
-    .replace(/\b(?:i|we|would|like|want|please|can|you|get|give|open|show|take|me|us|my|our|to|a|an|the|in|for|launch|entry|business|market|plan|checklist|app)\b/g, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .split(/\s+/).filter(word => word && !planFraming.has(word)).join(' ');
   let borough: AtlasBoroughId | undefined;
   for (const row of boroughGeography) {
     const pattern = new RegExp('\\b' + row.name.toLowerCase() + '\\b');

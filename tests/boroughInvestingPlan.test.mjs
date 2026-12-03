@@ -15,6 +15,8 @@ test('an explicit NYC investing request opens the right launch plan after voice 
     assert.equal(spokenBoroughInvestingPlan('open my ' + borough.name + ' Islamic investment plan'), boroughInvestingPlanPath(borough.id));
   }
   assert.equal(spokenBoroughInvestingPlan("I'd like a Shariah-compliant stock trading app for Queens"), boroughInvestingPlanPath('queens'));
+  assert.equal(spokenBoroughInvestingPlan('I want to build a Shariah-compliant investing app in Brooklyn'), boroughInvestingPlanPath('brooklyn'));
+  assert.equal(spokenBoroughInvestingPlan('We’re launching a halal investing app in the Bronx'), boroughInvestingPlanPath('bronx'));
   for (const phrase of ['finance', 'stock screening', 'not a halal investing app', 'halal investing in Queens or Brooklyn',
     'a halal investing plan for Albany', 'Islamic banking', 'retail or halal investing', 'Brooklyn', '']) {
     assert.equal(spokenBoroughInvestingPlan(phrase), null, phrase);
