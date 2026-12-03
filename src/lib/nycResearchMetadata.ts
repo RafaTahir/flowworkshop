@@ -1,3 +1,5 @@
+import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute.ts';
+import { boroughGeography } from '../features/nyc/boroughAtlasRoute.ts';
 import { isNYCSectorCode, NYC_SECTOR_NAMES } from '../features/nyc/sectorNames.ts';
 
 const productionOrigin = 'https://flowworkshop.vercel.app';
@@ -41,9 +43,26 @@ const hubs = [
 ] as const;
 
 export function getNycResearchMetadata(route: string): NycResearchMetadata | null {
-  const path = route.replace(/^#/, '').split(/[?#]/, 1)[0].replace(/\/$/, '');
+  const [pathname, query] = route.replace(/^#/, '').split('#', 1)[0].split('?', 2);
+  const path = pathname.replace(/\/$/, '');
   const hub = hubs.find(candidate => candidate.path === path);
   if (hub) return { ...hub, title: hub.heading + ' · Flow' };
+
+  let boroughId: string | null = readBoroughInvestingPath(pathname);
+  if (path === '/entry/new-york') {
+    const params = new URLSearchParams(query);
+    if (params.get('industry') === '52') boroughId = params.get('borough');
+  }
+  const borough = boroughGeography.find(({ id }) => id === boroughId);
+  if (borough) {
+    const heading = borough.name + ' halal investing launch plan';
+    return {
+      path: boroughInvestingPlanPath(borough.id),
+      heading,
+      title: heading + ' · Flow',
+      description: `Read the 30-, 60-, and 90-day halal investing launch checklist for ${borough.name}. Explore local evidence, test a screening offer, and review pilot results.`,
+    };
+  }
 
   const code = /^\/nyc\/industries\/([^/]+)$/.exec(path)?.[1];
   if (!code || !isNYCSectorCode(code)) return null;
