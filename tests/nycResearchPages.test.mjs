@@ -342,7 +342,9 @@ test('each borough document shows all six tasks, local evidence and native next 
     for (const phase of plan.phases) {
       assert.ok(checklist.includes(`Day ${phase.day} · ${phase.title}`), documentPath);
       for (const step of phase.steps) {
-        assert.ok(checklist.includes(`<li><h4>${step.title}</h4><p>${step.detail}</p></li>`), step.title);
+        const ruleLink = step.id === 'requirements'
+          ? '<a href="/nyc/investing#fi-example-rule-change">See a screening rule change</a>' : '';
+        assert.ok(checklist.includes(`<li><h4>${step.title}</h4><p>${step.detail}</p>${ruleLink}</li>`), step.title);
       }
     }
     for (const finding of plan.findings) {
@@ -708,30 +710,43 @@ test('static screening examples use closed disclosures and direct links to the e
   const html = renderNycResearchPage(template, nycResearchPages[0]);
   const panel = html.match(/<details class="flow-screening-example"><summary>Preview the \$5 screening plan<\/summary>\s*<div id="fi-example" tabindex="-1">([\s\S]*?)<\/div><\/details>/)?.[1];
   assert.ok(panel);
-  assert.match(panel, /Proposed \$5 monthly plan · Fictional company and figures/);
+  assert.match(panel, /Proposed \$5 monthly plan · Fictional company and financial figures/);
 
   const views = [...panel.matchAll(/<details class="flow-screening-view"><summary>([^<]+)<\/summary>\s*<h2 id="([^"]+)" tabindex="-1">([^<]+)<\/h2>([\s\S]*?)<\/details>/g)];
+  assert.deepEqual(screeningExampleViews, ['report', 'alert', 'rule-change']);
+  assert.equal(screeningExampleDownloadPath('rule-change'), '/nyc/investing/examples/flow-sample-rule-change.txt');
   assert.equal(views.length, screeningExampleViews.length);
   for (const [index, view] of screeningExampleViews.entries()) {
-    const [, label, id, heading, content] = views[index];
+    const [, label, id, heading, markup] = views[index];
+    const content = markup.replaceAll('&amp;', '&').replaceAll('&#39;', "'");
     const option = screeningExampleOptions[view];
     const example = getScreeningExample(view);
     assert.equal(label, option.label);
     assert.equal(id, 'fi-example-' + view);
     assert.equal(heading, example.heading);
     assert.ok(content.includes(`href="${screeningExampleDownloadPath(view)}" download="${option.filename}">${option.downloadLabel}</a>`));
-    for (const text of [example.company, example.summary, example.period, example.status, example.scope]) assert.ok(content.includes(text));
-    assert.equal(content.match(/A stock can pass a Shariah screen and still lose value\./g)?.length, 1);
-    assert.equal(content.match(/Fictional reporting dates?/g)?.length, 1);
+    for (const text of [example.company, example.summary, example.period, example.status, example.scope, example.sourceNote]) {
+      assert.ok(content.includes(text), text);
+    }
     for (const { label, value, detail } of example.measures) {
       assert.ok(content.includes(`<dt>${label}</dt><dd><strong>${value}</strong> · ${detail}</dd>`));
     }
+    for (const source of example.sources) assert.ok(content.includes(`href="${source.url}">${source.title}</a> · ${source.detail}`));
     if (view === 'alert') assert.ok(content.includes(example.delivery));
+    if (view === 'rule-change') {
+      assert.match(content, /Published rule change · Effective after market close September 18, 2026/);
+      assert.match(content, /November 2026/);
+      assert.match(content, /fictional inputs/i);
+      assert.match(content, /32\.5%[\s\S]*Below 33%[\s\S]*Below 30%[\s\S]*32% upper buffer/);
+      assert.match(content, /after market close on September 18, 2026/);
+      assert.match(content, /methodology-sp-shariah-indices\.pdf#page=33/);
+      assert.doesNotMatch(content, /Fictional reporting dates?|SEC guide to financial statements/);
+    } else {
+      assert.equal(content.match(/A stock can pass a Shariah screen and still lose value\./g)?.length, 1);
+      assert.equal(content.match(/Fictional reporting dates?/g)?.length, 1);
+      assert.doesNotMatch(content, /S&P DJI screening update|September 18, 2026/);
+    }
   }
-
-  const { sourceNote, sources } = getScreeningExample('report');
-  assert.ok(panel.includes(sourceNote));
-  for (const source of sources) assert.ok(panel.includes(`href="${source.url}">${source.title}</a> · ${source.detail}`));
 });
 
 test('in-app research navigation replaces previous tags and restores default metadata for private routes', () => {
@@ -900,7 +915,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
     await assertFieldCardResponses(base);
-    for (const path of [checklistPath, screeningExampleDownloadPath('report'), sectorBriefs[0].path, boroughPlans[0].path,
+    for (const path of [checklistPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
       atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath, scopedPaidPilots[0].worksheetPath]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);

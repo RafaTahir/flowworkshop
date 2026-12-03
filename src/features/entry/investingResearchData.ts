@@ -167,13 +167,14 @@ export const investingProducts: InvestingProduct[] = [
       source('Musaffa wrap fee brochure', 'https://musaffa.com/assets/20260518_Musaffa-Wrap-Fee-Program-Brochure.pdf')],
   },
   {
-    name: 'SPUS', kind: 'fund', price: '0.45% annual fund operating expenses', period: 'March 30, 2026 summary prospectus',
+    name: 'SPUS', kind: 'fund', price: '0.45% annual fund operating expenses', period: 'March 30, 2026 summary prospectus · November 2026 index methodology',
     summary: 'Buy shares in a US fund that tracks a Shariah-screened stock index.',
-    service: 'A US equity ETF listed on NYSE Arca that tracks the S&P 500 Shariah Industry Exclusions Index. Shares trade through brokerages that support the fund.',
+    service: 'SPUS trades on NYSE Arca through brokerages that offer the fund. Its benchmark, the S&P 500 Shariah Industry Exclusions Index, starts with the S&P 500 Shariah and excludes aerospace and defense, financial exchanges and data, and transaction and payment processing services.',
     cost: 'At a steady $10,000, 0.45% is about $45/year in fund expenses. Broker charges and the bid–ask spread can affect the total cost.',
     question: 'What does the methodology screen out, and will my broker charge to hold, buy, or sell this fund?',
     sources: [source('SPUS summary prospectus (SEC EDGAR)', 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm'),
-      source('SP Funds holdings and fund documents', 'https://www.sp-funds.com/spus/')],
+      source('SP Funds holdings and fund documents', 'https://www.sp-funds.com/spus/'),
+      source('S&P benchmark industry exclusions, November 2026', 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf#page=10')],
   },
   {
     name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',

@@ -19,6 +19,7 @@ test('every investing checklist carries its own borough evidence, commercial tes
     assert.match(text, /sec\.gov\/resources-small-businesses\/capital-raising-building-blocks\/broker-dealers/);
     assert.match(text, /nysenate\.gov\/legislation\/laws\/GBS\/359-EEE/);
     assert.ok(text.split('\n').includes('Compare paid pilot results · https://flowworkshop.vercel.app/nyc/investing/paid-pilots/' + borough.id));
+    assert.ok(text.split('\n').includes('See a screening rule change · https://flowworkshop.vercel.app/nyc/investing#fi-example-rule-change'));
     for (const event of atlas.financeEvents) {
       assert.equal(text.includes(event.title), event.boroughFips === borough.fips, borough.name + ' · ' + event.title);
       if (event.boroughFips === borough.fips) assert.ok(text.includes(event.source.url));

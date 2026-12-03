@@ -6,6 +6,7 @@ import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
+import { screeningRuleChangeLink } from './screeningExample.ts';
 import type { Finding, Phase } from './actionPlan.ts';
 
 const guide = 'https://flowworkshop.vercel.app/nyc/investing';
@@ -24,7 +25,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
       { id: 'alternatives', title: 'Compare the tools people already use', detail: 'Compare a screener such as Zoya, a self-directed broker and a managed service. Record where each gets its screening rules, who places trades and what a customer pays.' },
     ] },
     { day: 60, title: 'Prepare a paid screening pilot', deliverable: 'A reviewed offer and a dated record of people offered the subscription and first payments.', steps: [
-      { id: 'requirements', title: 'Review the screen and the investing service', detail: 'Document the financial data, Shariah standard, reviewer and update schedule. Have counsel review paid reports and personalized recommendations. For trading, identify the executing broker and custodian.' },
+      { id: 'requirements', title: 'Review the screen and the investing service', detail: 'Record the financial data, Shariah rulebook version, effective date, reviewer and update schedule. Explain whether the figures or the rule changed. Have counsel review paid reports and personalized recommendations. For trading, identify the executing broker and custodian.' },
       { id: 'pilot', title: 'Offer one clearly priced pilot', detail: 'Show the free option, monthly price, what the report includes, any deposit minimum and how to cancel. Set a decision threshold before launch. Count eligible people shown the offer and verified first payments.' },
     ] },
     { day: 90, title: 'Decide whether to expand', deliverable: 'A borough launch decision supported by first payments, renewal eligibility and acquisition cost.', steps: [
@@ -61,6 +62,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'TOOLS FOR THIS PILOT',
     'Compare products and fees · ' + guide + '#fi-products',
     'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
+    screeningRuleChangeLink.title + ' · https://flowworkshop.vercel.app' + screeningRuleChangeLink.url,
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',

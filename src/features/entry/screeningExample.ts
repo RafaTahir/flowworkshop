@@ -1,17 +1,19 @@
-export const screeningExampleViews = ['report', 'alert'] as const;
+export const screeningExampleViews = ['report', 'alert', 'rule-change'] as const;
 export type ScreeningExampleView = typeof screeningExampleViews[number];
 export const screeningExamplePlan = 'Proposed $5 monthly plan';
+export const screeningRuleChangeLink = { title: 'See a screening rule change', url: '/nyc/investing#fi-example-rule-change' } as const;
 
 export const screeningExampleOptions = {
   report: { label: 'Screening explanation', filename: 'flow-sample-screening-report.txt', downloadLabel: 'Download sample report' },
   alert: { label: 'Change alert', filename: 'flow-sample-change-alert.txt', downloadLabel: 'Download sample alert' },
+  'rule-change': { label: 'Rule change', filename: 'flow-sample-rule-change.txt', downloadLabel: 'Download rule change example' },
 } as const;
 
 export function screeningExampleDownloadPath(view: ScreeningExampleView) {
   return '/nyc/investing/examples/' + screeningExampleOptions[view].filename;
 }
 
-export const screeningExampleSources = [
+const backgroundSources = [
   {
     title: 'SEC guide to financial statements',
     url: 'https://www.sec.gov/about/reports-publications/beginners-guide-financial-statements',
@@ -29,20 +31,44 @@ export const screeningExampleSources = [
   },
 ] as const;
 
+const spShariahMethodology = 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf';
+const ruleChangeSources = [
+  {
+    title: 'S&P DJI screening update announcement · August 20, 2026',
+    url: 'https://www.spglobal.com/spdji/en/documents/indexnews/announcements/20260820-1484595/1484595_sp-shariah-indices-update-20260820.pdf#page=2',
+    detail: 'Announces the rebalance before market open on September 21, 2026. In a July 2026 comparison of 21,299 stocks across the affected indexes, 11,661 met the previous criteria and 9,809 met the updated criteria after the leverage and cash changes.',
+  },
+  {
+    title: 'S&P Shariah Indices Methodology · Accounting screens',
+    url: spShariahMethodology + '#page=8',
+    detail: 'The November 2026 rulebook explains the leverage and cash calculations and the two-percentage-point buffer.',
+  },
+  {
+    title: 'S&P Shariah Indices Methodology · Change history',
+    url: spShariahMethodology + '#page=33',
+    detail: 'The appendix records the change effective after market close on September 18, 2026 and compares the previous and updated tests.',
+  },
+] as const;
+
+export const screeningExampleSources = [...backgroundSources, ...ruleChangeSources] as const;
+
 const earlier = { date: 'March 31, 2026', debt: 18, assets: 120 };
 const latest = { date: 'June 30, 2026', debt: 24, assets: 120, marketValue: 160 };
+const ruleChange = { debtBillions: 6.5, averageEquityBillions: 20, previousThreshold: 33, updatedThreshold: 30, bufferPoints: 2 };
 
 const earlierDebtShare = 100 * earlier.debt / earlier.assets;
 const latestDebtShare = 100 * latest.debt / latest.assets;
 const marketValueDebtShare = 100 * latest.debt / latest.marketValue;
 const debtShareChange = latestDebtShare - earlierDebtShare;
+const ruleChangeDebtShare = 100 * ruleChange.debtBillions / ruleChange.averageEquityBillions;
+const ruleChangeBufferLimit = ruleChange.updatedThreshold + ruleChange.bufferPoints;
 
 const sharedExample = {
   company: 'Example Company',
   status: 'Pending human review',
   scope: 'This example illustrates one financial measure. A full review also checks business activity and applies the other criteria in the chosen rulebook. A stock can pass a Shariah screen and still lose value.',
   sourceNote: 'These references explain the concepts. Flow created the company, dates, and figures for this example.',
-  sources: screeningExampleSources,
+  sources: backgroundSources,
 } as const;
 
 const views = {
@@ -81,6 +107,32 @@ const views = {
       },
     ],
     delivery: 'This alert is a preview. Notification delivery is disabled.',
+  },
+  'rule-change': {
+    heading: 'When the screening rule changes',
+    period: 'Published rule change · Effective after market close September 18, 2026',
+    summary: 'S&P Dow Jones Indices changed its leverage rule. Both comparisons use the same fictional inputs. Assume Example Company was compliant at the prior review and is subject to the accounting screens.',
+    measures: [
+      {
+        label: 'Debt as a share of average market value of equity',
+        value: `${ruleChangeDebtShare}%`,
+        detail: `$${ruleChange.debtBillions} billion ÷ $${ruleChange.averageEquityBillions} billion in 36-month average market value of equity`,
+      },
+      {
+        label: 'Previous leverage threshold',
+        value: `Below ${ruleChange.previousThreshold}%`,
+        detail: 'The fictional ratio clears the previous leverage test.',
+      },
+      {
+        label: 'Updated leverage threshold',
+        value: `Below ${ruleChange.updatedThreshold}%`,
+        detail: `The fictional ratio fails the updated leverage test because it exceeds the ${ruleChangeBufferLimit}% upper buffer for a previously compliant stock.`,
+      },
+    ],
+    scope: 'This example covers one leverage test. A full review checks business activity and the separate cash ratio. Index membership also depends on index eligibility and the provider’s decisions.',
+    sourceNote: 'The rule and its effective date are published by S&P Dow Jones Indices. The company, prior review result, and financial inputs are fictional.',
+    sources: ruleChangeSources,
+    delivery: null,
   },
 } as const;
 
