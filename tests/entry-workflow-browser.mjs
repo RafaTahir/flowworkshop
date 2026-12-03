@@ -63,7 +63,7 @@ try {
     await noOverflow();
     await page.getByRole('link',{name:'Open the industry evidence'}).click();
     await page.getByRole('heading',{name:'Finance and Insurance',exact:true}).waitFor();
-    const nonemployerButton = page.getByRole('button',{name:'Nonemployers',exact:true});
+    const nonemployerButton = page.getByRole('button',{name:'Businesses without paid employees',exact:true});
     await nonemployerButton.press('Enter');
     assert.equal(await nonemployerButton.getAttribute('aria-pressed'), 'true');
     const nonemployerTable = page.getByRole('region',{name:'Borough nonemployer table'});

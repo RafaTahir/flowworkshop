@@ -3,11 +3,25 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
-const bundle = await build({ stdin: { contents: "export * from './src/features/entry/selection'; export * from './src/data/globeCities';", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', write: false });
+const bundle = await build({ stdin: { contents: "export * from './src/features/entry/selection'; export * from './src/data/globeCities'; export { industryVoiceChoice } from './src/features/nyc/industryVoice';", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', write: false });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(createRequire(import.meta.url), mod, mod.exports);
 const { cityChoices, resolveSpokenChoice, resolveNycIndustryChoice, industryChoices, GLOBE_CITIES } = mod.exports;
 const industries = industryChoices(GLOBE_CITIES.find(city => city.id === 'new-york'));
+
+test('NYC industry evidence accepts everyday no-employee measures, alone or with one named sector', () => {
+  const { industryVoiceChoice } = mod.exports;
+  for (const phrase of ['businesses without employees', 'businesses without paid employees', 'self-employed',
+    'show me businesses with no paid employees', 'non-employers please', 'nonemployers']) {
+    assert.deepEqual(industryVoiceChoice(phrase), { measure: 'nonemployers' }, phrase);
+  }
+  assert.deepEqual(industryVoiceChoice('self employed in finance'), { measure: 'nonemployers', sector: '52' });
+  assert.deepEqual(industryVoiceChoice('businesses without employees for retail'), { measure: 'nonemployers', sector: '44-45' });
+  assert.deepEqual(industryVoiceChoice('change in jobs for finance'), { measure: 'jobsTrend', sector: '52' });
+  for (const phrase of ['not self-employed', 'businesses without employees or payroll employers', 'self employed in finance or retail']) {
+    assert.equal(industryVoiceChoice(phrase), null, phrase);
+  }
+});
 
 function check(phrase, choices, certain, expectedIds) {
   const result = resolveSpokenChoice(phrase, choices);

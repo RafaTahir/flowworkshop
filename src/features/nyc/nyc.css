@@ -156,6 +156,9 @@ html.light .nyc-research {
 .nyc-table-wrap caption { padding: .875rem 1rem; color: var(--nyc-muted); text-align: left; font-size: .8125rem; }
 .nyc-table-wrap :is(th, td) { padding: .65rem 1rem; border-top: 1px solid var(--nyc-line); text-align: right; white-space: nowrap; }
 .nyc-table-wrap th:first-child { text-align: left; }
+.nyc-nes-table table { width: 100%; }
+.nyc-nes-table :is(th, td) { white-space: normal; }
+.nyc-nes-table td small { display: block; margin-top: .15rem; color: var(--nyc-muted); }
 .nyc-dynamics-summary { margin: .75rem 0; max-width: 66ch; }
 .nyc-dynamics-table table { width: 100%; table-layout: fixed; }
 .nyc-dynamics-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
@@ -294,6 +297,7 @@ html.light .nyc-research {
 }
 
 @media (max-width: 480px) {
+  .nyc-nes-table :is(th, td) { padding: .65rem .35rem; }
   .nyc-jobs-table :is(table, caption, thead, tbody, tfoot) { display: block; }
   .nyc-jobs-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nyc-jobs-table :is(th, td) { text-align: left; padding: .4rem .45rem; }

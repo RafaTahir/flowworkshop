@@ -6,14 +6,15 @@ import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDow
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
-import { resolveSpokenChoice } from '../entry/selection';
+import { industryVoiceChoice } from './industryVoice';
+import { NYC_NES_METHOD_SOURCES } from './nonemployer';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { resolveAtlasSpeech } from './boroughAtlasSpeech';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
 import {
-  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, isNYCSectorCode, NYC_SECTOR_NAMES,
+  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, NYC_SECTOR_NAMES,
   type IndustryMeasure, type NYCSectorCode,
 } from './sectorNames';
 import { businessDynamicsReading } from './businessDynamicsReading';
@@ -166,26 +167,32 @@ function IndustryCompetition({ brief, measure, onChoose }: {
 function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief }) {
   const outsideScope = nonemployer.rows.every(row => row.status === 'outside scope');
   return <>
-    {!outsideScope && <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Borough nonemployer table">
+    <h4>{industryMeasures.nonemployers}</h4>
+    {!outsideScope && <p>These figures count businesses, including those run by self-employed owners. Annual receipts are the revenue they took in before expenses.</p>}
+    {!outsideScope && <div className="nyc-table-wrap nyc-nes-table" tabIndex={0} role="region" aria-label="Borough nonemployer table">
       <table>
-        <caption>U.S. Census Bureau · {NYC_NES_YEAR} · Annual receipts in current USD</caption>
-        <thead><tr><th scope="col">Borough</th><th scope="col">Nonemployer establishments</th><th scope="col">Annual receipts</th><th scope="col">Receipts noise</th></tr></thead>
+        <caption>{NYC_NES_YEAR} U.S. Census Bureau · Receipts in U.S. dollars</caption>
+        <thead><tr><th scope="col">Borough</th><th scope="col">Businesses</th><th scope="col">Annual receipts</th></tr></thead>
         <tbody>{nonemployer.rows.map(row => <tr key={row.countyFips}>
           <th scope="row">{NYC_BOROUGHS.find(borough => borough.fips === row.countyFips)?.name}</th>
           {row.status === 'published' ? <>
-            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}</td><td>{NYC_NES_NOISE[row.receiptsNoise]}</td>
-          </> : <td colSpan={3}>No published row</td>}
+            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}
+              <small>{NYC_NES_NOISE[row.receiptsNoise]}</small></td>
+          </> : <td colSpan={2}>No published row</td>}
         </tr>)}</tbody>
         <tfoot><tr><th scope="row">Five-borough sum</th>
-          <td>{numeric(nonemployer.totals.establishments)}</td><td>{numeric(nonemployer.totals.annualReceiptsUsd, usd)}</td><td>—</td>
+          <td>{numeric(nonemployer.totals.establishments)}</td><td>{numeric(nonemployer.totals.annualReceiptsUsd, usd)}</td>
         </tr></tfoot>
       </table>
     </div>}
+    {!outsideScope && <p className="nyc-subtle">Census adjusts receipts to protect business privacy. The noise level under each borough’s receipts gives the size of that adjustment.</p>}
     {nonemployer.scope && <p className="nyc-subtle">{nonemployer.scope}</p>}
-    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[0]}</p>}
-    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[1]}</p>}
     {nonemployer.rows.some(row => row.status === 'not published') && <p className="nyc-subtle">{NYC_NES_NOTES[3]} The five-borough sum requires all five county values.</p>}
-    <ul className="nyc-inline-sources"><li>{sourceLink(NYC_NES_SOURCE)}</li></ul>
+    <details className="nyc-sources">
+      <summary>Census sources and coverage</summary>
+      {!outsideScope && <><p>{NYC_NES_NOTES[0]}</p><p>{NYC_NES_NOTES[1]}</p></>}
+      <ul className="nyc-source-list">{[NYC_NES_SOURCE, ...NYC_NES_METHOD_SOURCES].map(source => <li key={source.id}>{sourceLink(source)}</li>)}</ul>
+    </details>
   </>;
 }
 
@@ -247,45 +254,6 @@ function HouseholdNotes() {
       <li>{sourceLink(NYC_SOURCES.acsPrecision)}</li>
     </ul>
   </>;
-}
-
-const SPOKEN_ALIASES: Record<string, string> = {
-  farming: '11', mining: '21', energy: '22', construction: '23', manufacturing: '31-33', wholesale: '42',
-  retail: '44-45', grocery: '44-45', logistics: '48-49', transportation: '48-49', software: '51',
-  finance: '52', insurance: '52', 'real estate': '53', consultancy: '54', consulting: '54', headquarters: '55',
-  cleaning: '56', waste: '56', 'administrative support': '56', education: '61', tutoring: '61', health: '62', healthcare: '62',
-  arts: '71', recreation: '71', restaurant: '72', restaurants: '72', catering: '72', hospitality: '72',
-  salon: '81', salons: '81', government: '92', procurement: '92',
-  'non employers': 'nonemployers', 'non employer businesses': 'nonemployers', 'change in payroll jobs': 'jobsTrend',
-  'job growth': 'jobsTrend', 'job change': 'jobsTrend', 'job trends': 'jobsTrend', 'employer openings and closings': 'openings',
-};
-
-const industrySpeechOptions = [
-  ...NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title })),
-  ...Object.entries(industryMeasures).map(([id, label]) => ({ id, label })),
-];
-const industrySpeechAliases = Object.keys(SPOKEN_ALIASES).map(label => ({ id: label, label }));
-
-function spokenIndustryOption(phrase: string) {
-  const option = resolveSpokenChoice(phrase, industrySpeechOptions);
-  if (option.certain) return option.choices[0].id;
-  const alias = resolveSpokenChoice(phrase, industrySpeechAliases);
-  return alias.certain ? SPOKEN_ALIASES[alias.choices[0].id] : '';
-}
-
-function isIndustryMeasure(id: string): id is IndustryMeasure {
-  return Object.prototype.hasOwnProperty.call(industryMeasures, id);
-}
-
-function industryVoiceChoice(phrase: string): { sector?: NYCSectorCode; measure?: IndustryMeasure } | null {
-  const single = spokenIndustryOption(phrase);
-  if (isNYCSectorCode(single)) return { sector: single };
-  if (isIndustryMeasure(single)) return { measure: single };
-  const parts = phrase.split(/\s+for\s+/i);
-  if (parts.length !== 2) return null;
-  const measure = spokenIndustryOption(parts[0]);
-  const sector = spokenIndustryOption(parts[1]);
-  return isIndustryMeasure(measure) && isNYCSectorCode(sector) ? { sector, measure } : null;
 }
 
 const industryDirectory = getNycResearchMetadata('/nyc/industries')!;

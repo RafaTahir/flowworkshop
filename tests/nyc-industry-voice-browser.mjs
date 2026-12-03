@@ -54,7 +54,7 @@ try {
   assert.equal(page.url(), base + '72');
   for (const [phrase, query, label] of [
     ['show me the change in jobs', '?measure=jobsTrend', 'Change in jobs'],
-    ['non-employers please', '?measure=nonemployers', 'Nonemployers'],
+    ['non-employers please', '?measure=nonemployers', 'Businesses without paid employees'],
     ['payroll employers', '', 'Payroll employers'],
     ['openings and closings', '?measure=openings', 'Openings and closings'],
   ]) {

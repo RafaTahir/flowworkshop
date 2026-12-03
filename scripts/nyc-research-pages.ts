@@ -28,17 +28,17 @@ import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilo
 import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
-import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
-import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
+import type { BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
-import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
+import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
-import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief, type NYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
+import { NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR } from '../src/features/nyc/nonemployer.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
@@ -61,7 +61,8 @@ type ResearchContent = {
   boroughPlan?: ReturnType<typeof buildBoroughInvestingPlan>;
   screeningBorough?: AtlasBoroughId;
   businessDynamics?: BusinessDynamics;
-  jobsTrend?: ReturnType<typeof getJobsTrend>;
+  jobsTrend?: NYCSectorBrief['jobsTrend'];
+  nonemployer?: NYCSectorBrief['nonemployer'];
 };
 type ResearchPage = NycResearchMetadata & ResearchContent;
 
@@ -235,12 +236,15 @@ export const nycResearchPages: readonly ResearchPage[] = [
     sources: [procurementReport.source, ...procurementReport.references],
   }),
   ...NYC_SECTORS.map((sector, index) => {
-    const suppliers = getCertifiedSupplierLookup(sector.code);
+    const brief = getNYCSectorBrief(sector.code);
+    if (!brief) throw new Error('Missing sector brief for NAICS ' + sector.code);
+    const suppliers = brief.certifiedSuppliers;
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
       briefDownload: { title: 'Download brief', url: industryBriefDownloadPath(sector.code), download: industryBriefFilename(sector.code) },
-      businessDynamics: getBusinessDynamics(sector.code),
-      jobsTrend: getJobsTrend(sector.code),
+      businessDynamics: brief.businessDynamics,
+      jobsTrend: brief.jobsTrend,
+      nonemployer: brief.nonemployer,
       details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.coverage, suppliers.scope],
       sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
@@ -463,7 +467,7 @@ function employerDynamicsMarkup(data: BusinessDynamics) {
     ${linkList(data.sources)}</details>`;
 }
 
-function jobsTrendMarkup(data: ReturnType<typeof getJobsTrend>) {
+function jobsTrendMarkup(data: NYCSectorBrief['jobsTrend']) {
   const { summary, scope, note, rows, totals } = jobsTrendReading(data);
   const tableRow = (name: string, values: typeof totals) => `<tr><th scope="row">${escapeHtml(name)}</th><td>${escapeHtml(values.prior)}</td><td>${escapeHtml(values.current)}</td><td>${escapeHtml(values.change)}</td></tr>`;
   return `<details class="flow-jobs-trend"><summary>${jobsTrendHeading}</summary>
@@ -472,6 +476,32 @@ function jobsTrendMarkup(data: ReturnType<typeof getJobsTrend>) {
     <tbody>${rows.map(row => tableRow(row.borough, row)).join('')}</tbody>
     <tfoot>${tableRow('Five-borough sum', totals)}</tfoot></table>
     ${paragraphs([note])}<details><summary>Employment sources</summary>${linkList(data.sources)}</details></details>`;
+}
+
+function nonemployerMarkup(data: NYCSectorBrief['nonemployer']) {
+  const { rows, scope, totals } = data;
+  const outsideScope = rows.every(row => row.status === 'outside scope');
+  const sources = [NYC_NES_SOURCE, ...NYC_NES_METHOD_SOURCES];
+  const summary = '<summary>Businesses without paid employees</summary>';
+  if (outsideScope) return `<details class="flow-nonemployers">${summary}${paragraphs(scope ? [scope] : [])}${linkList(sources)}</details>`;
+
+  const count = new Intl.NumberFormat('en-US');
+  const receipts = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const format = (value: number | null, formatter: Intl.NumberFormat) => value === null ? 'Unavailable' : formatter.format(value);
+  const tableRows = rows.map(row => {
+    const borough = boroughGeography.find(item => item.fips === row.countyFips)!;
+    const values = row.status === 'published'
+      ? `<td>${count.format(row.establishments)}</td><td>${receipts.format(row.annualReceiptsUsd)}<small>${NYC_NES_NOISE[row.receiptsNoise]}</small></td>`
+      : '<td colspan="2">No published row</td>';
+    return `<tr><th scope="row">${escapeHtml(borough.name)}</th>${values}</tr>`;
+  });
+  return `<details class="flow-nonemployers">${summary}
+    <table><caption>U.S. Census Bureau · ${NYC_NES_YEAR} · Gross receipts in current USD</caption>
+    <thead><tr><th scope="col">Borough</th><th scope="col">Business count</th><th scope="col">Annual receipts</th></tr></thead>
+    <tbody>${tableRows.join('')}</tbody><tfoot><tr><th scope="row">Five-borough sum</th>
+    <td>${format(totals.establishments, count)}</td><td>${format(totals.annualReceiptsUsd, receipts)}</td></tr></tfoot></table>
+    ${paragraphs([...(scope ? [scope] : []), ...NYC_NES_NOTES, 'The five-borough sum requires a published value for each borough.'])}
+    ${linkList(sources)}</details>`;
 }
 
 function annualCostMarkup() {
@@ -714,10 +744,13 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       :is(.flow-screening-view, .flow-cash-settings) dl > div + div { margin-block-start: .55rem; }
       :is(.flow-screening-view, .flow-cash-settings) dd { margin-inline-start: 0; }
       :is(.flow-screening-view, .flow-cash-settings) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) summary { min-height: 44px; font-weight: 650; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th:first-child,caption) { text-align: left; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th:first-child,caption) { text-align: left; }
+      .flow-nonemployers :is(th,td) { padding-inline: .25rem; vertical-align: top; }
+      .flow-nonemployers thead th:last-child { width: 44%; }
+      .flow-nonemployers td small { display: block; }
       .flow-city-buyer-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
       .flow-city-buyer-table caption { margin-top: 1rem; font-weight: 650; text-align: left; }
       .flow-city-buyer-table :is(th,td) { padding: .35rem; border-bottom: 1px solid #ccdad1; overflow-wrap: anywhere; text-align: right; vertical-align: top; }
@@ -736,6 +769,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.path === buyerBriefPath ? cityBuyersMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
+    ${page.nonemployer ? nonemployerMarkup(page.nonemployer) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
