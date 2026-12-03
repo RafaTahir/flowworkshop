@@ -5,6 +5,7 @@ import { getBusinessDynamics } from './businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from './businessDynamicsReading.ts';
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
+import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 import { householdSpending } from './householdSpending.ts';
 import { affiliationSummary } from './boroughAffiliation.ts';
@@ -368,7 +369,7 @@ export function getNYCAtlasBrief(): NYCAtlasBrief {
     'boundaries', 'geosearch', 'population', 'censusRights', 'qcew', 'qcewDisclosure', 'blsRights', 'cityRights',
     'rights', 'ifn', 'baruch', 'baruchVenue', 'mcn', 'usbcci', 'usbcciVenue', 'habibiTech', 'counseling', 'arivaCounseling', 'arivaLocations',
     'queensMuseumProgram', 'queensMuseumRecap', 'queensMuseumMap',
-    'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling',
+    'restorationCounseling', 'restorationLocations', 'urbanUpboundCounseling', 'neighborhoodTrustCounseling', 'statenIslandFinancialEducation',
     ...HOUSEHOLD_SOURCE_KEYS,
   ] as const;
   const keySources = new Set<NYCSourceKey>([...relevant, ...MARKET_OPPORTUNITIES.flatMap(item => item.sources)]);
@@ -532,6 +533,10 @@ export function formatNYCAtlasBrief(): string {
       counseling.offering,
       ...counseling.sources.map(item => item.url),
     ].join('\n')),
+    '',
+    statenIslandFinancialEducation.title,
+    statenIslandFinancialEducation.period,
+    statenIslandFinancialEducation.finding,
     '',
     ...householdExport(brief.activity.map(row => row.households)),
     '',

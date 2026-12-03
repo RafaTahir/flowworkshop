@@ -30,6 +30,7 @@ import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
 type Link = { title: string; url: string; download?: string };
@@ -114,13 +115,14 @@ const hubs: readonly ResearchPage[] = [
       NYC_SOURCES.usbcci.scope,
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
+      `${statenIslandFinancialEducation.title} · ${statenIslandFinancialEducation.period}. ${statenIslandFinancialEducation.finding}`,
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
       atlas.religion.congregations,
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
-      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.statenIslandFinancialEducation, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
       { title: 'Open the investing guide', url: '/nyc/investing' },

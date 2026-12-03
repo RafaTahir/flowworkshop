@@ -408,7 +408,7 @@ type AtlasRow = typeof atlas.activity[number];
 const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; columns: string[]; values: (row: AtlasRow) => (string | number)[] }> = {
   affiliation: { caption: 'PRRI’s 2023 model of adult Muslim affiliation, compared with its rounded NYC estimate.',
     columns: ['Compared with 3% citywide'], values: row => [affiliationComparison[row.borough.id]] },
-  finance: { caption: 'Programs documented in this guide. Attendance and subscription demand require separate evidence.',
+  finance: { caption: 'Programs documented in each borough. Where participants live and what they would pay require separate evidence.',
     columns: ['Programs listed'], values: row => [programsFor(row.borough.fips).length || 'Awaiting evidence'] },
   counseling: { caption: 'One publicly listed financial counseling service per borough.',
     columns: ['Provider or host site', 'Published address'], values: row => [row.counseling.venue, row.counseling.address] },

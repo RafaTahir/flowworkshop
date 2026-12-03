@@ -9,6 +9,7 @@ import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { queensMuseumWorkshopFinding } from '../nyc/queensMuseumWorkshop.ts';
+import { statenIslandFinancialEducation } from '../nyc/statenIslandFinancialEducation.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
@@ -84,7 +85,7 @@ export function annualFeeHeading(balance: AnnualBalance) {
 export function annualComparisonFor(filter: InvestingFilter, balance: AnnualBalance) {
   return annualCostRows(balance).filter(row => row.proposed || filter === 'all' || row.kind === filter);
 }
-export const investingDemandNote = 'The local activity helps identify places to learn from. NYC subscription uptake and willingness to pay still need direct testing.';
+export const investingDemandNote = 'Local programs show what organizers offered and where. The reported attendance and registration figures describe individual events. NYC subscription uptake and willingness to pay for stock screening still need direct testing.';
 
 export const investingProducts: InvestingProduct[] = [
   {
@@ -200,6 +201,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
       question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
       sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
+    statenIslandFinancialEducation,
   ] },
   { title: 'What New York State respondents reported', findings: [
     { title: halalInvestingInterest.title, period: halalInvestingInterest.period + ' · ' + halalInvestingInterest.scope,
