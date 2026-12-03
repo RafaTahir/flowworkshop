@@ -7,11 +7,13 @@ const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT 
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const atlasPath = '/nyc/muslim-markets?borough=queens';
 const financePlan = '/#/entry/new-york?industry=52';
-const queensPlan = financePlan + '&borough=queens';
+const launchPlans = '/nyc/investing/launch-plans/';
+const queensPlan = launchPlans + 'queens';
+const legacyQueensPlan = financePlan + '&borough=queens';
 const queensPublicLink = 'https://flowworkshop.vercel.app' + queensPlan;
 const queensHeading = 'Queens halal investing launch plan';
 const filename = 'flow-nyc-queens-halal-investing-plan.txt';
-const downloadPath = '/nyc/investing/launch-plans/' + filename;
+const downloadPath = launchPlans + filename;
 const firstTask = 'Test free screening against the $5 option';
 const taskIds = ['customers', 'alternatives', 'requirements', 'pilot', 'results', 'decision'];
 const browser = await chromium.launch({
@@ -19,9 +21,9 @@ const browser = await chromium.launch({
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
 });
 
-async function withGuest(width, exercise) {
+async function withGuest(width, exercise, { javaScriptEnabled = true } = {}) {
   const context = await browser.newContext({
-    acceptDownloads: true, serviceWorkers: 'block', viewport: { width, height: 844 }, reducedMotion: 'reduce',
+    javaScriptEnabled, acceptDownloads: true, serviceWorkers: 'block', viewport: { width, height: 844 }, reducedMotion: 'reduce',
   });
   try {
     await context.route('**/*', route => {
@@ -51,14 +53,15 @@ async function progress(page, count) {
   assert.deepEqual(await Promise.all(tasks.map(task => task.getAttribute('aria-labelledby'))), taskIds.map(id => 'task-' + id));
 }
 
-async function downloadPlan(page) {
-  const [file] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download plan', exact: true }).click(),
-  ]);
+async function captureDownload(page, control) {
+  const [file] = await Promise.all([page.waitForEvent('download'), control.click()]);
   assert.equal(file.suggestedFilename(), filename);
   assert.equal(await file.failure(), null);
   return readFile(await file.path());
+}
+
+function downloadPlan(page) {
+  return captureDownload(page, page.getByRole('button', { name: 'Download plan', exact: true }));
 }
 
 function queensAtlasLink(page) {
@@ -83,9 +86,23 @@ try {
   const blankText = blank.toString();
   assert.match(blankText, /^Queens, New York City \/ Halal investing launch plan$/m);
   assert.match(blankText, /\n0 of 6 tasks complete\n/);
-  assert.ok(blankText.includes('[ ] ' + firstTask));
-  assert.equal((blankText.match(/^\[ \]/gm) ?? []).length, 6);
+  const blankTasks = [...blankText.matchAll(/^\[ \] (.+)$/gm)].map(task => task[1]);
+  assert.equal(blankTasks.length, 6);
+  assert.equal(blankTasks[0], firstTask);
   assert.ok(blankText.includes('https://flowworkshop.vercel.app' + atlasPath));
+
+  await withGuest(320, async page => {
+    await page.goto(origin + queensPlan, { waitUntil: 'domcontentloaded' });
+    const main = page.getByRole('main');
+    await main.getByRole('heading', { level: 1, name: queensHeading, exact: true }).waitFor();
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), queensPublicLink);
+    for (const title of blankTasks) await main.getByText(title, { exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const nativeDownload = main.getByRole('link', { name: 'Download the unfilled Queens plan', exact: true });
+    assert.equal(await nativeDownload.getAttribute('href'), downloadPath);
+    assert.equal(await nativeDownload.getAttribute('download'), filename);
+    assert.deepEqual(await captureDownload(page, nativeDownload), blank);
+  }, { javaScriptEnabled: false });
 
   let copiedPath;
   await withGuest(390, async page => {
@@ -140,7 +157,7 @@ try {
 
     for (const [path, heading] of [
       [financePlan, 'New York City'],
-      [financePlan + '&borough=bronx', /^(The )?Bronx halal investing launch plan$/i],
+      [launchPlans + 'bronx', /^(The )?Bronx halal investing launch plan$/i],
     ]) {
       await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor();
@@ -155,8 +172,10 @@ try {
     await expectQueensPlan(page, 0);
     await page.getByRole('button', { name: 'Save plan', exact: true, pressed: false }).waitFor();
     assert.deepEqual(await downloadPlan(page), blank);
+    await page.goto(origin + legacyQueensPlan, { waitUntil: 'domcontentloaded' });
+    await expectQueensPlan(page, 0);
   });
-  console.log('Queens atlas round trip, copied recipient link, six-task progress, isolated saves, and blank download parity passed.');
+  console.log('Queens atlas round trip, canonical and legacy sharing, isolated progress, and no-JS tasks and download passed.');
 } finally {
   await browser.close();
 }
