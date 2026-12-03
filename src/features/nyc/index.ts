@@ -3,6 +3,7 @@ import { boroughGeography } from './boroughAtlasRoute.ts';
 import { getCertifiedSupplierLookup } from './certifiedSuppliers.ts';
 import { getBusinessDynamics } from './businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from './businessDynamicsReading.ts';
+import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { householdSpending } from './householdSpending.ts';
 import { affiliationSummary } from './boroughAffiliation.ts';
@@ -82,6 +83,7 @@ export type NYCSectorBrief = NYCSector & {
   nonemployer: NYCNesSector & { totals: { establishments: number | null; annualReceiptsUsd: number | null } };
   certifiedSuppliers: ReturnType<typeof getCertifiedSupplierLookup>;
   businessDynamics: ReturnType<typeof getBusinessDynamics>;
+  jobsTrend: ReturnType<typeof getJobsTrend>;
   taxableSales: {
     code: string;
     title: string;
@@ -284,7 +286,7 @@ function sectorRow(borough: Borough, industry: string): NYCBoroughRow {
 const BASE_SECTOR_SOURCES = ['naics', 'qcew', 'qcewDisclosure', 'blsRights', 'sales', 'salesMethods', 'stateRights', 'cbp', 'nes', 'censusRights', ...HOUSEHOLD_SOURCE_KEYS] as const;
 const SECTOR_LIMITS = [
   'QCEW measures jobs and establishments in covered employment. A business can have multiple locations, and nonemployer firms have a separate Census source.',
-  'Establishments and jobs are annual averages. Annual wages add the published total pay across that year in nominal USD. Borough averages may have rounding differences.',
+  'The payroll employers table shows annual averages for establishments and jobs. Annual wages add the published total pay across that year in nominal USD. Borough averages may have rounding differences.',
   'Jobs and wages withheld by BLS stay unavailable. City totals require reported values from all five boroughs for that measure.',
   'Taxable sales and purchases cover one four-digit example group in the NYC sales tax jurisdiction. The series includes taxable purchases under use tax and omits exempt transactions.',
   'A sector’s launch checks depend on the actual business activity, proposed address, customers and operating model.',
@@ -297,6 +299,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
   const rows = NYC_BOROUGHS.map(borough => sectorRow(borough, sector.code));
   const nonemployer = getNYCNonemployerSector(sector.code);
   const businessDynamics = getBusinessDynamics(sector.code);
+  const jobsTrend = getJobsTrend(sector.code);
   const sourceKeys = new Set<NYCSourceKey>([
     ...BASE_SECTOR_SOURCES,
     ...(sector.marketSources ?? []),
@@ -317,6 +320,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
     },
     households: HOUSEHOLD_ROWS,
     businessDynamics,
+    jobsTrend,
     certifiedSuppliers: getCertifiedSupplierLookup(sector.code),
     nonemployer: {
       ...nonemployer,
@@ -326,7 +330,7 @@ export function getNYCSectorBrief(code: string): NYCSectorBrief | null {
       },
     },
     taxableSales: { code: sector.taxGroup, title, amount, status: status === 'F' ? 'final' : 'preliminary', period: NYC_TAX_PERIOD, unit: 'USD' },
-    sources: [...sourceKeys].map(key => NYC_SOURCES[key]).concat(NYC_NES_SOURCE, NYC_NES_METHOD_SOURCES, businessDynamics.sources),
+    sources: [...sourceKeys].map(key => NYC_SOURCES[key]).concat(NYC_NES_SOURCE, NYC_NES_METHOD_SOURCES, businessDynamics.sources, jobsTrend.sources),
     limitations: SECTOR_LIMITS,
   };
 }
@@ -439,6 +443,7 @@ function businessDynamicsExport({ businessDynamics: data }: NYCSectorBrief) {
 export function formatNYCSectorBrief(code: string): string {
   const brief = getNYCSectorBrief(code);
   if (brief === null) return '';
+  const trend = jobsTrendReading(brief.jobsTrend);
   return [
     `FLOW / NYC INDUSTRY · NAICS ${brief.code}`,
     brief.title,
@@ -450,6 +455,11 @@ export function formatNYCSectorBrief(code: string): string {
     `Borough activity · ${brief.cohort} · ${NYC_QCEW_PERIOD}`,
     ...brief.rows.map(row => `${row.borough.name} (${row.borough.fips}) · ${formatNumber(row.establishments)} establishments · ${formatNumber(row.jobs)} jobs · ${formatNumber(row.annualWages, true)} annual wages · ${row.status}\n${row.url}`),
     `Five-borough totals · ${formatNumber(brief.totals.establishments)} establishments · ${formatNumber(brief.totals.jobs)} jobs · ${formatNumber(brief.totals.annualWages, true)} annual wages`,
+    '',
+    jobsTrendHeading + ' · ' + trend.scope, trend.summary,
+    ['Borough', jobsTrendPriorLabel, jobsTrendCurrentLabel, 'Change'].join(' · '),
+    ...trend.rows.map(row => [row.borough, row.prior, row.current, row.change].join(' · ')),
+    ['Five-borough sum', trend.totals.prior, trend.totals.current, trend.totals.change].join(' · '), trend.note,
     '',
     ...nonemployerExport(brief),
     '',

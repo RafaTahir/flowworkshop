@@ -143,8 +143,11 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expectRoute(page, '72', 'Accommodation and Food Services');
     await expectFoodData(dynamics(page));
+    const brief = page.getByRole('link', { name: 'Download brief', exact: true });
+    assert.equal(await brief.getAttribute('href'), '/nyc/industries/72/flow-nyc-industry-72.txt');
+    assert.equal(await brief.getAttribute('download'), 'flow-nyc-industry-72.txt');
     const [download] = await Promise.all([
-      page.waitForEvent('download'), page.getByRole('button', { name: 'Download brief', exact: true }).tap(),
+      page.waitForEvent('download'), brief.tap(),
     ]);
     assert.equal(download.suggestedFilename(), 'flow-nyc-industry-72.txt');
     const exported = await readFile(await download.path(), 'utf8');

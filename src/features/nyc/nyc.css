@@ -154,6 +154,9 @@ html.light .nyc-research {
 .nyc-dynamics-table table { width: 100%; table-layout: fixed; }
 .nyc-dynamics-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .nyc-dynamics-table th:first-child { width: 37%; }
+.nyc-jobs-table table { width: 100%; table-layout: fixed; }
+.nyc-jobs-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.nyc-jobs-table td:last-child { font-weight: 650; }
 .nyc-table-wrap thead, .nyc-table-wrap tfoot { background: var(--nyc-raised); }
 .nyc-table-wrap th a { display: inline-flex; align-items: center; min-height: 44px; }
 .nyc-table-select { min-height: 40px; color: var(--nyc-accent); text-align: left; }
@@ -275,4 +278,15 @@ html.light .nyc-research {
   .nyc-map-point { min-height: 40px; width: 40px; }
   .nyc-checks, .nyc-source-list { grid-template-columns: minmax(0, 1fr); }
   .nyc-table-wrap :is(th, td) { padding-inline: .75rem; }
+}
+
+@media (max-width: 480px) {
+  .nyc-jobs-table :is(table, caption, thead, tbody, tfoot) { display: block; }
+  .nyc-jobs-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nyc-jobs-table :is(th, td) { text-align: left; padding: .4rem .45rem; }
+  .nyc-jobs-table thead th:first-child {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+  }
+  .nyc-jobs-table th[scope="row"] { grid-column: 1 / -1; padding-bottom: .1rem; }
+  .nyc-jobs-table td { padding-top: .15rem; padding-bottom: .65rem; border-top: 0; }
 }
