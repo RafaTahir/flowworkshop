@@ -78,8 +78,31 @@ try {
     await page.getByRole('status').filter({ hasText: 'Say one industry or measure' }).waitFor();
     assert.equal(page.url(), base + '52?measure=jobsTrend');
   }
+  const directory = base.replace(/\/$/, '');
+  const choices = page.getByRole('navigation', { name: 'Choose an industry', exact: true });
+  const finance = choices.getByRole('link', { name: 'Finance and Insurance', exact: true });
+  await page.goto(directory, { waitUntil: 'domcontentloaded' });
+  await mic.waitFor();
+  assert.equal(await choices.getByRole('link').count(), 20);
+  assert.equal(await page.locator('main a[download]').count(), 0);
+  assert.equal(await measures.count(), 0);
+  await speak('change in jobs', false);
+  assert.equal(page.url(), directory);
+  await speak('change in jobs');
+  await page.waitForURL(directory + '?measure=jobsTrend');
+  await page.getByRole('status').filter({ hasText: 'Choose an industry to see change in jobs.' }).waitFor();
+  assert.equal(await finance.getAttribute('href'), '/nyc/industries/52?measure=jobsTrend');
+  await finance.press('Enter');
+  await page.waitForURL(base + '52?measure=jobsTrend');
+  await measures.getByRole('button', { name: 'Change in jobs', exact: true, pressed: true }).waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Finance and Insurance');
+  await page.goBack();
+  await page.waitForURL(directory + '?measure=jobsTrend');
+  await mic.waitFor();
+  await speak('openings and closings for retail');
+  await expectMeasure('44-45?measure=openings', 'Openings and closings');
   assert.deepEqual(pageErrors, []);
-  console.log('320px confirmed local voice, all four measures, combined selection, sector aliases, NAICS, history, focus, cancel and ambiguous requests passed.');
+  console.log('320px directory and scoped transcript choices passed, including all four measures, compound requests, aliases, cancellation, history and focus.');
 } finally {
   await browser.close();
 }

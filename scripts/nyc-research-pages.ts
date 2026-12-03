@@ -68,9 +68,10 @@ function researchPage(path: string, content: ResearchContent): ResearchPage {
   return { ...metadata, ...content };
 }
 
-const sectorLinks = NYC_SECTORS.map(sector => ({
-  title: sector.title,
-  url: '/nyc/industries/' + sector.code,
+const industryDirectoryPath = '/nyc/industries';
+const sectorLinks = NYC_SECTORS.map(({ code, title, example }) => ({
+  code, title, example,
+  url: industryDirectoryPath + '/' + code,
 }));
 const cityBuyersLink = { title: 'Explore City buyers', url: buyerBriefPath };
 const atlas = getNYCAtlasBrief();
@@ -165,11 +166,9 @@ const hubs: readonly ResearchPage[] = [
       { title: 'Run the one-question screening test', url: '/nyc/investing/pilot' },
     ],
   }),
-  researchPage('/nyc/industries', {
+  researchPage(industryDirectoryPath, {
     details: ['The briefs use Bureau of Labor Statistics employer data and New York State taxable sales. Industry-wide figures help frame a pilot with a specific buyer and offer.'],
     sources: [NYC_SOURCES.naics, NYC_SOURCES.qcew, NYC_SOURCES.sales],
-    linksHeading: 'Explore industries and city buyers',
-    links: [cityBuyersLink, ...sectorLinks],
   }),
 ];
 
@@ -354,6 +353,19 @@ function linkList(links: readonly Link[]) {
 
 function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
+}
+
+function industryDirectoryMarkup() {
+  const industries = sectorLinks.map(({ code, title, example, url }) => {
+    const titleId = 'flow-industry-choice-' + code;
+    const exampleId = titleId + '-example';
+    return `<li><a href="${escapeHtml(url)}" aria-labelledby="${titleId}" aria-describedby="${exampleId}">
+      <strong id="${titleId}">${escapeHtml(title)}</strong><small id="${exampleId}">${escapeHtml(example)}</small>
+    </a></li>`;
+  });
+  return `<p class="flow-industry-buyer">${linkMarkup(cityBuyersLink)}</p>
+    <h2 id="flow-industry-choices-heading">Choose an industry</h2>
+    <nav class="flow-industry-choices" aria-labelledby="flow-industry-choices-heading"><ul>${industries.join('\n')}</ul></nav>`;
 }
 
 function boroughPlanChooserMarkup() {
@@ -586,7 +598,7 @@ function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildAc
     <ol>${plan.phases.map(phase => `<li>Day ${phase.day} · ${escapeHtml(phase.title)}</li>`).join('')}</ol>
     <h2 id="flow-public-entry-research">Explore NYC research</h2>
     <nav aria-labelledby="flow-public-entry-research">
-      ${linkMarkup({ title: 'NYC industries', url: '/nyc/industries' })}
+      ${linkMarkup({ title: 'NYC industries', url: industryDirectoryPath })}
       ${linkMarkup(cityBuyersLink)}
       ${linkMarkup({ title: 'Muslim markets in New York', url: '/nyc/muslim-markets' })}
       ${linkMarkup({ title: 'Halal investing in New York', url: '/nyc/investing' })}
@@ -609,12 +621,12 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
-      .flow-research-document .flow-borough-choices ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
-      .flow-research-document .flow-borough-choices a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
-      .flow-borough-choices a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
-      .flow-borough-choices strong { text-decoration: underline; text-underline-offset: .2em; }
-      .flow-borough-choices small { display: block; }
+      .flow-guide-nav a, .flow-brief-download a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
+      .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
+      :is(.flow-borough-choices, .flow-industry-choices) a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
+      :is(.flow-borough-choices, .flow-industry-choices) strong { text-decoration: underline; text-underline-offset: .2em; }
+      :is(.flow-borough-choices, .flow-industry-choices) small { display: block; }
       .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
@@ -662,6 +674,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
+    ${page.path === industryDirectoryPath ? industryDirectoryMarkup() : ''}
     ${page.path === buyerBriefPath ? cityBuyersMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
