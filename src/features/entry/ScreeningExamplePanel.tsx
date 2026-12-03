@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
+import SpeakAnswer from '../voice/SpeakAnswer';
+import { resolveSpokenChoice } from './selection';
 import {
   getScreeningExample, screeningExampleDownloadPath, screeningExampleOptions,
   screeningExamplePlan, screeningExampleViews, type ScreeningExampleView,
@@ -9,14 +11,27 @@ function fragmentView(hash: string) {
   return screeningExampleViews.find(view => hash === '#fi-example-' + view);
 }
 
+const spokenExamples = screeningExampleViews.map(id => ({ id, label: screeningExampleOptions[id].label }));
+
 export default function ScreeningExamplePanel() {
   const panel = useRef<HTMLDetailsElement>(null);
   const [view, setView] = useState<ScreeningExampleView>(() => fragmentView(window.location.hash) ?? 'report');
+  const [open, setOpen] = useState(false);
+  const [voiceHint, setVoiceHint] = useState('');
   const example = getScreeningExample(view);
   const option = screeningExampleOptions[view];
 
+  function choose(next: ScreeningExampleView) {
+    setVoiceHint('');
+    const id = 'fi-example-' + next;
+    if (window.location.hash === '#' + id) document.getElementById(id)?.focus();
+    else window.location.hash = id;
+    setView(next);
+  }
+
   useEffect(() => {
     function followFragment() {
+      setVoiceHint('');
       const hash = window.location.hash;
       const selected = fragmentView(hash);
       if (!selected && hash !== '#fi-example') {
@@ -34,14 +49,21 @@ export default function ScreeningExamplePanel() {
     return () => window.removeEventListener('hashchange', followFragment);
   }, []);
 
-  return <details className="fi-example" ref={panel}>
+  return <details className="fi-example" ref={panel} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary id="fi-example">Preview the $5 screening plan</summary>
     <div className="fi-example-body">
       <div className="fe-tabs" role="group" aria-label="Screening example views">
         {screeningExampleViews.map(key => <button type="button" key={key} id={'fi-example-' + key}
           aria-pressed={key === view} aria-controls="fi-example-result"
-          onClick={() => { setView(key); window.location.hash = 'fi-example-' + key; }}>{screeningExampleOptions[key].label}</button>)}
+          onClick={() => choose(key)}>{screeningExampleOptions[key].label}</button>)}
       </div>
+      {open && <SpeakAnswer key={view} localOnly label="Speak an example" maxLength={80} onAnswer={answer => {
+        const match = resolveSpokenChoice(answer, spokenExamples);
+        const next = match.certain && screeningExampleViews.find(id => id === match.choices[0]?.id);
+        if (next) choose(next);
+        else setVoiceHint('Choose one example by saying “report”, “alert” or “rule change”.');
+      }}/>}
+      {voiceHint && <p role="status">{voiceHint}</p>}
       <section id="fi-example-result" aria-labelledby="fi-example-title">
         <p className="fi-label">{example.company} · {screeningExamplePlan}</p>
         <h2 id="fi-example-title">{example.heading}</h2>

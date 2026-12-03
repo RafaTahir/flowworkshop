@@ -11,8 +11,8 @@ const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
 
 test('the screening sample cites official accounting, market-value and screening references', () => {
   for (const source of screeningExampleSources) {
-    const entry = catalog.find(item => item.url === source.url);
-    assert.ok(entry?.citations.some(item => item.catalog === 'screening example references' && item.title === source.title));
+    const entry = catalog.find(item => item.url === source.url.split('#')[0]);
+    assert.ok(entry?.citations.some(item => item.catalog === 'screening example references' && item.url === source.url && item.title === source.title));
   }
 });
 

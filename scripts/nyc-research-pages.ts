@@ -16,7 +16,7 @@ import {
 } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
-  screeningExampleOptions, screeningExamplePlan, screeningExampleSources, screeningExampleViews,
+  screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
 import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
@@ -406,7 +406,9 @@ function boroughNoteDownloadsMarkup() {
 
 function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
   const phases = plan.phases.map(phase => {
-    const tasks = phase.steps.map(({ title, detail }) => `<li><h4>${escapeHtml(title)}</h4><p>${escapeHtml(detail)}</p></li>`);
+    const tasks = phase.steps.map(({ id, title, detail }) => `<li><h4>${escapeHtml(title)}</h4><p>${escapeHtml(detail)}</p>${
+      id === 'requirements' ? linkMarkup(screeningRuleChangeLink) : ''
+    }</li>`);
     return `<h3>Day ${phase.day} · ${escapeHtml(phase.title)}</h3><ul>${tasks.join('\n')}</ul><p>${escapeHtml(phase.deliverable)}</p>`;
   });
   const findings = plan.findings.map(({ title, period, reading, gap, action, source, url }) => `<li><h3>${escapeHtml(title)}</h3>
@@ -462,6 +464,7 @@ function screeningExampleMarkup() {
     const option = screeningExampleOptions[view];
     const measures = example.measures.map(({ label, value, detail }) =>
       `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(value)}</strong> · ${escapeHtml(detail)}</dd></div>`).join('\n');
+    const sources = example.sources.map(source => `<li>${linkMarkup(source)} · ${escapeHtml(source.detail)}</li>`).join('');
     return `<details class="flow-screening-view"><summary>${escapeHtml(option.label)}</summary>
       <h2 id="fi-example-${view}" tabindex="-1">${escapeHtml(example.heading)}</h2>
       ${paragraphs([example.company, example.period, example.summary])}
@@ -469,15 +472,14 @@ function screeningExampleMarkup() {
       <p><strong>${escapeHtml(example.status)}.</strong> ${escapeHtml(example.scope)}</p>
       ${example.delivery ? paragraphs([example.delivery]) : ''}
       ${linkMarkup({ title: option.downloadLabel, url: screeningExampleDownloadPath(view), download: option.filename })}
+      ${paragraphs([example.sourceNote])}
+      <ul>${sources}</ul>
     </details>`;
   });
-  const sources = screeningExampleSources.map(source => `<li>${linkMarkup(source)} · ${escapeHtml(source.detail)}</li>`).join('');
   return `<details class="flow-screening-example"><summary>Preview the $5 screening plan</summary>
     <div id="fi-example" tabindex="-1">
-      <p>${escapeHtml(screeningExamplePlan)} · Fictional company and figures</p>
+      <p>${escapeHtml(screeningExamplePlan)} · Fictional company and financial figures</p>
       ${samples.join('\n')}
-      ${paragraphs([getScreeningExample('report').sourceNote])}
-      <ul>${sources}</ul>
     </div></details>`;
 }
 
