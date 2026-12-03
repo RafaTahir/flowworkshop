@@ -3,7 +3,7 @@ import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
-import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from './boroughInvestingRoute';
+import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
   isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
@@ -217,7 +217,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
 
     <section className="fi-findings" aria-labelledby={launch.id}>
       <h2 id={launch.id} tabIndex={-1}>{launch.heading}</h2>
-      <a className="fe-button" href={originBorough ? boroughInvestingPlanPath(originBorough) : atlasBasePath + '#' + boroughInvestingPlansFragment}>
+      <a className="fe-button" href={originBorough ? boroughInvestingPlanPath(originBorough) : boroughInvestingPlansPath}>
         {boroughName ? 'Open the ' + boroughName + ' investing plan' : 'Choose a borough investing plan'}
       </a>
       <details className="fi-purification">

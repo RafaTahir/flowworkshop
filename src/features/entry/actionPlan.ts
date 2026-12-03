@@ -3,6 +3,7 @@ import { CITY_MARKET_CONTEXT, marketContextCreditLines } from '../../data/cityMa
 import type { GlobeCity } from '../../data/globeCities';
 import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_SOURCES } from '../nyc/index.ts';
 import type { ActionStepId } from './planMetadata.ts';
+import { boroughInvestingPlansPath } from './boroughInvestingRoute.ts';
 
 export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
 type Step = { id: ActionStepId; title: string; detail: string };
@@ -92,8 +93,12 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
       source: regulator.title, url: regulator.url, period: 'Research checked December 3, 2026' };
     findings[3].action = sector.audience.text;
   }
-  return { city: city.name, industry: industryName, findings, phases, contextCredits: marketContextCreditLines(city.id),
-    sectorDetail: sector ? formatNYCSectorBrief(industry) : '' };
+  let sectorDetail = sector ? formatNYCSectorBrief(industry) : '';
+  if (sector?.code === '52') {
+    sectorDetail += '\n\nHALAL INVESTING LAUNCH PLANS\nChoose a borough for the six-task launch plan and volunteer test.\n'
+      + 'https://flowworkshop.vercel.app' + boroughInvestingPlansPath;
+  }
+  return { city: city.name, industry: industryName, findings, phases, contextCredits: marketContextCreditLines(city.id), sectorDetail };
 }
 
 export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>, completed: readonly ActionStepId[] = []) {

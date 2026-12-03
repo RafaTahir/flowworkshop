@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { boroughPlanTitle } from '../entry/planBookmarks';
-import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute';
+import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute';
 import { resolveSpokenChoice } from '../entry/selection';
-import { atlasBasePath, boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningRecruitment } from './screeningRecruitment';
@@ -214,7 +214,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       <a href="/nyc/investing/paid-pilots">Compare paid pilots</a>
       <a href="/nyc/investing?filter=screening">Compare screening services</a>
       {borough ? <a href={boroughInvestingPlanPath(borough) + '?day=90'}>Open the {boroughPlanTitle(borough)}</a> :
-        <a href={atlasBasePath}>Choose a borough for your launch plan</a>}
+        <a href={boroughInvestingPlansPath}>Choose a borough for your launch plan</a>}
       {workspaceConfig && <a href="/#/client">Open the private workspace for paid pilots</a>}
     </nav>
   </article>;

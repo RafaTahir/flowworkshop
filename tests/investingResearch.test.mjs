@@ -221,12 +221,17 @@ test('screening comparison and full research preserve Zoya’s free baseline, pa
   assert.match(zoya.service, /Free users can check a stock’s status under AAOIFI/);
   assert.match(zoya.service, /Pro adds detailed reports, more screening rulebooks, email alerts when a status changes/);
   assert.match(zoya.service, /independent interpretation of each standard/);
-  assert.match(zoya.service, /Pro users can submit buy and sell orders through a supported linked broker.*broker executes the trades.*assets stay in the brokerage account/);
+  assert.doesNotMatch(zoya.summary, /connector|filing dates/);
+  assert.match(zoya.service, /read-only AI assistant connector launched November 12, 2026/);
+  assert.match(zoya.service, /With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them\. Free trials exclude the connector/);
+  assert.match(zoya.service, /In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker.*broker executes the trades.*assets stay in the brokerage account/);
   for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
     for (const field of [zoya.price, zoya.period, zoya.service, investingReview.label]) assert.ok(notes.includes(field));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'));
+    assert.ok(notes.includes('https://blog.zoya.finance/introducing-the-zoya-mcp/'));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp'));
   }
 });
 

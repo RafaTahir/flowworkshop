@@ -95,7 +95,7 @@ try {
       await expectGuideReturn(direct, atlas);
       await activate(link(direct, 'Run a customer test'));
       await direct.waitForURL(origin + pilot);
-      assert.equal(await link(direct, 'Choose a borough for your launch plan').getAttribute('href'), atlas);
+      assert.equal(await link(direct, 'Choose a borough for your launch plan').getAttribute('href'), '/nyc/investing/launch-plans');
       await direct.goBack();
       await activate(link(direct, 'Open the borough map'));
       await expectBorough(direct, atlas, 'Manhattan', 'Islamic finance programs');

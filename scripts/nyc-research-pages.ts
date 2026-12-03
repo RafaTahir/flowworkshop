@@ -4,7 +4,8 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
-import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -125,7 +126,7 @@ const hubs: readonly ResearchPage[] = [
     links: [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
-      { title: 'Download a borough investing plan', url: atlasBasePath + '#' + boroughInvestingPlansFragment },
+      { title: 'Choose a borough investing plan', url: boroughInvestingPlansPath },
       { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
@@ -168,7 +169,7 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   if (location) {
     const name = location.id === 'bronx' ? 'the Bronx' : location.name;
     links.push({ title: 'Back to ' + name + ' launch plan', url: boroughInvestingPlanPath(location.id) });
-  }
+  } else links.push({ title: 'Choose a borough for your launch plan', url: boroughInvestingPlansPath });
   return researchPage(screeningPilotPath(borough), {
     screeningBorough: borough,
     details: [
@@ -219,10 +220,12 @@ export const nycResearchPages: readonly ResearchPage[] = [
       { title: 'Run the one-question screening test', url: screeningPilotPath(id) },
       { title: 'Compare paid pilot results', url: paidPilotPath },
       { title: 'View ' + name + ' on the borough atlas', url: atlasPath({ borough: id, layer: 'finance' }) },
+      { title: 'Choose another borough', url: boroughInvestingPlansPath },
     ],
     sources: [screeningSource, ...brokerIdentityCheck.sources],
   })),
   ...boroughGeography.map(({ id }) => screeningPilotPage(id)),
+  researchPage(boroughInvestingPlansPath, { details: [], sources: [] }),
 ];
 
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -319,6 +322,21 @@ function linkList(links: readonly Link[]) {
 
 function paragraphs(details: readonly string[]) {
   return details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('\n');
+}
+
+function boroughPlanChooserMarkup() {
+  const boroughs = boroughPlanDownloads.map(({ id, name, path }) => {
+    const labelId = 'flow-borough-choice-' + id;
+    const evidenceId = labelId + '-evidence';
+    return `<li><a href="${escapeHtml(path)}" aria-labelledby="${labelId}" aria-describedby="${evidenceId}">
+      <strong id="${labelId}">${escapeHtml(name)}</strong><small id="${evidenceId}">${escapeHtml(boroughPlanPreviews[id])}</small>
+    </a></li>`;
+  });
+  return `<nav class="flow-borough-choices" aria-label="Borough plans"><ul>${boroughs.join('\n')}</ul></nav>
+    <nav class="flow-guide-nav" aria-label="Compare investing options">
+      ${linkMarkup({ title: 'Compare investing products', url: '/nyc/investing#fi-products' })}
+      ${linkMarkup({ title: 'Compare boroughs on the atlas', url: atlasBasePath })}
+    </nav>`;
 }
 
 function boroughPlanDownloadsMarkup() {
@@ -511,6 +529,11 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
       .flow-guide-nav a, .flow-brief-download a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-research-document .flow-borough-choices ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
+      .flow-research-document .flow-borough-choices a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
+      .flow-borough-choices a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
+      .flow-borough-choices strong { text-decoration: underline; text-underline-offset: .2em; }
+      .flow-borough-choices small { display: block; }
       .flow-brief-download a { font-weight: 650; }
       .flow-research-document h1 { margin: 1rem 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; font-weight: 650; }
       .flow-research-document h2 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; }
@@ -557,8 +580,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
-    <h2>Primary sources</h2>
-    ${linkList(page.sources)}
+    ${page.path === boroughInvestingPlansPath ? boroughPlanChooserMarkup() : ''}
+    ${page.sources.length ? '<h2>Primary sources</h2>\n' + linkList(page.sources) : ''}
     ${page.disclosure ? `<details><summary>${escapeHtml(page.disclosure.title)}</summary>
       ${paragraphs(page.disclosure.details)}
       ${linkList(page.disclosure.sources)}</details>` : ''}

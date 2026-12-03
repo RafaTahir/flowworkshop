@@ -1,4 +1,4 @@
-import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingChooser, boroughInvestingPlanPath, boroughInvestingPlansPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute.ts';
 import { boroughGeography } from '../features/nyc/boroughAtlasRoute.ts';
 import { isNYCSectorCode, NYC_SECTOR_NAMES } from '../features/nyc/sectorNames.ts';
 import { readPilotBorough, screeningPilotPath } from '../features/pilot/screeningPilotRoute.ts';
@@ -31,6 +31,11 @@ const hubs = [
     path: '/nyc/investing',
     heading: 'Halal investing in New York City',
     description: 'Compare halal investing services available in the United States, with a New York focus on costs, screening methods, and who provides advice or handles trades.',
+  },
+  {
+    path: boroughInvestingPlansPath,
+    heading: boroughInvestingChooser.heading,
+    description: boroughInvestingChooser.intro,
   },
   {
     path: '/nyc/muslim-markets',

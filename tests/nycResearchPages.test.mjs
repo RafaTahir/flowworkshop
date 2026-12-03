@@ -8,6 +8,7 @@ import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeni
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
+import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -24,6 +25,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
@@ -44,6 +46,8 @@ const sectorBriefs = NYC_SECTORS.map(({ code }) => {
   return { directory, filename, path: directory + '/' + filename, content: formatNYCSectorBrief(code) };
 });
 const boroughPlanDirectory = '/nyc/investing/launch-plans';
+const boroughChooserHeading = 'Choose a borough for your investing launch';
+const boroughChooserDescription = 'Get a downloadable six-task, 90-day halal investing plan with local evidence and a volunteer screening test.';
 const atlasBriefFilename = 'flow-nyc-muslim-markets.txt';
 const atlasBriefPath = '/nyc/muslim-markets/' + atlasBriefFilename;
 const boroughNoteDirectory = '/nyc/muslim-markets/field-notes';
@@ -74,7 +78,7 @@ const fieldCards = [
 ];
 const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/nyc/investing/pilot', paidPilotPath,
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
-  ...scopedPilots.map(({ path }) => path)];
+  ...scopedPilots.map(({ path }) => path), boroughPlanDirectory];
 const textDownloads = [
   [checklistPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
@@ -176,7 +180,61 @@ test('the static atlas offers exactly five unfilled borough launch plans in a na
     assert.match(content, /^0 of [1-9]\d* tasks complete$/m);
     assert.doesNotMatch(content, /^\[x\]/mi);
   }
-  assert.ok(render('/nyc/investing').includes('<a href="/nyc/muslim-markets#borough-investing-plans">Download a borough investing plan</a>'));
+  assert.ok(render('/nyc/investing').includes(`<a href="${boroughPlanDirectory}">Choose a borough investing plan</a>`));
+});
+
+test('the borough chooser serves five native plan links in geographic order and two comparison paths', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const page = nycResearchPages.find(item => item.path === boroughPlanDirectory);
+  assert.ok(page);
+  const html = renderNycResearchPage(template, page);
+  assert.ok(html.includes(`<h1 id="flow-research-heading">${boroughChooserHeading}</h1>`));
+  assert.ok(html.includes(`<p>${boroughChooserDescription}</p>`));
+  assert.doesNotMatch(html, /<h2>Primary sources<\/h2>/);
+  const navContents = label => {
+    const contents = html.split(`aria-label="${label}">`)[1]?.split('</nav>')[0];
+    assert.ok(contents, label);
+    return contents;
+  };
+  assert.deepEqual(boroughPlanPreviews, {
+    bronx: 'Saving and debt workshop',
+    brooklyn: 'Housing finance at the Habibi Tech Summit',
+    manhattan: 'Stock screening at Baruch College',
+    queens: 'Investing workshop at the Queens Museum',
+    'staten-island': 'College financial education',
+  });
+  const evidenceSources = {
+    bronx: NYC_SOURCES.mcn.url,
+    brooklyn: NYC_SOURCES.habibiTech.url,
+    manhattan: baruchScreeningPractice.sources[0].url,
+    queens: NYC_SOURCES.queensMuseumRecap.url,
+    'staten-island': NYC_SOURCES.statenIslandFinancialEducation.url,
+  };
+  const options = [...navContents('Borough plans').matchAll(/<a href="([^"]+)" aria-labelledby="([^"]+)" aria-describedby="([^"]+)">([\s\S]*?)<\/a>/g)];
+  assert.equal(options.length, boroughPlans.length);
+  for (const [index, { borough, name, documentPath }] of boroughPlans.entries()) {
+    const [, href, labelId, evidenceId, tile] = options[index];
+    assert.equal(href, documentPath);
+    assert.ok(tile.includes(`<strong id="${labelId}">${name}</strong>`));
+    assert.ok(tile.includes(`<small id="${evidenceId}">${boroughPlanPreviews[borough]}</small>`));
+    const planPage = renderNycResearchPage(template, nycResearchPages.find(item => item.path === documentPath));
+    assert.ok(planPage.includes(`href="${evidenceSources[borough]}"`), borough);
+  }
+  const comparison = [...navContents('Compare investing options').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
+  assert.deepEqual(comparison, [
+    ['/nyc/investing#fi-products', 'Compare investing products'],
+    ['/nyc/muslim-markets', 'Compare boroughs on the atlas'],
+  ]);
+
+  const title = boroughChooserHeading + ' · Flow';
+  const metadata = { path: boroughPlanDirectory, heading: boroughChooserHeading, title, description: boroughChooserDescription };
+  for (const route of [boroughPlanDirectory, boroughPlanDirectory + '/', boroughPlanDirectory + '?source=fixture', '#' + boroughPlanDirectory]) {
+    assert.deepEqual(getNycResearchMetadata(route), metadata);
+  }
+  assert.ok(html.includes(`<link rel="canonical" href="${origin}${boroughPlanDirectory}" />`));
+  assert.ok(html.includes(`<meta property="og:title" content="${title}" />`));
+  assert.ok(html.includes(`<meta property="og:url" content="${origin}${boroughPlanDirectory}" />`));
+  assert.ok(html.includes(`<meta property="og:description" content="${boroughChooserDescription}" />`));
 });
 
 test('each borough document shows all six tasks, local evidence and native next actions', async () => {
@@ -203,6 +261,7 @@ test('each borough document shows all six tasks, local evidence and native next 
     assert.ok(html.includes(`href="${paidPilotPath}"`));
     const atlasQuery = borough === 'manhattan' ? '' : '?borough=' + borough;
     assert.ok(html.includes(`href="/nyc/muslim-markets${atlasQuery}">View ${name} on the borough atlas</a>`));
+    assert.ok(html.includes(`<a href="${boroughPlanDirectory}">Choose another borough</a>`));
   }
 });
 
@@ -230,7 +289,8 @@ test('build-time research pages use the fixed public paths and original sector a
   assert.equal(targets.length, new Set(targets).size);
   assert.deepEqual(nycResearchPages.map(page => page.path), targets);
   assert.equal(new Set(nycResearchPages.map(page => page.description)).size, targets.length);
-  assert.ok(nycResearchPages.every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
+  assert.ok(nycResearchPages.filter(page => page.path !== boroughPlanDirectory)
+    .every(page => page.sources.length > 0 && page.sources.every(source => new URL(source.url).protocol === 'https:')));
 
   const [investing, atlas, industries, pilot, paid] = nycResearchPages;
   const sectors = nycResearchPages.filter(page => page.path.startsWith('/nyc/industries/'));
@@ -489,6 +549,9 @@ test('before JavaScript loads every provider has a readable service, fee and pri
     for (const detail of [product.price, product.service, product.cost, product.question]) assert.ok(panel.includes(escape(detail)));
     for (const item of product.sources) assert.ok(panel.includes(`href="${escape(item.url)}"`));
   });
+  const zoya = panels.find(([, panel]) => panel.startsWith('<summary>Zoya Pro</summary>'))?.[1];
+  assert.match(zoya, /read-only AI assistant connector launched November 12, 2026.*With paid Pro.*filing dates.*Free trials exclude the connector.*In the Zoya app.*broker executes the trades/);
+  assert.ok(zoya.includes('href="https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp"'));
 });
 
 test('static screening examples use closed disclosures and direct links to the enclosed views and downloads', async () => {
@@ -625,7 +688,7 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       assert.match(html, /<meta property="og:description" content="[^"]+"/);
       assert.match(html, /<meta name="twitter:card" content="summary_large_image"/);
       assert.equal((html.match(/name="description"/g) ?? []).length, 1);
-      assert.match(html, /<h2>Primary sources<\/h2>\s*<ul><li><a href="https:\/\//);
+      if (page.path !== boroughPlanDirectory) assert.match(html, /<h2>Primary sources<\/h2>\s*<ul><li><a href="https:\/\//);
       assert.doesNotMatch(html, /\/src\/main\.tsx|\/main\.js|\/client|accessToken|flow-public-entry/);
       assert.deepEqual(assets(html), shared);
     }

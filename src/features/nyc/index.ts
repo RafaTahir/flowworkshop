@@ -8,7 +8,7 @@ import { habibiTechSummit } from './habibiTechSummit.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
-import { boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute.ts';
+import { boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 import { householdSpending } from './householdSpending.ts';
 import { affiliationSummary } from './boroughAffiliation.ts';
@@ -571,7 +571,7 @@ export function formatNYCAtlasBrief(): string {
       ...resource.sources.map(source => source.title + ' · ' + source.url),
     ]),
     '',
-    'Choose a borough launch plan · https://flowworkshop.vercel.app/nyc/muslim-markets#' + boroughInvestingPlansFragment,
+    'Choose a borough launch plan · https://flowworkshop.vercel.app' + boroughInvestingPlansPath,
     '',
     ...householdExport(brief.activity.map(row => row.households)),
     '',

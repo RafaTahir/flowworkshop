@@ -59,6 +59,8 @@ test('shared research addresses keep supported filters and keep private links in
     ['/#/nyc/investing?balance=1000', '#/nyc/investing?balance=1000', '/nyc/investing?balance=1000'],
     ['/nyc/investing?filter=managed&balance=9973', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],
     ['/nyc/investing/pilot?balance=25000', '#/nyc/investing/pilot', '/nyc/investing/pilot'],
+    ['/#/nyc/investing/launch-plans?voice=queens', '#/nyc/investing/launch-plans', '/nyc/investing/launch-plans'],
+    ['/nyc/investing/launch-plans/index.html?token_hash=omit', '#/nyc/investing/launch-plans', '/nyc/investing/launch-plans'],
     ['/#/nyc/investing/pilot/queens?count=1', '#/nyc/investing/pilot/queens', '/nyc/investing/pilot/queens'],
     ['/nyc/investing/pilot/staten-island/index.html?choice=free', '#/nyc/investing/pilot/staten-island', '/nyc/investing/pilot/staten-island'],
     ['/nyc/investing/paid-pilots?spend=595&paid=12', '#/nyc/investing/paid-pilots', '/nyc/investing/paid-pilots'],
