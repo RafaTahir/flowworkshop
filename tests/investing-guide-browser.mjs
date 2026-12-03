@@ -114,7 +114,7 @@ try {
     await summary.press('Enter');
     await card.getByText('Costs to check', { exact: true }).waitFor();
     await card.getByText('Ask before choosing', { exact: true }).waitFor();
-    await card.getByText(/Twelve renewals at the listed monthly rates total \$119\.88 or \$179\.88/).waitFor();
+    await card.getByText(/\$119\.88 or \$179\.88 before tax/).waitFor();
     assert.equal(await store.getAttribute('href'), storeUrl);
     await page.keyboard.press('Tab');
     assert.equal(await store.evaluate(el => el === document.activeElement), true);
