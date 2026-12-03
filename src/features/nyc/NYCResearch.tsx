@@ -1,8 +1,10 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
+import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
+import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import {
   NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
@@ -18,6 +20,7 @@ export type { NYCResearchView } from './index';
 type Props = {
   view?: NYCResearchView;
   initialSector?: string;
+  atlasSelection?: AtlasSelection;
 };
 
 const wholeNumber = new Intl.NumberFormat('en-US');
@@ -46,7 +49,7 @@ function Sources({ sources, limitations }: { sources: readonly NYCSource[]; limi
   </details>;
 }
 
-function Download({ file, content }: { file: string; content: () => string }) {
+function Download({ file, content, label = 'Download brief', textLabel = 'Brief text' }: { file: string; content: () => string; label?: string; textLabel?: string }) {
   const [state, setState] = useState<'ready' | 'downloaded' | 'copy'>('ready');
   function download() {
     try {
@@ -57,9 +60,9 @@ function Download({ file, content }: { file: string; content: () => string }) {
     }
   }
   return <div className="nyc-download">
-    <button type="button" className="nyc-button" onClick={download}><ArrowDownToLine size={17} aria-hidden="true" /> Download brief</button>
+    <button type="button" className="nyc-button" onClick={download}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</button>
     <p className="nyc-subtle" role="status">{state === 'copy' ? 'Download unavailable. Select and copy your brief below.' : state === 'downloaded' && 'Brief sent to downloads.'}</p>
-    {state === 'copy' && <pre className="nyc-brief-text" tabIndex={0} role="region" aria-label="Brief text">{content()}</pre>}
+    {state === 'copy' && <pre className="nyc-brief-text" tabIndex={0} role="region" aria-label={textLabel}>{content()}</pre>}
   </div>;
 }
 
@@ -271,14 +274,27 @@ const layers = {
   schools: { label: 'Halal school meals', description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
   restaurants: { label: 'Restaurant establishments', description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
   population: { label: 'Borough population', description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
-} as const;
-type Layer = keyof typeof layers;
+} as const satisfies Record<AtlasLayer, { label: string; description: string }>;
 
 function programsFor(fips: NYCBoroughFips) {
   return atlas.financeEvents.filter(event => event.boroughFips === fips);
 }
 
-function mapValue(row: typeof atlas.activity[number], layer: Layer): number | null {
+type AtlasRow = typeof atlas.activity[number];
+const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; columns: string[]; values: (row: AtlasRow) => (string | number)[] }> = {
+  finance: { caption: 'Programs documented in this guide. Attendance and subscription demand require separate evidence.',
+    columns: ['Programs listed'], values: row => [programsFor(row.borough.fips).length || 'Awaiting evidence'] },
+  counseling: { caption: 'One publicly listed financial counseling service per borough.',
+    columns: ['Provider or host site', 'Published address'], values: row => [row.counseling.venue, row.counseling.address] },
+  schools: { caption: 'One published halal menu example per borough. Checked ' + NYC_CHECKED_ON + '.',
+    columns: ['School with a menu listing'], values: row => [row.school.name] },
+  restaurants: { caption: 'Private restaurants and other eating places · NAICS 7225 · ' + NYC_QCEW_PERIOD,
+    columns: ['Establishments'], values: row => [numeric(row.restaurants)] },
+  population: { caption: 'Borough residents of all ages · Census estimates for ' + NYC_POPULATION_PERIOD,
+    columns: ['Residents'], values: row => [numeric(row.borough.population)] },
+};
+
+function mapValue(row: typeof atlas.activity[number], layer: AtlasLayer): number | null {
   if (layer === 'finance') return programsFor(row.borough.fips).length || null;
   if (layer === 'households') return row.households.medianIncome.estimate;
   if (layer === 'population') return row.borough.population;
@@ -289,21 +305,40 @@ function place(position: readonly [number, number]): CSSProperties {
   return { left: `${position[0] / 5.4}%`, top: `${position[1] / 4.6}%` };
 }
 
-function BoroughAtlas() {
-  const [selected, setSelected] = useState<NYCBoroughFips>('36061');
-  const [layer, setLayer] = useState<Layer>('finance');
-  const [activeEvent, setActiveEvent] = useState<NYCFinanceEvent['id'] | null>(null);
+function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
+  const [localSelection, setLocalSelection] = useState(defaultAtlasSelection);
+  const selection = routeSelection ?? localSelection;
+  const { borough, layer } = selection;
+  const programToFocus = useRef<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
   const profileHeading = useRef<HTMLHeadingElement>(null);
-  const station = atlas.activity.find(row => row.borough.fips === selected)!;
+  const station = atlas.activity.find(row => row.borough.id === borough)!;
+  const selected = station.borough.fips;
   const financeEvents = programsFor(selected);
+  const note = boroughLayerNote(station, layer, atlas);
+  const comparison = layer === 'households' ? null : comparisons[layer];
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
   const showsMapValue = layer !== 'schools' && layer !== 'counseling';
 
-  function chooseBorough(fips: NYCBoroughFips) {
-    setSelected(fips);
-    setActiveEvent(null);
+  useEffect(() => {
+    if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
+    programToFocus.current = null;
+  }, [borough, layer]);
+
+  function changeView(next: AtlasSelection, program?: NYCFinanceEvent['id']) {
     setVoiceMessage('');
+    if (next.borough === borough && next.layer === layer) {
+      if (program) document.getElementById('nyc-program-' + program)?.focus();
+      return;
+    }
+    programToFocus.current = program ?? null;
+    if (routeSelection) window.location.hash = '#' + atlasPath(next);
+    else setLocalSelection(next);
+  }
+
+  function chooseBorough(fips: NYCBoroughFips, program?: NYCFinanceEvent['id']) {
+    const next = NYC_BOROUGHS.find(item => item.fips === fips)!;
+    changeView({ borough: next.id, layer }, program);
   }
 
   function chooseSpokenBorough(answer: string) {
@@ -329,8 +364,8 @@ function BoroughAtlas() {
     <div className="nyc-atlas-layout">
       <section className="nyc-atlas-map" aria-label="Borough map">
         <div className="nyc-map-tools" role="group" aria-label="Map layer">
-          {(Object.entries(layers) as [Layer, typeof layers[Layer]][]).map(([key, item]) =>
-            <button key={key} type="button" className="nyc-button" aria-pressed={layer === key} onClick={() => setLayer(key)}>{item.label}</button>,
+          {(Object.entries(layers) as [AtlasLayer, typeof layers[AtlasLayer]][]).map(([key, item]) =>
+            <button key={key} type="button" className="nyc-button" aria-pressed={layer === key} onClick={() => changeView({ borough, layer: key })}>{item.label}</button>,
           )}
         </div>
         <p className="nyc-map-note">{layers[layer].description}</p>
@@ -350,17 +385,18 @@ function BoroughAtlas() {
               <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
                 {label}{showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
-              {layer === 'schools' && <button className="nyc-map-point" type="button" style={place(NYC_MAP_SCHOOLS[row.school.id])}
-                aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
-                <MapPin size={19} aria-hidden="true" />
-              </button>}
+              {layer === 'schools' && <span className="nyc-map-marker" data-point={row.school.id} style={place(NYC_MAP_SCHOOLS[row.school.id])}>
+                <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
+                  <MapPin size={19} aria-hidden="true" />
+                </button>
+              </span>}
             </div>;
           })}
-          {layer === 'finance' && atlas.financeEvents.map(event => event.pin && <button key={event.id} className="nyc-map-point" type="button"
-            style={place(NYC_MAP_FINANCE_VENUES[event.pin])} aria-label={`${event.title}, ${event.date}`} aria-pressed={activeEvent === event.id}
-            onClick={() => { setSelected(event.boroughFips); setActiveEvent(event.id); }}>
-            <Landmark size={19} aria-hidden="true" />
-          </button>)}
+          {layer === 'finance' && atlas.financeEvents.map(event => event.pin && <span key={event.id} className="nyc-map-marker" data-point={event.pin} style={place(NYC_MAP_FINANCE_VENUES[event.pin])}>
+            <button className="nyc-map-point" type="button" aria-label={`${event.title}, ${event.date}`} aria-controls="nyc-selected-borough" onClick={() => chooseBorough(event.boroughFips, event.id)}>
+              <Landmark size={19} aria-hidden="true" />
+            </button>
+          </span>)}
         </div>
         <div className="nyc-map-foot">
           {sourceLink(NYC_SOURCES.boundaries)}
@@ -369,7 +405,8 @@ function BoroughAtlas() {
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
-      <section className="nyc-borough-profile" aria-live="polite" aria-label="Selected borough details">
+      <section id="nyc-selected-borough" className="nyc-borough-profile" aria-label="Selected borough details">
+        <p className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
           <h2 tabIndex={-1} ref={profileHeading}>{station.borough.name}</h2>
@@ -378,8 +415,8 @@ function BoroughAtlas() {
           <div className="nyc-school-note">
             <h3>Documented Islamic finance programs</h3>
             {financeEvents.length === 0 && <p>We’re still looking for a published program here. Local interest remains an open question.</p>}
-            <ul className="nyc-event-list">{financeEvents.map(event => <li key={event.id} data-active={activeEvent === event.id}>
-              <h4>{event.title}</h4>
+            <ul className="nyc-event-list">{financeEvents.map(event => <li key={event.id}>
+              <h4 id={'nyc-program-' + event.id} tabIndex={-1}>{event.title}</h4>
               <p>{event.date} · {event.evidenceType}</p>
               <p>{event.venue}</p>
               <p>{event.scope}</p>
@@ -417,46 +454,34 @@ function BoroughAtlas() {
             <div><dt>Households with broadband · count</dt><dd><Estimate value={station.households.broadbandHouseholds} /></dd></div>
             <div><dt>All households · count</dt><dd><Estimate value={station.households.totalHouseholds} /></dd></div>
           </dl>
-        </> : <>
-          <dl>
-            <div><dt>Residents · July 2025</dt><dd>{numeric(station.borough.population)}</dd></div>
-            <div><dt>Restaurant establishments · 2025</dt><dd>{numeric(station.restaurants)}</dd></div>
-            <div><dt>Special food services · 2025</dt><dd>{numeric(station.cateringGroup)}</dd></div>
-            <div><dt>Grocery and convenience · 2025</dt><dd>{numeric(station.grocery)}</dd></div>
-          </dl>
-          <div className="nyc-school-note">
-            <h3>Verified halal school menus</h3>
-            <p>{station.school.name} · {station.school.address}</p>
-            <a href={station.school.url} target="_blank" rel="noopener noreferrer">See the school’s meal options<ExternalLink size={13} aria-hidden="true" /></a>
-          </div>
-        </>}
+        </> : <div className="nyc-school-note">
+          <h3>{note.title}</h3>
+          {note.evidence.map(text => <p key={text}>{text}</p>)}
+          {note.related && <details className="nyc-employer-context">
+            <summary>{note.related.title}</summary>
+            {note.related.values.map(text => <p key={text}>{text}</p>)}
+          </details>}
+          <p>{note.limit}</p>
+          <ul className="nyc-inline-sources">{note.sources.map(source => <li key={source.url}>
+            <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={13} aria-hidden="true"/></a>
+          </li>)}</ul>
+        </div>}
+        <div className="nyc-field-question"><h3>Ask a prospective customer</h3><p>{note.question}</p></div>
+        <Download key={borough + '/' + layer} label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'}
+          file={'flow-nyc-' + borough + '-' + layer + '.txt'} content={() => formatBoroughBrief(borough, layer)} />
       </section>
     </div>
     <h3 className="nyc-section-title">Compare the five boroughs</h3>
-    {layer === 'households' ? <>
+    {!comparison ? <>
       <HouseholdTable rows={atlas.activity.map(row => row.households)} selected={selected} onChoose={chooseBorough} />
       <HouseholdNotes />
     </> : <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
-        <caption>{layer === 'finance' ? 'Published examples in this guide. Attendance and willingness to pay for an investing app require separate evidence.'
-          : layer === 'counseling' ? 'General community services · One example per borough'
-          : `Population on ${NYC_POPULATION_PERIOD} · Food sector establishments in ${NYC_QCEW_PERIOD}`}</caption>
-        <thead><tr><th scope="col">Borough</th>{layer === 'finance' ? <>
-          <th scope="col">Programs listed</th>
-        </> : layer === 'counseling' ? <>
-          <th scope="col">Provider or host site</th><th scope="col">Published address</th>
-        </> : <>
-          <th scope="col">Residents</th><th scope="col">Restaurants</th><th scope="col">Special food services</th><th scope="col">Grocery and convenience</th>
-        </>}</tr></thead>
+        <caption>{comparison.caption}</caption>
+        <thead><tr><th scope="col">Borough</th>{comparison.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{atlas.activity.map(row => <tr key={row.borough.id}>
           <th scope="row"><button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => chooseBorough(row.borough.fips)}>{row.borough.name}</button></th>
-          {layer === 'finance' ? <>
-            <td>{programsFor(row.borough.fips).length || 'Awaiting evidence'}</td>
-          </> : layer === 'counseling' ? <>
-            <td>{row.counseling.venue}</td><td>{row.counseling.address}</td>
-          </> : <>
-            <td>{numeric(row.borough.population)}</td><td>{numeric(row.restaurants)}</td><td>{numeric(row.cateringGroup)}</td><td>{numeric(row.grocery)}</td>
-          </>}
+          {comparison.values(row).map((value, index) => <td key={comparison.columns[index]}>{value}</td>)}
         </tr>)}</tbody>
       </table>
     </div>}
@@ -486,7 +511,7 @@ function BoroughAtlas() {
   </>;
 }
 
-export default function NYCResearch({ view, initialSector }: Props) {
+export default function NYCResearch({ view, initialSector, atlasSelection }: Props) {
   const [localView, setLocalView] = useState<NYCResearchView>('sectors');
   const activeView = view ?? localView;
   return <section className="nyc-research" aria-label="New York City research">
@@ -501,7 +526,7 @@ export default function NYCResearch({ view, initialSector }: Props) {
           <button type="button" aria-pressed={activeView === 'boroughs'} onClick={() => setLocalView('boroughs')}>Muslim markets in New York</button>
         </>}
       </nav>
-      {activeView === 'sectors' ? <Industries initialSector={initialSector} useRoutes={view === 'sectors'} /> : <BoroughAtlas />}
+      {activeView === 'sectors' ? <Industries initialSector={initialSector} useRoutes={view === 'sectors'} /> : <BoroughAtlas routeSelection={atlasSelection} />}
     </div>
   </section>;
 }

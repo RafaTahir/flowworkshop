@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { isNYCSectorCode } from '../nyc/sectorNames';
+import { readAtlasSelection } from '../nyc/boroughAtlasRoute';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
 
@@ -28,7 +29,7 @@ export default function EntryExperience({route}: {route:string}) {
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;
   else if (section === 'nyc' && ((id === 'industries' && (!detail || isNYCSectorCode(detail))) || id === 'muslim-markets')) {
     content = <div className="fe-wrap fe-research">
-      <NYCResearch key={id} view={id === 'industries' ? 'sectors' : 'boroughs'} initialSector={detail}/>
+      <NYCResearch key={id} view={id === 'industries' ? 'sectors' : 'boroughs'} initialSector={detail} atlasSelection={id === 'muslim-markets' ? readAtlasSelection(params) : undefined}/>
     </div>;
   } else if (!section) content = <Home/>;
   else content = <section className="fe-wrap fe-page"><h1>Plan unavailable</h1><p>Choose a market to open its current brief.</p><a className="fe-button fe-ink" href="#/markets">Choose a market</a></section>;

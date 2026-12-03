@@ -91,7 +91,7 @@ test('finance activity and documented Islamic finance programs retain distinct s
   assert.deepEqual(atlas.activity.map(row => row.finance.establishments), [421, 1709, 8312, 1404, 345]);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.jobs, 331195);
   assert.equal(atlas.activity.find(row => row.borough.fips === '36061').finance.annualWages, 150598516126);
-  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005', '36081']);
+  assert.deepEqual(atlas.financeEvents.map(event => event.boroughFips), ['36061', '36061', '36005', '36081', '36047']);
   for (const event of atlas.financeEvents) {
     assert.equal(event.format, 'In person');
     assert.equal(event.evidenceType, 'Organizer recap');
@@ -107,7 +107,15 @@ test('finance activity and documented Islamic finance programs retain distinct s
   assert.match(queens.venue, /Marriott, 102-05 Ditmars Boulevard, East Elmhurst/);
   const exported = formatNYCAtlasBrief();
   assert.ok(exported.indexOf('DOCUMENTED ISLAMIC FINANCE PROGRAMS') < exported.indexOf('GENERAL FINANCE AND INSURANCE'));
-  assert.match(exported, /Bronx \(36005\) · 1 documented example\nBrooklyn \(36047\) · 0 documented examples\nManhattan \(36061\) · 2 documented examples\nQueens \(36081\) · 1 documented example\nStaten Island \(36085\) · 0 documented examples/);
+  assert.match(exported, /Bronx \(36005\) · 1 documented example\nBrooklyn \(36047\) · 1 documented example\nManhattan \(36061\) · 2 documented examples\nQueens \(36081\) · 1 documented example\nStaten Island \(36085\) · 0 documented examples/);
+  const brooklyn = atlas.financeEvents.find(event => event.boroughFips === '36047');
+  assert.equal(brooklyn.pin, null);
+  assert.equal(brooklyn.venue, 'Industry City, Brooklyn');
+  assert.equal(brooklyn.source.publisher, 'AI Sustainable Development Group');
+  assert.equal(brooklyn.source.url, 'https://www.aisdg.com/initiatives/habibi-tech');
+  assert.ok(atlas.sources.includes(brooklyn.source));
+  assert.match(exported, /Housing finance at the Habibi Tech Summit · August 30, 2025 · In person · Brooklyn · Industry City, Brooklyn\nOrganizer recap · /);
+  assert.ok(exported.includes(brooklyn.scope + '\n' + brooklyn.source.url));
   assert.match(exported, /GENERAL FINANCE AND INSURANCE · NAICS 52 · Private employers · 2025 annual averages/);
   assert.match(exported, /IFN Investor Americas Forum · June 16, 2026 · In person/);
   assert.match(exported, /Baruch Islamic Finance Conference · September 17, 2026 · In person/);

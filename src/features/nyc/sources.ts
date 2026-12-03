@@ -1,3 +1,5 @@
+import { habibiTechSummit } from './habibiTechSummit.ts';
+
 export type NYCSource = {
   id: string;
   title: string;
@@ -12,6 +14,7 @@ function source(id: string, title: string, publisher: string, url: string, scope
 }
 
 export const NYC_SOURCES = {
+  habibiTech: habibiTechSummit.source,
   naics: source('naics', '2022 NAICS sectors', 'U.S. Census Bureau', 'https://www.census.gov/programs-surveys/economic-census/year/2022/guidance/understanding-naics.html', 'Twenty official U.S. sectors. Manufacturing, Retail Trade and Transportation and Warehousing use code ranges.', 'Data'),
   qcew: source('qcew', '2025 QCEW annual area data', 'U.S. Bureau of Labor Statistics', 'https://www.bls.gov/cew/additional-resources/open-data/csv-data-slices.htm', 'Annual average private establishments and jobs, and annual wages. Public Administration uses federal, state and local ownership rows.', 'Data'),
   qcewDisclosure: source('qcew-disclosure', 'QCEW coverage and withheld values', 'U.S. Bureau of Labor Statistics', 'https://www.bls.gov/cew/questions-and-answers.htm', 'An N flag preserves establishment counts while withholding jobs and wages. QCEW covers employment reported through unemployment insurance and federal employee programs.'),

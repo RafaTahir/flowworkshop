@@ -1,5 +1,6 @@
 import { investingFilters, type InvestingFilter } from './investingFilters.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
 
@@ -36,6 +37,7 @@ interface InvestingEvidenceGroup {
 
 const source = (title: string, url: string): InvestingSource => ({ title, url });
 
+const zoyaTiers = source('Zoya free and Pro feature comparison', 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription');
 const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_338525.pdf');
 const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
 const robinhoodFees = source('Robinhood Financial fee schedule', 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf');
@@ -46,11 +48,11 @@ export const investingDemandNote = 'The local activity helps identify places to 
 export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
-    service: 'Stock and fund screening, compliance alerts and portfolio tracking. For trading, connect a supported broker that accepts your account. That broker executes orders and holds the assets.',
+    service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Zoya tracks the portfolio. A connected broker executes trades and holds assets.',
     cost: 'Twelve renewals at the listed monthly rates total $119.88 or $179.88 before tax. The storefront also lists annual plans. Check broker charges separately.',
-    question: 'Which screening rulebook and renewal price will I get on my device?',
+    question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'),
-      source('Zoya Pro features', 'https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'),
+      zoyaTiers, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya brokerage connections', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya')],
   },
   {
@@ -66,9 +68,9 @@ export const investingProducts: InvestingProduct[] = [
     name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',
     service: 'A mainstream brokerage for choosing your own holdings. Stock sale proceeds can be traded again after settlement, normally one trading day. Margin borrowing requires a separate account type. NYC applicants need to be 18 or older, have a valid SSN and a qualifying residential address, and meet US citizenship, permanent residence or visa requirements.',
     cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
-    question: 'In a no-payment pilot, how many of ten volunteers choose a proposed $5/month Shariah-screening add-on over brokerage alone?',
+    question: 'How many of ten NYC volunteers would choose a proposed $5/month plan for explanations and alerts when a stock’s screening status is free? A no-payment pilot measures stated preference.',
     sources: [robinhoodFees, source('Robinhood trading and account charges', 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/'),
-      source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility],
+      source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility, zoyaTiers],
   },
   {
     name: 'Wahed Invest', kind: 'managed', price: '0.49% + $60/year below $100,000', period: 'US wrap-fee schedule',
@@ -107,6 +109,10 @@ export const investingProducts: InvestingProduct[] = [
 
 export const investingEvidence: InvestingEvidenceGroup[] = [
   { title: 'Activity in New York City', findings: [
+    { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
+      finding: habibiTechSummit.scope,
+      question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',
+      sources: [habibiTechSummit.source] },
     { title: 'Financial-literacy workshop in the Bronx', period: 'May 17, 2026 · The Bronx',
       finding: 'Muslim Community Network reports a cohort workshop that covered saving, debt and riba. Its recap records the topics taught. Retail investing interest and subscription intent remain open questions.',
       question: 'Which real decisions do participants already seek help with, and where do they get that help?',
