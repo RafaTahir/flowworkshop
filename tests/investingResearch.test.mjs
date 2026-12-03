@@ -269,11 +269,15 @@ test('screening comparison and full research preserve Zoya’s free baseline, pa
   assert.match(zoya.service, /read-only AI assistant connector launched November 12, 2026/);
   assert.match(zoya.service, /With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them\. Free trials exclude the connector/);
   assert.match(zoya.service, /In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker.*broker executes the trades.*assets stay in the brokerage account/);
+  assert.match(zoya.summary, /standard Robinhood connection is read-only/);
+  assert.match(zoya.question, /Robinhood Agentic Trading account from a desktop browser.*Zoya phone app/);
   for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
     for (const field of [zoya.price, zoya.period, zoya.service, investingReview.label]) assert.ok(notes.includes(field));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'));
+    assert.ok(notes.includes(zoya.question));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'));
     assert.ok(notes.includes('https://blog.zoya.finance/introducing-the-zoya-mcp/'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp'));
   }
@@ -289,6 +293,9 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   assert.match(cash.service, /Margin borrowing requires a separate account type/);
   assert.match(cash.service, /18 or older.*SSN.*residential address.*visa/);
   assert.match(cash.cost, /maintenance cost \$0.*Regulatory charges.*transfers/);
+  assert.match(cash.summary, /Fractional orders start at \$1 for eligible stocks and ETFs/);
+  assert.match(cash.cost, /\$100 fee for full or partial outgoing brokerage transfers through ACATS/);
+  assert.match(cash.cost, /full transfer.*sells fractional shares.*partial transfer.*fractions stay/);
   assert.match(cash.question, /how many of ten NYC volunteers would choose a proposed \$5\/month.*explanations and alerts.*stock’s screening status is free/i);
   assert.match(cash.question, /no-payment pilot measures stated preference/i);
   const exported = investingComparisonText('selfDirected');

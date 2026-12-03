@@ -28,6 +28,11 @@ export const zoyaStandardPriceSource = {
   url: 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost',
 };
 
+export const robinhoodOutboundTransfer = {
+  fee: 100,
+  source: { title: 'Robinhood · Outbound transfers and fees', url: 'https://robinhood.com/us/en/support/articles/transfer-stocks-out-of-your-robinhood-account/' },
+};
+
 const manzilInvestedAssetRate = 0.004;
 export const manzilTrading = {
   name: 'Manzil Trading',
@@ -119,9 +124,10 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: 'Robinhood self-directed cash account', kind: 'selfDirected',
       amount: '$0',
-      basis: 'Account opening and maintenance. Robinhood charges $0 commissions for U.S.-listed stocks and ETFs in the app or website. Regulatory sale and outgoing transfer fees can apply.',
+      basis: 'Account opening and maintenance. Robinhood charges $0 commissions for U.S.-listed stocks and ETFs in the app or website. Regulatory sale and outgoing transfer fees are separate.'
+        + (balance === robinhoodOutboundTransfer.fee ? ' A full or partial outgoing brokerage transfer through ACATS costs ' + dollars(robinhoodOutboundTransfer.fee) + ', the entire example balance.' : ''),
       source: { title: 'Robinhood U.S. account and trading fees', url: 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/' },
-      references: [{ title: 'Robinhood Financial standard fee schedule', url: 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf#page=1' }],
+      references: [{ title: 'Robinhood Financial standard fee schedule', url: 'https://cdn.robinhood.com/assets/robinhood/legal/RHF%20Fee%20Schedule.pdf#page=1' }, robinhoodOutboundTransfer.source],
     },
     {
       name: 'Wahed Invest', kind: 'managed',

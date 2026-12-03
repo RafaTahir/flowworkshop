@@ -1,6 +1,6 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
-import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
+import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
 import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
@@ -97,13 +97,15 @@ export const investingDemandNote = 'Local programs show what organizers offered 
 export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
-    summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.',
+    summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers. A standard Robinhood connection is read-only.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Its read-only AI assistant connector launched November 12, 2026. With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them. Free trials exclude the connector. In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
     cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
-    question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
+    question: 'Want to place Robinhood orders from Zoya? Link a dedicated Robinhood Agentic Trading account from a desktop browser first. Once it syncs, select that account when entering an order in the Zoya phone app.',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'),
+      source('Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'),
+      source('Robinhood · Which account can an external app trade in?', 'https://robinhood.com/us/en/support/articles/agentic-trading-overview/'),
       source('Zoya assistant connector launch · November 12, 2026', 'https://blog.zoya.finance/introducing-the-zoya-mcp/'),
       source('Zoya assistant connector access and permissions', 'https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp')],
   },
@@ -143,11 +145,13 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',
-    summary: 'Choose your own holdings through a cash brokerage account. Sale and transfer fees can apply.',
+    summary: 'Choose your own holdings. Fractional orders start at $1 for eligible stocks and ETFs. Check the ticker in the order preview.',
     service: 'A mainstream brokerage for choosing your own holdings. Stock sale proceeds can be traded again after settlement, normally one trading day. Margin borrowing requires a separate account type. NYC applicants need to be 18 or older, have a valid SSN and a qualifying residential address, and meet US citizenship, permanent residence or visa requirements.',
-    cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
+    cost: `Opening and account maintenance cost $0. Regulatory charges can apply to stock sales. Robinhood lists a $${robinhoodOutboundTransfer.fee} fee for full or partial outgoing brokerage transfers through ACATS. On a full transfer, Robinhood sells fractional shares and sends the cash later. On a partial transfer, the fractions stay in your Robinhood account. Gold is optional.`,
     question: 'How many of ten NYC volunteers would choose a proposed $5/month plan for explanations and alerts when a stock’s screening status is free? A no-payment pilot measures stated preference.',
     sources: [robinhoodFees, source('Robinhood trading and account charges', 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/'),
+      source('Robinhood · Fractional order eligibility', 'https://robinhood.com/us/en/support/articles/fractional-shares/'),
+      robinhoodOutboundTransfer.source,
       source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility, screeningSource],
   },
   {

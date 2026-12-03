@@ -633,7 +633,7 @@ function paidPilotStartMarkup(path: string, borough?: AtlasBoroughId) {
 function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
-    ${paragraphs([product.service, product.cost, product.question])}
+    ${paragraphs([product.summary, product.service, product.cost, product.question])}
     ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
     ${product.cashExample ? linkMarkup({ title: 'Check uninvested cash', url: '#' + cashSettings.id }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');

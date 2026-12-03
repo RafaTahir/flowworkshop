@@ -29,7 +29,14 @@ const fundNames = {
   SPUS: 'sp funds sp 500 sharia industry exclusions etf',
 } as const;
 export type FundTicker = keyof typeof fundNames;
-type SpokenService = { filter: InvestingFilter; fund?: FundTicker };
+const namedProviderProducts = [
+  { product: 'Zoya Pro', filter: 'screening', aliases: ['zoya', 'zoya pro'] },
+  { product: 'Robinhood self-directed cash account', filter: 'selfDirected',
+    aliases: ['robinhood cash account', 'robinhood cash brokerage account', 'robinhood self directed cash account'] },
+  { product: 'Robinhood Gold', filter: 'mainstream', aliases: ['robinhood gold', 'robinhood gold membership'] },
+] as const satisfies readonly { product: string; filter: InvestingFilter; aliases: readonly string[] }[];
+type SpokenService = { filter: InvestingFilter; fund?: FundTicker; product?: typeof namedProviderProducts[number]['product'] }
+  | { message: string };
 
 function namedFund(phrase: string): FundTicker | undefined {
   const subject = phrase.replace(/^the /, '');
@@ -46,9 +53,15 @@ export function spokenInvestingService(text: string): SpokenService | null {
     .replace(/\bs\s*(?:&|and)\s*p\b/g, 'sp').replace(/\s+/g, ' ').trim()
     .replace(/\b(?:[a-z] )+[a-z]\b/g, letters => letters.replace(/ /g, ''))
     .replace(/\bshariah\b/g, 'sharia').replace(/\bfive hundred\b/g, '500').replace(/\bfootsie\b/g, 'ftse')
+    .replace(/\brobin hood\b/g, 'robinhood')
     .replace(/^(?:please )?(?:(?:can|could) you )?(?:i (?:want|would like) to )?(?:show me |compare |open |see |tell me about |what is )?(?:the )?/, '')
     .replace(/,? please$/, '');
 
+  if (['robinhood', 'robinhood cash', 'robinhood account', 'robinhood brokerage account'].includes(phrase)) {
+    return { message: 'Which Robinhood product? Say “Robinhood cash account” or “Robinhood Gold”.' };
+  }
+  const provider = namedProviderProducts.find(row => row.aliases.some(alias => alias === phrase));
+  if (provider) return { filter: provider.filter, product: provider.product };
   const fund = namedFund(phrase);
   if (fund) return { filter: 'fund', fund };
   const pair = phrase.split(/ (?:and|with|versus|vs\.?|to) /);
@@ -62,7 +75,8 @@ export function spokenInvestingService(text: string): SpokenService | null {
 }
 
 export function spokenInvestingFilter(text: string): InvestingFilter | null {
-  return spokenInvestingService(text)?.filter ?? null;
+  const request = spokenInvestingService(text);
+  return request && 'filter' in request ? request.filter : null;
 }
 
 export const annualBalances = [100, 1000, 10000, 25000] as const;

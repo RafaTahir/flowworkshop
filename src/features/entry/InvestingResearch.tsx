@@ -6,7 +6,7 @@ import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type FundTicker, type InvestingFilter,
+  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type InvestingFilter,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
@@ -21,6 +21,10 @@ import {
   investingProductsFor, investingResearchFilename, investingResearchText, investingReview, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
+
+function productHeadingId(filter: InvestingFilter, name: string) {
+  return filter === 'fund' ? 'fi-fund-' + name : 'fi-product-' + name.toLowerCase().replace(/\s+/g, '-');
+}
 
 function Sources({ sources }: { sources: readonly InvestingSource[] }) {
   return <ul className="fi-sources" role="list" aria-label="Sources">
@@ -91,33 +95,33 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const [voiceHint, setVoiceHint] = useState('');
   const [serviceHint, setServiceHint] = useState('');
   const serviceTiles = useRef<HTMLDivElement>(null);
-  const requestedFund = useRef<FundTicker | undefined>(undefined);
+  const requestedProduct = useRef<{ filter: InvestingFilter; id: string } | null>(null);
   function chooseService(next: InvestingFilter) {
-    requestedFund.current = undefined;
+    requestedProduct.current = null;
     setServiceHint('');
     if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
   }
   function chooseSpokenService(answer: string) {
     const request = spokenInvestingService(answer);
-    if (!request) {
-      setServiceHint('Choose a service tile or say “screen stocks”, “compare funds” or a fund name.');
+    if (!request || 'message' in request) {
+      setServiceHint(request?.message ?? 'Choose a service tile or say “screen stocks”, “compare funds” or a product name.');
       serviceTiles.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
       return;
     }
     chooseService(request.filter);
-    if (request.fund && filter !== 'fund') {
-      requestedFund.current = request.fund;
-    } else if (request.fund) {
-      document.getElementById('fi-fund-' + request.fund)?.focus();
+    const name = request.product ?? request.fund;
+    if (name) {
+      const id = productHeadingId(request.filter, name);
+      if (filter === request.filter) document.getElementById(id)?.focus();
+      else requestedProduct.current = { filter: request.filter, id };
     } else {
       serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${request.filter}"]`)?.focus();
     }
   }
   useEffect(() => {
-    if (filter === 'fund' && requestedFund.current) {
-      document.getElementById('fi-fund-' + requestedFund.current)?.focus();
-      requestedFund.current = undefined;
-    }
+    const target = requestedProduct.current;
+    if (target?.filter === filter) document.getElementById(target.id)?.focus();
+    requestedProduct.current = null;
   }, [filter]);
   function chooseBalance(next: AnnualBalance) {
     setVoiceHint('');
@@ -180,7 +184,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           >{investingFilters[option]}</button>)}
         </div>
         <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}/>
-        <p className="fi-note" role="status">{serviceHint || 'Say “compare funds” for both funds, or name HLAL or SPUS.'}</p>
+        <p className="fi-note" role="status">{serviceHint || 'Say “compare funds” or name HLAL, SPUS, Zoya or Robinhood cash account.'}</p>
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>
@@ -227,7 +231,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         {products.map(product => <li key={filter + '/' + product.name} className="fi-product">
           <header>
             <p className="fi-label">{investingFilters[product.kind]}</p>
-            <h3 id={product.kind === 'fund' ? 'fi-fund-' + product.name : undefined} tabIndex={product.kind === 'fund' ? -1 : undefined}>{product.name}</h3>
+            <h3 id={productHeadingId(product.kind, product.name)} tabIndex={-1}>{product.name}</h3>
             <p className="fi-price">{product.price}</p>
             <p className="fi-period">{product.period}</p>
             <p className="fi-product-summary">{product.summary}</p>

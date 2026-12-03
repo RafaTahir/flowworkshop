@@ -92,5 +92,10 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   assert.match(premiumProduct.service, /non-advisory service.*advisory fee schedules/);
   assert.deepEqual(premiumProduct.sources[0], premium.source);
   assert.match(examples('Robinhood self-directed cash account')[0].basis, /maintenance.*\$0 commissions.*Regulatory sale and outgoing transfer fees/);
+  for (const balance of annualBalances) {
+    const cash = annualCostRows(balance).find(row => row.name === 'Robinhood self-directed cash account');
+    assert.equal(cash.amount, '$0');
+    assert.equal(cash.basis.includes('costs $100, the entire example balance'), balance === 100);
+  }
   assert.match(examples('Robinhood Gold')[0].basis, /\$50 annual payment or twelve \$5 monthly payments/);
 });
