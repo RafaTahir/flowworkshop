@@ -5,6 +5,7 @@ import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
+import { resolveAtlasSpeech } from './boroughAtlasSpeech';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
 import {
@@ -388,7 +389,6 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
 }
 
 const atlas = getNYCAtlasBrief();
-const boroughChoices = NYC_BOROUGHS.map(borough => ({ id: borough.fips, label: borough.name }));
 const layers = {
   finance: { label: atlasLayerLabels.finance, description: 'Choose a borough to see programs documented by their organizers. Shaded boroughs have a record in this guide. A dash means coverage is still open.' },
   affiliation: { label: atlasLayerLabels.affiliation, description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
@@ -437,6 +437,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const programToFocus = useRef<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
   const profileHeading = useRef<HTMLHeadingElement>(null);
+  const focusSpokenProfile = useRef(false);
+  const mapFooter = useRef<HTMLDivElement>(null);
   const planChoices = useRef<HTMLDetailsElement>(null);
   const station = atlas.activity.find(row => row.borough.id === borough)!;
   const selected = station.borough.fips;
@@ -461,7 +463,9 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
+    else if (focusSpokenProfile.current) profileHeading.current?.focus();
     programToFocus.current = null;
+    focusSpokenProfile.current = false;
   }, [borough, layer]);
 
   function changeView(next: AtlasSelection, program?: NYCFinanceEvent['id']) {
@@ -480,12 +484,17 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
     changeView({ borough: next.id, layer }, program);
   }
 
-  function chooseSpokenBorough(answer: string) {
-    const result = resolveSpokenChoice(answer.replace(/\bborough\b/gi, ''), boroughChoices);
-    const borough = result.certain && NYC_BOROUGHS.find(item => item.fips === result.choices[0]?.id);
-    if (borough) chooseBorough(borough.fips);
-    else if (result.choices.length > 1) setVoiceMessage('Choose one borough: ' + result.choices.map(item => item.label).join(' or ') + '.');
-    else setVoiceMessage('Choose a borough from the map or say its name again.');
+  function chooseSpokenMap(answer: string) {
+    const result = resolveAtlasSpeech(answer, layers);
+    if ('message' in result) {
+      setVoiceMessage(result.message);
+      requestAnimationFrame(() => mapFooter.current?.querySelector<HTMLButtonElement>('.flow-voice button')?.focus());
+      return;
+    }
+    const next = { ...selection, ...result.selection };
+    if (next.borough === borough && next.layer === layer) profileHeading.current?.focus();
+    else focusSpokenProfile.current = true;
+    changeView(next);
   }
 
   return <>
@@ -548,18 +557,18 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             </button>
           </span>)}
         </div>
-        <div className="nyc-map-foot">
+        <div className="nyc-map-foot" ref={mapFooter}>
           {sourceLink(NYC_SOURCES.boundaries)}
-          <SpeakAnswer onAnswer={chooseSpokenBorough} label="Speak a borough" maxLength={80} />
+          <SpeakAnswer localOnly onAnswer={chooseSpokenMap} label="Speak a borough or map topic" maxLength={100} />
           <button type="button" className="nyc-button nyc-jump-profile" onClick={() => profileHeading.current?.focus()}>Read {station.borough.name} details</button>
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
       <section id="nyc-selected-borough" className="nyc-borough-profile" aria-label="Selected borough details">
-        <p className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
+        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
-          <h2 tabIndex={-1} ref={profileHeading}>{station.borough.name}</h2>
+          <h2 tabIndex={-1} ref={profileHeading} aria-describedby="nyc-current-map-topic">{station.borough.name}</h2>
         </div>
         {(layer === 'finance' || layer === 'affiliation') &&
           <a className="nyc-button nyc-primary" href={boroughInvestingPlanPath(borough)}>Open the {station.borough.name} investing plan<ArrowRight size={17} aria-hidden="true"/></a>}
