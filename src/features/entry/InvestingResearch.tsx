@@ -12,7 +12,7 @@ import ScreeningExamplePanel from './ScreeningExamplePanel';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
-  investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance, type InvestingSource,
+  investingProductsFor, investingResearchFilename, investingResearchText, investingReview, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
@@ -37,7 +37,7 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
 
   function download() {
     const text = filter ? investingComparisonText(filter, balance) : investingResearchText(balance);
-    const filename = filter ? 'flow-us-investing-comparison.txt' : 'flow-nyc-halal-investing-research.txt';
+    const filename = filter ? 'flow-us-investing-comparison.txt' : investingResearchFilename;
     try { downloadText(filename, text); setResult({}); }
     catch { setResult({ text }); }
   }
@@ -91,10 +91,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       <div>
         <p className="fe-overline"><Landmark size={15} aria-hidden="true" /> NYC finance research</p>
         <h1>Halal investing in New York</h1>
-        <p className="fe-lede">Compare what US investors pay, see where there’s local activity, and check what’s still unknown about demand.</p>
+        <p className="fe-lede">{nycInvestingTakeaway}</p>
         <div className="fi-run-test">
           <a className="fe-button fe-ink" href="/nyc/investing/pilot">Run a customer test</a>
-          <span>One question. Get a tally of the options people choose.</span>
+          <span>Ask one question. See how many choose free screening, $5 monthly or neither.</span>
         </div>
         <p className="fi-paid-link">Already made a paid offer? <a href="/nyc/investing/paid-pilots">Compare paid pilots</a></p>
       </div>
@@ -103,10 +103,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
-    <ScreeningExamplePanel/>
     <nav className="fi-section-nav" aria-label="In this guide">{investingGuideSections.map(item =>
       <a key={item.id} href={'#' + item.id}>{item.label}</a>,
     )}</nav>
+    <ScreeningExamplePanel/>
 
     <section aria-labelledby={comparison.id}>
       <div className="fi-section-head">
@@ -178,8 +178,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
       <a className="fe-button" href="/nyc/investing/pilot">Test the $5 option with NYC volunteers</a>
-      {investingEvidence.map(group => <section className="fi-evidence-group" key={group.title}>
-        <h3>{group.title}</h3>
+      {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
+        <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
         <ul className="fi-evidence-list" role="list">
           {group.findings.map(finding => <li key={finding.title} className="fi-evidence">
             <h4>{finding.title}</h4>
@@ -189,7 +189,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             <Sources sources={finding.sources} />
           </li>)}
         </ul>
-      </section>)}
+      </details>)}
     </section>
 
     <section className="fi-findings" aria-labelledby={launch.id}>

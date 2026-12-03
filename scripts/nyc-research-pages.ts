@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import {
-  annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote,
-  investingDemandNote, investingProducts, investingReview,
+  annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
+  investingDemandNote, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename,
+  investingResearchText, investingReview, nycInvestingTakeaway,
 } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
@@ -18,9 +19,6 @@ import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSupplie
 import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
-import { halalInvestingInterest } from '../src/features/nyc/halalInvestingInterest.ts';
-import { investorMobileTrading } from '../src/features/nyc/investorParticipation.ts';
-import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
 import { getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
@@ -54,7 +52,7 @@ const atlas = getNYCAtlasBrief();
 
 const investingRegulators = investingChecks.flatMap(check => check.sources).filter(source =>
   source.url === 'https://uscode.house.gov/us/usc/t15/s80b-2/' ||
-  source.url.startsWith('https://ag.ny.gov/') ||
+  source.url === 'https://ag.ny.gov/investment-advisers-faq' ||
   source.url === 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers',
 );
 const recruitmentDisclosure = {
@@ -76,26 +74,20 @@ const investingSectionContent: Record<typeof investingGuideSections[number]['id'
   },
   'fi-demand': {
     action: { title: 'Test the $5 option with NYC volunteers', url: '/nyc/investing/pilot' },
-    details: [
-      NYC_SOURCES.mcn.scope,
-      [halalInvestingInterest.period, halalInvestingInterest.finding, halalInvestingInterest.limit].join(' · '),
-      [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' '),
-      [investorMobileTrading.scope, investorMobileTrading.period, investorMobileTrading.finding, investorMobileTrading.limit].join(' · '),
-      [queensLanguageAccess.title, queensLanguageAccess.period, queensLanguageAccess.finding].join(' · ') + ' ' + queensLanguageAccess.question,
-      investingDemandNote,
-    ],
-    sources: [NYC_SOURCES.mcn, halalInvestingInterest.dataset, halalInvestingInterest.license, householdSpending.source, investorMobileTrading.report, investorMobileTrading.methodology, ...queensLanguageAccess.sources],
+    details: [investingDemandNote],
+    sources: [],
   },
   'fi-checks': {
     details: [
       'Would everyone see the same stock report, or would the app recommend trades based on someone’s holdings? Paid stock analysis can raise federal and New York adviser-registration questions.',
       'Which firm would execute trades and hold customer assets? The SEC identifies handling funds or securities and receiving transaction-based fees as factors in broker registration.',
+      brokerIdentityCheck.finding + ' ' + brokerIdentityCheck.action,
       screeningRecruitment.title + ' · ' + screeningRecruitment.period + '. ' + screeningRecruitment.steps,
       screeningRecruitment.test + ' ' + screeningRecruitment.limits,
       paidPilotChannelFinding.period + '. ' + paidPilotChannelFinding.finding,
       paidPilotChannelFinding.question,
     ],
-    sources: [...investingRegulators, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
+    sources: [...investingRegulators, ...brokerIdentityCheck.sources, ...screeningRecruitment.sources, ...paidPilotChannelFinding.sources],
   },
 };
 
@@ -103,10 +95,11 @@ const hubs: readonly ResearchPage[] = [
   researchPage('/nyc/investing', {
     details: [],
     sources: [...investingRegulators, screeningSource, NYC_SOURCES.mcn, householdSpending.source],
-    linksHeading: 'Test the proposed price',
+    linksHeading: 'Use this guide',
     links: [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
+      { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
   }),
@@ -304,6 +297,17 @@ function screeningExampleMarkup() {
     </div></details>`;
 }
 
+function demandEvidenceMarkup() {
+  return investingEvidence.map(group => {
+    const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
+      ${paragraphs([finding.period, finding.finding, finding.question])}
+      ${linkList(finding.sources)}</li>`).join('\n');
+    return `<details class="flow-demand-group"><summary><h3>${escapeHtml(group.title)}
+      <small>${group.findings.length} ${group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
+      <ul>${findings}</ul></details>`;
+  }).join('\n');
+}
+
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const nav = sections.map(section => linkMarkup({ title: section.label, url: '#' + section.id })).join('\n');
   const content = sections.map(section => {
@@ -312,9 +316,10 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
       ${section.id === 'fi-products' ? annualCostMarkup() : ''}
-      ${linkList(section.sources)}</section>`;
+      ${section.id === 'fi-demand' ? demandEvidenceMarkup() : ''}
+      ${section.sources.length ? linkList(section.sources) : ''}</section>`;
   });
-  return '<nav class="flow-guide-nav" aria-label="In this guide">' + nav + '</nav>\n' + content.join('\n');
+  return '<nav class="flow-guide-nav" aria-label="In this guide">' + nav + '</nav>\n' + screeningExampleMarkup() + '\n' + content.join('\n');
 }
 
 function replaceTemplate(html: string, token: RegExp, replacement: string) {
@@ -342,6 +347,10 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
+      .flow-demand-group { border-bottom: 1px solid #ccdad1; }
+      .flow-demand-group summary { min-height: 44px; }
+      .flow-demand-group summary h3 { display: inline; font-weight: 650; }
+      .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }
       .flow-annual-costs { margin-block: 1rem; }
       .flow-annual-costs summary { font-weight: 650; scroll-margin-top: .75rem; }
       .flow-annual-balance { margin-inline-start: .75rem; }
@@ -363,9 +372,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
-    <p>${description}</p>
+    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${paragraphs(page.details)}
-    ${page.path === '/nyc/investing' ? screeningExampleMarkup() : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
@@ -387,6 +395,7 @@ export function nycResearchHtml(): Plugin {
   const standaloneFiles = new Map([
     [screeningFieldCard.path, { source: renderScreeningFieldCard(), contentType: 'text/html; charset=utf-8' }],
     [paidPilotWorksheetPath, { source: formatPaidPilotWorksheet(), contentType: 'text/plain; charset=utf-8' }],
+    [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
     ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), {
       source: formatScreeningExample(view), contentType: 'text/plain; charset=utf-8',
     }] as const),

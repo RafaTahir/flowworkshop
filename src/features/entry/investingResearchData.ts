@@ -3,6 +3,7 @@ import { spokenNumber } from '../voice/spokenValues.ts';
 import { annualCostRows, musaffaPremium } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { investorMobileTrading, investorParticipation } from '../nyc/investorParticipation.ts';
+import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
@@ -19,6 +20,9 @@ export interface InvestingSource {
 }
 
 export const investingReview = { date: '2026-12-03', label: 'December 3, 2026' };
+export const investingResearchFilename = 'flow-nyc-halal-investing-research.txt';
+export const investingResearchDownloadPath = '/nyc/investing/' + investingResearchFilename;
+export const nycInvestingTakeaway = 'Baruch students practice Shariah stock screening in a simulated portfolio. Test whether NYC investors would pay $5 a month for reports and alerts.';
 
 interface InvestingProduct {
   name: string;
@@ -46,6 +50,15 @@ interface InvestingEvidenceGroup {
 }
 
 const source = (title: string, url: string): InvestingSource => ({ title, url });
+
+export const brokerIdentityCheck = {
+  finding: 'In April 2026, New York’s attorney general described a NYC case in which a social media ad led an investor to a group posing as advisers.',
+  action: 'For a firm that files Form CRS, search for the firm yourself on Investor.gov. Open its relationship summary and use the listed phone number or website to confirm who made the offer.',
+  sources: [
+    source('New York Attorney General · April 2026 investment scam alert', 'https://ag.ny.gov/press-release/2026/investor-alert-attorney-general-james-warns-new-yorkers-investment-scams-meta'),
+    source('SEC Investor.gov · How to verify who contacted you', 'https://www.investor.gov/protect-your-investments/fraud/types-fraud/impersonation-schemes'),
+  ],
+};
 
 const musaffaCRS = source('Musaffa relationship summary (SEC IAPD)', 'https://reports.adviserinfo.sec.gov/crs/crs_338525.pdf');
 const alpacaReport = source('Alpaca Securities (FINRA BrokerCheck)', 'https://files.brokercheck.finra.org/firm/firm_288202.pdf');
@@ -152,17 +165,8 @@ export const investingProducts: InvestingProduct[] = [
 ];
 
 export const investingEvidence: InvestingEvidenceGroup[] = [
-  { title: 'What New York State respondents reported', findings: [
-    { title: halalInvestingInterest.title, period: halalInvestingInterest.period + ' · ' + halalInvestingInterest.scope,
-      finding: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit,
-      question: halalInvestingInterest.question,
-      sources: [halalInvestingInterest.dataset, halalInvestingInterest.table, halalInvestingInterest.license] },
-    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
-      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
-      question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
-      sources: [investorParticipation.summary, investorParticipation.data] },
-  ] },
   { title: 'Activity in New York City', findings: [
+    baruchScreeningPractice,
     queensLanguageAccess,
     { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
       finding: habibiTechSummit.scope,
@@ -180,6 +184,16 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
       question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
       sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
+  ] },
+  { title: 'What New York State respondents reported', findings: [
+    { title: halalInvestingInterest.title, period: halalInvestingInterest.period + ' · ' + halalInvestingInterest.scope,
+      finding: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit,
+      question: halalInvestingInterest.question,
+      sources: [halalInvestingInterest.dataset, halalInvestingInterest.table, halalInvestingInterest.license] },
+    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
+      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
+      question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
+      sources: [investorParticipation.summary, investorParticipation.data] },
   ] },
   { title: 'Demographic and US product context', findings: [
     { title: householdSpending.title, period: householdSpending.period,
@@ -213,11 +227,11 @@ export const investingChecks: InvestingFinding[] = [
       source('Lowe v. SEC, US Supreme Court, June 10, 1985', 'https://www.govinfo.gov/content/pkg/USREPORTS-472/pdf/USREPORTS-472-181.pdf#page=29'),
       source('New York General Business Law §359-eee(1)(a)', 'https://www.nysenate.gov/legislation/laws/GBS/359-EEE'),
       source('New York Attorney General adviser FAQ', 'https://ag.ny.gov/investment-advisers-faq')] },
-  { title: 'Who handles trades and holds the assets?', period: 'United States · SEC guidance, September 4, 2024',
-    finding: 'The SEC lists soliciting or executing trades, receiving fees tied to a transaction’s size or outcome, and handling customer funds or securities as factors in deciding whether a firm acts as a broker.',
-    question: 'Which firm takes the order, which broker executes it, who holds the assets, and does the app earn a fee per trade? Can I verify the broker’s legal name and registration?',
+  { title: 'Who handles trades and holds the assets?', period: 'SEC guidance, September 4, 2024 · New York investor alert, April 6, 2026',
+    finding: 'The SEC lists soliciting or executing trades, receiving fees tied to a transaction’s size or outcome, and handling customer funds or securities as factors in deciding whether a firm acts as a broker. ' + brokerIdentityCheck.finding,
+    question: 'Which firm takes the order, which broker executes it, who holds the assets, and does the app earn a fee per trade? ' + brokerIdentityCheck.action,
     sources: [source('SEC broker-dealer guidance', 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers'),
-      source('FINRA BrokerCheck', 'https://brokercheck.finra.org/')] },
+      source('FINRA BrokerCheck', 'https://brokercheck.finra.org/'), ...brokerIdentityCheck.sources] },
   { title: 'Read the screening and purification method', period: 'Published standards and a 2022 SEC settlement',
     finding: 'AAOIFI publishes its shares-and-bonds standard. MSCI’s Islamic index series illustrate how total assets and average market capitalization produce different screens. In its Wahed settlement, the SEC found deficiencies in documented Shariah compliance procedures and disclosures about affiliated funds.',
     question: 'Who reviews classifications, which financial data and rulebook apply, when do they update, and who handles dividend purification?',
@@ -266,7 +280,7 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
 export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance): string {
   const findingLines = (finding: InvestingFinding) => ['', finding.title, finding.period, finding.finding, finding.question, ...exportSources(finding.sources)];
   return [
-    'Halal investing in New York', '', investingComparisonText('all', balance),
+    'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
     '', 'What to check before launch', ...investingChecks.flatMap(findingLines),

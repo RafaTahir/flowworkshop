@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
-import { annualComparisonFor, annualCostNote, annualFeeHeading } from '../src/features/entry/investingResearchData.ts';
+import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
   screeningExampleOptions, screeningExampleViews,
@@ -137,6 +137,34 @@ test('static NYC demand uses the shared Southeast Queens language access evidenc
   for (const source of sources) assert.ok(demand.includes(`href="${source.url}">${source.title}</a>`));
   const pilot = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/investing/pilot'));
   assert.ok(!pilot.includes(title));
+});
+
+test('the non-interactive guide opens with the local takeaway and preserves each source in its evidence group', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = renderNycResearchPage(template, nycResearchPages[0]);
+  const intro = html.indexOf('<p>' + nycInvestingTakeaway + '</p>');
+  const nav = html.indexOf('aria-label="In this guide"');
+  assert.ok(intro >= 0 && intro < nav && nav < html.indexOf('<details class="flow-screening-example">'));
+  const notes = investingResearchText();
+  assert.ok(notes.includes(nycInvestingTakeaway));
+  assert.ok(html.includes(`href="${investingResearchDownloadPath}" download="${investingResearchFilename}"`));
+  const groups = [...html.matchAll(/<details class="flow-demand-group">([\s\S]*?)<\/details>/g)];
+  assert.equal(groups.length, investingEvidence.length);
+  assert.equal(investingEvidence[0].title, 'Activity in New York City');
+  for (const [index, group] of investingEvidence.entries()) {
+    const section = groups[index][1];
+    assert.ok(section.includes('<summary><h3>' + group.title));
+    assert.ok(section.includes('<small>' + group.findings.length + ' findings</small>'));
+    assert.equal((section.match(/<h4>/g) ?? []).length, group.findings.length);
+    for (const finding of group.findings) {
+      for (const source of finding.sources) {
+        assert.ok(section.includes('href="' + source.url.replaceAll('&', '&amp;') + '"'));
+        assert.ok(notes.includes(source.url));
+      }
+    }
+  }
+  assert.ok(html.includes(brokerIdentityCheck.action) && notes.includes(brokerIdentityCheck.action));
+  for (const source of brokerIdentityCheck.sources) assert.ok(html.includes(source.url) && notes.includes(source.url));
 });
 
 test('each sector download and static page show the same Census counts, flags, period and scope', async () => {
@@ -271,7 +299,8 @@ test('Vite emits all public research documents with crawlable content and the bu
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
     const samples = output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt'));
-    assert.deepEqual(samples.map(file => file.fileName).sort(), [paidPilotWorksheetPath.slice(1), ...screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1))].sort());
+    assert.deepEqual(samples.map(file => file.fileName).sort(), [paidPilotWorksheetPath.slice(1), investingResearchDownloadPath.slice(1), ...screeningExampleViews.map(view => screeningExampleDownloadPath(view).slice(1))].sort());
+    assert.equal(samples.find(file => file.fileName === investingResearchDownloadPath.slice(1)).source, investingResearchText());
     assert.equal(samples.find(file => file.fileName === paidPilotWorksheetPath.slice(1)).source, formatPaidPilotWorksheet());
     assert.ok(documents.get(paidPilotPath.slice(1) + '/index.html').includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
     for (const view of screeningExampleViews) {
@@ -322,6 +351,7 @@ async function assertScreeningDownloads(base) {
   const downloads = [
     ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
     [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
+    [investingResearchDownloadPath, investingResearchText()],
   ];
   for (const [path, expected] of downloads) {
     const url = base + path + '?source=fixture';
@@ -369,6 +399,7 @@ test('Vite preview serves the published NYC documents on both slash variants and
     'nyc/investing/index.html': '<h1>Halal investing in New York City</h1>',
     [paidPilotPath.slice(1) + '/index.html']: '<h1>Compare paid pilots</h1>',
     [paidPilotWorksheetPath.slice(1)]: formatPaidPilotWorksheet(),
+    [investingResearchDownloadPath.slice(1)]: investingResearchText(),
     'nyc/industries/31-33/index.html': '<h1>Manufacturing in New York City</h1>',
     'assets/entry.js': 'void "Existing JavaScript asset";',
     ...Object.fromEntries(screeningExampleViews.map(view => [screeningExampleDownloadPath(view).slice(1), formatScreeningExample(view)])),

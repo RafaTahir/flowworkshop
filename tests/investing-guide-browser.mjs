@@ -1,15 +1,23 @@
-/** Verify investing guide navigation and product disclosures against a running Flow preview. */
+/** Verify investing guide navigation, disclosures and downloads against a running Flow preview. */
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const guide = origin + '/nyc/investing';
 const canonical = 'https://flowworkshop.vercel.app/nyc/investing';
+const researchFilename = 'flow-nyc-halal-investing-research.txt';
 const sections = { Products: 'fi-products', 'NYC demand': 'fi-demand', 'Launch checks': 'fi-checks' };
 const zoyaPrice = '$9.99 or $14.99 for one month';
 const zoyaSummary = 'Stock status is free. Pro adds screening reports and alerts when a status changes.';
 const storeUrl = 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610';
+const customerPaths = {
+  'Run a customer test': '/nyc/investing/pilot',
+  'Compare paid pilots': '/nyc/investing/paid-pilots',
+};
+const demandTitles = ['Activity in New York City', 'What New York State respondents reported', 'Demographic and US product context'];
+const bronxRecap = 'https://www.mcnny.org/events/mwcep-spring-cohort-2026-session-7-financial-literacy-project-management';
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
@@ -31,10 +39,10 @@ function disclosure(card) {
   return card.locator('details > summary').filter({ hasText: /^Costs and sources for Zoya Pro$/ });
 }
 
-async function withPhone(width, exercise) {
+async function withViewport(width, height, mobile, exercise, javaScriptEnabled = true) {
   const context = await browser.newContext({
-    viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
-    serviceWorkers: 'block', reducedMotion: 'reduce',
+    javaScriptEnabled, viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1,
+    acceptDownloads: true, serviceWorkers: 'block', reducedMotion: 'reduce',
   });
   try {
     await context.route('**/*', route => {
@@ -70,15 +78,33 @@ async function expectDestination(page, label, query = '') {
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), canonical);
 }
 
-async function measureOverview(page, width) {
+async function measureOverview(page, width, height) {
   await page.goto(guide, { waitUntil: 'domcontentloaded' });
   await nav(page).waitFor();
+  await page.evaluate(() => document.fonts.ready);
   for (const [label, id] of Object.entries(sections)) {
     const link = nav(page).getByRole('link', { name: label, exact: true });
     assert.equal(new URL(await link.getAttribute('href'), page.url()).hash, '#' + id);
   }
   const introLinks = await nav(page).boundingBox();
-  assert.ok(introLinks && introLinks.y >= 0 && introLinks.y + introLinks.height <= 845, 'Section navigation must be reachable in the first phone viewport');
+  assert.ok(introLinks && introLinks.y >= 0 && introLinks.y + introLinks.height <= height,
+    'Section navigation must be reachable in the initial viewport');
+  const actionPositions = {};
+  for (const [name, path] of Object.entries(customerPaths)) {
+    const link = page.getByRole('link', { name, exact: true });
+    const box = await link.boundingBox();
+    assert.equal(new URL(await link.getAttribute('href'), page.url()).pathname, path);
+    assert.ok(box && box.y >= 0 && box.y + box.height <= height, `${name} must fit in the initial viewport`);
+    assert.ok(await link.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    }), `${name} must be reachable in the initial viewport`);
+    actionPositions[name] = { top: Math.round(box.y), bottom: Math.round(box.y + box.height) };
+  }
+  assert.ok(await nav(page).evaluate(el => {
+    const sample = document.getElementById('fi-example');
+    return sample && Boolean(el.compareDocumentPosition(sample) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), 'Guide navigation must precede the screening example');
   const cardCount = await cards(page).count();
   assert.ok(cardCount > 1, 'All products must show multiple providers');
   assert.equal(await cards(page).locator('details:not([open])').count(), cardCount);
@@ -95,17 +121,90 @@ async function measureOverview(page, width) {
       introBottom,
       listTop: absoluteTop('#fi-results'),
       listHeight,
+      navTop: absoluteTop('nav[aria-label="In this guide"]'),
+      sampleTop: absoluteTop('#fi-example'),
       demandTop: absoluteTop('#fi-demand'),
       checksTop: absoluteTop('#fi-checks'),
     };
   });
   assert.ok(measure.documentWidth <= width + 1, 'The overview must not overflow horizontally');
-  console.log(`${width}px collapsed overview`, JSON.stringify({ cardCount, ...measure }));
+  console.log(`${width}x${height} collapsed overview`, JSON.stringify({ cardCount, actionPositions, ...measure,
+    demandToLaunch: measure.checksTop - measure.demandTop }));
+}
+
+function demandGroups(page) {
+  return page.locator('section[aria-labelledby="fi-demand"] > details');
+}
+
+function demandToLaunch(page) {
+  return page.evaluate(() => document.getElementById('fi-checks').getBoundingClientRect().top -
+    document.getElementById('fi-demand').getBoundingClientRect().top);
+}
+
+async function expectClosedDemandGroups(page) {
+  const groups = demandGroups(page);
+  const summaries = groups.locator('summary');
+  assert.equal(await groups.count(), demandTitles.length);
+  for (const [index, title] of demandTitles.entries()) {
+    const summary = summaries.nth(index);
+    await summary.waitFor();
+    const count = await summary.locator('..').getByRole('heading', { level: 4, includeHidden: true }).count();
+    assert.ok(count > 0, `${title} must list its evidence`);
+    const label = await summary.innerText();
+    assert.ok(label.startsWith(title), `Expected ${title} at position ${index + 1}`);
+    assert.match(label, new RegExp(`\\b${count} findings\\b`));
+  }
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.open)), [false, false, false]);
+  return groups;
+}
+
+async function verifyDemandGroups(page, mobile) {
+  const groups = await expectClosedDemandGroups(page);
+  const local = groups.filter({ has: page.locator('summary').filter({ hasText: 'Activity in New York City' }) });
+  const summary = local.locator('summary');
+  const source = local.getByRole('link', { name: 'Muslim Community Network workshop recap', exact: true });
+  const closed = await demandToLaunch(page);
+  assert.equal(await source.isVisible(), false);
+  await (mobile ? summary.tap() : summary.press('Enter'));
+  await local.getByRole('heading', { name: 'Financial-literacy workshop in the Bronx', exact: true }).waitFor();
+  await local.getByText(/Retail investing interest and subscription intent remain open questions/).waitFor();
+  assert.equal(await source.getAttribute('href'), bronxRecap);
+  if (!mobile) {
+    await page.keyboard.press('Tab');
+    assert.ok(await local.getByRole('link').first().evaluate(el => el === document.activeElement));
+  }
+  const open = await demandToLaunch(page);
+  assert.ok(open > closed, 'Opening local evidence must add the findings to the scroll path');
+  await (mobile ? summary.tap() : summary.press('Space'));
+  await source.waitFor({ state: 'hidden' });
+  const closedAgain = await demandToLaunch(page);
+  assert.ok(closedAgain < open, 'Closing local evidence must shorten the path to launch checks');
+  console.log(`${mobile ? 'Touch' : 'Keyboard'} local evidence scroll path`, JSON.stringify({
+    closed: Math.round(closed), open: Math.round(open), closedAgain: Math.round(closedAgain),
+  }));
+}
+
+async function verifyCollapsedResearchDownload(page, exporter) {
+  const groups = demandGroups(page);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.open)), [false, false, false]);
+  const expected = await groups.evaluateAll(items => items.flatMap(item => [
+    ...Array.from(item.querySelectorAll('li > :is(h4, p)'), element => element.textContent.trim()),
+    ...Array.from(item.querySelectorAll('a[href]'), element => element.getAttribute('href')),
+  ]));
+  const [download] = await Promise.all([page.waitForEvent('download'), exporter.press('Enter')]);
+  assert.equal(download.suggestedFilename(), researchFilename);
+  assert.equal(await download.failure(), null);
+  const bytes = await readFile(await download.path());
+  const research = bytes.toString('utf8');
+  for (const passage of [...demandTitles, ...expected]) {
+    assert.ok(research.includes(passage), `The research download must retain ${passage}`);
+  }
+  return bytes;
 }
 
 try {
-  await withPhone(390, async page => {
-    await measureOverview(page, 390);
+  await withViewport(390, 844, true, async page => {
+    await measureOverview(page, 390, 844);
     const card = zoya(page);
     const summary = disclosure(card);
     const store = card.getByRole('link', { name: 'US App Store prices', exact: true });
@@ -136,8 +235,11 @@ try {
     await expectDestination(page, 'Launch checks');
   });
 
-  await withPhone(320, async page => {
-    await measureOverview(page, 320);
+  await withViewport(320, 844, true, async page => {
+    await measureOverview(page, 320, 844);
+    await verifyDemandGroups(page, true);
+    const exporter = page.locator('.fi-intro').getByRole('button', { name: 'Download research', exact: true });
+    await verifyCollapsedResearchDownload(page, exporter);
     const query = '?filter=screening';
     await page.goto(`${guide}${query}#fi-demand`, { waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'NYC demand', query);
@@ -166,7 +268,45 @@ try {
     await expectDestination(page, 'Launch checks', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
   });
-  console.log('Phone overview, publisher-link keyboard access, touch disclosure, focused section jumps, filtered deep links and history passed.');
+
+  await withViewport(1440, 900, false, async page => {
+    await measureOverview(page, 1440, 900);
+    await page.goto('about:blank');
+    await page.goto(`${guide}#fi-demand`, { waitUntil: 'domcontentloaded' });
+    await expectDestination(page, 'NYC demand');
+    await verifyDemandGroups(page, false);
+    await page.goto('about:blank');
+    await page.goto(`${guide}#fi-checks`, { waitUntil: 'domcontentloaded' });
+    await expectDestination(page, 'Launch checks');
+  });
+  console.log('Phone overview, keyboard and touch evidence, actual research export, focused direct links and history passed.');
+
+  await withViewport(320, 844, true, async page => {
+    const response = await page.goto(guide, { waitUntil: 'domcontentloaded' });
+    assert.equal(response?.status(), 200);
+    assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Run the static guide check against a built preview or Vercel');
+    const groups = await expectClosedDemandGroups(page);
+    for (const group of await groups.all()) {
+      const summary = group.locator('summary');
+      const finding = group.getByRole('heading', { level: 4 }).first();
+      await summary.press('Enter');
+      await finding.waitFor();
+      await group.getByRole('link').first().waitFor();
+      await summary.press('Space');
+      await finding.waitFor({ state: 'hidden' });
+    }
+
+    const exporter = page.getByRole('link', { name: 'Download full research with the $10,000 fee example', exact: true });
+    const url = new URL(await exporter.getAttribute('href'), page.url()).href;
+    assert.equal(url, `${guide}/${researchFilename}`);
+    const published = await page.request.get(url, { maxRedirects: 0 });
+    assert.equal(published.status(), 200);
+    assert.match(published.headers()['content-type'], /^text\/plain\b/i);
+    const downloaded = await verifyCollapsedResearchDownload(page, exporter);
+    assert.deepEqual(downloaded, await published.body());
+    assert.match(downloaded.toString('utf8'), /Annual fees at \$10,000/);
+  }, false);
+  console.log('JavaScript-disabled evidence disclosures and full research download matched the published text bytes.');
 } finally {
   await browser.close();
 }

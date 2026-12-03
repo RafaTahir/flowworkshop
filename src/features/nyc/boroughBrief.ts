@@ -1,4 +1,5 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
+import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import {
@@ -15,7 +16,7 @@ type LayerNote = {
   limit: string;
   question: string;
   sources: readonly SourceLink[];
-  localSurvey?: typeof queensLanguageAccess;
+  localEvidence?: { title: string; period: string; finding: string; sources: readonly SourceLink[] };
 };
 
 const number = new Intl.NumberFormat('en-US');
@@ -42,7 +43,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       limit: affiliationLimit,
       question: 'When you last looked for a Shariah-screened investment, where did you look first?',
       sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMap],
-      localSurvey: borough.id === 'queens' ? queensLanguageAccess : undefined,
+      localEvidence: borough.id === 'queens' ? queensLanguageAccess : undefined,
     };
   },
   finance(row, atlas) {
@@ -67,6 +68,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
         qcewSource(row),
         NYC_SOURCES.qcewDisclosure,
       ],
+      localEvidence: row.borough.id === 'manhattan' ? baruchScreeningPractice : undefined,
     };
   },
   households({ households }) {
@@ -172,9 +174,9 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     'SOURCES',
     'Sources checked ' + NYC_CHECKED_ON,
     ...Array.from(sources, ([url, title]) => `${title} · ${url}`),
-    ...(note.localSurvey ? [
-      '', note.localSurvey.title, note.localSurvey.period, note.localSurvey.finding,
-      ...note.localSurvey.sources.map(source => source.title + ' · ' + source.url),
+    ...(note.localEvidence ? [
+      '', note.localEvidence.title, note.localEvidence.period, note.localEvidence.finding,
+      ...note.localEvidence.sources.map(source => source.title + ' · ' + source.url),
     ] : []),
     '',
     'OPTIONAL DEMOGRAPHIC CONTEXT',

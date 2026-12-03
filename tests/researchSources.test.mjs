@@ -8,6 +8,13 @@ const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports });
 const { isResearchTopic, resourceNotes, researchSources, researchTopics, bankAccessReport } = module.exports;
 
+test('the NYC customer source library keeps the Baruch training example tied to the manual', () => {
+  const note = resourceNotes('customers');
+  assert.match(note, /Manhattan · Student analyst training · August 2026/);
+  assert.match(note, /Its portfolio is simulated/);
+  assert.match(note, /MBA_BIIRG_Equities_Analyst_Guide\.pdf#page=41/);
+});
+
 test('customer notes preserve the scope and attribution of the New York halal investing topic selections', () => {
   const text = resourceNotes('customers');
   assert.match(text, /39 responses with a self-reported state/);
