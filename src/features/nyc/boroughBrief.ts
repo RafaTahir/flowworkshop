@@ -2,6 +2,7 @@ import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasR
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
+import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
 import {
   financeEventSources, getNYCAtlasBrief, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
   NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SOURCES, type NYCAtlasBrief,
@@ -35,6 +36,10 @@ const eventVenueSources = new Map([
   ['usbcci', NYC_SOURCES.usbcciVenue],
   ['queens-museum-bilalian-night', NYC_SOURCES.queensMuseumMap],
 ]);
+const financeResources: Partial<Record<AtlasBoroughId, LayerNote['localEvidence']>> = {
+  manhattan: baruchScreeningPractice,
+  'staten-island': statenIslandFinancialEducation,
+};
 
 const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) => LayerNote> = {
   affiliation({ borough }) {
@@ -59,7 +64,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
         'Local finance employers · NAICS 52 · All covered private employers · ' + NYC_QCEW_PERIOD,
         [amount(establishments, 'establishments'), amount(jobs, 'jobs'), amount(annualWages, 'total annual wages in USD', usd)].join(' · '),
       ],
-      limit: 'Programs document past activities. General finance and insurance employment covers the whole private NAICS 52 sector. Willingness to pay for an investing subscription requires buyer evidence.',
+      limit: 'Programs identify where past activity took place. Participant residence and willingness to pay for an investing subscription require separate evidence. General finance and insurance employment covers the whole private NAICS 52 sector.',
       question: 'The last time you checked whether an investment met your standards, what did you use and what did it cost?',
       sources: [
         ...events.flatMap(event => {
@@ -70,7 +75,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
         qcewSource(row),
         NYC_SOURCES.qcewDisclosure,
       ],
-      localEvidence: row.borough.id === 'manhattan' ? baruchScreeningPractice : undefined,
+      localEvidence: financeResources[row.borough.id],
     };
   },
   households({ households }) {

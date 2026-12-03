@@ -8,6 +8,7 @@ import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeni
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
+import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
@@ -246,6 +247,22 @@ test('all industry pages link their full brief before the June counts, compariso
     }
   }
   assert.equal(nycResearchPages.filter(page => page.jobsTrend).length, 20);
+});
+
+test('the initial guide links to both dated dividend examples and includes them in its download', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = nycResearchPages.find(page => page.path === '/nyc/investing');
+  const html = renderNycResearchPage(template, guide);
+  assert.match(html, /href="#fi-purification">See two dividend purification examples</);
+  const panel = html.split('<details><summary>' + dividendPurification.heading + '</summary>')[1]?.split('</details>')[0];
+  assert.ok(panel?.includes('id="fi-purification"'));
+  for (const example of dividendPurification.examples) {
+    for (const value of [example.title, example.period, example.calculation, example.responsibility]) {
+      assert.ok(panel.includes(value.replaceAll('&', '&amp;')));
+    }
+    for (const source of example.sources) assert.ok(panel.includes('href="' + source.url + '"'));
+  }
+  assert.ok(investingResearchText().includes(formatDividendPurification()));
 });
 
 test('the initial investing HTML has closed annual-cost examples with every fee and source at each balance', async () => {

@@ -196,10 +196,22 @@ async function verifyCollapsedResearchDownload(page, exporter) {
   assert.equal(await download.failure(), null);
   const bytes = await readFile(await download.path());
   const research = bytes.toString('utf8');
-  for (const passage of [...demandTitles, ...expected]) {
+  for (const passage of [...demandTitles, ...expected, '$0.0048 per share', '1.66% quarterly factor', 'estimated $0.13']) {
     assert.ok(research.includes(passage), `The research download must retain ${passage}`);
   }
   return bytes;
+}
+
+async function checkDividendExamples(page, withJavaScript) {
+  const target = page.locator('#fi-purification');
+  const panel = target.locator('..');
+  await target.waitFor();
+  if (withJavaScript) await page.waitForFunction(() => document.activeElement?.id === 'fi-purification');
+  assert.ok(await panel.evaluate(el => el.open));
+  await panel.getByText(/per share comes to \$0\.48/).waitFor();
+  await panel.getByText(/1\.66% quarterly factor to the dividend gives an estimated \$0\.13/).waitFor();
+  assert.equal(await panel.getByRole('link').count(), 6);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
 try {
@@ -267,6 +279,12 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'Launch checks', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
+    await page.goto(guide + '?filter=fund');
+    await page.getByRole('link', { name: 'See two dividend purification examples', exact: true }).tap();
+    await page.waitForURL(guide + '?filter=fund#fi-purification');
+    await checkDividendExamples(page, true);
+    await page.reload();
+    await checkDividendExamples(page, true);
   });
 
   await withViewport(1440, 900, false, async page => {
@@ -305,6 +323,8 @@ try {
     const downloaded = await verifyCollapsedResearchDownload(page, exporter);
     assert.deepEqual(downloaded, await published.body());
     assert.match(downloaded.toString('utf8'), /Annual fees at \$10,000/);
+    await page.goto(guide + '#fi-purification');
+    await checkDividendExamples(page, false);
   }, false);
   console.log('JavaScript-disabled evidence disclosures and full research download matched the published text bytes.');
 } finally {

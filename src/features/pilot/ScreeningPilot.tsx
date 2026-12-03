@@ -49,6 +49,8 @@ export default function ScreeningPilot() {
   const [session, setSession] = useState(openTally);
   const [screen, setScreen] = useState<Screen>(() => restoredScreen(session));
   const [choice, setChoice] = useState<ScreeningChoice | null>(null);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [voiceSession, setVoiceSession] = useState(0);
   const [message, setMessage] = useState('');
   const [clearing, setClearing] = useState(false);
   const [copy, setCopy] = useState(false);
@@ -81,13 +83,13 @@ export default function ScreeningPilot() {
     // Restore the participant view on Back, Forward or reload without putting choices in the URL.
     try { window.history.replaceState({ ...window.history.state, screeningScreen: next }, ''); }
     catch { /* The active view still works when browser history storage is unavailable. */ }
-    setChoice(null); setMessage(feedback); setClearing(false); setCopy(false); setScreen(next);
+    setChoice(null); setVoiceActive(false); setMessage(feedback); setClearing(false); setCopy(false); setScreen(next);
   }
   function update(next: ScreeningTally, feedback: string) {
     setSession(saveTally(next)); setMessage(feedback); setCopy(false); setClearing(false);
   }
   function count() {
-    if (!choice || screen !== 'interview' || invalid || full) return;
+    if (!choice || voiceActive || screen !== 'interview' || invalid || full) return;
     setSession(saveTally(countAnswer(tally, choice)));
     show('counted');
   }
@@ -100,6 +102,15 @@ export default function ScreeningPilot() {
     setChoice(selected);
     setMessage(selected ? '' : 'Choose one tile or say “free”, “five dollars” or “neither”.');
   }
+  function selectTile(selected: ScreeningChoice) {
+    if (voiceActive) {
+      // A tile replaces the pending recording or draft, even if it was already selected.
+      setVoiceSession(previous => previous + 1);
+      setVoiceActive(false);
+    }
+    setChoice(selected);
+    setMessage('');
+  }
 
   if (screen === 'interview') return <article className="fe-wrap fe-page fs-pilot">
     <h1 className="sr-only">Stock screening interview</h1>
@@ -108,15 +119,19 @@ export default function ScreeningPilot() {
     <div className="fs-options" role="group" aria-label="Stock screening options">
       {options.map(option => <button key={option.id} type="button" className="fs-option" aria-pressed={choice === option.id}
         aria-labelledby={'fs-' + option.id} aria-describedby={'fs-detail-' + option.id}
-        onClick={() => { setChoice(option.id); setMessage(''); }}>
+        onClick={() => selectTile(option.id)}>
         <span><strong id={'fs-' + option.id}>{option.label}</strong><small id={'fs-detail-' + option.id}>{option.detail}</small></span>
         {choice === option.id && <Check size={20} aria-hidden="true"/>}
       </button>)}
     </div>
-    <SpeakAnswer localOnly label="Speak my choice" maxLength={100} onAnswer={selectSpoken}/>
-    <p className="fs-feedback" role="status">{message}</p>
+    <SpeakAnswer key={voiceSession} localOnly label="Speak my choice" maxLength={100}
+      onActivityChange={setVoiceActive} onAnswer={selectSpoken}/>
+    <p className="fs-feedback" role="status" id="fs-choice-feedback">
+      {voiceActive && choice ? 'Confirm your spoken choice or tap a tile before counting.' : message}
+    </p>
     <div className="fs-actions">
-      <button type="button" className="fe-button fe-ink" disabled={!choice} onClick={count}>Count this answer</button>
+      <button type="button" className="fe-button fe-ink" disabled={!choice || voiceActive}
+        aria-describedby={voiceActive && choice ? 'fs-choice-feedback' : undefined} onClick={count}>Count this answer</button>
       <button type="button" className="fe-button" onClick={() => show('skipped')}>Skip without answering</button>
     </div>
   </article>;

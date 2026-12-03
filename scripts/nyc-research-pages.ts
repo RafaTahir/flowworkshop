@@ -4,6 +4,7 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -29,6 +30,7 @@ import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 
 type Link = { title: string; url: string; download?: string };
@@ -113,13 +115,14 @@ const hubs: readonly ResearchPage[] = [
       NYC_SOURCES.usbcci.scope,
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
+      `${statenIslandFinancialEducation.title} · ${statenIslandFinancialEducation.period}. ${statenIslandFinancialEducation.finding}`,
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
       atlas.religion.congregations,
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
-      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, NYC_SOURCES.statenIslandFinancialEducation, NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
       { title: 'Open the investing guide', url: '/nyc/investing' },
@@ -321,7 +324,17 @@ function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
     ${paragraphs([product.service, product.cost, product.question])}
+    ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');
+}
+
+function dividendPurificationMarkup() {
+  const { heading, description, examples } = dividendPurification;
+  const rows = examples.map(example => `<li><h3>${escapeHtml(example.title)}</h3>
+    ${paragraphs([example.period, example.calculation, example.responsibility])}
+    ${linkList(example.sources)}</li>`).join('\n');
+  return `<details><summary>${escapeHtml(heading)}</summary>
+    <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p><ul>${rows}</ul></details>`;
 }
 
 function demandEvidenceMarkup() {
@@ -340,6 +353,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const content = sections.map(section => {
     const id = escapeHtml(section.id);
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
+      ${section.id === 'fi-checks' ? dividendPurificationMarkup() : ''}
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
       ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}
