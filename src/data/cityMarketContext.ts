@@ -1,5 +1,5 @@
-import { CITY_MARKET_CONTEXT_ASIA } from './cityMarketContextAsia';
-import { CITY_MARKET_CONTEXT_GLOBAL } from './cityMarketContextGlobal';
+import { CITY_MARKET_CONTEXT_ASIA } from './cityMarketContextAsia.ts';
+import { CITY_MARKET_CONTEXT_GLOBAL } from './cityMarketContextGlobal.ts';
 export const CITY_MARKET_CONTEXT = { ...CITY_MARKET_CONTEXT_ASIA, ...CITY_MARKET_CONTEXT_GLOBAL };
 export const MARKET_CONTEXT_CREDITS: Record<string,{label:string;url:string;notice:string;links?:Array<{label:string;url:string}>}> = {
  manila:{"label": "Creative Commons Attribution · PSA terms", "url": "https://psa.gov.ph/terms-of-use", "notice": "Source: Philippine Statistics Authority, PSGC and City of Manila Provincial Product Accounts, accessed 6 November 2026. Reused under PSA Creative Commons Attribution terms (version not specified). Selected observations reformatted and explanations summarised; no PSA endorsement. Preserve attribution, technical notes, terms links and recipients’ licensed rights. Supplied as-is without warranties.", "links": [{"label": "PSA NCR terms and commercial reuse", "url": "https://rssoncr.psa.gov.ph/terms-use"}, {"label": "2025 Manila PPA · exact values and price basis", "url": "https://rssoncr.psa.gov.ph/system/files/attachment-dir/CityofManila_PR_KMLP_JMS_CMN_EAGR_Fin.pdf"}, {"label": "2024 POPCEN reference date and definitions", "url": "https://psa.gov.ph/statistics/population-and-housing/node/1684077791"}]},

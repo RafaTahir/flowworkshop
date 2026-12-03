@@ -1,6 +1,7 @@
 import { GLOBE_CITIES, type GlobeCity } from '../../data/globeCities';
 import { NYC_SECTORS } from '../nyc';
 import { spokenNumber } from '../voice/spokenValues';
+import { allIndustriesOption } from './planMetadata';
 
 export { entryHref, readSavedBriefs, saveSelection, type SavedBrief } from './planBookmarks';
 
@@ -11,7 +12,7 @@ export function industryChoices(city: GlobeCity): Choice[] {
   const sectors = city.id === 'new-york'
     ? NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title }))
     : city.industries.map(label => ({ id: label, label }));
-  return [{ id: 'all', label: 'All industries' }, ...sectors];
+  return [allIndustriesOption, ...sectors];
 }
 
 function normalize(text: string) {

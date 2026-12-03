@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Building2, LibraryBig, MapPinned, MapPin } from '
 import { GLOBE_CITIES } from '../../data/globeCities';
 import { actionStepIds, usePlanTracking } from './actionProgress';
 import { entryHref } from './planBookmarks';
+import { nycStarterChecklist } from './planMetadata';
 import './homeResume.css';
 
 export default function Home() {
@@ -27,6 +28,7 @@ export default function Home() {
         <h1 id="fe-home-title">Enter New York<br/><em>with a plan.</em></h1>
         <p>Get a downloadable 90-day checklist with New York market evidence and source links. Use it to find customers and compare competitors.</p>
         <a className="fe-button fe-primary" href="#/entry/new-york"><BookOpen size={18}/>Open the New York market-entry plan</a>
+        <a className="fe-hero-secondary" href={nycStarterChecklist.path} download={nycStarterChecklist.filename}>{nycStarterChecklist.label}</a>
         <a className="fe-hero-secondary" href="#/markets">Explore another market</a>
       </div>
       <a className="fe-photo-credit" aria-label="Lower Manhattan photo credit and source" href="https://commons.wikimedia.org/wiki/File:Lower_Manhattan-East_River.jpg" target="_blank" rel="noreferrer"><MapPin size={13}/> Lower Manhattan</a>
