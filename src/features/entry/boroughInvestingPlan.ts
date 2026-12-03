@@ -1,6 +1,6 @@
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { boroughLayerNote, formatBoroughBrief } from '../nyc/boroughBrief.ts';
-import { getNYCAtlasBrief } from '../nyc/index.ts';
+import { formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_HOUSEHOLD_PERIOD, NYC_SOURCES } from '../nyc/index.ts';
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { paidPilotPath } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
@@ -49,6 +49,12 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     title: nycBankingBarriers.title, reading: nycBankingBarriers.finding, period: nycBankingBarriers.period,
     gap: 'How do prospective users in ' + location + ' distinguish a screening fee from money needed to fund an account?',
     action: nycBankingBarriers.question, source: nycBankingBarriers.sources[0].title, url: nycBankingBarriers.sources[0].url,
+  }, {
+    title: NYC_CELLULAR_ONLY_LABEL + ' in ' + location, reading: formatNYCCellularOnly(row.households),
+    period: NYC_HOUSEHOLD_PERIOD,
+    gap: 'Where do volunteers need help when they use their own mobile connection?',
+    action: 'Test a text-first demo over cellular data and see whether volunteers can resume after a connection drops.',
+    source: NYC_SOURCES.acsBroadband.title, url: NYC_SOURCES.acsBroadband.url,
   });
   const planLinks = [
     'TOOLS FOR THIS PILOT',

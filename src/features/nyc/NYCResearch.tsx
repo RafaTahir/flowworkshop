@@ -15,7 +15,7 @@ import {
 import { businessDynamicsReading } from './businessDynamicsReading';
 import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend';
 import {
-  NYC_BOROUGHS, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
+  NYC_BOROUGHS, NYC_CELLULAR_ONLY_LABEL, NYC_CELLULAR_ONLY_NOTE, NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_NOTE, NYC_HOUSEHOLD_PERIOD,
   NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR, NYC_POPULATION_PERIOD, NYC_QCEW_PERIOD, NYC_SECTORS, NYC_SOURCES,
   financeEventSources, formatNYCAtlasBrief, getNYCAtlasBrief, getNYCSectorBrief,
   type NYCBoroughFips, type NYCFinanceEvent, type NYCHouseholdRow, type NYCResearchView, type NYCSectorBrief, type NYCSource,
@@ -185,12 +185,27 @@ function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief })
   </>;
 }
 
-function BroadbandShare({ row }: { row: NYCHouseholdRow }) {
-  return <>{row.broadbandPercent.estimate.toFixed(1)}% <small>±{row.broadbandPercent.marginOfError.toFixed(1)} percentage points</small></>;
+function HouseholdShare({ value }: { value: NYCHouseholdRow['broadbandPercent'] }) {
+  return <>{value.estimate.toFixed(1)}% <small>±{value.marginOfError.toFixed(1)} percentage points</small></>;
 }
 
 function Estimate({ value, formatter = wholeNumber }: { value: NYCHouseholdRow['medianIncome']; formatter?: Intl.NumberFormat }) {
   return <>{formatter.format(value.estimate)} <small>±{formatter.format(value.marginOfError)}</small></>;
+}
+
+function CellularOnlyAccess({ rows }: { rows: readonly NYCHouseholdRow[] }) {
+  const compare = rows.length > 1;
+  return <details className="nyc-employer-context">
+    <summary>{compare ? 'Compare cellular-only internet subscriptions' : NYC_CELLULAR_ONLY_LABEL}</summary>
+    <p className="nyc-subtle">{NYC_CELLULAR_ONLY_NOTE}</p>
+    <p className="nyc-subtle">{NYC_HOUSEHOLD_PERIOD} · 90% margins of error · percentage margins are approximate</p>
+    <ul>{rows.map(row => <li key={row.geoid}>
+      {compare && <><strong>{row.borough.name}</strong> · </>}
+      <HouseholdShare value={row.cellularOnlyPercent} /><br />
+      <Estimate value={row.cellularOnlyHouseholds} /> of <Estimate value={row.totalHouseholds} /> households
+    </li>)}</ul>
+    {sourceLink(NYC_SOURCES.acsSubscriptionDefinitions)}
+  </details>;
 }
 
 function HouseholdTable({ rows, selected, onChoose }: {
@@ -198,22 +213,25 @@ function HouseholdTable({ rows, selected, onChoose }: {
   selected?: NYCBoroughFips;
   onChoose?: (fips: NYCBoroughFips) => void;
 }) {
-  return <div className="nyc-table-wrap nyc-household-table" tabIndex={0} role="region" aria-label={onChoose ? 'Compare the NYC boroughs' : 'Borough household estimates'}>
-    <table>
-      <caption>U.S. Census Bureau · {NYC_HOUSEHOLD_PERIOD} · 90% margins of error</caption>
-      <thead><tr>
-        <th scope="col">Borough</th><th scope="col">Median household income<small>2025 inflation-adjusted USD</small></th>
-        <th scope="col">Broadband share<small>Approximate margin of error</small></th>
-        <th scope="col">Households with broadband<small>of all households</small></th>
-      </tr></thead>
-      <tbody>{rows.map(row => <tr key={row.geoid}>
-        <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
-        <td><Estimate value={row.medianIncome} formatter={usd} /></td>
-        <td><BroadbandShare row={row} /></td>
-        <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
-      </tr>)}</tbody>
-    </table>
-  </div>;
+  return <>
+    <div className="nyc-table-wrap nyc-household-table" tabIndex={0} role="region" aria-label={onChoose ? 'Compare the NYC boroughs' : 'Borough household estimates'}>
+      <table>
+        <caption>U.S. Census Bureau · {NYC_HOUSEHOLD_PERIOD} · 90% margins of error</caption>
+        <thead><tr>
+          <th scope="col">Borough</th><th scope="col">Median household income<small>2025 inflation-adjusted USD</small></th>
+          <th scope="col">Broadband share<small>Approximate margin of error</small></th>
+          <th scope="col">Households with broadband<small>of all households</small></th>
+        </tr></thead>
+        <tbody>{rows.map(row => <tr key={row.geoid}>
+          <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
+          <td><Estimate value={row.medianIncome} formatter={usd} /></td>
+          <td><HouseholdShare value={row.broadbandPercent} /></td>
+          <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <CellularOnlyAccess rows={rows} />
+  </>;
 }
 
 function HouseholdNotes() {
@@ -611,10 +629,11 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
           <p className="nyc-subtle">{NYC_HOUSEHOLD_PERIOD} · 90% margins of error</p>
           <dl className="nyc-household-profile">
             <div><dt>Median household income · 2025 USD</dt><dd><Estimate value={station.households.medianIncome} formatter={usd} /></dd></div>
-            <div><dt>Households with broadband · approximate margin</dt><dd><BroadbandShare row={station.households} /></dd></div>
+            <div><dt>Households with broadband · approximate margin</dt><dd><HouseholdShare value={station.households.broadbandPercent} /></dd></div>
             <div><dt>Households with broadband · count</dt><dd><Estimate value={station.households.broadbandHouseholds} /></dd></div>
             <div><dt>All households · count</dt><dd><Estimate value={station.households.totalHouseholds} /></dd></div>
           </dl>
+          <CellularOnlyAccess rows={[station.households]} />
         </> : <div className="nyc-school-note">
           <h3>{note.title}</h3>
           {note.evidence.map(text => <p key={text}>{text}</p>)}

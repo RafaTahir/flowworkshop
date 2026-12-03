@@ -29,3 +29,26 @@ test('every investing checklist carries its own borough evidence, commercial tes
     }
   }
 });
+
+test('the borough investing plan links local cellular-only findings to a mobile demo check', () => {
+  const readings = [
+    ['bronx', '20.1%', '110,554'],
+    ['brooklyn', '14.1%', '140,651'],
+    ['manhattan', '14.5%', '120,342'],
+    ['queens', '18.7%', '161,489'],
+    ['staten-island', '16.2%', '28,323'],
+  ];
+  for (const [borough, percent, count] of readings) {
+    const plan = buildBoroughInvestingPlan(borough);
+    const text = formatActionPlan(plan, []);
+    const finding = plan.findings.find(item => item.title.startsWith('Cellular-only internet subscriptions'));
+    assert.ok(finding.reading.includes(percent + ' of all households'));
+    assert.ok(finding.reading.includes(count + ' ±'));
+    assert.match(finding.action, /text-first demo over cellular data/);
+    assert.match(finding.url, /acsdt1y2025-b28002\.dat$/);
+    assert.ok(text.includes(finding.reading) && text.includes(finding.action) && text.includes(finding.url));
+    for (const [, , otherCount] of readings.filter(([id]) => id !== borough)) {
+      assert.ok(!text.includes(otherCount + ' ±'));
+    }
+  }
+});

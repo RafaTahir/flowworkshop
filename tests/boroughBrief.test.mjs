@@ -111,10 +111,13 @@ test('household notes preserve Queens ACS measures, units and uncertainty', () =
   assert.match(brief, /Median household income · \$88,018 ±\$2,537 · 2025 inflation-adjusted USD/);
   assert.match(brief, /Broadband · 94\.4% ±0\.7 percentage points \(approximate margin\)/);
   assert.match(brief, /815,778 ±8,616 households with broadband of 864,508 ±6,241 households/);
+  assert.match(brief, /Cellular-only internet subscriptions · 18\.7% of all households ±0\.9 percentage points \(approximate 90% margin\) · 161,489 ±7,719 of 864,508 ±6,241 households/);
+  assert.match(brief, /Connection quality, religion and investing behavior require separate evidence/);
   assert.ok(brief.includes(NYC_SOURCES.acsIncome.url));
   assert.ok(brief.includes(NYC_SOURCES.acsBroadband.url));
+  assert.ok(brief.includes(NYC_SOURCES.acsSubscriptionDefinitions.url));
   assert.ok(brief.endsWith(origin + '/nyc/muslim-markets?borough=queens&layer=households'));
-  assert.doesNotMatch(brief, /USBCCI|P\.S\. 182/);
+  assert.doesNotMatch(brief, /USBCCI|P\.S\. 182|110,554/);
 });
 
 test('the other four layers cite the selected listing or dated observation', () => {
