@@ -4,12 +4,34 @@ import { build } from 'esbuild';
 import { runInNewContext } from 'node:vm';
 
 const bundle = await build({
-  stdin: { contents: "export * from './src/lib/pageTitle'; export * from './src/features/client/workspaceConfig';", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/lib/pageTitle'; export * from './src/lib/publicResearchLocation'; export * from './src/features/client/workspaceConfig';", resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'cjs', write: false, define: { 'import.meta.env': '{}' },
 });
 const module = { exports: {} };
-runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, atob });
-const { pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, URLSearchParams, atob });
+const { flowLocation, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
+
+test('shared research addresses keep supported filters and keep private links in fragments', () => {
+  const cases = [
+    ['/#/nyc/industries/31-33', '#/nyc/industries/31-33', '/nyc/industries/31-33'],
+    ['/nyc/industries/31-33/index.html', '#/nyc/industries/31-33', '/nyc/industries/31-33'],
+    ['/nyc/investing/?filter=selfDirected', '#/nyc/investing?filter=selfDirected', '/nyc/investing?filter=selfDirected'],
+    ['/nyc/investing?filter=constructor', '#/nyc/investing', '/nyc/investing'],
+    ['/nyc/investing?filter=managed&token_hash=test', '#/nyc/investing?filter=managed', '/nyc/investing?filter=managed'],
+    ['/#/nyc/muslim-markets?access_token=test', '#/nyc/muslim-markets', '/nyc/muslim-markets'],
+    ['/nyc/investing?filter=managed#/client?token_hash=test', '#/client?token_hash=test', '/#/client?token_hash=test'],
+    ['/nyc/industries/52#/markets', '#/markets', '/#/markets'],
+    ['/#/entry/new-york?day=60', '#/entry/new-york?day=60', '/#/entry/new-york?day=60'],
+  ];
+  for (const [path, route, address] of cases) {
+    const result = flowLocation(new URL(path, 'https://example.test'));
+    assert.equal(result.route, route);
+    assert.equal(result.address, address);
+  }
+  for (const path of ['/client', '/nyc/industries/00', '/nyc/industries/__proto__', '//example.test']) {
+    assert.equal(isPublicResearchPath(path), false);
+  }
+});
 
 test('browser titles distinguish public journeys and keep private link parameters out of tab history', () => {
   assert.equal(pageTitle('#/nyc/sources?topic=households'), 'New York research sources · Flow');

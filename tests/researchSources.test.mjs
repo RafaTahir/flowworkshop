@@ -24,6 +24,19 @@ test('each topic exports its complete source notes and only its selected publica
   for (const invalid of [null, '', 'unknown', '__proto__', 'constructor']) assert.equal(isResearchTopic(invalid), false);
 });
 
+test('customer notes preserve the FINRA statewide benchmark, survey population and local demand question', () => {
+  const source = researchSources.find(row => row.publisher === 'FINRA Investor Education Foundation');
+  assert.ok(source);
+  assert.equal(source.topic, 'customers');
+  assert.match(source.title, /state summaries \(ZIP\) · New York, p\. 2/);
+  assert.equal(source.url, 'https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/2024-NFCS-State-Summaries.zip');
+  const notes = resourceNotes('customers');
+  assert.match(notes, /New York State · 500 adults, state-weighted online survey · June–October 2024/);
+  assert.match(notes, /38% reported that they or their household held stocks, bonds, mutual funds or other securities outside retirement accounts/);
+  assert.match(notes, /local pilot would need to measure how many NYC Muslim investors would pay/);
+  assert.doesNotMatch(resourceNotes('households'), /National Financial Capability Study/);
+});
+
 test('bank access preserves five borough estimates and the separately rounded citywide total', () => {
   assert.equal(bankAccessReport.boroughs.length, 5);
   assert.equal(bankAccessReport.boroughs.reduce((sum,row) => sum + row.households, 0), 239000);

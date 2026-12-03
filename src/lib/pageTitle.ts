@@ -1,11 +1,9 @@
 import { GLOBE_CITIES } from '../data/globeCities';
+import { getNycResearchMetadata } from './nycResearchMetadata';
 
 const pages: Record<string, string> = {
   '/markets': 'Choose a market',
   '/saved': 'Saved work',
-  '/nyc/industries': 'New York industries',
-  '/nyc/muslim-markets': 'Muslim markets in New York',
-  '/nyc/investing': 'Halal investing in New York',
   '/nyc/sources': 'New York research sources',
   '/nyc/compare': 'Compare New York industries',
   '/client': 'Private client workspace',
@@ -22,6 +20,8 @@ const citySections: Record<string, string> = {
 };
 
 export function pageTitle(hash: string) {
+  const researchPage = getNycResearchMetadata(hash);
+  if (researchPage) return researchPage.title;
   const path = hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '');
   let label = Object.prototype.hasOwnProperty.call(pages, path) ? pages[path] : '';
   if (!label) {
@@ -32,7 +32,6 @@ export function pageTitle(hash: string) {
       label = city.name + ' ' + part;
     } else if (city && section === 'entry') label = city.name + ' action plan';
     else if (city && section === 'markets') label = 'Choose an industry in ' + city.name;
-    else if (section === 'nyc' && id === 'industries') label = pages['/nyc/industries'];
     else if (section === 'research') label = pages['/research'];
     else if (path === 'city-directory') label = pages['/globe'];
   }

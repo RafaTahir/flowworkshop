@@ -42,7 +42,7 @@ export default function IndustryComparison({ route }: { route: string }) {
   }
 
   return <article className="fe-wrap fe-page flow-comparison">
-    <a className="fe-back" href="#/nyc/industries">‹ New York industries</a>
+    <a className="fe-back" href="/nyc/industries">‹ New York industries</a>
     <div className="fe-intro"><div><h1>Compare NYC industries</h1>
       <p className="fe-lede">Compare payroll activity across the five boroughs, then choose a question to test with buyers.</p></div>
       <button className="fe-button fe-ink" type="button" onClick={download}><Download size={17} aria-hidden="true"/>Download comparison</button>

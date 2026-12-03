@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import EntryExperience from './features/entry/EntryExperience';
 import { pageTitle } from './lib/pageTitle';
+import { updateNycResearchHead } from './lib/nycResearchHead';
+import { flowLocation, isPublicResearchPath } from './lib/publicResearchLocation';
 const GlobeHome = lazy(() => import('./components/GlobeHome'));
 import { useMarketShortlist } from './hooks/useMarketShortlist';
 import MarketShortlistRecovery from './components/MarketShortlistRecovery';
@@ -14,30 +16,62 @@ type ResearchView = 'main' | 'live-data' | 'analytics' | 'reports' | 'report-gen
 const researchViews = new Set<ResearchView>(['main', 'live-data', 'analytics', 'reports', 'report-generator', 'dashboard', 'playground', 'scheduler', 'data-sync', 'enterprise-intelligence']);
 
 export default function App() {
-  const [route, setRoute] = useState(() => window.location.hash);
+  const [route, setRoute] = useState(() => flowLocation(new URL(window.location.href)).route);
   const shortlist = useMarketShortlist();
   const { selectedCountries, setSelectedCountries, shortlistSaved } = shortlist;
   const recovery = <MarketShortlistRecovery shortlist={shortlist} />;
-  useEffect(() => { document.title = pageTitle(route); }, [route]);
   useEffect(() => {
-    const onHashChange = (event: HashChangeEvent) => {
-      if (window.location.hash === '' || window.location.hash === '#city-directory' || window.location.hash.startsWith('#/')) {
-        const navigation = new CustomEvent('flow:before-navigate', { cancelable: true, detail: window.location.hash });
+    document.title = pageTitle(route);
+    updateNycResearchHead(route);
+  }, [route]);
+  useEffect(() => {
+    let current = flowLocation(new URL(window.location.href));
+    function showAddress(address: string) {
+      if (location.pathname + location.search + location.hash !== address) {
+        history.replaceState(history.state, '', address);
+      }
+    }
+    showAddress(current.address);
+    function navigate() {
+      const next = flowLocation(new URL(location.href));
+      if (next.route && !next.route.startsWith('#/') && next.route !== '#city-directory') return;
+      if (next.route !== current.route) {
+        const navigation = new CustomEvent('flow:before-navigate', { cancelable: true, detail: next.route });
         if (!window.dispatchEvent(navigation)) {
-          window.history.replaceState(null, '', event.oldURL);
+          showAddress(current.route.startsWith('#/client?') ? '/#/client' : current.address);
           return;
         }
-        setRoute(window.location.hash);
-        const previousPath = new URL(event.oldURL).hash.split('?')[0];
-        const nextPath = window.location.hash.split('?')[0];
+        const previousPath = current.route.split('?')[0];
+        const nextPath = next.route.split('?')[0];
         const sameSectorPicker = [previousPath, nextPath].every(path => path.startsWith('#/nyc/industries'));
-        if (previousPath !== nextPath && !sameSectorPicker) {
-          window.scrollTo(0, 0);
-        }
+        if (previousPath !== nextPath && !sameSectorPicker) window.scrollTo(0, 0);
+        setRoute(next.route);
       }
+      current = next;
+      showAddress(next.address);
+    }
+    // Render public research links in place while preserving normal open-in-new-tab behavior.
+    function openResearch(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+      const target = new URL(anchor.href);
+      if (target.origin !== location.origin) return;
+      const cleanResearch = !target.hash && isPublicResearchPath(target.pathname.replace(/\/$/, ''));
+      const leavingResearch = target.pathname === '/' && !target.search && target.hash.startsWith('#/') && isPublicResearchPath(location.pathname);
+      if (!cleanResearch && !leavingResearch) return;
+      event.preventDefault();
+      const next = flowLocation(target);
+      if (next.route !== current.route) location.hash = next.route;
+    }
+    document.addEventListener('click', openResearch);
+    window.addEventListener('hashchange', navigate);
+    window.addEventListener('popstate', navigate);
+    return () => {
+      document.removeEventListener('click', openResearch);
+      window.removeEventListener('hashchange', navigate);
+      window.removeEventListener('popstate', navigate);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   if (!route || route === '#/' || /^#\/(entry|markets|saved|nyc|client)(?:[/?]|$)/.test(route)) {
     return <EntryExperience route={route}/>;

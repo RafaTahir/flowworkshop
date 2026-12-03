@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { investingFilterHref, investingFilters, isInvestingFilter, type InvestingFilter } from './investingFilters';
 import {
-  investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence, investingFilters,
-  investingProductsFor, investingResearchText, investingReview, type InvestingFilter, type InvestingSource,
+  investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
+  investingProductsFor, investingResearchText, investingReview, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
@@ -15,11 +16,40 @@ function Sources({ sources }: { sources: InvestingSource[] }) {
   </ul>;
 }
 
-export default function InvestingResearch() {
-  const [filter, setFilter] = useState<InvestingFilter>('all');
+function InvestingDownload({ filter }: { filter?: InvestingFilter }) {
+  const [result, setResult] = useState<{ text?: string } | null>(null);
+  const output = useRef<HTMLTextAreaElement>(null);
+  const title = filter ? 'Comparison' : 'Research';
+  useEffect(() => {
+    if (result?.text) {
+      output.current?.focus();
+      output.current?.select();
+    }
+  }, [result]);
+
+  function download() {
+    const text = filter ? investingComparisonText(filter) : investingResearchText();
+    const filename = filter ? 'flow-us-investing-comparison.txt' : 'flow-nyc-halal-investing-research.txt';
+    try { downloadText(filename, text); setResult({}); }
+    catch { setResult({ text }); }
+  }
+
+  return <div className="fi-export">
+    <button type="button" className={'fe-button' + (filter ? '' : ' fe-ink')} onClick={download}>
+      <Download size={16} aria-hidden="true"/> Download {title.toLowerCase()}
+    </button>
+    <p className="fi-export-status" role="status">{result && (result.text ? 'The download could not start. Copy the text below.' : title + ' sent to downloads.')}</p>
+    {result?.text && <textarea className="fi-export-text" readOnly ref={output}
+      aria-label={filter ? investingFilters[filter] + ' comparison text' : 'Investing research text'} value={result.text}/>}
+  </div>;
+}
+
+export default function InvestingResearch({ selected = null }: { selected?: string | null }) {
+  const filter = isInvestingFilter(selected) ? selected : 'all';
+  const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
   return <article className="fe-wrap fe-page fi-research">
-    <a className="fe-back" href="#/nyc/muslim-markets">‹ Muslim markets in New York</a>
+    <a className="fe-back" href="/nyc/muslim-markets">‹ Muslim markets in New York</a>
     <header className="fi-intro">
       <div>
         <p className="fe-overline"><Landmark size={15} aria-hidden="true" /> NYC finance research</p>
@@ -27,9 +57,7 @@ export default function InvestingResearch() {
         <p className="fe-lede">Compare what US investors pay, see where there’s local activity, and check what’s still unknown about demand.</p>
       </div>
       <div>
-        <button type="button" className="fe-button fe-ink" onClick={() => downloadText('flow-nyc-halal-investing-research.txt', investingResearchText())}>
-          <Download size={16} aria-hidden="true" /> Download research
-        </button>
+        <InvestingDownload/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
@@ -37,20 +65,20 @@ export default function InvestingResearch() {
     <section aria-labelledby="fi-products">
       <div className="fi-section-head">
         <h2 id="fi-products">Compare US products</h2>
-        <button type="button" className="fe-button" onClick={() => downloadText('flow-us-investing-comparison.txt', investingComparisonText(filter))}>
-          <Download size={16} aria-hidden="true" /> Download comparison
-        </button>
+        <InvestingDownload key={filter} filter={filter}/>
       </div>
       <p className="fi-note">{investingCostNote}</p>
       <fieldset className="fi-filter">
         <legend>Filter by service</legend>
         <div className="fe-tabs">
           {(Object.keys(investingFilters) as InvestingFilter[]).map(option => <button
-            type="button" key={option} aria-pressed={filter === option} aria-controls="fi-results" onClick={() => setFilter(option)}
+            type="button" key={option} aria-pressed={filter === option} aria-controls="fi-results" onClick={() => {
+              if (option !== filter || invalid) window.location.hash = investingFilterHref(option);
+            }}
           >{investingFilters[option]}</button>)}
         </div>
       </fieldset>
-      <p className="fi-count" role="status">{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
+      <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
       <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
         {products.map(product => <li key={product.name} className="fi-product">
           <header>
@@ -99,8 +127,8 @@ export default function InvestingResearch() {
       </ul>
     </section>
     <nav className="fe-crosslinks" aria-label="Related NYC research">
-      <a href="#/nyc/muslim-markets">Open the borough map</a>
-      <a href="#/entry/new-york?industry=52">Open the finance industry plan</a>
+      <a href="/nyc/muslim-markets">Open the borough map</a>
+      <a href="/#/entry/new-york?industry=52">Open the finance industry plan</a>
     </nav>
   </article>;
 }

@@ -1,20 +1,14 @@
+import { investingFilters, type InvestingFilter } from './investingFilters.ts';
+import { investorParticipation } from '../nyc/investorParticipation.ts';
+
+export { investingFilters, type InvestingFilter } from './investingFilters.ts';
+
 export interface InvestingSource {
   title: string;
   url: string;
 }
 
 export const investingReview = { date: '2026-12-03', label: 'December 3, 2026' };
-
-export const investingFilters = {
-  all: 'All products',
-  screening: 'Screening',
-  selfDirected: 'Self-directed',
-  managed: 'Managed',
-  fund: 'Fund',
-  mainstream: 'Mainstream membership',
-} as const;
-
-export type InvestingFilter = keyof typeof investingFilters;
 
 interface InvestingProduct {
   name: string;
@@ -127,6 +121,10 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
   ] },
   { title: 'Demographic and US product context', findings: [
+    { title: 'Investing outside retirement accounts in New York State', period: investorParticipation.period + ' · ' + investorParticipation.scope,
+      finding: investorParticipation.finding + ' ' + investorParticipation.limit,
+      question: 'Among local volunteers who already invest, how many choose paid screening when a free option is available?',
+      sources: [investorParticipation.summary, investorParticipation.data] },
     { title: 'New York metro religious affiliation', period: '2023–24 survey · NYC metro and United States',
       finding: 'Pew estimates 3% of metro adults identified as Muslim and 1.2% of US adults did nationally. Pew gives a ±3.0 percentage-point margin for its overall metro figures. The survey geography extends beyond the five boroughs.',
       question: 'How would a borough-level pilot measure actual investing activity and willingness to pay?',

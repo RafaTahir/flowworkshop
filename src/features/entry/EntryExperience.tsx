@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { GLOBE_CITIES } from '../../data/globeCities';
+import { isNYCSectorCode } from '../nyc/sectorNames';
 import Home from './Home';
 import { PublicShell } from './PublicShell';
 
@@ -22,10 +23,10 @@ export default function EntryExperience({route}: {route:string}) {
   if (section === 'saved') content = <SavedWork/>;
   else if (section === 'entry' && city) content = <ActionBrief key={path + query} city={city} industry={params.get('industry') || 'all'} day={params.get('day')}/>;
   else if (section === 'markets' && (!id || city)) content = <MarketPicker key={path} city={city}/>;
-  else if (section === 'nyc' && id === 'investing') content = <InvestingResearch/>;
+  else if (section === 'nyc' && id === 'investing') content = <InvestingResearch selected={params.get('filter')}/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;
-  else if (section === 'nyc' && (id === 'industries' || id === 'muslim-markets')) {
+  else if (section === 'nyc' && ((id === 'industries' && (!detail || isNYCSectorCode(detail))) || id === 'muslim-markets')) {
     content = <div className="fe-wrap fe-research">
       <NYCResearch key={id} view={id === 'industries' ? 'sectors' : 'boroughs'} initialSector={detail}/>
     </div>;
