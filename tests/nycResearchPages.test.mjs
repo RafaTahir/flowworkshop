@@ -11,6 +11,7 @@ import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestin
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughInvestingPlanPath, homeInvestingPlanLink, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
+import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingEvidence, investingProducts, investingResearchDownloadPath, investingResearchFilename, investingResearchText, nycInvestingTakeaway } from '../src/features/entry/investingResearchData.ts';
 import {
@@ -95,6 +96,7 @@ const textDownloads = [
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   ...scopedPaidPilots.map(({ borough, worksheetPath }) => [worksheetPath, formatPaidPilotWorksheet(borough)]),
   [investingResearchDownloadPath, investingResearchText()],
+  [cashSettings.downloadPath, formatCashSettings()],
   [buyerBriefDownloadPath, procurementNotes().join('\n')],
   [atlasBriefPath, formatNYCAtlasBrief()],
   ...boroughNotes.map(({ path, content }) => [path, content]),
@@ -667,6 +669,46 @@ test('the initial guide links to both dated dividend examples and includes them 
   assert.ok(investingResearchText().includes(formatDividendPurification()));
 });
 
+test('static cash settings have a closed native disclosure, a Gold-only link and a matching checklist', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const guide = nycResearchPages.find(page => page.path === '/nyc/investing');
+  const html = renderNycResearchPage(template, guide);
+  const anchor = 'href="#fi-cash-settings">Check uninvested cash</a>';
+  const cards = [...html.matchAll(/<details class="flow-investing-product"><summary>([^<]+)<\/summary>([\s\S]*?)<\/details>/g)];
+  assert.deepEqual(cards.filter(([, , markup]) => markup.includes(anchor)).map(([, name]) => name), ['Robinhood Gold']);
+  assert.equal(html.split(anchor).length, 2);
+  const checksSection = html.split('<section aria-labelledby="fi-checks">')[1].split('</section>')[0];
+  const panel = checksSection.match(/<details class="flow-cash-settings"><summary>Where does uninvested cash go\?<\/summary>([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(panel);
+  const { intro, period, example, records, checks, downloadPath, downloadLabel, filename } = cashSettings;
+  const escape = text => text.replace(/[&<>"']/g, character =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  assert.ok(panel.includes(`<p id="fi-cash-settings" tabindex="-1">${escape(intro)}</p>`));
+  assert.equal(html.split('id="fi-cash-settings"').length, 2);
+  assert.equal(downloadLabel, 'Download the cash checklist');
+  assert.ok(downloadPath.endsWith('/' + filename));
+  assert.ok(panel.includes(`<a href="${downloadPath}" download="${filename}">${downloadLabel}</a>`));
+  const checklist = formatCashSettings();
+  assert.ok(investingResearchText().includes(checklist));
+  for (const text of [intro, period, example]) {
+    assert.ok(panel.includes(escape(text)));
+    assert.ok(checklist.includes(text));
+  }
+  assert.equal((panel.match(/<dt>/g) || []).length, records.length);
+  for (const { label, amount, detail } of records) {
+    assert.ok(panel.includes(`<dt>${escape(label)}</dt><dd><strong>${escape(amount)}</strong> · ${escape(detail)}</dd>`));
+    for (const text of [label, amount, detail]) assert.ok(checklist.includes(text));
+  }
+  for (const { title, text, sources } of checks) {
+    assert.ok(panel.includes(`<h3>${escape(title)}</h3><p>${escape(text)}</p>`));
+    for (const line of [title, text]) assert.ok(checklist.includes(line));
+    for (const source of sources) {
+      assert.ok(panel.includes(`<a href="${escape(source.url)}">${escape(source.title)}</a>`));
+      assert.ok(checklist.includes(source.url));
+    }
+  }
+});
+
 test('the initial investing HTML has closed annual-cost examples with every fee and source at each balance', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const guide = nycResearchPages.find(page => page.path === '/nyc/investing');
@@ -921,7 +963,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
     await assertFieldCardResponses(base);
-    for (const path of [checklistPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
+    for (const path of [checklistPath, cashSettings.downloadPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
       atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath, scopedPaidPilots[0].worksheetPath]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);

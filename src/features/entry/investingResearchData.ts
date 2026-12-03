@@ -3,6 +3,7 @@ import { spokenNumber } from '../voice/spokenValues.ts';
 import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
+import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
@@ -32,6 +33,7 @@ export const nycInvestingTakeaway = 'Baruch students practice Shariah stock scre
 
 interface InvestingProduct {
   name: string;
+  cashExample?: true;
   kind: Exclude<InvestingFilter, 'all'>;
   price: string;
   period: string;
@@ -129,7 +131,7 @@ export const investingProducts: InvestingProduct[] = [
     price: `$${manzilTrading.annualFixedFee}/year + ${manzilTrading.assetFeeLabel} of invested assets on Core`,
     period: 'U.S. Trading plan · September 2026 Form CRS',
     summary: 'Choose and trade U.S. stocks and ETFs screened using Zoya’s AAOIFI methodology.',
-    service: 'You choose which stocks to buy from Manzil’s screened list. Alpaca Securities LLC executes trades and holds the assets. SEC records show a New York adviser notice filing effective March 25, 2026. Account opening depends on your eligibility and the applicable brokerage agreement.',
+    service: 'You choose which stocks to buy from Manzil’s screened list. Manzil describes its U.S. trading accounts as non-interest-bearing. Alpaca Securities LLC executes trades and holds the assets. SEC records show a New York adviser notice filing effective March 25, 2026. Account opening depends on your eligibility and the applicable brokerage agreement.',
     cost: `The published Core minimum is $${manzilTrading.minimumAssets} in assets. At a steady $10,000 fully invested, the standard fee is ${manzilTradingAnnualAmount(10000)} a year. The relationship summary shows the $${manzilTrading.annualFixedFee} fixed fee billed at $${manzilTrading.annualFixedFee / 12} a month. The fixed fee is waived at $${manzilTrading.subscriptionWaiverAssets.toLocaleString('en-US')}. Check your written fee schedule and any separate broker or fund fees.`,
     question: 'Will the screened list cover what I want to buy, and how do the account fees compare with keeping my current broker?',
     sources: [manzilTrading.feeSource, manzilTrading.relationshipSource, manzilTrading.billingSource,
@@ -177,7 +179,7 @@ export const investingProducts: InvestingProduct[] = [
       source('S&P benchmark industry exclusions, November 2026', 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf#page=10')],
   },
   {
-    name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',
+    name: 'Robinhood Gold', kind: 'mainstream', cashExample: true, price: '$5/month or $50/year', period: 'US membership terms',
     summary: 'An optional brokerage membership with market data, eligible cash interest and margin features.',
     service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
     cost: 'Twelve monthly payments total $60, or $50 on the annual plan. These are membership charges. Brokerage transaction fees can apply separately.',
@@ -307,6 +309,7 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
     ...investingProductsFor(filter).flatMap(product => [
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
       product.question, ...exportSources(product.sources),
+      ...(product.cashExample ? ['Check uninvested cash · https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id] : []),
     ]),
     '', annualFeeHeading(balance), annualCostNote,
     ...annualComparisonFor(filter, balance).flatMap(row => [
@@ -322,7 +325,7 @@ export function investingResearchText(balance: AnnualBalance = defaultAnnualBala
     'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
-    '', 'What to check before launch', formatDividendPurification(), ...investingChecks.flatMap(findingLines),
+    '', 'What to check before launch', formatCashSettings(), formatDividendPurification(), ...investingChecks.flatMap(findingLines),
     'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');

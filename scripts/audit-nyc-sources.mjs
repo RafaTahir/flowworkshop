@@ -28,6 +28,7 @@ export async function publicCatalog() {
         export { annualBalances, annualCostRows } from './src/features/entry/investingAnnualCosts.ts';
         export { screeningExampleSources } from './src/features/entry/screeningExample.ts';
         export { dividendPurification } from './src/features/entry/dividendPurification.ts';
+        export { cashSettings } from './src/features/entry/cashSettings.ts';
         export { paidPilotPaymentSource } from './src/features/pilot/paidPilotGuide.ts';
       `,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -42,7 +43,7 @@ export async function publicCatalog() {
   const module = { exports: {} };
   runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URLSearchParams });
   const { NYC_SOURCES, NYC_SECTOR_CODES, getNYCAtlasBrief, getCertifiedSupplierLookup, getBusinessDynamics, jobsTrendSources,
-    researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks, annualBalances, annualCostRows, screeningExampleSources, dividendPurification, paidPilotPaymentSource } = module.exports;
+    researchSources, resourceNotes, investingProducts, investingEvidence, investingChecks, annualBalances, annualCostRows, screeningExampleSources, dividendPurification, cashSettings, paidPilotPaymentSource } = module.exports;
   const entries = new Map();
 
   function add(catalog, url, title) {
@@ -80,6 +81,9 @@ export async function publicCatalog() {
     for (const item of example.sources) add('Dividend purification · ' + example.fund, item.url, item.title);
   }
   add('Paid pilot payment records', paidPilotPaymentSource.url, paidPilotPaymentSource.title);
+  for (const check of cashSettings.checks) {
+    for (const item of check.sources) add('Uninvested cash checklist', item.url, item.title);
+  }
   for (const balance of annualBalances) {
     for (const row of annualCostRows(balance)) {
       if (row.proposed) continue;

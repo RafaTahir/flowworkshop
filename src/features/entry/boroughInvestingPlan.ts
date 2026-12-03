@@ -7,6 +7,7 @@ import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
 import { screeningRuleChangeLink } from './screeningExample.ts';
+import { cashSettings } from './cashSettings.ts';
 import type { Finding, Phase } from './actionPlan.ts';
 
 const guide = 'https://flowworkshop.vercel.app/nyc/investing';
@@ -63,6 +64,7 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'Compare products and fees · ' + guide + '#fi-products',
     'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
     screeningRuleChangeLink.title + ' · https://flowworkshop.vercel.app' + screeningRuleChangeLink.url,
+    'Check uninvested cash · ' + guide + '#' + cashSettings.id,
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',

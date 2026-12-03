@@ -7,6 +7,7 @@ import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestin
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath, homeInvestingPlanLink } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
@@ -510,6 +511,7 @@ function investingProductsMarkup() {
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
     ${paragraphs([product.service, product.cost, product.question])}
     ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
+    ${product.cashExample ? linkMarkup({ title: 'Check uninvested cash', url: '#' + cashSettings.id }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');
 }
 
@@ -520,6 +522,21 @@ function dividendPurificationMarkup() {
     ${linkList(example.sources)}</li>`).join('\n');
   return `<details><summary>${escapeHtml(heading)}</summary>
     <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p><ul>${rows}</ul></details>`;
+}
+
+function cashSettingsMarkup() {
+  const { id, heading, intro, period, example, records, checks, downloadLabel, downloadPath, filename } = cashSettings;
+  const rows = records.map(({ label, amount, detail }) =>
+    `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(amount)}</strong> · ${escapeHtml(detail)}</dd></div>`).join('\n');
+  const checklist = checks.map(({ title, text, sources }) =>
+    `<li><h3>${escapeHtml(title)}</h3>${paragraphs([text])}${linkList(sources)}</li>`).join('\n');
+  return `<details class="flow-cash-settings"><summary>${escapeHtml(heading)}</summary>
+    <p id="${escapeHtml(id)}" tabindex="-1">${escapeHtml(intro)}</p>
+    ${paragraphs([period, example])}
+    <dl>${rows}</dl>
+    ${linkMarkup({ title: downloadLabel, url: downloadPath, download: filename })}
+    <ul>${checklist}</ul>
+  </details>`;
 }
 
 function demandEvidenceMarkup() {
@@ -538,7 +555,7 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const content = sections.map(section => {
     const id = escapeHtml(section.id);
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
-      ${section.id === 'fi-checks' ? dividendPurificationMarkup() : ''}
+      ${section.id === 'fi-checks' ? cashSettingsMarkup() + dividendPurificationMarkup() : ''}
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
       ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}
@@ -660,11 +677,11 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-annual-rows > li p { margin-block: .25rem; }
       .flow-annual-rows a { display: inline-block; min-height: 40px; align-content: center; }
       .flow-screening-example { margin-block: 1rem; }
-      .flow-screening-example summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-screening-example, .flow-cash-settings) summary { min-height: 44px; font-weight: 650; }
       #fi-example { padding-inline-start: .75rem; scroll-margin-top: .75rem; }
-      .flow-screening-view dl > div + div { margin-block-start: .55rem; }
-      .flow-screening-view dd { margin-inline-start: 0; }
-      .flow-screening-view a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      :is(.flow-screening-view, .flow-cash-settings) dl > div + div { margin-block-start: .55rem; }
+      :is(.flow-screening-view, .flow-cash-settings) dd { margin-inline-start: 0; }
+      :is(.flow-screening-view, .flow-cash-settings) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       :is(.flow-business-dynamics,.flow-jobs-trend) summary { min-height: 44px; font-weight: 650; }
       :is(.flow-business-dynamics,.flow-jobs-trend) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
       :is(.flow-business-dynamics,.flow-jobs-trend) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
@@ -716,6 +733,7 @@ export function nycResearchHtml(): Plugin {
       source: formatPaidPilotWorksheet(borough), contentType: 'text/plain; charset=utf-8',
     }] as const),
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
+    [cashSettings.downloadPath, { source: formatCashSettings(), contentType: 'text/plain; charset=utf-8' }],
     [buyerBriefDownloadPath, { source: procurementNotes().join('\n'), contentType: 'text/plain; charset=utf-8' }],
     [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],
     ...boroughGeography.flatMap(({ id }) => atlasLayers.map(layer => [boroughNoteDownload(id, layer).path, {

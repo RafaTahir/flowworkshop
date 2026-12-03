@@ -13,6 +13,7 @@ import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
+import { cashSettings } from './cashSettings';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -26,6 +27,25 @@ function Sources({ sources }: { sources: readonly InvestingSource[] }) {
       <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title} <ArrowUpRight size={14} aria-hidden="true" /></a>
     </li>)}
   </ul>;
+}
+
+function CashSettings() {
+  return <details className="fi-launch-detail">
+    <summary>{cashSettings.heading}</summary>
+    <p id={cashSettings.id} tabIndex={-1}>{cashSettings.intro}</p>
+    <p className="fi-period">{cashSettings.period}</p>
+    <p>{cashSettings.example}</p>
+    <dl className="fi-example-measures">{cashSettings.records.map(record => <div key={record.label}>
+      <dt>{record.label}</dt>
+      <dd><strong>{record.amount}</strong><span>{record.detail}</span></dd>
+    </div>)}</dl>
+    <a className="fe-button" href={cashSettings.downloadPath} download={cashSettings.filename}>
+      <Download size={16} aria-hidden="true"/>{cashSettings.downloadLabel}
+    </a>
+    <ul className="fi-evidence-list" role="list">{cashSettings.checks.map(check => <li className="fi-evidence" key={check.title}>
+      <h3>{check.title}</h3><p>{check.text}</p><Sources sources={check.sources}/>
+    </li>)}</ul>
+  </details>;
 }
 
 function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; balance: AnnualBalance }) {
@@ -86,7 +106,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     function focusFragment() {
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
       const id = window.location.hash.slice(1);
-      if (!section && id !== 'fi-costs' && id !== 'fi-purification') return;
+      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== cashSettings.id) return;
       const heading = document.getElementById(id);
       const disclosure = heading?.closest('details');
       if (disclosure) disclosure.open = true;
@@ -190,6 +210,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
               <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
               <div><dt>Ask before choosing</dt><dd>{product.question}
                 {product.kind === 'fund' && <> <a href="#fi-purification">See two dividend purification examples</a></>}
+                {product.cashExample && <> <a href={'#' + cashSettings.id}>Check uninvested cash</a></>}
               </dd></div>
             </dl>
             <Sources sources={product.sources} />
@@ -221,7 +242,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       <a className="fe-button" href={originBorough ? boroughInvestingPlanPath(originBorough) : boroughInvestingPlansPath}>
         {boroughName ? 'Open the ' + boroughName + ' investing plan' : 'Choose a borough investing plan'}
       </a>
-      <details className="fi-purification">
+      <CashSettings/>
+      <details className="fi-launch-detail fi-purification">
         <summary>{dividendPurification.heading}</summary>
         <p id="fi-purification" tabIndex={-1}>{dividendPurification.description}</p>
         <ul className="fi-purification-examples" role="list">

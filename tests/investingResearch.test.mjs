@@ -6,6 +6,7 @@ import {
   investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance,
 } from '../src/features/entry/investingResearchData.ts';
 import { nycBankingBarriers } from '../src/features/nyc/nycBankingBarriers.ts';
+import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 
 test('spoken example balances accept one supported dollar amount', () => {
   for (const [answer, balance] of [
@@ -77,6 +78,14 @@ test('research download retains dated local and national evidence plus the regul
       assert.equal(new URL(source.url).protocol, 'https:');
     }
   }
+});
+
+test('the cash checklist follows its product in comparison downloads and is complete in the research download', () => {
+  const link = 'https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id;
+  for (const category of Object.keys(investingFilters)) {
+    assert.equal(investingComparisonText(category).includes(link), ['all', 'mainstream'].includes(category), category);
+  }
+  assert.equal(investingResearchText().split(formatCashSettings()).length, 2);
 });
 
 test('the prospective New York Fintech Week recruiting route stays with launch checks', () => {
