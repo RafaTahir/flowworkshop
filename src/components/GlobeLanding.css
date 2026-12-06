@@ -41,6 +41,11 @@
 .gl-directory[open] summary svg:last-child { transform: rotate(180deg); }
 .gl-city-list { position: absolute; inset: auto 0 calc(100% + 8px) auto; width: min(290px, calc(100vw - 32px)); padding: 8px; border: 1px solid var(--gl-line); border-radius: 12px; background: #102522; box-shadow: 0 14px 32px #0004; }
 .gl-city-list nav { display: grid; }
+.gl-regions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--gl-line); margin-top: 5px; padding: 8px 0 2px; }
+.gl-regions > span { flex-basis: 100%; margin-inline: 5px; color: var(--gl-muted); font-size: .78rem; }
+.gl-regions button { min-height: 44px; flex: 1; padding: 4px 7px; border-radius: 6px; color: var(--gl-text); font-size: .86rem; }
+.gl-regions button:hover { background: #1b3531; }
+.gl-regions [aria-pressed="true"] { background: #30493e; color: var(--gl-accent); }
 .gl-city-list a { display: flex; min-height: 44px; justify-content: space-between; align-items: center; padding: 7px 9px; border-radius: 6px; text-decoration: none; color: var(--gl-text); }
 .gl-city-list .flow-voice { display: flex; margin-top: 6px; }
 .gl-city-list .flow-voice > button { background: #d9efdc; }

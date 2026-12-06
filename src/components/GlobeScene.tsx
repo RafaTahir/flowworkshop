@@ -14,6 +14,7 @@ export interface GlobeHandle {
   reset: () => void;
   rotate: (direction: number) => void;
   getView: () => GlobeView;
+  showRegion: (region: string) => void;
 }
 export interface GlobeNavigation {
   cities: readonly GlobeCity[];
@@ -144,6 +145,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
           ? world.pointOfView({ ...globeHomeView, altitude: 2.1 / globeHomeView.zoom }, duration())
           : fly(null, SEA_REGION),
         focus: city => fly(city, latest.current.region),
+        showRegion: name => fly(null, name),
         rotate: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, lng: pov.lng + direction * 25 }, reducedMotion.current ? 0 : 400); },
         getView: () => {
           const { lat, lng, altitude } = world.pointOfView();

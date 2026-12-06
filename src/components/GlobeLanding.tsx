@@ -9,6 +9,7 @@ import './GlobeLanding.css';
 const GlobeScene = lazy(() => import('./GlobeScene'));
 const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
 const cityIds = releasedCities.map(city => city.id);
+const regions = [...new Set(releasedCities.map(city => city.region))];
 const idle = () => {};
 
 function GraphicsUnavailable({ onFailure }: { onFailure: () => void }) {
@@ -17,9 +18,10 @@ function GraphicsUnavailable({ onFailure }: { onFailure: () => void }) {
 }
 
 export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?: boolean }) {
-  const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds));
+  const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds, regions));
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
   const [layer, setLayer] = useState(saved.layer);
+  const [region, setRegion] = useState(saved.region ?? 'World');
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -72,7 +74,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   function remember(opener: GlobeOpener) {
     try {
       history.replaceState({ ...history.state, flowGlobe: {
-        view: controls.current?.getView() ?? saved.view, layer,
+        view: controls.current?.getView() ?? saved.view, layer, region,
         directory: details.current?.open === true, opener,
       } }, '');
     } catch { /* Native navigation still works when history cannot be written. */ }
@@ -86,6 +88,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     setDirectory(true);
     if (details.current) { details.current.open = true; details.current.querySelector('summary')?.focus(); }
   }
+  function showRegion(name: string) {
+    if (name === 'World') controls.current?.reset();
+    else controls.current?.showRegion(name);
+    setRegion(name);
+  }
 
   return <main className="globe-landing" ref={main} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -96,7 +103,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
     <header className="gl-header"><a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a></header>
     <div className="gl-intro"><h1>Choose a city</h1><p>Open a city’s market research and launch plans.</p></div>
-    {!unavailable && <div className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
+    {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
       onKeyDown={event => {
         if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;
         const key = event.key;
@@ -116,7 +123,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => controls.current?.rotate(1)}><ChevronRight/></button>
         <button type="button" title="Zoom in" aria-label="Zoom in" disabled={!ready} onClick={() => controls.current?.zoom(1)}><Plus/></button>
         <button type="button" title="Zoom out" aria-label="Zoom out" disabled={!ready} onClick={() => controls.current?.zoom(-1)}><Minus/></button>
-        <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => controls.current?.reset()}><RotateCcw/></button>
+        <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>
         <button type="button" title="Night lights" aria-label="Night lights" aria-pressed={layer === 'night'} onClick={() => setLayer(layer === 'day' ? 'night' : 'day')}>{layer === 'day' ? <Moon/> : <Sun/>}</button>
       </div>}
       <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
@@ -128,6 +135,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           <nav aria-label="City guides">{releasedCities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}>
             <span>{city.name}</span><ChevronRight size={16} aria-hidden="true"/>
           </a>)}</nav>
+          {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
+            <span id="gl-regions-heading">Show on globe</span>
+            {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
+              onClick={() => showRegion(name)}>{name}</button>)}
+          </div>}
           <ErrorBoundary fallback={<p>Choose a city above.</p>}>
             <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
           </ErrorBoundary>

@@ -36,6 +36,15 @@ try {
     await page.goto(base, { waitUntil: 'commit' }); await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
     const marker = link(page, 'Explore New York City, United States');
     await marker.waitFor(); await button(page, 'Rotate east').waitFor();
+    const browse = page.locator('#gl-cities > summary');
+    await browse.tap(); const regions = page.getByRole('group', { name: 'Show on globe' });
+    const region = name => regions.getByRole('button', { name, exact: true });
+    assert.equal(await region('World').getAttribute('aria-pressed'), 'true');
+    await region('Asia').tap(); await page.locator('.canvas-globe a[data-city="singapore"]').waitFor();
+    assert.equal(await marker.isVisible(), false);
+    assert.equal(await cityLinks(page).count(), releasedCities.length);
+    assert.equal(new URL(page.url()).pathname, '/');
+    await region('Americas').tap(); await marker.waitFor(); await browse.tap();
     await button(page, 'Night lights').tap(); await button(page, 'Zoom in').tap();
     await page.waitForFunction(() => document.querySelector('.canvas-globe > a[data-city="new-york"]')?.style.left);
     await page.evaluate(() => history.replaceState({ ...history.state, globeTest: 'preserve' }, ''));
@@ -45,6 +54,8 @@ try {
     assert.equal(await button(page, 'Night lights').getAttribute('aria-pressed'), 'true');
     const saved = await page.evaluate(() => history.state);
     assert.equal(saved.globeTest, 'preserve'); assert.equal(saved.flowGlobe.opener.source, 'marker');
+    await browse.tap(); assert.equal(await region('Americas').getAttribute('aria-pressed'), 'true');
+    await button(page, 'Reset globe').tap(); assert.equal(await region('World').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.canvas-globe > a[data-city]').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()),
       releasedCities.map(city => city.id).sort());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -56,6 +67,7 @@ try {
     const page = await desktop.newPage(); page.setDefaultTimeout(45_000);
     await page.goto(base, { waitUntil: 'commit' });
     await cityLinks(page).first().waitFor();
+    assert.equal(await page.getByRole('group', { name: 'Show on globe' }).count(), 0);
     assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
     await link(page, 'Singapore').press('Enter'); await page.waitForURL(base + cityHubPath('singapore')); await page.goBack();
     await page.waitForFunction(() => document.activeElement?.matches('nav a[data-city="singapore"]'));

@@ -93,6 +93,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
       zoom: direction => { fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * (direction > 0 ? 1.25 : .8))) }); },
       reset: () => { const { lng, lat, zoom } = guide ? globeHomeView : globeRegionView(SEA_REGION); fly({ lng, lat, zoom }); },
       focus: city => fly({ lng: city.lng, lat: city.lat, zoom: 2.6 }),
+      showRegion: name => { const { lng, lat, zoom } = globeRegionView(name); fly({ lng, lat, zoom }); },
       rotate: direction => fly({ ...target.current, lng: target.current.lng + direction * 25 }),
       getView: () => readGlobeView(displayed.current),
     };

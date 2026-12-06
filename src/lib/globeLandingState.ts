@@ -2,7 +2,7 @@ import type { GlobeView } from './globeGesture.ts';
 
 export const globeHomeView: GlobeView = { lat: 30, lng: -32, zoom: 1 };
 export type GlobeOpener = { city: string; source: 'marker' | 'directory' };
-export type GlobeLandingState = { view: GlobeView; layer: 'day' | 'night'; directory: boolean; opener?: GlobeOpener };
+export type GlobeLandingState = { view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; opener?: GlobeOpener };
 
 export function readGlobeView(value: unknown): GlobeView {
   if (!value || typeof value !== 'object') return { ...globeHomeView };
@@ -15,11 +15,12 @@ export function readGlobeView(value: unknown): GlobeView {
   };
 }
 
-export function readGlobeLanding(value: unknown, cityIds: readonly string[]): GlobeLandingState {
+export function readGlobeLanding(value: unknown, cityIds: readonly string[], regionNames: readonly string[] = []): GlobeLandingState {
   const saved = value && typeof value === 'object' ? value as Partial<GlobeLandingState> : {};
   const opener = saved.opener;
   return {
     view: readGlobeView(saved.view), layer: saved.layer === 'night' ? 'night' : 'day', directory: saved.directory === true,
+    ...(saved.region && regionNames.includes(saved.region) ? { region: saved.region } : {}),
     ...(opener && cityIds.includes(opener.city) && (opener.source === 'marker' || opener.source === 'directory')
       ? { opener: { city: opener.city, source: opener.source } } : {}),
   };
@@ -32,7 +33,7 @@ function cityWords(text: string) {
 }
 export function spokenGlobeCity(text: string, cities: readonly { id: string; name: string }[]) {
   const phrase = cityWords(text).replace(/^please /, '').replace(/ please$/, '')
-    .replace(/^(?:(?:i would like|i want) to )?(?:open|show me|explore|choose|go to|visit) /, '');
+    .replace(/^(?:(?:i would like|i want) to )?(?:open|show me|explore|choose|go to|visit) (?:the market in )?/, '');
   const matches = cities.filter(city => [city.name, city.id, ...(cityAliases[city.id] ?? [])]
     .some(name => cityWords(name) === phrase));
   return matches.length === 1 ? matches[0].id : null;
