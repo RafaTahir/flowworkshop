@@ -10,6 +10,7 @@ from collections import defaultdict
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
+import runpy
 import sys
 
 import bpy
@@ -17,14 +18,19 @@ from mathutils import Vector
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument('city', choices=('new-york', 'singapore', 'kuala-lumpur'))
+city_seeds = {
+    'new-york': 433, 'singapore': 71, 'kuala-lumpur': 190,
+    'london': 126, 'sydney': 230, 'bangkok': 51, 'jakarta': 638,
+    'manila': 29, 'ho-chi-minh-city': 139,
+}
+parser.add_argument('city', choices=city_seeds)
 parser.add_argument('output', type=Path)
 parser.add_argument('--still', action='store_true')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 args.output.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-rng = Random({'new-york': 433, 'singapore': 71, 'kuala-lumpur': 190}[args.city])
+rng = Random(city_seeds[args.city])
 
 colors = {
     'land': '#4e6562', 'blocks': '#758280', 'road': '#394950', 'water': '#437c8c',
@@ -217,7 +223,12 @@ def kuala_lumpur():
     return (-2, 4.8, 10.1), (14, -38, 21.7), (10, -38, 20.6)
 
 
-target, start, end = {'new-york': new_york, 'singapore': singapore, 'kuala-lumpur': kuala_lumpur}[args.city]()
+scenes = {'new-york': new_york, 'singapore': singapore, 'kuala-lumpur': kuala_lumpur}
+if args.city not in scenes:
+    group = 'west' if args.city in {'london', 'sydney'} else 'asia'
+    wave_path = Path(__file__).with_name('flyover-wave2-' + group + '.py')
+    scenes[args.city] = runpy.run_path(str(wave_path), init_globals=globals())[args.city.replace('-', '_')]
+target, start, end = scenes[args.city]()
 for color, (vertices, faces) in geometry.items():
     mesh = bpy.data.meshes.new(color)
     mesh.from_pydata(vertices, [], faces)

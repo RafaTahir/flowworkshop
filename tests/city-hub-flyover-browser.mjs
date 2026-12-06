@@ -6,7 +6,11 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const canonical = 'https://flowworkshop.vercel.app';
-const cities = [['new-york', 'New York'], ['singapore', 'Singapore'], ['kuala-lumpur', 'Kuala Lumpur']];
+const cities = [
+  ['new-york', 'New York'], ['singapore', 'Singapore'], ['kuala-lumpur', 'Kuala Lumpur'],
+  ['london', 'London'], ['bangkok', 'Bangkok'], ['manila', 'Manila'], ['jakarta', 'Jakarta'],
+  ['ho-chi-minh-city', 'Ho Chi Minh City'], ['sydney', 'Sydney'],
+];
 const phone = { viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true };
 const browser = await chromium.launch({
   headless: true,

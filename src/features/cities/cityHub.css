@@ -172,11 +172,12 @@
 .city-hub-related { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 10px 0 24px; }
 
 @media (max-width: 720px) {
+  .city-hub-hero { display: block; min-height: 0; }
+  .city-hub-art { position: relative; inset: auto; aspect-ratio: 32 / 25; height: auto; }
   .city-hub-art::after {
-    background: linear-gradient(180deg, rgba(8, 28, 24, .06) 4%, rgba(8, 28, 24, .87) 50%, rgba(8, 28, 24, .97));
+    background: linear-gradient(180deg, transparent 62%, #142e28);
   }
-  .city-hub-hero { align-items: end; }
-  .city-hub-hero-content { padding: 84px 16px 70px; }
+  .city-hub-hero-content { position: relative; margin-top: -12px; padding: 0 16px 70px; }
   .city-hub-hero-actions { gap: 8px; margin-top: 14px; }
   .city-hub-tabs { gap: 0 13px; font-size: .9rem; }
 }
