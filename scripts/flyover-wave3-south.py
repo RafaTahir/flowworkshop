@@ -4,7 +4,7 @@
 def mexico_city():
     materials['reforma gold'] = material('reforma gold', '#e6b650')
     box(0, 15, -.42, 108, 136, .4, 'road')
-    urban_grid(-49, 54, -23, 68, 5, lambda x, y: -18 < x < 19 and -14 < y < 22, 7.6)
+    urban_grid(-49, 54, -23, 68, 5, lambda x, y: -20 < x < 20 and -25 < y < 22, 7.6)
     box(0, -2, -.03, 37, 13, .035, 'land')
     box(0, -2, .004, 37, 10, .02, 'road')
     for x in range(-17, 20, 2):
@@ -60,14 +60,14 @@ def mexico_city():
         solid(brace, [(a, b + .10, c) for a, b, c in brace], 'steel')
     for px, py in ((-14, 4), (-15, 0), (-11, 6), (13, 9), (14, 0), (3, -7), (14, -7)):
         tree(px, py)
-    return (0, 0, 8.3), (22, -50, 24), (13.0, -45, 19)
+    return (0, 0, 12.1), (0, -56, 24), (-8, -50, 20)
 
 
 def sao_paulo():
     red = 'masp red'
     materials[red] = material(red, '#bf302d')
     box(1, 18, -.44, 116, 135, .42, 'road')
-    urban_grid(-55, 56, -25, 71, 5, lambda x, y: -24 < x < 24 and -15 < y < 23, 11.0)
+    urban_grid(-55, 56, -25, 71, 5, lambda x, y: -27 < x < 28 and -26 < y < 23, 11.0)
     box(0, -5.75, -.023, 46, 8.6, .04, 'blocks')
     box(0, -5.75, .017, 46, 5.7, .02, 'road')
     for x in range(-22, 23, 2):
@@ -107,4 +107,4 @@ def sao_paulo():
             box(x + half_width + .019, y + offset * half_depth, z, .031, .018, .52, 'blue')
     for px, py in ((-17, -2.7), (-17.4, .5), (-16, 4), (-12, 6), (2.5, .2), (16, 1.6), (17, 5), (14, -9), (5, -9)):
         tree(px, py)
-    return (0, 0, 5.5), (19, -46, 21), (10.5, -41, 17)
+    return (0, -1, 6.2), (16.0, -46, 21), (9.0, -42, 17.5)
