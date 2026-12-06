@@ -1,4 +1,4 @@
-import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity } from '../../data/cityReleases.ts';
+import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities } from '../../data/cityReleases.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { cityHubContent } from './cityHubContent.ts';
@@ -40,9 +40,10 @@ export function cityHubGuide(cityId: string) {
   };
   const investing = cityId === 'new-york' ? homeInvestingPlanLink : null;
   const starter = cityId === 'new-york' ? nycStarterChecklist : null;
-  const nextLinks: CityHubLink[] = cityId === 'new-york'
-    ? [{ title: 'New York planning overview', url: '/#/nyc' }, { title: 'Saved work', url: '/#/saved' }]
-    : [{ title: 'Open the Southeast Asia entry planner', url: '/#/plan' }, { title: 'Saved work', url: '/#/saved' }];
+  const nextLinks: CityHubLink[] = [{ title: 'Saved work', url: '/#/saved' }];
+  const city = releasedCities.find(item => item.id === cityId);
+  if (city?.countryId) nextLinks.unshift({ title: 'Open the Southeast Asia entry planner', url: '/#/plan' });
+  if (cityId === 'new-york') nextLinks.unshift({ title: 'New York planning overview', url: '/#/nyc' });
   nextLinks.push({ title: 'Flyover credits', url: '/cities/flyovers/credits.txt' });
   return {
     guide,

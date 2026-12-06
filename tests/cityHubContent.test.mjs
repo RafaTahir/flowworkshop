@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { releasedCities } from '../src/data/cityReleases.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 import { NYC_SECTOR_CODES, NYC_SECTOR_NAMES } from '../src/features/nyc/sectorNames.ts';
 import { nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -7,7 +9,7 @@ import { nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 const evidenceFields = ['demand', 'competition', 'cost', 'rules'];
 
 test('each release city provides a portable evidence pack and three practical launch tests', () => {
-  assert.deepEqual(Object.keys(cityHubContent), ['new-york', 'singapore', 'kuala-lumpur']);
+  assert.deepEqual(Object.keys(cityHubContent).sort(), releasedCities.map(({ id }) => id).sort());
   assert.deepEqual(JSON.parse(JSON.stringify(cityHubContent)), cityHubContent);
   for (const [id, guide] of Object.entries(cityHubContent)) {
     assert.equal(guide.id, id);
@@ -27,6 +29,20 @@ test('each release city provides a portable evidence pack and three practical la
       for (const source of item.sources) assert.ok(source.publisher && source.title && new URL(source.url).protocol === 'https:');
     }
     assert.equal(new URL(guide.industries.source.url).protocol, 'https:');
+  }
+});
+
+test('every public city has an in-budget desktop and mobile poster and MP4', async () => {
+  for (const { id } of releasedCities) {
+    for (const [size, imageLimit, videoLimit] of [['mobile', 120, 750], ['desktop', 200, 1536]]) {
+      const base = `../public/cities/flyovers/${id}-${size}`;
+      const [poster, clip] = await Promise.all(['webp', 'mp4'].map(ext =>
+        readFile(new URL(base + '.' + ext, import.meta.url))));
+      assert.equal(poster.toString('ascii', 8, 12), 'WEBP', base);
+      assert.equal(clip.toString('ascii', 4, 8), 'ftyp', base);
+      assert.ok(poster.length <= imageLimit * 1024, base + ': poster size');
+      assert.ok(clip.length <= videoLimit * 1024, base + ': clip size');
+    }
   }
 });
 

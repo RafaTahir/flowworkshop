@@ -1,6 +1,6 @@
 # Flow Workshop
 
-Flow opens on an interactive world globe. The first release links New York City, Singapore, and Kuala Lumpur to their market-entry guides and 90-day plans. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
+Flow opens on an interactive world globe. Nine city markers link to market-entry guides and 90-day plans for New York City, Singapore, Kuala Lumpur, London, Bangkok, Manila, Jakarta, Ho Chi Minh City and Sydney. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
 
 ## Local development
 
@@ -8,7 +8,7 @@ Build and edit the app directly in this Git repository. Use Vercel exclusively f
 
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
 
-The globe is at `/`. The city guides are at `/cities/new-york`, `/cities/singapore`, and `/cities/kuala-lumpur`. New York’s original planning overview is at `#/nyc`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
+The globe is at `/`. Examples of shareable city guides are `/cities/new-york`, `/cities/singapore`, and `/cities/london`. New York’s original planning overview is at `#/nyc`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
 
 In the investing guide, choose Products, NYC demand or Launch checks and copy the address to share that section. The link keeps the selected product category. For example, `/nyc/investing?filter=screening#fi-checks` opens the launch checklist with screening tools selected.
 

@@ -26,5 +26,7 @@ test('a reviewed city name opens only an exact published city or its known alias
   assert.equal(spokenGlobeCity('explore the market in new york city', releasedCities), 'new-york');
   assert.equal(spokenGlobeCity('open K L', releasedCities), 'kuala-lumpur');
   assert.equal(spokenGlobeCity('new york', releasedCities.filter(city => city.id !== 'new-york')), null);
-  for (const phrase of ['new', 'New Orleans', 'Singapore or NYC', 'not New York', 'do not explore the market in New York City', 'explore the market in London', 'the country', '']) assert.equal(spokenGlobeCity(phrase, releasedCities), null);
+  assert.equal(spokenGlobeCity('explore the market in London', releasedCities), 'london');
+  assert.equal(spokenGlobeCity('explore the market in London', releasedCities.filter(city => city.id !== 'london')), null);
+  for (const phrase of ['new', 'New Orleans', 'Singapore or NYC', 'not New York', 'do not explore the market in New York City', 'the country', '']) assert.equal(spokenGlobeCity(phrase, releasedCities), null);
 });

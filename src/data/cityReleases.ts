@@ -1,6 +1,9 @@
 import { GLOBE_CITIES } from './globeCities.ts';
 
-const releasedCityIds = ['new-york', 'singapore', 'kuala-lumpur'] as const;
+const releasedCityIds = [
+  'new-york', 'singapore', 'kuala-lumpur',
+  'london', 'bangkok', 'manila', 'jakarta', 'ho-chi-minh-city', 'sydney',
+] as const;
 export type ReleasedCityId = typeof releasedCityIds[number];
 
 export function isReleasedCity(id: string): id is ReleasedCityId {

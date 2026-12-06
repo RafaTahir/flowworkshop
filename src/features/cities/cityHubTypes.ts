@@ -1,4 +1,6 @@
-export type CityHubId = 'new-york' | 'singapore' | 'kuala-lumpur';
+export type CityHubId =
+  | 'new-york' | 'singapore' | 'kuala-lumpur'
+  | 'london' | 'bangkok' | 'manila' | 'jakarta' | 'ho-chi-minh-city' | 'sydney';
 
 export type CityHubLink = { title: string; url: string };
 export type CityHubSource = CityHubLink & { publisher: string };
