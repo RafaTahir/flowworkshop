@@ -1,6 +1,6 @@
-export type CityHubId =
-  | 'new-york' | 'singapore' | 'kuala-lumpur'
-  | 'london' | 'bangkok' | 'manila' | 'jakarta' | 'ho-chi-minh-city' | 'sydney';
+import type { ReleasedCityId } from '../../data/cityReleases.ts';
+
+export type CityHubId = ReleasedCityId;
 
 export type CityHubLink = { title: string; url: string };
 export type CityHubSource = CityHubLink & { publisher: string };

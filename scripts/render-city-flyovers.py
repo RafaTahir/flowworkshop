@@ -22,6 +22,7 @@ city_seeds = {
     'new-york': 433, 'singapore': 71, 'kuala-lumpur': 190,
     'london': 126, 'sydney': 230, 'bangkok': 51, 'jakarta': 638,
     'manila': 29, 'ho-chi-minh-city': 139,
+    'san-francisco': 340, 'toronto': 282, 'mexico-city': 512, 'sao-paulo': 619,
 }
 parser.add_argument('city', choices=city_seeds)
 parser.add_argument('output', type=Path)
@@ -224,11 +225,19 @@ def kuala_lumpur():
 
 
 scenes = {'new-york': new_york, 'singapore': singapore, 'kuala-lumpur': kuala_lumpur}
-if args.city not in scenes:
-    group = 'west' if args.city in {'london', 'sydney'} else 'asia'
-    wave_path = Path(__file__).with_name('flyover-wave2-' + group + '.py')
-    scenes[args.city] = runpy.run_path(str(wave_path), init_globals=globals())[args.city.replace('-', '_')]
-target, start, end = scenes[args.city]()
+scene_modules = {
+    'london': 'flyover-wave2-west', 'sydney': 'flyover-wave2-west',
+    'bangkok': 'flyover-wave2-asia', 'jakarta': 'flyover-wave2-asia',
+    'manila': 'flyover-wave2-asia', 'ho-chi-minh-city': 'flyover-wave2-asia',
+    'san-francisco': 'flyover-wave3-north', 'toronto': 'flyover-wave3-north',
+    'mexico-city': 'flyover-wave3-south', 'sao-paulo': 'flyover-wave3-south',
+}
+if args.city in scenes:
+    draw_city = scenes[args.city]
+else:
+    source = Path(__file__).with_name(scene_modules[args.city] + '.py')
+    draw_city = runpy.run_path(str(source), init_globals=globals())[args.city.replace('-', '_')]
+target, start, end = draw_city()
 for color, (vertices, faces) in geometry.items():
     mesh = bpy.data.meshes.new(color)
     mesh.from_pydata(vertices, [], faces)

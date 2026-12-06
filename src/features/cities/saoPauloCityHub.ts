@@ -82,7 +82,7 @@ const registerScope = 'Formal local units in the municipality of São Paulo (IBG
 export const saoPauloCityHub = {
   id: 'sao-paulo',
   name: 'São Paulo',
-  heading: 'São Paulo market-entry research',
+  heading: 'São Paulo market-entry guide',
   description: 'Choose a São Paulo neighbourhood, compare local demand and costs, and plan a 90-day test for digital services, retail or food service.',
   boundary: 'This guide covers the municipality of São Paulo (IBGE 3550308). Greater São Paulo and the State of São Paulo cover larger areas. Check the operating address before applying municipal permits or using an estimate from another geography.',
   overview: [
