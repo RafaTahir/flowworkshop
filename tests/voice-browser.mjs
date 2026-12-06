@@ -33,7 +33,7 @@ try {
       const source = context.createBufferSource();
       const destination = context.createMediaStreamDestination();
       source.buffer = buffer;
-      source.loop = true;
+      source.loop = false;
       source.connect(destination);
       source.start(context.currentTime + 0.2);
       window.fixtureAudio = { context, tracks: destination.stream.getAudioTracks() };
@@ -41,9 +41,8 @@ try {
     } });
   }, audio.toString('base64'));
   await page.goto(base + '/#/globe', { waitUntil: 'commit' });
-  const search = page.locator('#atlas-search-input');
-  await search.click();
-  await page.getByRole('button', { name: 'Speak an answer', exact: true }).click();
+  await page.getByText('Browse cities', { exact: true }).click();
+  await page.getByRole('button', { name: 'Speak a city', exact: true }).click();
   assert.equal(await page.evaluate(() => Boolean(window.fixtureAudio)), false);
   await page.getByRole('button', { name: 'Use on-device English' }).click();
   const finish = page.getByRole('button', { name: 'Finish speaking' });
@@ -54,10 +53,10 @@ try {
   await editor.waitFor();
   assert.match(await editor.inputValue(), /new york/i);
   assert.equal(await page.evaluate(() => window.fixtureAudio.tracks.every(track => track.readyState === 'ended')), true);
-  assert.doesNotMatch(await search.innerText(), /new york/i);
+  assert.equal(new URL(page.url()).pathname, '/');
   await page.getByRole('button', { name: 'Use this answer' }).click();
-  assert.match(await search.innerText(), /new york/i);
+  await page.waitForURL(new URL('/cities/new-york', base).href);
   assert.deepEqual(posts, []);
-  console.log('On-device capture, microphone cleanup, transcript review and confirmed tile update passed.');
+  console.log('On-device capture, microphone cleanup, transcript review and confirmed New York city guide passed.');
 } finally { await browser.close(); }
 

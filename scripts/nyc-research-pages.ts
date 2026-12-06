@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
-import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath, homeInvestingPlanLink } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
@@ -51,6 +51,9 @@ import { statenIslandFinancialEducation } from '../src/features/nyc/statenIsland
 import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
 import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
+import { cityHubBriefPath, cityHubPath, readCityHubPath, releasedCities } from '../src/data/cityReleases.ts';
+import { getCityHubMetadata } from '../src/lib/cityHubMetadata.ts';
+import { cityHubDownload, cityHubMarkup, cityHubStyles } from './city-hub-html.ts';
 
 type Link = { title: string; url: string; download?: string; language?: ScreeningCardLanguage };
 type SectionContent = { details: readonly string[]; sources: readonly Link[]; action?: Link };
@@ -759,42 +762,34 @@ function cityBuyersMarkup() {
   </section>`;
 }
 
-function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildActionPlan>) {
+export function renderGlobeLanding(template: string) {
   const styles = `<style>
-    .flow-public-entry { box-sizing: border-box; max-width: 44rem; margin-inline: auto; padding: clamp(1rem, 5vw, 3rem); color: #162c23; background: #fff; font: 1rem/1.55 system-ui, sans-serif; }
-    .flow-public-entry h1 { margin: 0 0 .75rem; font: normal clamp(2.15rem, 6vw, 3.5rem)/1.07 Georgia, serif; }
-    .flow-public-entry h2 { margin: 1.25rem 0 .25rem; font-size: 1.2rem; font-weight: 650; }
-    .flow-public-entry p { margin: .75rem 0; }
-    .flow-public-entry a { display: inline-flex; align-items: center; min-height: 44px; color: #164932; text-decoration: underline; text-underline-offset: .18em; }
-    .flow-public-entry a:focus-visible { outline: 3px solid #247540; outline-offset: 3px; }
-    .flow-public-entry a[download] { box-sizing: border-box; max-width: 100%; padding: .55rem .9rem; border-radius: .4rem; background: #163d2c; color: #fff; font-weight: 650; text-decoration: none; }
-    .flow-public-entry .flow-home-investing a { font-weight: 650; }
-    .flow-public-entry .flow-home-investing p { margin-top: 0; }
-    .flow-public-entry ol { margin: .5rem 0 0; padding-inline-start: 1.4rem; list-style: decimal; }
-    .flow-public-entry nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .flow-native-globe { min-height:100svh; box-sizing:border-box; display:grid; justify-items:center; align-content:center; gap:1rem; padding:1rem 1rem 1.7rem; background:#0d1922; color:#f4f6f3; font:1rem/1.5 system-ui,sans-serif; text-align:center; }
+    .flow-native-globe h1 { margin:0; font:normal clamp(2rem,6vw,3.65rem)/1.1 Georgia,serif; }
+    .flow-native-globe img { width:min(70vw,48svh,30rem); height:auto; border-radius:50%; }
+    .flow-native-globe nav { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
+    .flow-native-globe a { display:inline-flex; align-items:center; min-height:44px; padding:0 .8rem; color:inherit; border:1px solid #62857f; border-radius:.4rem; text-decoration:underline; text-underline-offset:.2em; }
+    .flow-native-globe a:focus-visible { outline:3px solid #b4f5da; outline-offset:3px; }
   </style>`;
-  const download = linkMarkup({ title: nycStarterChecklist.label, url: nycStarterChecklist.path, download: nycStarterChecklist.filename });
-  const body = `<main class="flow-public-entry" aria-labelledby="flow-public-entry-heading">
-    <h1 id="flow-public-entry-heading">Enter New York with a plan.</h1>
-    <p>Use a 90-day checklist to find your first customers, run a small pilot and decide whether to expand. The checklist includes New York market evidence and links to the original sources.</p>
-    <p>${download}</p>
-    <p>The file is a citywide starting plan across all industries. Every task starts unchecked, and the file contains no saved selections or progress.</p>
-    <div class="flow-home-investing">
-      <a href="${escapeHtml(homeInvestingPlanLink.url)}" aria-describedby="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.title)}</a>
-      <p id="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.description)}</p>
-    </div>
-    <h2>What to do in your first 90 days</h2>
-    <ol>${plan.phases.map(phase => `<li>Day ${phase.day} · ${escapeHtml(phase.title)}</li>`).join('')}</ol>
-    <h2 id="flow-public-entry-research">Explore NYC research</h2>
-    <nav aria-labelledby="flow-public-entry-research">
-      ${linkMarkup({ title: 'NYC industries', url: industryDirectoryPath })}
-      ${linkMarkup(cityBuyersLink)}
-      ${linkMarkup({ title: 'Muslim markets in New York', url: '/nyc/muslim-markets' })}
-      ${linkMarkup({ title: 'Halal investing in New York', url: '/nyc/investing' })}
-    </nav>
+  const cities = releasedCities.map(city => linkMarkup({ title: city.name, url: cityHubPath(city.id) })).join('\n');
+  const body = `<main class="flow-native-globe" aria-labelledby="flow-globe-heading">
+    <h1 id="flow-globe-heading">Choose a city</h1>
+    <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
+    <nav aria-label="Browse cities">${cities}</nav>
   </main>`;
   const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');
   return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');
+}
+
+export function renderCityHubPage(template: string, id: string) {
+  const page = getCityHubMetadata(cityHubPath(id));
+  if (!page) return template;
+  const tags = getNycResearchHeadTags(page).slice(1).map(({ tag, keyAttribute, key, valueAttribute, value }) =>
+    `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`).join('\n');
+  let html = replaceTemplate(template, /<title>[^<]*<\/title>/i, '<title>' + escapeHtml(page.title) + '</title>');
+  html = replaceTemplate(html, /<meta\b[^>]*\bname=["']description["'][^>]*>/i, `<meta name="description" content="${escapeHtml(page.description)}" />`);
+  html = replaceTemplate(html, /<\/head>/i, tags + '\n<style>' + cityHubStyles + '</style>\n  </head>');
+  return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + cityHubMarkup(id) + '</div>');
 }
 
 export function renderNycResearchPage(template: string, page: ResearchPage) {
@@ -908,8 +903,12 @@ export function nycResearchHtml(): Plugin {
   if (!newYork) throw new Error('The public NYC checklist requires the New York market.');
   const starterPlan = buildActionPlan(newYork, allIndustriesOption.id, allIndustriesOption.label);
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
+  const cityDocuments = new Map(releasedCities.map(({ id }) => [cityHubPath(id), { id, fileName: cityHubPath(id).slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
+    ...releasedCities.map(({ id }) => [cityHubBriefPath(id), {
+      source: cityHubDownload(id), contentType: 'text/plain; charset=utf-8',
+    }] as const),
     ...screeningCardLanguages.flatMap(language => pilotLocations.map(borough => [screeningFieldCardFor(borough, language).path, {
       source: renderScreeningFieldCard(borough, language), contentType: 'text/html; charset=utf-8',
     }] as const)),
@@ -936,7 +935,11 @@ export function nycResearchHtml(): Plugin {
   return {
     name: 'flow-nyc-research-html',
     transformIndexHtml(html, { server, originalUrl }) {
-      return server && originalUrl?.split('?', 1)[0] === '/' ? renderPublicEntryPage(html, starterPlan) : html;
+      if (!server) return html;
+      const path = originalUrl?.split('?', 1)[0].replace(/\/(?:index\.html)?$/, '') ?? '';
+      const city = readCityHubPath(path);
+      if (city) return renderCityHubPage(html, city);
+      return path === '' ? renderGlobeLanding(html) : html;
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
@@ -954,7 +957,7 @@ export function nycResearchHtml(): Plugin {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0].replace(/\/$/, '');
-        const entry = path && documents.get(path);
+        const entry = path && (documents.get(path) ?? cityDocuments.get(path));
         if (!entry) return next();
 
         // Vite's SPA fallback intercepts slashless directory requests before serving their index.
@@ -973,7 +976,7 @@ export function nycResearchHtml(): Plugin {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
         }
         const template = index.source;
-        index.source = renderPublicEntryPage(template, starterPlan);
+        index.source = renderGlobeLanding(template);
         for (const [path, { source }] of standaloneFiles) {
           this.emitFile({ type: 'asset', fileName: path.slice(1), source });
         }
@@ -983,6 +986,9 @@ export function nycResearchHtml(): Plugin {
             fileName,
             source: renderNycResearchPage(template, page),
           });
+        }
+        for (const { id, fileName } of cityDocuments.values()) {
+          this.emitFile({ type: 'asset', fileName, source: renderCityHubPage(template, id) });
         }
       },
     },

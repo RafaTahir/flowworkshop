@@ -1,0 +1,76 @@
+import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity } from '../../data/cityReleases.ts';
+import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
+import { nycStarterChecklist } from '../entry/planMetadata.ts';
+import { cityHubContent } from './cityHubContent.ts';
+import type { CityHubContent, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
+
+export const cityHubSections = [
+  { id: 'city-industry-priorities', title: 'Business opportunities', nav: 'Opportunities' },
+  { id: 'city-launch-checklist', title: 'Your first 90 days', nav: '90-day plan' },
+  { id: 'city-market-context', title: 'Market context', nav: 'Market context' },
+  { id: 'city-industry-coverage', title: 'Industry coverage', nav: 'Industries' },
+  { id: 'city-research-sources', title: 'Research sources', nav: 'Sources' },
+] as const;
+
+export const cityFlyoverMobile = '(max-width: 720px)';
+export const cityHubMainId = 'city-hub-main';
+
+export function cityFlyoverMedia(cityId: string) {
+  const prefix = '/cities/flyovers/' + cityId;
+  return {
+    mobilePoster: prefix + '-mobile.webp',
+    desktopPoster: prefix + '-desktop.webp',
+    mobileVideo: prefix + '-mobile.mp4',
+    desktopVideo: prefix + '-desktop.mp4',
+  };
+}
+
+export function cityHubPlanPath(cityId: string, day?: number) {
+  const path = '/#/entry/' + cityId;
+  return day ? path + '?day=' + day : path;
+}
+
+export function cityHubGuide(cityId: string) {
+  if (!isReleasedCity(cityId)) return null;
+  const guide = cityHubContent[cityId];
+  const download = { title: 'Download city guide', url: cityHubBriefPath(cityId), filename: cityHubBriefFilename(cityId) };
+  const plan = {
+    title: cityId === 'new-york' ? 'Open the New York market-entry plan' : 'Open the 90-day market-entry plan',
+    url: cityHubPlanPath(cityId),
+  };
+  const investing = cityId === 'new-york' ? homeInvestingPlanLink : null;
+  const starter = cityId === 'new-york' ? nycStarterChecklist : null;
+  const nextLinks: CityHubLink[] = cityId === 'new-york'
+    ? [{ title: 'New York planning overview', url: '/#/nyc' }, { title: 'Saved work', url: '/#/saved' }]
+    : [{ title: 'Open the Southeast Asia entry planner', url: '/#/plan' }, { title: 'Saved work', url: '/#/saved' }];
+  nextLinks.push({ title: 'Flyover credits', url: '/cities/flyovers/credits.txt' });
+  return {
+    guide,
+    download,
+    plan,
+    media: cityFlyoverMedia(cityId),
+    investing,
+    starter,
+    related: [...new Map([...guide.links, ...nextLinks]
+      .filter(link => link.url !== investing?.url && link.url !== starter?.path)
+      .map(link => [link.url, link])).values()],
+  };
+}
+
+export function cityHubPriorityEvidence(priority: CityHubPriority) {
+  return [
+    { label: 'Demand', evidence: priority.demand },
+    { label: 'Competition', evidence: priority.competition },
+    { label: 'Costs', evidence: priority.cost },
+    { label: 'Rules', evidence: priority.rules },
+  ];
+}
+
+export function cityHubSources(guide: CityHubContent) {
+  const sources = [
+    ...guide.overview.flatMap(item => item.sources),
+    guide.industries.source,
+    ...guide.priorities.flatMap(priority => cityHubPriorityEvidence(priority).flatMap(item => item.evidence.sources)),
+  ];
+  return [...new Map(sources.map(source => [source.url, source])).values()];
+}

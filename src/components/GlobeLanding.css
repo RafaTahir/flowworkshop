@@ -1,0 +1,66 @@
+.globe-landing {
+  --gl-base: #071514; --gl-text: #edf8ef; --gl-muted: #a7c0b8; --gl-line: #36504e; --gl-accent: #c0efa9;
+  position: relative; isolation: isolate; display: grid; grid-template-rows: auto auto minmax(270px, 1fr) auto auto;
+  color: var(--gl-text); color-scheme: dark; background: radial-gradient(ellipse at 52% 49%, #112e31 0%, var(--gl-base) 62%, #061110 97%);
+  min-height: 100vh; min-height: 100svh; font-family: Inter, system-ui, sans-serif;
+}
+.globe-landing * { box-sizing: border-box; }
+.globe-landing :focus-visible { outline: 3px solid var(--gl-accent); outline-offset: 3px; }
+.gl-header, .gl-intro, .gl-dock, .gl-credit { position: relative; z-index: 2; }
+.gl-header { padding: clamp(18px, 3vw, 36px) clamp(20px, 5vw, 80px) 0; width: fit-content; }
+.gl-brand { color: var(--gl-text); text-decoration: none; font-size: 1.6rem; line-height: 1; font-weight: 750; letter-spacing: -.095em; }
+.gl-brand span { color: var(--gl-accent); }
+.gl-intro { pointer-events: none; padding: clamp(20px, 3vw, 36px) clamp(20px, 5vw, 80px) 0; }
+.gl-intro h1 { margin: 0; font: 500 clamp(2.6rem, 5vw, 5rem)/1.02 Georgia, 'Times New Roman', serif; letter-spacing: -.055em; }
+.gl-intro p { margin: .65rem 0 0; font-size: clamp(.9rem, 1.3vw, 1.05rem); line-height: 1.5; color: var(--gl-muted); }
+.gl-scene { grid-row: 3; min-height: 280px; position: relative; outline-offset: -4px !important; }
+.gl-scene .flow-globe-scene, .gl-scene .globe-canvas, .gl-scene .canvas-globe, .gl-scene .canvas-globe > canvas { width: 100%; height: 100%; position: absolute; inset: 0; }
+.gl-scene .globe-canvas.is-failed { display: none; }
+.gl-scene .globe-canvas, .gl-scene .canvas-globe { overflow: hidden; }
+.gl-scene canvas { display: block; touch-action: none; }
+.gl-scene .globe-pin { position: relative; display: flex; justify-content: center; align-items: center; min-width: 44px; min-height: 44px; padding: 0; color: var(--gl-text); background: transparent; pointer-events: auto; transform: translate(-50%, -50%); text-decoration: none; border: none; }
+.gl-scene .canvas-globe > .globe-pin { position: absolute; }
+.gl-scene .globe-pin-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: #dcffc5; box-shadow: 0 0 0 5px #162a24b0, 0 0 0 6px #c0efa980, 0 0 16px #aff4c7; }
+.gl-scene .globe-pin .globe-pin-label { display: flex; position: absolute; align-items: center; top: 50%; left: 35px; transform: translateY(-50%); border: 1px solid #55726a; border-radius: 6px; padding: 5px 9px; color: #f2fff0; background: #102422f0; font: 650 .84rem/1.3 system-ui, sans-serif; white-space: nowrap; }
+.gl-scene .globe-pin-label small { display: none; }
+.gl-scene .globe-pin[data-city="kuala-lumpur"] .globe-pin-label { top: -1px; left: auto; right: 23px; }
+.gl-scene .globe-pin[data-city="singapore"] .globe-pin-label { top: 44px; left: 16px; }
+.gl-scene .globe-pin:focus-visible .globe-pin-label, .gl-scene .globe-pin:hover .globe-pin-label { background: #c0efa9; color: #10251b; border-color: #c0efa9; }
+.gl-loading, .globe-landing .globe-load { position: absolute; inset: 44% 0 auto; text-align: center; color: var(--gl-muted); font-size: .85rem; }
+.gl-dock { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 12px; padding: 10px 16px; grid-row: 4; }
+.gl-tools, .gl-directory { border: 1px solid var(--gl-line); border-radius: 12px; background: #0c201e; }
+.gl-tools { display: flex; align-items: center; padding: 2px; }
+.gl-tools button { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
+.gl-tools button svg { width: 17px; height: 17px; }
+.gl-tools button:hover, .gl-directory summary:hover, .gl-city-list a:hover { background: #1b3531; }
+.gl-tools [aria-pressed="true"] { background: #30493e; color: var(--gl-accent); }
+.gl-tools button:disabled { opacity: .5; }
+.gl-directory { position: relative; }
+.gl-directory summary { display: flex; min-height: 48px; align-items: center; gap: 9px; padding: 6px 15px; border-radius: 12px; font-size: .93rem; font-weight: 600; cursor: pointer; list-style: none; }
+.gl-directory summary::-webkit-details-marker { display: none; }
+.gl-directory[open] summary svg:last-child { transform: rotate(180deg); }
+.gl-city-list { position: absolute; inset: auto 0 calc(100% + 8px) auto; width: min(290px, calc(100vw - 32px)); padding: 8px; border: 1px solid var(--gl-line); border-radius: 12px; background: #102522; box-shadow: 0 14px 32px #0004; }
+.gl-city-list nav { display: grid; }
+.gl-city-list a { display: flex; min-height: 44px; justify-content: space-between; align-items: center; padding: 7px 9px; border-radius: 6px; text-decoration: none; color: var(--gl-text); }
+.gl-city-list .flow-voice { display: flex; margin-top: 6px; }
+.gl-city-list .flow-voice > button { background: #d9efdc; }
+.gl-city-list :is(p, .flow-voice > span) { margin: 5px 0; font-size: .85rem; line-height: 1.5; color: #d1e2db; }
+.gl-city-list .flow-voice textarea { color-scheme: light; }
+.gl-credit { grid-row: 5; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 8px 12px 14px; color: #9bb4ac; font-size: .73rem; }
+.gl-credit a:hover { text-decoration: underline; }
+.gl-skip { position: absolute; top: .6rem; left: .6rem; z-index: 5; padding: .75rem; background: var(--gl-accent); border-radius: 6px; color: #0e271c; transform: translateY(-200%); }
+.gl-skip:focus { transform: none; }
+@media (min-width: 801px) {
+  .globe-landing { grid-template-rows: auto auto minmax(360px, 1fr) auto auto; }
+  .gl-scene { grid-row: 1 / 5; grid-column: 1; margin: 20px 2vw 44px; }
+  .gl-header { grid-row: 1; grid-column: 1; }
+  .gl-intro { grid-row: 2; grid-column: 1; width: fit-content; }
+  .gl-dock { grid-column: 1; }
+}
+@media (max-width: 520px) {
+  .gl-dock { flex-direction: column-reverse; align-items: center; gap: 9px; }
+  .gl-directory { width: min(288px, 100%); }
+  .gl-directory summary { justify-content: center; }
+  .gl-city-list { position: static; width: 100%; box-shadow: none; border: 0; margin: 0; }
+  .gl-scene .globe-pin .globe-pin-label { font-size: .75rem; }
+}

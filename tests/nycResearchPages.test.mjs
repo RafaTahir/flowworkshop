@@ -9,7 +9,8 @@ import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
-import { boroughInvestingPlanPath, homeInvestingPlanLink, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { cityHubBriefPath, cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -996,11 +997,14 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
     const downloads = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt')).map(file => ['/' + file.fileName, file.source]));
-    assert.deepEqual([...downloads.keys()].sort(), textDownloads.map(([path]) => path).sort());
+    assert.deepEqual([...downloads.keys()].sort(), [
+      ...textDownloads.map(([path]) => path),
+      ...releasedCities.map(({ id }) => cityHubBriefPath(id)),
+    ].sort());
     for (const [path, expected] of textDownloads) assert.equal(downloads.get(path), expected, path);
     assert.ok(documents.get(paidPilotPath.slice(1) + '/index.html').includes(`href="${paidPilotWorksheetPath}" download="${paidPilotWorksheetFilename}"`));
     assert.deepEqual([...documents.keys()].sort(), ['index.html', ...fieldCards.map(({ path }) => path.slice(1)),
-      ...targets.map(path => path.slice(1) + '/index.html')].sort());
+      ...[...targets, ...releasedCities.map(city => cityHubPath(city.id))].map(path => path.slice(1) + '/index.html')].sort());
     for (const { path, content } of fieldCards) assert.equal(documents.get(path.slice(1)), content, path);
     const card = documents.get(screeningFieldCard.path.slice(1));
     assert.ok(card.includes(screeningQuestion) && card.includes(screeningScenario));
@@ -1017,17 +1021,23 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const home = documents.get('index.html');
     assert.doesNotMatch(home, /flow-research-heading|rel="canonical"|client workspace|accessToken/i);
     assert.ok(home.includes(FLOW_DEFAULT_DESCRIPTION));
-    assert.match(home, /<div id="root"><main[^>]+>\s*<h1[^>]*>Enter New York with a plan\.<\/h1>/i);
-    const starterLink = `<a href="${checklistPath}" download="${checklistFilename}">Download the unfilled citywide NYC checklist</a>`;
-    const investingLink = '<a href="/nyc/investing/launch-plans" aria-describedby="flow-home-investing-description">Get a halal investing launch plan</a>';
-    assert.ok(home.includes(starterLink));
-    assert.ok(home.includes(investingLink));
-    assert.ok(home.indexOf(starterLink) < home.indexOf(investingLink));
-    assert.ok(home.indexOf(investingLink) < home.indexOf('What to do in your first 90 days'));
-    assert.ok(home.includes(`<p id="flow-home-investing-description">${homeInvestingPlanLink.description}</p>`));
-    assert.match(home, /citywide starting plan across all industries.*no saved selections or progress/);
-    for (const phase of defaultPlan.phases) assert.ok(home.includes(`Day ${phase.day} · ${phase.title}`));
-    for (const path of ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) assert.ok(home.includes(`href="${path}"`));
+    assert.match(home, /<div id="root"><main[^>]+>\s*<h1[^>]*>Choose a city<\/h1>/i);
+    assert.match(home, /src="\/globe\/world-poster.webp"/);
+    const picker = home.match(/<nav aria-label="Browse cities">([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(picker);
+    assert.deepEqual(Array.from(picker.matchAll(/href="([^"]+)"/g), match => match[1]), releasedCities.map(city => cityHubPath(city.id)));
+    for (const { id, name } of releasedCities) {
+      const path = cityHubPath(id);
+      const city = documents.get(path.slice(1) + '/index.html');
+      assert.ok(city?.includes(`rel="canonical" href="https://flowworkshop.vercel.app${path}"`));
+      assert.ok(city?.includes(`href="${cityHubBriefPath(id)}"`));
+      assert.ok(downloads.get(cityHubBriefPath(id))?.includes(name));
+    }
+    const newYork = documents.get('cities/new-york/index.html');
+    for (const path of [checklistPath, '/nyc/investing/launch-plans', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) {
+      assert.ok(newYork.includes(`href="${path}"`), path);
+    }
+    assert.ok(!documents.has('cities/london/index.html'));
     const checklist = downloads.get(checklistPath);
     assert.match(checklist, /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
     assert.equal((checklist.match(/^\[ \]/gm) || []).length, 6);

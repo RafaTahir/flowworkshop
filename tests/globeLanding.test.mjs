@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { releasedCities } from '../src/data/cityReleases.ts';
+import { globeHomeView, readGlobeLanding, readGlobeView, spokenGlobeCity } from '../src/lib/globeLandingState.ts';
+
+const ids = releasedCities.map(city => city.id);
+
+test('the globe restores a finite camera and only a published city focus target', () => {
+  const saved = { view: { lat: 38, lng: -68, zoom: 1.8 }, layer: 'night', directory: false, opener: { source: 'marker', city: 'new-york' } };
+  assert.deepEqual(readGlobeLanding(saved, ids), saved);
+  assert.deepEqual(readGlobeLanding({ ...saved, opener: { source: 'directory', city: 'singapore' } }, ids).opener,
+    { source: 'directory', city: 'singapore' });
+  for (const value of [null, [], 'corrupt', { layer: 'blue', directory: 'yes', opener: { city: '#/client', source: 'directory' } }]) {
+    assert.deepEqual(readGlobeLanding(value, ids), { view: globeHomeView, layer: 'day', directory: false });
+  }
+  assert.deepEqual(readGlobeView({ lat: -123, lng: -900, zoom: -1 }), { lat: -80, lng: -180, zoom: .75 });
+  assert.deepEqual(readGlobeView({ lat: 85, lng: 375, zoom: 8 }), { lat: 80, lng: 15, zoom: 3.7 });
+  for (const view of [{ lat: Infinity, lng: 0, zoom: 1 }, { lat: 0, lng: NaN, zoom: 1 }]) assert.deepEqual(readGlobeView(view), globeHomeView);
+});
+
+test('a reviewed city name opens only an exact published city or its known alias', () => {
+  for (const city of releasedCities) assert.equal(spokenGlobeCity('I want to explore ' + city.name + ', please.', releasedCities), city.id);
+  assert.equal(spokenGlobeCity('NYC please', releasedCities), 'new-york');
+  assert.equal(spokenGlobeCity('open K L', releasedCities), 'kuala-lumpur');
+  assert.equal(spokenGlobeCity('new york', releasedCities.filter(city => city.id !== 'new-york')), null);
+  for (const phrase of ['new', 'New Orleans', 'Singapore or NYC', 'not New York', 'the country', '']) assert.equal(spokenGlobeCity(phrase, releasedCities), null);
+});

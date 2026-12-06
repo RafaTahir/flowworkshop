@@ -1,0 +1,45 @@
+export type CityHubId = 'new-york' | 'singapore' | 'kuala-lumpur';
+
+export type CityHubLink = { title: string; url: string };
+export type CityHubSource = CityHubLink & { publisher: string };
+
+export type CityHubEvidence = {
+  title: string;
+  reading: string;
+  scope: string;
+  period: string;
+  limit: string;
+  sources: readonly CityHubSource[];
+};
+
+export type CityHubPriority = {
+  id: 'finance' | 'digital-services' | 'retail' | 'food-service';
+  title: string;
+  scope: string;
+  demand: CityHubEvidence;
+  competition: CityHubEvidence;
+  cost: CityHubEvidence;
+  rules: CityHubEvidence;
+  test: string;
+  links?: readonly CityHubLink[];
+};
+
+export type CityHubContent = {
+  id: CityHubId;
+  name: string;
+  heading: string;
+  description: string;
+  boundary: string;
+  overview: readonly CityHubEvidence[];
+  industries: {
+    heading: string;
+    classification: string;
+    scope: string;
+    categories: readonly { code: string; name: string; url?: string }[];
+    source: CityHubSource;
+    directory?: CityHubLink;
+  };
+  priorities: readonly CityHubPriority[];
+  phases: readonly { day: 30 | 60 | 90; title: string; action: string; outcome: string }[];
+  links: readonly CityHubLink[];
+};

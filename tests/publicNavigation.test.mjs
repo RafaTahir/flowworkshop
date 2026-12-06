@@ -101,7 +101,8 @@ test('browser titles distinguish public journeys and keep private link parameter
   assert.equal(pageTitle('#/client?token_hash=private'), 'Private client workspace · Flow');
   assert.equal(pageTitle('#/city/london/launch-path'), 'London launch guide · Flow');
   assert.equal(pageTitle('#/vanished'), 'Flow — Market-entry plans');
-  assert.equal(pageTitle('#/'), 'Flow — Market-entry plans');
+  assert.equal(pageTitle('#/'), 'World market guide · Flow');
+  assert.equal(pageTitle('#/cities/kuala-lumpur'), 'Kuala Lumpur market-entry guide · Flow');
 });
 
 test('public navigation enables client sign-in only for a configured browser-safe endpoint', () => {

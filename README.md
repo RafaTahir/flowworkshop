@@ -1,6 +1,6 @@
 # Flow Workshop
 
-Flow opens a public New York market-entry action plan in one tap. Choose another city and industry to personalize a brief. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
+Flow opens on an interactive world globe. The first release links New York City, Singapore, and Kuala Lumpur to their market-entry guides and 90-day plans. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
 
 ## Local development
 
@@ -8,7 +8,7 @@ Build and edit the app directly in this Git repository. Use Vercel exclusively f
 
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.
 
-The public home is `#/`, the featured brief is `#/entry/new-york`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
+The globe is at `/`. The city guides are at `/cities/new-york`, `/cities/singapore`, and `/cities/kuala-lumpur`. New York’s original planning overview is at `#/nyc`, and sector-specific action plans can be shared, for example `#/entry/new-york?industry=52`. The [borough map](https://flowworkshop.vercel.app/nyc/muslim-markets), [investing guide](https://flowworkshop.vercel.app/nyc/investing) and [industry directory](https://flowworkshop.vercel.app/nyc/industries) have public web addresses with readable summaries and source links. For a specific comparison, share the filtered address, for example `/nyc/investing?filter=selfDirected`. Existing hash links open the corresponding guide. `#/saved` reopens bookmarks, decision workspaces and notebooks.
 
 In the investing guide, choose Products, NYC demand or Launch checks and copy the address to share that section. The link keeps the selected product category. For example, `/nyc/investing?filter=screening#fi-checks` opens the launch checklist with screening tools selected.
 
@@ -20,7 +20,7 @@ In **Products**, tap a service or say “pick my own stocks” to see the [self-
 
 Before choosing an option in the screening pilot, volunteers can open **See what each option includes** to compare a free status with a sample $5 report and alert for the same fictional company. The printed field card includes the example. If a tab already contains answers from the earlier version, the tally download shows separate counts for each version. The [full sample report](https://flowworkshop.vercel.app/nyc/investing#fi-example-report) and [sample change alert](https://flowworkshop.vercel.app/nyc/investing#fi-example-alert) can also be downloaded as text.
 
-The home page links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
+The New York planning overview links to each milestone, including `#/entry/new-york?day=60`. Compare two industries at `#/nyc/compare`. The atlas URL remembers the selected borough and measure, for example `/nyc/muslim-markets?borough=queens&layer=households`. Each borough profile offers notes with the chosen measure, its source and a question to investigate locally. The header download covers the whole city. The source library at `#/nyc/sources` includes household banking estimates and a City buyers topic with procurement records and award notices.
 
 The [Muslim affiliation map](https://flowworkshop.vercel.app/nyc/muslim-markets?layer=affiliation) compares each borough’s published 2023 estimate with PRRI’s citywide estimate. Borough notes link to PRRI’s figures and explain the difference between adult affiliation and congregational membership.
 

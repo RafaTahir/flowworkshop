@@ -1,0 +1,24 @@
+FLOW CITY FLYOVERS
+
+The background films and stills are original illustrated Blender renderings.
+Flow modeled simplified landmark silhouettes and surrounding buildings for
+these views. The surrounding blocks are illustrative. The views do not use
+satellite tile recordings, third-party photographs or purchased meshes.
+
+Landmark design references
+
+New York City:
+Empire State Building · Architecture and Design
+https://www.esbnyc.com/about/architecture-design
+New York City Landmarks Preservation Commission · Chrysler Building
+https://s-media.nyc.gov/agencies/lpc/lp/0992.pdf
+
+Singapore:
+Marina Bay Sands · Architecture of Marina Bay Sands
+https://www.marinabaysands.com/guides/exceptional-experiences/marina-bay-sands-architecture.html
+
+Kuala Lumpur:
+Petronas Twin Towers · Design and Structure
+https://www.petronastwintowers.com.my/the-towers/design-structure/
+Dewan Bandaraya Kuala Lumpur · Development Control, iconic landmarks
+https://ppkl.dbkl.gov.my/wp-content/uploads/2025/06/1.-VOLUME-1-PART-1_DEVELOPMENT-CONTROL_.pdf#page=108

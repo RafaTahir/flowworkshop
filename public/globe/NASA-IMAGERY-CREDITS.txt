@@ -1,4 +1,6 @@
 Flow Earth imagery credits
+
+The JavaScript-free homepage poster (world-poster.webp) is Flow's visible-hemisphere rendering of the NASA Blue Marble image credited below.
 Verified and downloaded: 2026-11-06
 
 These are real, historical satellite-derived Earth composites, not live imagery, an AI-generated map, or Google Earth imagery. Files are served locally by the app. All coordinates are geographic/equirectangular, covering longitude -180 to 180 and latitude 90 to -90 with north at the top.
