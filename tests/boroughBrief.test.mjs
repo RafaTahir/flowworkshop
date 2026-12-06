@@ -5,6 +5,7 @@ import { boroughLayerNote, formatBoroughBrief } from '../src/features/nyc/boroug
 import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatNYCAtlasBrief, getNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
 import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.ts';
+import { summerHalalMealCount, summerHalalMeals } from '../src/features/nyc/summerHalalMeals.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
 
@@ -24,8 +25,7 @@ test('each borough and layer exports a focused note with one buyer question and 
       assert.match(demographicContext, /Congregational adherents.*per 1,000 people in the county’s total population/);
       assert.ok(brief.endsWith(origin + atlasPath({ borough: borough.id, layer })));
       assert.equal(brief.includes(origin + '/nyc/investing/launch-plans/' + borough.id), layer === 'finance' || layer === 'affiliation');
-      const local = boroughLayerNote(row, layer, atlas).localEvidence;
-      if (local) {
+      for (const local of boroughLayerNote(row, layer, atlas).localEvidence) {
         for (const detail of [local.period, local.finding, ...local.sources.map(item => item.url)]) {
           assert.ok(entireAtlas.includes(detail) && brief.includes(detail));
         }
@@ -49,10 +49,13 @@ test('each affiliation note compares the selected county to the same 2023 city e
 });
 
 test('only Queens affiliation adds the separate local survey and its sources to the field note', () => {
+  const atlas = getNYCAtlasBrief();
   const { title, period, finding, sources, question } = queensLanguageAccess;
-  for (const { id } of boroughGeography) for (const layer of atlasLayers) {
+  for (const row of atlas.activity) for (const layer of atlasLayers) {
+    const { id } = row.borough;
     const text = formatBoroughBrief(id, layer);
     const expected = id === 'queens' && layer === 'affiliation';
+    assert.equal(boroughLayerNote(row, layer, atlas).localEvidence.includes(queensLanguageAccess), expected, id + '/' + layer);
     for (const field of [title, period, finding, ...sources.map(source => source.url)]) {
       assert.equal(text.includes(field), expected, id + '/' + layer + ' · ' + field);
     }
@@ -68,7 +71,7 @@ test('the Baruch manual belongs to Manhattan finance notes and the citywide pilo
     const id = row.borough.id;
     const expected = id === 'manhattan' && layer === 'finance';
     const { localEvidence } = boroughLayerNote(row, layer, atlas);
-    assert.equal(localEvidence?.title === title, expected, id + '/' + layer);
+    assert.equal(localEvidence.includes(baruchScreeningPractice), expected, id + '/' + layer);
 
     const text = formatBoroughBrief(id, layer);
     for (const field of [title, period, finding, ...sources.map(source => source.url)]) {
@@ -143,4 +146,20 @@ test('the other four layers cite the selected listing or dated observation', () 
   assert.match(population, /2,358,182 residents of all ages · estimated population on July 1, 2025/);
   assert.ok(population.includes(NYC_SOURCES.population.url));
   assert.doesNotMatch(population, /restaurant establishments|with broadband/);
+});
+
+test('school notes pair the selected summer roster count with its dates, limits and sources', () => {
+  for (const { id } of boroughGeography) {
+    const brief = formatBoroughBrief(id, 'schools');
+    for (const line of [summerHalalMeals.period, summerHalalMealCount(id), summerHalalMeals.method, summerHalalMeals.limit]) {
+      assert.ok(brief.includes(line), id + ' · ' + line);
+    }
+    for (const source of summerHalalMeals.sources) {
+      assert.equal(brief.split(source.url).length - 1, 1, id + ' · ' + source.url);
+    }
+    assert.equal(brief.includes(summerHalalMeals.queensNote), id === 'queens');
+    assert.match(brief, /One NYC Public Schools menu example.*\n.+\nThe published menu listed halal breakfast and lunch options/);
+    assert.match(brief, /Citywide purchasing example\nJune 25, 2026.*contract extension request/);
+    assert.ok(!formatBoroughBrief(id, 'restaurants').includes(summerHalalMeals.sources[0].url));
+  }
 });

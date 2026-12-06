@@ -46,6 +46,12 @@
 .pp-table td strong { font-size: 1.15rem; line-height: 1.3; }
 .pp-table td small { margin-top: .25rem; font-size: .85rem; color: var(--fe-muted); }
 .pp-page .fe-disclosure ul { padding-left: 1.25rem; margin: .6rem 0 0; list-style: disc; }
+.pp-renewal-rehearsal { padding: .8rem; margin-block: .8rem; border: 1px solid var(--fe-line); border-radius: .4rem; }
+.pp-renewal-rehearsal dl { margin-block: .75rem; }
+.pp-renewal-rehearsal dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; padding-block: .25rem; }
+.pp-renewal-rehearsal dt { font-weight: 620; }
+.pp-renewal-rehearsal dd { margin: 0; }
+.pp-renewal-rehearsal [role="status"]:empty { margin: 0; }
 .pp-storage, .pp-feedback { font-size: .92rem; }
 .pp-feedback:empty { margin: 0; }
 .pp-warning p { margin: 0; }

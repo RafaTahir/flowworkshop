@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
+import { comparisonStartHref } from '../comparison/comparisonRoute';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
-import { resolveSpokenChoice } from '../entry/selection';
+import { industryVoiceChoice } from './industryVoice';
+import { NYC_NES_METHOD_SOURCES } from './nonemployer';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
 import { resolveAtlasSpeech } from './boroughAtlasSpeech';
 import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
+import { summerHalalMealCount, summerHalalMeals, summerHalalMealsFragment } from './summerHalalMeals';
 import {
-  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, isNYCSectorCode, NYC_SECTOR_NAMES,
+  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, NYC_SECTOR_NAMES,
   type IndustryMeasure, type NYCSectorCode,
 } from './sectorNames';
 import { businessDynamicsReading } from './businessDynamicsReading';
@@ -165,26 +168,32 @@ function IndustryCompetition({ brief, measure, onChoose }: {
 function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief }) {
   const outsideScope = nonemployer.rows.every(row => row.status === 'outside scope');
   return <>
-    {!outsideScope && <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Borough nonemployer table">
+    <h4>{industryMeasures.nonemployers}</h4>
+    {!outsideScope && <p>These figures count businesses, including those run by self-employed owners. Annual receipts are the revenue they took in before expenses.</p>}
+    {!outsideScope && <div className="nyc-table-wrap nyc-nes-table" tabIndex={0} role="region" aria-label="Borough nonemployer table">
       <table>
-        <caption>U.S. Census Bureau · {NYC_NES_YEAR} · Annual receipts in current USD</caption>
-        <thead><tr><th scope="col">Borough</th><th scope="col">Nonemployer establishments</th><th scope="col">Annual receipts</th><th scope="col">Receipts noise</th></tr></thead>
+        <caption>{NYC_NES_YEAR} U.S. Census Bureau · Receipts in U.S. dollars</caption>
+        <thead><tr><th scope="col">Borough</th><th scope="col">Businesses</th><th scope="col">Annual receipts</th></tr></thead>
         <tbody>{nonemployer.rows.map(row => <tr key={row.countyFips}>
           <th scope="row">{NYC_BOROUGHS.find(borough => borough.fips === row.countyFips)?.name}</th>
           {row.status === 'published' ? <>
-            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}</td><td>{NYC_NES_NOISE[row.receiptsNoise]}</td>
-          </> : <td colSpan={3}>No published row</td>}
+            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}
+              <small>{NYC_NES_NOISE[row.receiptsNoise]}</small></td>
+          </> : <td colSpan={2}>No published row</td>}
         </tr>)}</tbody>
         <tfoot><tr><th scope="row">Five-borough sum</th>
-          <td>{numeric(nonemployer.totals.establishments)}</td><td>{numeric(nonemployer.totals.annualReceiptsUsd, usd)}</td><td>—</td>
+          <td>{numeric(nonemployer.totals.establishments)}</td><td>{numeric(nonemployer.totals.annualReceiptsUsd, usd)}</td>
         </tr></tfoot>
       </table>
     </div>}
+    {!outsideScope && <p className="nyc-subtle">Census adjusts receipts to protect business privacy. The noise level under each borough’s receipts gives the size of that adjustment.</p>}
     {nonemployer.scope && <p className="nyc-subtle">{nonemployer.scope}</p>}
-    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[0]}</p>}
-    {!outsideScope && <p className="nyc-subtle">{NYC_NES_NOTES[1]}</p>}
     {nonemployer.rows.some(row => row.status === 'not published') && <p className="nyc-subtle">{NYC_NES_NOTES[3]} The five-borough sum requires all five county values.</p>}
-    <ul className="nyc-inline-sources"><li>{sourceLink(NYC_NES_SOURCE)}</li></ul>
+    <details className="nyc-sources">
+      <summary>Census sources and coverage</summary>
+      {!outsideScope && <><p>{NYC_NES_NOTES[0]}</p><p>{NYC_NES_NOTES[1]}</p></>}
+      <ul className="nyc-source-list">{[NYC_NES_SOURCE, ...NYC_NES_METHOD_SOURCES].map(source => <li key={source.id}>{sourceLink(source)}</li>)}</ul>
+    </details>
   </>;
 }
 
@@ -246,45 +255,6 @@ function HouseholdNotes() {
       <li>{sourceLink(NYC_SOURCES.acsPrecision)}</li>
     </ul>
   </>;
-}
-
-const SPOKEN_ALIASES: Record<string, string> = {
-  farming: '11', mining: '21', energy: '22', construction: '23', manufacturing: '31-33', wholesale: '42',
-  retail: '44-45', grocery: '44-45', logistics: '48-49', transportation: '48-49', software: '51',
-  finance: '52', insurance: '52', 'real estate': '53', consultancy: '54', consulting: '54', headquarters: '55',
-  cleaning: '56', waste: '56', 'administrative support': '56', education: '61', tutoring: '61', health: '62', healthcare: '62',
-  arts: '71', recreation: '71', restaurant: '72', restaurants: '72', catering: '72', hospitality: '72',
-  salon: '81', salons: '81', government: '92', procurement: '92',
-  'non employers': 'nonemployers', 'non employer businesses': 'nonemployers', 'change in payroll jobs': 'jobsTrend',
-  'job growth': 'jobsTrend', 'job change': 'jobsTrend', 'job trends': 'jobsTrend', 'employer openings and closings': 'openings',
-};
-
-const industrySpeechOptions = [
-  ...NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title })),
-  ...Object.entries(industryMeasures).map(([id, label]) => ({ id, label })),
-];
-const industrySpeechAliases = Object.keys(SPOKEN_ALIASES).map(label => ({ id: label, label }));
-
-function spokenIndustryOption(phrase: string) {
-  const option = resolveSpokenChoice(phrase, industrySpeechOptions);
-  if (option.certain) return option.choices[0].id;
-  const alias = resolveSpokenChoice(phrase, industrySpeechAliases);
-  return alias.certain ? SPOKEN_ALIASES[alias.choices[0].id] : '';
-}
-
-function isIndustryMeasure(id: string): id is IndustryMeasure {
-  return Object.prototype.hasOwnProperty.call(industryMeasures, id);
-}
-
-function industryVoiceChoice(phrase: string): { sector?: NYCSectorCode; measure?: IndustryMeasure } | null {
-  const single = spokenIndustryOption(phrase);
-  if (isNYCSectorCode(single)) return { sector: single };
-  if (isIndustryMeasure(single)) return { measure: single };
-  const parts = phrase.split(/\s+for\s+/i);
-  if (parts.length !== 2) return null;
-  const measure = spokenIndustryOption(parts[0]);
-  const sector = spokenIndustryOption(parts[1]);
-  return isIndustryMeasure(measure) && isNYCSectorCode(sector) ? { sector, measure } : null;
 }
 
 const industryDirectory = getNycResearchMetadata('/nyc/industries')!;
@@ -411,7 +381,7 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
       </div>
       <div className="nyc-sector-actions">
         <a className="nyc-button nyc-primary" href={`/#/entry/new-york?industry=${brief.code}`}>Build an entry plan<ArrowRight size={17} aria-hidden="true" /></a>
-        <a className="nyc-button" href={`/#/nyc/compare?left=${brief.code}&right=${brief.code === '52' ? '44-45' : '52'}`}>Compare two industries</a>
+        <a className="nyc-button" href={'/' + comparisonStartHref(brief.code)}>Compare two industries</a>
         <a className="nyc-button" href={buyerBriefPath}>Explore City buyers</a>
       </div>
     </section>
@@ -465,7 +435,7 @@ const layers = {
   affiliation: { label: atlasLayerLabels.affiliation, description: 'PRRI estimated that 3% of NYC adults identified as Muslim in 2023. Each borough label shows whether its estimate was above or below the city figure.' },
   households: { label: atlasLayerLabels.households, description: 'Shading and map labels show estimated median household income in 2025 dollars. Select a borough for broadband access and survey margins of error.' },
   counseling: { label: atlasLayerLabels.counseling, description: 'Select a borough for one verified free financial counseling location and its provider links.' },
-  schools: { label: atlasLayerLabels.schools, description: 'One verified NYC Public Schools menu listing per borough. Select a marker to see the school and its menu.' },
+  schools: { label: atlasLayerLabels.schools, description: `NYC Public Schools listed ${summerHalalMeals.total} summer halal meal sites in 2026. Each borough label shows its count. Pins mark one school-year menu example per borough.` },
   restaurants: { label: atlasLayerLabels.restaurants, description: 'Borough color shows the 2025 annual average count in NAICS 7225. Deeper color represents a higher count.' },
   population: { label: atlasLayerLabels.population, description: 'Borough color shows the July 2025 all-age population estimate. Deeper color represents more residents.' },
 } as const satisfies Record<AtlasLayer, { label: string; description: string }>;
@@ -482,8 +452,8 @@ const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; 
     columns: ['Programs listed'], values: row => [programsFor(row.borough.fips).length || 'Awaiting evidence'] },
   counseling: { caption: 'One publicly listed financial counseling service per borough.',
     columns: ['Provider or host site', 'Published address'], values: row => [row.counseling.venue, row.counseling.address] },
-  schools: { caption: 'One published halal menu example per borough. Checked ' + NYC_CHECKED_ON + '.',
-    columns: ['School with a menu listing'], values: row => [row.school.name] },
+  schools: { caption: 'NYC Public Schools · ' + summerHalalMeals.period + '. School-year menu examples checked ' + NYC_CHECKED_ON + '.',
+    columns: ['Summer halal meal sites', 'School-year menu example'], values: row => [summerHalalMeals.counts[row.borough.id], row.school.name] },
   restaurants: { caption: 'Private restaurants and other eating places · NAICS 7225 · ' + NYC_QCEW_PERIOD,
     columns: ['Establishments'], values: row => [numeric(row.restaurants)] },
   population: { caption: 'Borough residents of all ages · Census estimates for ' + NYC_POPULATION_PERIOD,
@@ -493,6 +463,7 @@ const comparisons: Record<Exclude<AtlasLayer, 'households'>, { caption: string; 
 function mapValue(row: typeof atlas.activity[number], layer: AtlasLayer): number | null {
   if (layer === 'finance') return programsFor(row.borough.fips).length || null;
   if (layer === 'households') return row.households.medianIncome.estimate;
+  if (layer === 'schools') return summerHalalMeals.counts[row.borough.id];
   if (layer === 'population') return row.borough.population;
   return layer === 'restaurants' ? row.restaurants : null;
 }
@@ -517,20 +488,36 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const note = boroughLayerNote(station, layer, atlas);
   const comparison = layer === 'households' ? null : comparisons[layer];
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
-  const showsMapValue = layer !== 'schools' && layer !== 'counseling';
+  const showsMapValue = layer !== 'counseling';
 
   useEffect(() => {
-    function showPlanChoices() {
-      if (window.location.hash !== '#' + boroughInvestingPlansFragment || !planChoices.current) return;
-      planChoices.current.open = true;
-      const summary = planChoices.current.querySelector('summary');
-      summary?.focus({ preventScroll: true });
-      summary?.scrollIntoView({ block: 'start' });
+    let frame = 0;
+    function showAtlasFragment() {
+      cancelAnimationFrame(frame);
+      const fragment = window.location.hash;
+      let target: HTMLElement | null = null;
+      if (fragment === '#' + summerHalalMealsFragment) target = document.getElementById(summerHalalMealsFragment);
+      else if (fragment === '#' + boroughInvestingPlansFragment && planChoices.current) {
+        planChoices.current.open = true;
+        target = planChoices.current.querySelector('summary');
+      }
+      if (target) frame = requestAnimationFrame(() => {
+        if (window.location.hash !== fragment) return;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+      });
     }
-    showPlanChoices();
-    window.addEventListener('hashchange', showPlanChoices);
-    return () => window.removeEventListener('hashchange', showPlanChoices);
-  }, []);
+    showAtlasFragment();
+    window.addEventListener('hashchange', showAtlasFragment);
+    window.addEventListener('popstate', showAtlasFragment);
+    window.addEventListener('pageshow', showAtlasFragment);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', showAtlasFragment);
+      window.removeEventListener('popstate', showAtlasFragment);
+      window.removeEventListener('pageshow', showAtlasFragment);
+    };
+  }, [layer]);
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
@@ -596,7 +583,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             <button key={key} type="button" className="nyc-button" aria-pressed={layer === key} onClick={() => changeView({ borough, layer: key })}>{item.label}</button>,
           )}
         </div>
-        <p className="nyc-map-note">{layers[layer].description}</p>
+        <p className="nyc-map-note" id="nyc-map-description">{layers[layer].description}</p>
         <div className="nyc-map-canvas">
           <svg viewBox={NYC_MAP_VIEWBOX} role="img" aria-label="Land boundaries for the five New York City boroughs">
             {atlas.activity.map(row => {
@@ -611,12 +598,14 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
             const label = row.borough.name;
             const value = mapValue(row, layer);
             return <div key={fips}>
-              <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
+              <button className="nyc-map-label" type="button" style={place(NYC_MAP_BOROUGHS[fips].label)} aria-pressed={selected === fips}
+                aria-label={layer === 'schools' ? label + ', ' + summerHalalMealCount(row.borough.id) : undefined} onClick={() => chooseBorough(fips)}>
                 {label}{layer === 'affiliation' ? <small>{affiliationComparison[row.borough.id]} 3%</small>
+                  : layer === 'schools' ? <small>{value} sites</small>
                   : showsMapValue && <small>{layer === 'finance' ? (value ? `${value} listed` : '—') : numeric(value, layer === 'households' ? compactUsd : compactNumber)}</small>}
               </button>
               {layer === 'schools' && <span className="nyc-map-marker" data-point={row.school.id} style={place(NYC_MAP_SCHOOLS[row.school.id])}>
-                <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
+                <button className="nyc-map-point" type="button" aria-label={`${row.school.name}, halal school meal example in ${label}`} aria-describedby="nyc-map-description" aria-pressed={selected === fips} onClick={() => chooseBorough(fips)}>
                   <MapPin size={19} aria-hidden="true" />
                 </button>
               </span>}
@@ -636,7 +625,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
       <section id="nyc-selected-borough" className="nyc-borough-profile" aria-label="Selected borough details">
-        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}</p>
+        <p id="nyc-current-map-topic" className="sr-only" role="status">{station.borough.name} · {layers[layer].label}
+          {layer === 'schools' && ' · ' + summerHalalMealCount(borough) + ' in 2026.'}</p>
         <div>
           <span className="nyc-meta">{station.borough.county}</span>
           <h2 tabIndex={-1} ref={profileHeading} aria-describedby="nyc-current-map-topic">{station.borough.name}</h2>
@@ -709,14 +699,14 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </div>
         <AtlasDownload key={borough + '/' + layer} file={boroughNoteDownload(borough, layer)} content={() => formatBoroughBrief(borough, layer)}
           label={'Download ' + station.borough.name + ' notes'} textLabel={station.borough.name + ' notes text'} topic={atlasLayerLabels[layer]} />
-        {note.localEvidence && <details className="nyc-employer-context">
-          <summary>{note.localEvidence.title}</summary>
-          <p className="nyc-subtle">{note.localEvidence.period}</p>
-          <p>{note.localEvidence.finding}</p>
-          <ul className="nyc-inline-sources">{note.localEvidence.sources.map(source => <li key={source.url}>
+        {note.localEvidence.map(evidence => <details key={evidence.title} className="nyc-employer-context">
+          <summary>{evidence.title}</summary>
+          <p className="nyc-subtle">{evidence.period}</p>
+          <p>{evidence.finding}</p>
+          <ul className="nyc-inline-sources">{evidence.sources.map(source => <li key={source.url}>
             <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={13} aria-hidden="true" /></a>
           </li>)}</ul>
-        </details>}
+        </details>)}
         <details className="nyc-employer-context">
           <summary>Congregational data for {station.borough.name}</summary>
           <p className="nyc-subtle">{station.religionReport.scope}</p>
@@ -724,13 +714,16 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </details>
       </section>
     </div>
-    <h3 className="nyc-section-title">Compare the five boroughs</h3>
+    <h3 className="nyc-section-title" id={layer === 'schools' ? summerHalalMealsFragment : undefined} tabIndex={layer === 'schools' ? -1 : undefined}>
+      {layer === 'schools' ? summerHalalMeals.title + ' by borough' : 'Compare the five boroughs'}
+    </h3>
     {!comparison ? <>
       <HouseholdTable rows={atlas.activity.map(row => row.households)} selected={selected} onChoose={chooseBorough} />
       <HouseholdNotes />
-    </> : <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
+    </> : <div className={'nyc-table-wrap' + (layer === 'schools' ? ' nyc-school-table' : '')} tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
-        <caption>{comparison.caption}</caption>
+        <caption>{comparison.caption} {layer === 'schools' &&
+          <a href={summerHalalMeals.sources[0].url} target="_blank" rel="noopener noreferrer">View the NYC Public Schools summer roster</a>}</caption>
         <thead><tr><th scope="col">Borough</th>{comparison.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{atlas.activity.map(row => <tr key={row.borough.id}>
           <th scope="row"><button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => chooseBorough(row.borough.fips)}>{row.borough.name}</button></th>

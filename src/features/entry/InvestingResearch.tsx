@@ -6,13 +6,15 @@ import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, spokenInvestingFilter, type AnnualBalance, type InvestingFilter,
+  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type InvestingFilter, type ServiceChoice, type ServiceRecovery,
 } from './investingFilters';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
+import { fundHoldings } from './fundHoldings';
+import { cashSettings } from './cashSettings';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -20,12 +22,35 @@ import {
 } from './investingResearchData';
 import './investingResearch.css';
 
+function productHeadingId(filter: InvestingFilter, name: string) {
+  return filter === 'fund' ? 'fi-fund-' + name : 'fi-product-' + name.toLowerCase().replace(/\s+/g, '-');
+}
+
 function Sources({ sources }: { sources: readonly InvestingSource[] }) {
   return <ul className="fi-sources" role="list" aria-label="Sources">
     {sources.map(item => <li key={item.url}>
       <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title} <ArrowUpRight size={14} aria-hidden="true" /></a>
     </li>)}
   </ul>;
+}
+
+function CashSettings() {
+  return <details className="fi-launch-detail">
+    <summary>{cashSettings.heading}</summary>
+    <p id={cashSettings.id} tabIndex={-1}>{cashSettings.intro}</p>
+    <p className="fi-period">{cashSettings.period}</p>
+    <p>{cashSettings.example}</p>
+    <dl className="fi-example-measures">{cashSettings.records.map(record => <div key={record.label}>
+      <dt>{record.label}</dt>
+      <dd><strong>{record.amount}</strong><span>{record.detail}</span></dd>
+    </div>)}</dl>
+    <a className="fe-button" href={cashSettings.downloadPath} download={cashSettings.filename}>
+      <Download size={16} aria-hidden="true"/>{cashSettings.downloadLabel}
+    </a>
+    <ul className="fi-evidence-list" role="list">{cashSettings.checks.map(check => <li className="fi-evidence" key={check.title}>
+      <h3>{check.title}</h3><p>{check.text}</p><Sources sources={check.sources}/>
+    </li>)}</ul>
+  </details>;
 }
 
 function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; balance: AnnualBalance }) {
@@ -68,13 +93,46 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const costs = useRef<HTMLDetailsElement>(null);
   const [costsOpen, setCostsOpen] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
-  const [serviceHint, setServiceHint] = useState('');
+  const [recovery, setRecovery] = useState<ServiceRecovery | null>(null);
   const serviceTiles = useRef<HTMLDivElement>(null);
+  const recoveryTiles = useRef<HTMLDivElement>(null);
+  const requestedProduct = useRef<{ filter: InvestingFilter; id: string } | null>(null);
   function chooseService(next: InvestingFilter) {
-    setServiceHint('');
+    requestedProduct.current = null;
+    setRecovery(null);
     if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
   }
+  function openChoice(request: ServiceChoice) {
+    chooseService(request.filter);
+    const name = request.product ?? request.fund;
+    if (name) {
+      const id = productHeadingId(request.filter, name);
+      if (filter === request.filter) document.getElementById(id)?.focus();
+      else requestedProduct.current = { filter: request.filter, id };
+    } else {
+      serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${request.filter}"]`)?.focus();
+    }
+  }
+  function chooseSpokenService(answer: string) {
+    const request = spokenInvestingService(answer);
+    if (request && 'filter' in request) openChoice(request);
+    else setRecovery(request ?? { message: 'Choose a service tile or try speaking again. Screening includes Zoya.' });
+  }
+  function dismissChoices() {
+    setRecovery(null);
+    serviceTiles.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+  }
+  useEffect(() => {
+    if (recovery?.choices) recoveryTiles.current?.querySelector('button')?.focus();
+    else if (recovery) serviceTiles.current?.querySelector<HTMLButtonElement>('button[value="screening"]')?.focus();
+  }, [recovery]);
+  useEffect(() => {
+    const target = requestedProduct.current;
+    if (target?.filter === filter) document.getElementById(target.id)?.focus();
+    requestedProduct.current = null;
+  }, [filter]);
   function chooseBalance(next: AnnualBalance) {
+    setRecovery(null);
     setVoiceHint('');
     if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
   }
@@ -84,9 +142,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const [comparison, demand, launch] = investingGuideSections;
   useEffect(() => {
     function focusFragment() {
+      setRecovery(null);
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
       const id = window.location.hash.slice(1);
-      if (!section && id !== 'fi-costs' && id !== 'fi-purification') return;
+      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== cashSettings.id) return;
       const heading = document.getElementById(id);
       const disclosure = heading?.closest('details');
       if (disclosure) disclosure.open = true;
@@ -96,8 +155,12 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     // Initial fragment navigation can precede the lazy-loaded guide.
     focusFragment();
     window.addEventListener('hashchange', focusFragment);
-    return () => window.removeEventListener('hashchange', focusFragment);
-  }, [filter]);
+    window.addEventListener('popstate', focusFragment);
+    return () => {
+      window.removeEventListener('hashchange', focusFragment);
+      window.removeEventListener('popstate', focusFragment);
+    };
+  }, [filter, explicitBalance]);
   return <article className="fe-wrap fe-page fi-research">
     <a className="fe-back" href={atlasReturn}>‹ Muslim markets in New York</a>
     <header className="fi-intro">
@@ -131,19 +194,23 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <div className="fe-tabs" ref={serviceTiles}>
           {(Object.keys(investingFilters) as InvestingFilter[]).map(option => <button
             type="button" key={option} value={option} aria-pressed={filter === option} aria-controls="fi-results"
+            aria-describedby={recovery && !recovery.choices && option === 'screening' ? 'fi-service-feedback' : undefined}
             onClick={() => chooseService(option)}
           >{investingFilters[option]}</button>)}
         </div>
-        <SpeakAnswer localOnly label="Speak a service" maxLength={100} onAnswer={answer => {
-          const next = spokenInvestingFilter(answer);
-          if (!next) {
-            setServiceHint('Say one service, such as “screen stocks” or “pick my own stocks”.');
-            return;
-          }
-          chooseService(next);
-          serviceTiles.current?.querySelector<HTMLButtonElement>(`button[value="${next}"]`)?.focus();
-        }}/>
-        {serviceHint && <p className="fi-note" role="status">{serviceHint}</p>}
+        <SpeakAnswer localOnly label="Speak a service" maxLength={160} onAnswer={chooseSpokenService}
+          onActivityChange={active => { if (active) setRecovery(null); }}/>
+        <p className="fi-note" role="status" id="fi-service-feedback">{recovery?.message ?? 'Say “compare funds” or name HLAL, SPUS, Zoya or Robinhood cash account.'}</p>
+        {recovery?.choices && <div className="fi-voice-recovery" onKeyDown={event => {
+          if (event.key === 'Escape') { event.preventDefault(); dismissChoices(); }
+        }}>
+          <div className="fe-tabs" ref={recoveryTiles} role="group" aria-label="Robinhood products" aria-describedby="fi-service-feedback">
+            {recovery.choices.map(choice =>
+              <button key={choice.product} type="button" onClick={() => openChoice(choice)}>{choice.label}</button>,
+            )}
+          </div>
+          <button type="button" className="fe-small-link" onClick={dismissChoices}>Dismiss choices</button>
+        </div>}
       </fieldset>
       <details className="fi-cost-method" ref={costs} onToggle={event => setCostsOpen(event.currentTarget.open)}>
         <summary id="fi-costs">Compare annual costs</summary>
@@ -158,7 +225,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           {costsOpen && <SpeakAnswer localOnly label="Speak a balance" maxLength={80} onAnswer={answer => {
             const next = spokenAnnualBalance(answer);
             if (next !== null) chooseBalance(next);
-            else setVoiceHint('Choose $1,000, $10,000 or $25,000.');
+            else setVoiceHint('Choose $100, $1,000, $10,000 or $25,000.');
           }}/>}
           {voiceHint && <p className="fi-note" role="status">{voiceHint}</p>}
           <h3 aria-live="polite" aria-atomic="true">{annualFeeHeading(balance)}</h3>
@@ -173,12 +240,24 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <p className="fi-note">{investingCostNote}</p>
         </div>
       </details>
+      {(filter === 'all' || filter === 'fund') && <details className="fi-launch-detail fi-fund-holdings">
+        <summary>{fundHoldings.heading}</summary>
+        <table>
+          <caption>{fundHoldings.period}</caption>
+          <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+          <tbody>{fundHoldings.rows.map(row => <tr key={row.company}>
+            <th scope="row">{row.company}</th><td>{row.spus}</td><td>{row.hlal}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th scope="row">{fundHoldings.combined.company}</th><td>{fundHoldings.combined.spus}</td><td>{fundHoldings.combined.hlal}</td></tr></tfoot>
+        </table>
+        <p>{fundHoldings.note}</p><Sources sources={fundHoldings.sources}/>
+      </details>}
       <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
       <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
         {products.map(product => <li key={filter + '/' + product.name} className="fi-product">
           <header>
             <p className="fi-label">{investingFilters[product.kind]}</p>
-            <h3>{product.name}</h3>
+            <h3 id={productHeadingId(product.kind, product.name)} tabIndex={-1}>{product.name}</h3>
             <p className="fi-price">{product.price}</p>
             <p className="fi-period">{product.period}</p>
             <p className="fi-product-summary">{product.summary}</p>
@@ -188,8 +267,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             <dl>
               <div><dt>What’s included</dt><dd>{product.service}</dd></div>
               <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
+              {product.renewal && <div><dt>How to stop renewal</dt><dd>{product.renewal}</dd></div>}
               <div><dt>Ask before choosing</dt><dd>{product.question}
                 {product.kind === 'fund' && <> <a href="#fi-purification">See two dividend purification examples</a></>}
+                {product.cashExample && <> <a href={'#' + cashSettings.id}>Check uninvested cash</a></>}
               </dd></div>
             </dl>
             <Sources sources={product.sources} />
@@ -221,7 +302,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       <a className="fe-button" href={originBorough ? boroughInvestingPlanPath(originBorough) : boroughInvestingPlansPath}>
         {boroughName ? 'Open the ' + boroughName + ' investing plan' : 'Choose a borough investing plan'}
       </a>
-      <details className="fi-purification">
+      <CashSettings/>
+      <details className="fi-launch-detail fi-purification">
         <summary>{dividendPurification.heading}</summary>
         <p id="fi-purification" tabIndex={-1}>{dividendPurification.description}</p>
         <ul className="fi-purification-examples" role="list">

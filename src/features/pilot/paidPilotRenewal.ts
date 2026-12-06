@@ -14,11 +14,48 @@ export const paidPilotTerms = {
   ],
 };
 
+const sampleRenewalDate = 'July 1, 2027';
+const samplePaidThrough = 'June 30, 2027';
+const sampleNextCharge = `$5.00 on ${sampleRenewalDate}`;
+
+export const paidPilotRehearsal = {
+  title: 'Rehearse a $5 renewal',
+  notice: 'Fictional receipt in English. No payment or pilot result is recorded.',
+  receipt: {
+    seller: { label: 'Billed by', value: 'Example Screening (fictional seller)' },
+    plan: { label: 'Monthly plan', value: 'Screening reports and change alerts' },
+    paid: { label: 'Sample payment', value: '$5.00 on June 1, 2027' },
+    next: { label: 'Next charge', value: sampleNextCharge },
+    deadline: { label: 'Cancel before', value: sampleRenewalDate },
+    access: { label: 'Paid access through', value: samplePaidThrough },
+  },
+  task: 'Ask the tester to find who billed them, when to stop renewal, and when paid access would end. Then have them try stopping the sample renewal and explain what changed.',
+  stopLabel: 'Stop sample renewal',
+  resetLabel: 'Reset sample',
+  stoppedNextCharge: 'None scheduled in this sample',
+  stopped: `Sample renewal stopped. The next charge is canceled. Paid access continues through ${samplePaidThrough}.`,
+  reset: `Sample reset. The next example charge is ${sampleNextCharge}.`,
+};
+
+export function paidPilotSampleReceipt(renewalStopped: boolean) {
+  const { receipt, stoppedNextCharge } = paidPilotRehearsal;
+  if (!renewalStopped) return receipt;
+  return {
+    ...receipt,
+    next: { ...receipt.next, value: stoppedNextCharge },
+    deadline: { label: 'Renewal', value: 'Stopped' },
+  };
+}
+
 export function formatPaidPilotTerms(): string {
+  const { title, notice, receipt, task, stopped } = paidPilotRehearsal;
   return [
     paidPilotTerms.title, paidPilotTerms.period, paidPilotTerms.scope,
     ...paidPilotTerms.steps.map((step, index) => `${index + 1}. ${step}`),
     paidPilotTerms.exemptions,
     ...paidPilotTerms.sources.map(({ title, url }) => `${title} · ${url}`),
+    '', title, notice,
+    ...Object.values(receipt).map(({ label, value }) => `${label} · ${value}`),
+    task, stopped,
   ].join('\n');
 }

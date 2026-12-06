@@ -31,7 +31,7 @@ export function isNYCSectorCode(code: string): code is NYCSectorCode {
 export const industryMeasures = {
   employers: 'Payroll employers',
   jobsTrend: 'Change in jobs',
-  nonemployers: 'Nonemployers',
+  nonemployers: 'Businesses without paid employees',
   openings: 'Openings and closings',
 } as const;
 export type IndustryMeasure = keyof typeof industryMeasures;

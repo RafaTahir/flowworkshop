@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readPilotBorough, screeningPilotPath, screeningTallyFilename } from '../src/features/pilot/screeningPilotRoute.ts';
-import { countAnswer, freshTally, screeningTallyText } from '../src/features/pilot/screeningTally.ts';
+import { countAnswer, freshTally, screeningTallyText, undoAnswer } from '../src/features/pilot/screeningTally.ts';
 
 const legacyKey = 'flow-nyc-screening-tally-v1';
 const scopeKey = borough => legacyKey + ':' + borough;
@@ -86,6 +86,32 @@ test('corrupt scoped buckets stay isolated and recover after an explicit replace
   assert.deepEqual(openTally('brooklyn'), { tally: brooklyn, storage: 'tab' });
 });
 
+test('legacy and language groups survive reopening and a scoped reset clears all groups there', async t => {
+  const queens = firstVote('neither');
+  const { openTally, saveTally, stored } = await storageFixture(t, [
+    [legacyKey, JSON.stringify(legacy)],
+    [scopeKey('queens'), JSON.stringify(queens)],
+    [scopeKey('staten-island'), JSON.stringify(legacy)],
+  ]);
+
+  const mixed = countAnswer(countAnswer(openTally('staten-island').tally, 'neither', 'en'), 'free', 'bn');
+  assert.equal(saveTally(mixed, 'staten-island').storage, 'tab');
+  assert.deepEqual(JSON.parse(stored.get(scopeKey('staten-island'))), mixed);
+  assert.deepEqual(openTally('staten-island'), { tally: mixed, storage: 'tab' });
+
+  const undone = undoAnswer(openTally('staten-island').tally);
+  assert.deepEqual(undone, {
+    counts: { free: 2, monthly: 1, neither: 1 }, last: null, sampleCounts: { free: 0, monthly: 0, neither: 1 },
+    languageCounts: { en: { free: 0, monthly: 0, neither: 1 } },
+  });
+  assert.deepEqual(saveTally(undone, 'staten-island'), { tally: undone, storage: 'tab' });
+  assert.deepEqual(openTally('staten-island'), { tally: undone, storage: 'tab' });
+  assert.equal(saveTally(freshTally(), 'staten-island').storage, 'tab');
+  assert.equal(stored.has(scopeKey('staten-island')), false);
+  assert.deepEqual(openTally('queens'), { tally: queens, storage: 'tab' });
+  assert.equal(stored.get(legacyKey), JSON.stringify(legacy));
+});
+
 test('a blocked storage getter falls back to memory without overwriting a previously saved tally', async t => {
   const queens = firstVote('monthly');
   const { openTally, hasPendingTally, stored, faults } = await storageFixture(t, [[scopeKey('queens'), JSON.stringify(queens)]]);
@@ -100,7 +126,7 @@ test('a blocked storage getter falls back to memory without overwriting a previo
 
 test('failed writes keep the latest in-memory tally for each scope until an explicit retry', async t => {
   const originalQueens = firstVote('free');
-  const newQueens = countAnswer(countAnswer(originalQueens, 'monthly'), 'neither');
+  const newQueens = countAnswer(countAnswer(originalQueens, 'monthly', 'bn'), 'neither', 'bn');
   const newBrooklyn = firstVote('neither');
   const { openTally, saveTally, hasPendingTally, stored, faults } = await storageFixture(t, [
     [legacyKey, JSON.stringify(legacy)],
@@ -202,6 +228,7 @@ test('each supported pilot route exports the collection site and its own file na
   assert.equal(screeningTallyFilename(), 'flow-nyc-screening-test.txt');
   const unscoped = screeningTallyText(tally);
   assert.equal(unscoped.split('\n')[1], 'Collection location · Borough unspecified');
-  assert.match(unscoped, /^10 of 10 NYC volunteers counted$/m);
+  assert.match(unscoped, /^10 of 10 volunteer answers counted$/m);
+  assert.ok(unscoped.includes('places of residence are unknown'));
   assert.doesNotMatch(unscoped, /interviews were held|Collection location · (Bronx|Brooklyn|Manhattan|Queens|Staten Island)/);
 });

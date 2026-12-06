@@ -10,13 +10,14 @@ const shareImage = productionOrigin + '/cities/nyc-east-river.webp';
 const screeningPilotHeading = 'Test a $5 screening subscription';
 const paidPilotHeading = 'Compare paid pilots';
 
-export const FLOW_DEFAULT_DESCRIPTION = 'Open your New York market-entry plan. Explore evidence across five boroughs and twenty industries and see what to do in your first 90 days.';
+export const FLOW_DEFAULT_DESCRIPTION = 'Choose a city on the globe to explore local market evidence, compare industries and download a 90-day entry plan.';
 
 export type NycResearchMetadata = {
   path: string;
   heading: string;
   title: string;
   description: string;
+  imagePath?: string;
 };
 
 const hubs = [
@@ -127,7 +128,7 @@ export function getNycResearchHeadTags(metadata: NycResearchMetadata | null): He
   const title = metadata?.title ?? '';
   const description = metadata?.description ?? '';
   const canonical = metadata ? productionOrigin + metadata.path : '';
-  const image = metadata ? shareImage : '';
+  const image = metadata?.imagePath ? productionOrigin + metadata.imagePath : metadata ? shareImage : '';
   const graph = {
     'og:type': metadata ? 'website' : '',
     'og:site_name': metadata ? 'Flow' : '',

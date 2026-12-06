@@ -1,4 +1,5 @@
-import { schoolFoodExample } from '../nyc/schoolFoodPurchase.ts';
+import { schoolFoodExample, schoolMealRequests } from '../nyc/schoolFoodPurchase.ts';
+import { summerHalalMeals } from '../nyc/summerHalalMeals.ts';
 
 export const buyerBriefPath = '/nyc/city-buyers';
 export const buyerBriefFilename = 'flow-nyc-city-buyers.txt';
@@ -141,6 +142,18 @@ export function procurementNotes() {
     schoolFoodExample.action,
     schoolFoodExample.source.title,
     schoolFoodExample.source.url,
+    '',
+    summerHalalMeals.title,
+    summerHalalMeals.period,
+    `${summerHalalMeals.total} listed summer halal meal locations citywide.`,
+    summerHalalMeals.supplierCheck,
+    summerHalalMeals.limit,
+    ...summerHalalMeals.sources.flatMap(reference => [reference.title, reference.url]),
+    '',
+    schoolMealRequests.title,
+    schoolMealRequests.reading,
+    schoolMealRequests.action,
+    ...[schoolMealRequests.report, schoolMealRequests.source].flatMap(reference => [reference.title, reference.url]),
     '',
     ...buyerTools.flatMap(tool => [tool.heading, tool.instructions, tool.source.url, '']),
     awardExample.source.period,

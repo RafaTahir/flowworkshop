@@ -5,30 +5,53 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const checkNative = !process.argv.includes('--interactive-only');
 const path = '/nyc/investing';
 const productsAnchor = '#fi-products';
 const categories = {
   all: 'All products', screening: 'Screening', selfDirected: 'Self-directed',
   managed: 'Managed', fund: 'Fund', mainstream: 'Mainstream membership',
 };
+const balances = [100, 1000, 10000, 25000];
+const funds = {
+  SPUS: {
+    ratio: '0.45%', amounts: { 100: '0.45', 1000: '4.50', 10000: '45', 25000: '112.50' },
+    prospectus: 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm',
+  },
+  HLAL: {
+    ratio: '0.50%', amounts: { 100: '0.50', 1000: '5', 10000: '50', 25000: '125' },
+    prospectus: 'https://www.sec.gov/Archives/edgar/data/1683471/000089418926029110/hlalsummary.htm',
+  },
+};
 const providers = {
   screening: ['Zoya Pro', 'Musaffa Premium'],
   selfDirected: ['Musaffa Self-Directed', 'Manzil Trading', 'Robinhood self-directed cash account'],
   managed: ['Wahed Invest', 'Musaffa Managed'],
-  fund: ['SPUS'],
+  fund: Object.keys(funds),
   mainstream: ['Robinhood Gold'],
 };
 const proposal = 'Proposed $5 screening plan';
-const spusProspectus = 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm';
 const feeScope = /Each amount covers the service named/i;
-const amounts = { 1000: '4.50', 10000: '45', 25000: '112.50' };
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const holdingsHeading = 'Three stocks both funds held';
+const holdingsPeriod = 'August 31, 2026 · Share of each fund’s net assets';
+const sharedHoldings = [
+  ['NVIDIA', '13.81%', '12.80%'],
+  ['Apple', '12.02%', '11.61%'],
+  ['Microsoft', '9.73%', '9.55%'],
+  ['Three stocks combined', '35.56%', '33.96%'],
+];
+const filings = [
+  'https://www.sec.gov/Archives/edgar/data/1742912/000200032426005927/spus-soi_83126.htm',
+  'https://www.sec.gov/Archives/edgar/data/1683471/000119312526427557/wahedshariah.htm',
+];
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
 });
 
 const summary = page => page.locator('details > summary').filter({ hasText: /^Compare annual costs$/ });
+const holdings = page => page.locator('details > summary').filter({ hasText: /^Three stocks both funds held$/ });
 const panel = page => summary(page).locator('..');
 const presets = page => panel(page).getByRole('group', { name: 'Example balance', exact: true });
 const balanceButton = (page, value, pressed) => presets(page).getByRole('button', { name: money.format(value), exact: true, pressed });
@@ -61,6 +84,8 @@ async function expectCategory(page, category) {
   }
   assert.equal(await cards(page).count(), expected.length);
   assert.equal(await rows(page).count(), expected.length + 1);
+  if (category === 'fund') assert.deepEqual(await cards(page).getByRole('heading').allTextContents(), expected);
+  await holdings(page).waitFor({ state: ['all', 'fund'].includes(category) ? 'visible' : 'detached' });
 }
 
 async function expectWidth(page, width) {
@@ -68,25 +93,181 @@ async function expectWidth(page, width) {
   assert.ok(await panel(page).evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'The open fee panel must fit without horizontal scrolling');
 }
 
-async function sourceLink(page) {
-  const source = feeRow(page, 'SPUS').getByRole('link').filter({ hasText: /prospectus|source/i });
-  await source.waitFor();
-  assert.equal(await source.getAttribute('href'), spusProspectus);
-  await source.focus();
-  assert.equal(await source.evaluate(el => el === document.activeElement), true);
+function expectFundScope(text, name, ratio) {
+  assert.ok(text.includes(ratio), name);
+  assert.match(text, /annual fund operating expenses/i);
+  assert.match(text, /full (?:example )?balance/i);
+  assert.match(text, /brokerage.*bid[–-]ask spread/i);
 }
 
-async function download(page, buttonName, filename) {
-  const trigger = page.getByRole('button', { name: buttonName, exact: true });
+async function expectFundCosts(page, balance) {
+  for (const [name, { amounts }] of Object.entries(funds)) await expectCost(page, name, amounts[balance]);
+}
+
+async function checkFundSources(page) {
+  for (const [name, { ratio, prospectus }] of Object.entries(funds)) {
+    const row = feeRow(page, name);
+    expectFundScope(await row.innerText(), name, ratio);
+    const source = row.getByRole('link').filter({ hasText: /prospectus/i });
+    await source.waitFor();
+    assert.equal(await source.getAttribute('href'), prospectus);
+    await source.focus();
+    assert.equal(await source.evaluate(el => el === document.activeElement), true);
+  }
+}
+
+function checkFundExport(text, balance) {
+  const fees = text.split(`\nAnnual fees at ${money.format(balance)}\n`)[1];
+  assert.ok(fees, 'The export must include the selected annual balance');
+  assert.match(fees, feeScope);
+  assert.match(fees, /proposed[^\n]*\$60\b/i);
+  for (const [name, { amounts, ratio, prospectus }] of Object.entries(funds)) {
+    const row = fees.indexOf(`\n${name} · $${amounts[balance]}\n`);
+    assert.ok(row >= 0, name + ' is missing at ' + money.format(balance));
+    const entry = fees.slice(row + 1).split('\n\n')[0];
+    expectFundScope(entry, name, ratio);
+    assert.ok(entry.includes(prospectus), name);
+  }
+}
+
+async function checkHoldings(disclosure) {
+  const table = disclosure.getByRole('table');
+  await table.waitFor();
+  assert.equal(await table.locator('caption').innerText(), holdingsPeriod);
+  assert.deepEqual(await table.getByRole('columnheader').allTextContents(), ['Company', 'SPUS', 'HLAL']);
+  assert.deepEqual(await table.getByRole('rowheader').allTextContents(), sharedHoldings.map(([name]) => name));
+  for (const [name, spus, hlal] of sharedHoldings) {
+    const row = table.getByRole('row').filter({ has: disclosure.page().getByRole('rowheader', { name, exact: true }) });
+    assert.deepEqual(await row.getByRole('cell').allTextContents(), [spus, hlal]);
+  }
+  await disclosure.getByText(/total net assets/).waitFor();
+  for (const url of filings) await disclosure.locator(`a[href="${url}"]`).waitFor();
+}
+
+function checkHoldingsExport(text) {
+  assert.ok(text.includes(holdingsHeading));
+  assert.ok(text.includes(holdingsPeriod));
+  for (const [company, spus, hlal] of sharedHoldings) assert.ok(text.includes(`${company} · SPUS ${spus} · HLAL ${hlal}`), company);
+  for (const url of filings) assert.ok(text.includes(url), url);
+}
+
+async function download(page, name, filename, role = 'button') {
+  const trigger = page.getByRole(role, { name, exact: true });
   const [file] = await Promise.all([page.waitForEvent('download'), trigger.press('Enter')]);
   assert.equal(file.suggestedFilename(), filename);
   assert.equal(await file.failure(), null);
   return readFile(await file.path(), 'utf8');
 }
 
-async function withPhone(width, exercise) {
+function speakWithFixture(page) {
+  return page.addInitScript(() => {
+    // Supply only a test transcript. The real microphone and browser/cloud recognizers stay unused.
+    window.SpeechRecognition = class {
+      processLocally = true;
+      static async available() { return 'available'; }
+      start() {}
+      abort() {}
+      stop() {
+        this.onresult({ results: [[{ transcript: window.testTranscript }]] });
+        this.onend();
+      }
+    };
+  });
+}
+
+const voiceButton = (page, name) => page.getByRole('button', { name, exact: true });
+const voiceChoices = page => page.getByRole('group', { name: 'Robinhood products', exact: true });
+const tap = control => control.tap();
+const enter = control => control.press('Enter');
+
+async function reviewService(page, transcript, activate, start = 'Speak a service') {
+  const before = page.url();
+  await page.evaluate(value => { window.testTranscript = value; }, transcript);
+  await activate(voiceButton(page, start));
+  await activate(voiceButton(page, 'Finish speaking'));
+  assert.equal(await page.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), transcript);
+  assert.equal(page.url(), before);
+}
+
+async function speakService(page, transcript, activate = tap) {
+  await reviewService(page, transcript, activate);
+  await activate(voiceButton(page, 'Use this answer'));
+}
+
+async function expectVoiceChoices(page, unchanged) {
+  const group = voiceChoices(page);
+  await group.waitFor();
+  await page.getByRole('status').filter({ hasText: /^Which Robinhood product would you like to compare\?$/ }).waitFor();
+  assert.equal(page.url(), unchanged);
+  assert.deepEqual(await group.getByRole('button').allTextContents(), ['Robinhood cash account', 'Robinhood Gold']);
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Robinhood cash account');
+  return group;
+}
+
+async function checkVoiceRecovery(page, { category, product, transcript, balance, mobile }) {
+  const activate = mobile ? tap : enter;
+  await speakService(page, transcript, activate);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, product);
+  const original = page.url();
+  const mic = voiceButton(page, 'Speak a service');
+
+  await reviewService(page, 'Robinhood', activate);
+  await activate(voiceButton(page, 'Cancel'));
+  await mic.waitFor();
+  assert.equal(await mic.evaluate(el => el === document.activeElement), true);
+  assert.equal(page.url(), original);
+  assert.equal(await voiceChoices(page).count(), 0);
+
+  await speakService(page, 'Robinhood', activate);
+  await expectVoiceChoices(page, original);
+  await expectBalance(page, balance);
+  await expectWidth(page, page.viewportSize().width);
+  if (mobile) await tap(voiceButton(page, 'Dismiss choices'));
+  else {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Robinhood Gold');
+    await page.keyboard.press('Escape');
+  }
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, categories[category]);
+  assert.equal(page.url(), original);
+
+  await speakService(page, 'Robinhood brokerage account', activate);
+  await expectVoiceChoices(page, original);
+  await reviewService(page, 'Robinhood', activate);
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await reviewService(page, mobile ? 'compare hello funds' : 'not Robinhood', activate, 'Try again');
+  await activate(voiceButton(page, 'Use this answer'));
+  await page.getByRole('status').filter({ hasText: /choose a service tile or try speaking again/i }).waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Screening');
+  await expectCategory(page, category);
+  assert.equal(page.url(), original);
+  assert.equal(await voiceChoices(page).count(), 0);
+  await expectBalance(page, balance);
+
+  await speakService(page, 'Robinhood', activate);
+  const options = await expectVoiceChoices(page, original);
+  const choice = mobile ? 'Robinhood Gold' : 'Robinhood cash account';
+  const heading = mobile ? choice : 'Robinhood self-directed cash account';
+  const chosenCategory = mobile ? 'mainstream' : 'selfDirected';
+  await activate(options.getByRole('button', { name: choice, exact: true }));
+  await expectCategory(page, chosenCategory);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, heading);
+  assert.equal(new URL(page.url()).search, `?filter=${chosenCategory}&balance=${balance}`);
+  await voiceChoices(page).waitFor({ state: 'detached' });
+  await expectBalance(page, balance);
+
+  await speakService(page, transcript, activate);
+  await expectCategory(page, category);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, product);
+  assert.equal(new URL(page.url()).search, new URL(original).search);
+  await expectBalance(page, balance);
+}
+
+async function withViewport(width, exercise, javaScriptEnabled = true) {
+  const mobile = width <= 390;
   const context = await browser.newContext({
-    viewport: { width, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true,
+    javaScriptEnabled, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, acceptDownloads: true,
     serviceWorkers: 'block', reducedMotion: 'reduce',
   });
   try {
@@ -107,7 +288,7 @@ async function withPhone(width, exercise) {
 }
 
 try {
-  await withPhone(390, async page => {
+  await withViewport(390, async page => {
     await page.goto(origin + path + productsAnchor, { waitUntil: 'domcontentloaded' });
     await summary(page).waitFor();
     assert.equal(await panel(page).getAttribute('open'), null);
@@ -117,7 +298,7 @@ try {
     assert.ok(originalPrices.every(price => price.trim()));
     await summary(page).press('Enter');
     await expectBalance(page, 10000);
-    assert.deepEqual(await presets(page).getByRole('button').allTextContents(), [1000, 10000, 25000].map(value => money.format(value)));
+    assert.deepEqual(await presets(page).getByRole('button').allTextContents(), balances.map(value => money.format(value)));
     await panel(page).getByText(feeScope).waitFor();
     await expectCategory(page, 'all');
     await expectWidth(page, 390);
@@ -125,14 +306,18 @@ try {
     await page.getByRole('button', { name: 'Fund', exact: true }).press('Enter');
     await expectCategory(page, 'fund');
     await expectBalance(page, 10000);
-    await expectCost(page, 'SPUS', amounts[10000]);
-    for (const [balance, key] of [[1000, 'Space'], [10000, 'Enter'], [25000, 'Space']]) {
+    await expectFundCosts(page, 10000);
+    const hlal = cards(page).filter({ has: page.getByRole('heading', { name: 'HLAL', exact: true }) });
+    await hlal.getByText('0.50% annual fund operating expenses', { exact: true }).waitFor();
+    await hlal.getByText(/FTSE Shariah USA Index/).waitFor();
+    await hlal.getByText(/managed account has a separate advisory fee schedule.*Screening subscriptions charge for research and alerts/).waitFor();
+    for (const [balance, key] of [[100, 'Enter'], [1000, 'Space'], [10000, 'Enter'], [25000, 'Space']]) {
       await balanceButton(page, balance).press(key);
       await expectBalance(page, balance);
-      await expectCost(page, 'SPUS', amounts[balance]);
+      await expectFundCosts(page, balance);
       assert.equal(await balanceButton(page, balance).evaluate(el => el === document.activeElement), true);
     }
-    await sourceLink(page);
+    await checkFundSources(page);
     await summary(page).press('Space');
     await presets(page).waitFor({ state: 'hidden' });
     await summary(page).press('Enter');
@@ -153,43 +338,29 @@ try {
   });
   console.log('390px disclosure and keyboard presets, all categories, retained cards and publisher links passed.');
 
-  await withPhone(320, async page => {
-    await page.addInitScript(() => {
-      window.SpeechRecognition = class {
-        processLocally = true;
-        static async available() { return 'available'; }
-        start() {}
-        abort() {}
-        stop() {
-          this.onresult({ results: [[{ transcript: 'pick my own stocks' }]] });
-          this.onend();
-        }
-      };
-    });
+  await withViewport(320, async page => {
+    await speakWithFixture(page);
     const recipient = origin + path + '?balance=25000&filter=fund' + productsAnchor;
     const normalized = origin + path + '?filter=fund&balance=25000' + productsAnchor;
     await page.goto(recipient, { waitUntil: 'domcontentloaded' });
     await page.waitForURL(normalized);
     await expectCategory(page, 'fund');
     await expectBalance(page, 25000);
-    await expectCost(page, 'SPUS', amounts[25000]);
-    for (const balance of [1000, 10000, 25000]) {
+    await expectFundCosts(page, 25000);
+    for (const balance of balances) {
       await balanceButton(page, balance).tap();
       await expectBalance(page, balance);
-      await expectCost(page, 'SPUS', amounts[balance]);
+      await expectFundCosts(page, balance);
     }
-    await sourceLink(page);
+    await checkFundSources(page);
+    await holdings(page).tap();
+    await checkHoldings(holdings(page).locator('..'));
     await expectWidth(page, 320);
     const comparison = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
     const research = await download(page, 'Download research', 'flow-nyc-halal-investing-research.txt');
     for (const text of [comparison, research]) {
-      const fees = text.split('\nAnnual fees at $25,000\n')[1];
-      assert.ok(fees, 'The export must include the selected annual balance');
-      assert.match(fees, feeScope);
-      assert.match(fees, /SPUS[^\n]*\$112\.50/);
-      assert.match(fees, /fund operating expenses/i);
-      assert.match(fees, /proposed[^\n]*\$60\b/i);
-      assert.ok(fees.includes(spusProspectus));
+      checkFundExport(text, 25000);
+      checkHoldingsExport(text);
     }
     assert.doesNotMatch(comparison, /Wahed Invest|Musaffa Managed|Robinhood Gold/);
     assert.match(research, /Wahed Invest/);
@@ -199,12 +370,9 @@ try {
     await page.waitForURL(shared);
     await expectBalance(page, 25000);
     await expectCategory(page, 'fund');
+    await expectFundCosts(page, 25000);
 
-    await page.getByRole('button', { name: 'Speak a service', exact: true }).tap();
-    await page.getByRole('button', { name: 'Finish speaking', exact: true }).tap();
-    assert.equal(await page.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), 'pick my own stocks');
-    assert.equal(page.url(), shared);
-    await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+    await speakService(page, 'pick my own stocks');
     await expectCategory(page, 'selfDirected');
     await expectBalance(page, 25000);
     await expectCost(page, 'Manzil Trading', '148');
@@ -213,13 +381,81 @@ try {
     assert.match(direct, /Manzil Trading[^\n]*\$148/);
     assert.ok(direct.includes('Alpaca Securities LLC') && direct.includes('https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf'));
     assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
+    assert.ok(!direct.includes(holdingsHeading));
 
+    await checkVoiceRecovery(page, {
+      category: 'selfDirected', product: 'Robinhood self-directed cash account',
+      transcript: 'Robinhood cash account', balance: 25000, mobile: true,
+    });
+    await speakService(page, 'HLAL');
+    await expectCategory(page, 'fund');
+    await expectBalance(page, 25000);
+    await expectFundCosts(page, 25000);
+    await page.waitForFunction(() => document.activeElement?.textContent === 'HLAL');
     await page.getByRole('button', { name: 'All products', exact: true }).tap();
     await expectCategory(page, 'all');
     await expectBalance(page, 25000);
+    await page.evaluate(() => { window.testTranscript = 'a hundred dollars'; });
+    await page.getByRole('button', { name: 'Speak a balance', exact: true }).tap();
+    await page.getByRole('button', { name: 'Finish speaking', exact: true }).tap();
+    await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
+    await expectBalance(page, 100);
+    await feeRow(page, 'Musaffa Managed').getByText('Below $500 minimum', { exact: true }).waitFor();
+    const starter = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
+    assert.match(starter, /Annual fees at \$100\n/);
+    assert.match(starter, /60% of this example balance/);
+    assert.match(starter, /Musaffa Managed[^\n]*Below \$500 minimum/);
+    checkFundExport(starter, 100);
+    checkHoldingsExport(starter);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectBalance(page, 100);
     await expectWidth(page, 320);
   });
-  console.log('320px shared balance, touch presets, reload, fee scope and actual full and filtered downloads passed.');
+  console.log('320px shared balance, touch voice recovery, reload, fee scope and actual full and filtered downloads passed.');
+
+  await withViewport(1440, async page => {
+    await speakWithFixture(page);
+    await page.goto(origin + path + '?filter=fund&balance=1000' + productsAnchor, { waitUntil: 'domcontentloaded' });
+    await checkVoiceRecovery(page, { category: 'fund', product: 'SPUS', transcript: 'SPUS', balance: 1000, mobile: false });
+  });
+  console.log('1440px keyboard voice review, cancel/retry, recovery and product focus retained the shared balance.');
+
+  if (checkNative) await withViewport(320, async page => {
+    const response = await page.goto(origin + path + productsAnchor, { waitUntil: 'domcontentloaded' });
+    assert.equal(response?.status(), 200);
+    assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Use a built preview for native fee comparisons');
+    await summary(page).tap();
+    for (const balance of balances) {
+      const example = panel(page).locator('summary').filter({ hasText: `Annual fees at ${money.format(balance)}` });
+      await example.tap();
+      for (const [name, { amounts, ratio, prospectus }] of Object.entries(funds)) {
+        const row = example.locator('..').locator('.flow-annual-rows > li').filter({
+          has: page.getByText(`${name} · $${amounts[balance]}`, { exact: true }),
+        });
+        expectFundScope(await row.innerText(), name, ratio);
+        const reference = row.locator(`a[href="${prospectus}"]`);
+        await reference.waitFor();
+      }
+      await expectWidth(page, 320);
+      await example.tap();
+    }
+    const nativeResearch = await download(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.txt', 'link');
+    checkFundExport(nativeResearch, 10000);
+    checkHoldingsExport(nativeResearch);
+
+    await summary(page).tap();
+    const holdingsDisclosure = holdings(page).locator('..');
+    assert.equal(await holdingsDisclosure.getAttribute('open'), null);
+    await holdings(page).press('Enter');
+    await checkHoldings(holdingsDisclosure);
+    await expectWidth(page, 320);
+    await page.emulateMedia({ media: 'print' });
+    await checkHoldings(holdingsDisclosure);
+    const pdf = (await page.pdf({ format: 'Letter' })).toString('latin1');
+    assert.match(pdf, /^%PDF-/);
+    assert.match(pdf, /\/MediaBox\s*\[\s*0\s+0\s+612\s+792\s*]/);
+  }, false);
+  if (checkNative) console.log('320px JavaScript-disabled guide displayed both fund fees, printed dated holdings, and saved full research with the fees and holdings filings.');
 } finally {
   await browser.close();
 }

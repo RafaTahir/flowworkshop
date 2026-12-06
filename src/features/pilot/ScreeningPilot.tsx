@@ -6,10 +6,16 @@ import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/bo
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SpeakAnswer from '../voice/SpeakAnswer';
+import { localRecognizer } from '../voice/capture';
+import { screeningArabic } from './screeningArabic';
+import { screeningBengali } from './screeningBengali';
+import { spokenArabicChoice } from './spokenArabicChoice';
+import { spokenBengaliChoice } from './spokenBengaliChoice';
 import { screeningRecruitment } from './screeningRecruitment';
+import { screeningOfferExample } from './screeningOfferExample';
 import {
-  countAnswer, freshTally, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest, screeningQuestion, screeningScenario, screeningScope, screeningSource,
-  screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningTally,
+  countAnswer, freshTally, screeningFinding, screeningLimit, screeningOptions, screeningPaidTest, screeningQuestion, screeningReportingSource, screeningScenario, screeningScope, screeningSource,
+  screeningMethodNote, screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningLanguage, type ScreeningTally,
 } from './screeningTally';
 import { screeningFieldCardFor } from './screeningFieldCards';
 import { collectionLocation, screeningTallyFilename } from './screeningPilotRoute';
@@ -20,15 +26,59 @@ import '../voice/answers.css';
 import './screeningPilot.css';
 
 type Screen = 'tally' | 'interview' | 'counted' | 'skipped' | 'handback';
+const translations = { ar: screeningArabic, bn: screeningBengali };
+function LocalizedChoiceVoice({ language, onAnswer, onActivityChange }: {
+  language: keyof typeof translations;
+  onAnswer: (answer: string) => void;
+  onActivityChange: (active: boolean) => void;
+}) {
+  const [installed, setInstalled] = useState<string | null>();
+  useEffect(() => {
+    let current = true;
+    async function findInstalledLanguage() {
+      const preferred = navigator.languages.filter(locale => locale.split('-')[0].toLowerCase() === language);
+      const defaults = language === 'ar' ? ['ar', 'ar-SA', 'ar-EG'] : ['bn-BD', 'bn-IN', 'bn'];
+      for (const locale of new Set([...preferred, ...defaults])) {
+        if (!current) return;
+        if (await localRecognizer(locale)) {
+          if (current) setInstalled(locale);
+          return;
+        }
+      }
+      if (current) setInstalled(null);
+    }
+    void findInstalledLanguage();
+    return () => { current = false; };
+  }, [language]);
+  const { ui } = translations[language];
+  return <>
+    {!installed && <p className="fs-voice-help">{ui.facilitatorFallback}</p>}
+    {installed !== undefined && <SpeakAnswer localOnly localizedInput={{ language: installed ?? language, method: installed ? 'native' : 'keyboard', copy: ui }}
+      label={installed ? ui.speakChoice : ui.keyboardChoice} maxLength={100} onActivityChange={onActivityChange} onAnswer={onAnswer}/>}
+  </>;
+}
+
 function restoredScreen(session: TallySession): Screen {
   const saved = window.history.state?.screeningScreen;
   if (saved === 'interview' && session.storage !== 'invalid' && tallyTotal(session.tally) < screeningLimit) return 'interview';
   return saved === 'interview' || saved === 'counted' || saved === 'skipped' ? 'handback' : 'tally';
 }
+function rememberScreen(screen: Screen, language: ScreeningLanguage) {
+  try {
+    const state = { ...window.history.state, screeningScreen: screen };
+    if (screen !== 'tally' && language !== 'en') state.screeningLanguage = language;
+    else delete state.screeningLanguage;
+    window.history.replaceState(state, '');
+  } catch { /* The active interview still works without browser history storage. */ }
+}
 export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }) {
   const [session, setSession] = useState(() => openTally(borough));
   const [screen, setScreen] = useState<Screen>(() => restoredScreen(session));
   const [choice, setChoice] = useState<ScreeningChoice | null>(null);
+  const [language, setLanguage] = useState<ScreeningLanguage>(() => {
+    const saved = window.history.state?.screeningLanguage;
+    return screen !== 'tally' && (saved === 'bn' || saved === 'ar') ? saved : 'en';
+  });
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceSession, setVoiceSession] = useState(0);
   const [message, setMessage] = useState('');
@@ -44,7 +94,13 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
   const full = total >= screeningLimit;
   const invalid = storage === 'invalid';
   const fieldCard = screeningFieldCardFor(borough);
-  const options = total % 2 === 0 ? screeningOptions : [screeningOptions[1], screeningOptions[0], screeningOptions[2]];
+  const bengaliCard = screeningFieldCardFor(borough, 'bn');
+  const arabicCard = screeningFieldCardFor(borough, 'ar');
+  const translated = language === 'en' ? undefined : translations[language];
+  const ui = translated?.ui;
+  const choices = translated?.options ?? screeningOptions;
+  const options = total % 2 === 0 ? choices : [choices[1], choices[0], choices[2]];
+  const example = translated?.example ?? screeningOfferExample;
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -58,18 +114,18 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     wasClearing.current = clearing;
   }, [clearing]);
 
-  function show(next: Screen, feedback = '') {
-    // Restore the participant view on Back, Forward or reload without putting choices in the URL.
-    try { window.history.replaceState({ ...window.history.state, screeningScreen: next }, ''); }
-    catch { /* The active view still works when browser history storage is unavailable. */ }
-    setChoice(null); setVoiceActive(false); setMessage(feedback); setClearing(false); setCopy(false); setScreen(next);
+  function show(next: Screen, interviewLanguage: ScreeningLanguage = 'en') {
+    const nextLanguage = next === 'interview' ? interviewLanguage : next === 'tally' ? 'en' : language;
+    rememberScreen(next, nextLanguage);
+    setLanguage(nextLanguage);
+    setChoice(null); setVoiceActive(false); setMessage(''); setClearing(false); setCopy(false); setScreen(next);
   }
   function update(next: ScreeningTally, feedback: string) {
     setSession(saveTally(next, borough)); setMessage(feedback); setCopy(false); setClearing(false);
   }
   function count() {
     if (!choice || voiceActive || screen !== 'interview' || invalid || full) return;
-    setSession(saveTally(countAnswer(tally, choice), borough));
+    setSession(saveTally(countAnswer(tally, choice, language), borough));
     show('counted');
   }
   function download() {
@@ -77,9 +133,17 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     catch { setCopy(true); setMessage('Copy your tally below to keep it.'); }
   }
   function selectSpoken(text: string) {
-    const selected = spokenScreeningChoice(text);
+    const resolve = { en: spokenScreeningChoice, bn: spokenBengaliChoice, ar: spokenArabicChoice };
+    const selected = resolve[language](text);
     setChoice(selected);
-    setMessage(selected ? '' : 'Choose one tile or say “free”, “five dollars” or “neither”.');
+    setMessage(selected ? '' : (ui?.voiceHint ?? 'Choose one tile or say “free”, “five dollars” or “neither”.'));
+  }
+  function switchLanguage(next: ScreeningLanguage) {
+    if (language === next) return;
+    rememberScreen('interview', next);
+    setLanguage(next);
+    setVoiceActive(false);
+    setMessage('');
   }
   function selectTile(selected: ScreeningChoice) {
     if (voiceActive) {
@@ -91,11 +155,26 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     setMessage('');
   }
 
-  if (screen === 'interview') return <article className="fe-wrap fe-page fs-pilot">
-    <h1 className="sr-only">Stock screening interview</h1>
-    <h2 className="fs-prompt" ref={heading} tabIndex={-1}>{screeningQuestion}</h2>
-    <p className="fe-lede">{screeningScenario} This is voluntary. Your choice adds one answer to a tally on this device. There’s no purchase.</p>
-    <div className="fs-options" role="group" aria-label="Stock screening options">
+  if (screen === 'interview') return <article className="fe-wrap fe-page fs-pilot" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <h1 className="sr-only">{ui?.interviewTitle ?? 'Stock screening interview'}</h1>
+    <div className="fs-language" role="group" aria-label={ui?.languageLabel ?? 'Interview language'}>
+      <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => switchLanguage('en')}>English</button>
+      <button type="button" lang="bn" aria-pressed={language === 'bn'} onClick={() => switchLanguage('bn')}>বাংলা</button>
+      <button type="button" lang="ar" dir="rtl" aria-pressed={language === 'ar'} onClick={() => switchLanguage('ar')}>العربية</button>
+    </div>
+    <h2 className="fs-prompt" ref={heading} tabIndex={-1}>{translated?.question ?? screeningQuestion}</h2>
+    <p className="fe-lede">{translated?.scenario ?? screeningScenario} {ui?.instructions ?? 'Tap or say a choice, then confirm to count it on this device. Taking part is voluntary. There’s no purchase.'}</p>
+    <details className="fe-disclosure fs-offer-example">
+      <summary>{example.summary}</summary>
+      <p>{example.context}</p>
+      <dl>
+        <dt>{example.free.label}</dt><dd>{example.free.text}</dd>
+        <dt>{example.monthly.label}</dt><dd>{example.monthly.text}</dd>
+        <dd>{example.alert}</dd>
+      </dl>
+      <p>{example.limit}</p>
+    </details>
+    <div className="fs-options" role="group" aria-label={ui?.optionsLabel ?? 'Stock screening options'}>
       {options.map(option => <button key={option.id} type="button" className="fs-option" aria-pressed={choice === option.id}
         aria-labelledby={'fs-' + option.id} aria-describedby={'fs-detail-' + option.id}
         onClick={() => selectTile(option.id)}>
@@ -103,24 +182,25 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
         {choice === option.id && <Check size={20} aria-hidden="true"/>}
       </button>)}
     </div>
-    <SpeakAnswer key={voiceSession} localOnly label="Speak my choice" maxLength={100}
-      onActivityChange={setVoiceActive} onAnswer={selectSpoken}/>
+    {language !== 'en' ? <LocalizedChoiceVoice key={language + voiceSession} language={language} onActivityChange={setVoiceActive} onAnswer={selectSpoken}/> :
+      <SpeakAnswer key={voiceSession} localOnly label="Speak my choice" maxLength={100} onActivityChange={setVoiceActive} onAnswer={selectSpoken}/>}
     <p className="fs-feedback" role="status" id="fs-choice-feedback">
-      {voiceActive && choice ? 'Confirm your spoken choice or tap a tile before counting.' : message}
+      {voiceActive && choice ? (ui?.voicePending ?? 'Confirm your spoken choice or tap a tile before counting.') : message}
     </p>
     <div className="fs-actions">
       <button type="button" className="fe-button fe-ink" disabled={!choice || voiceActive}
-        aria-describedby={voiceActive && choice ? 'fs-choice-feedback' : undefined} onClick={count}>Count this answer</button>
-      <button type="button" className="fe-button" onClick={() => show('skipped')}>Skip without answering</button>
+        aria-describedby={voiceActive && choice ? 'fs-choice-feedback' : undefined} onClick={count}>{ui?.count ?? 'Count this answer'}</button>
+      <button type="button" className="fe-button" onClick={() => show('skipped')}>{ui?.skip ?? 'Skip without answering'}</button>
     </div>
   </article>;
 
-  if (screen !== 'tally') return <article className="fe-wrap fe-page fs-pilot">
-    <h1 ref={heading} tabIndex={-1}>{screen === 'counted' ? 'Answer counted' : screen === 'skipped' ? 'Interview skipped' : 'Return the device'}</h1>
-    <p className="fe-lede">Thank you. Hand the device back to the person running the interviews.</p>
+  if (screen !== 'tally') return <article className="fe-wrap fe-page fs-pilot" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <h1 ref={heading} tabIndex={-1}>{screen === 'counted' ? ui?.counted ?? 'Answer counted' :
+      screen === 'skipped' ? ui?.skipped ?? 'Interview skipped' : ui?.handback ?? 'Return the device'}</h1>
+    <p className="fe-lede">{ui?.thanks ?? 'Thank you. Hand the device back to the person running the interviews.'}</p>
     <div className="fs-actions">
-      <button type="button" className="fe-button fe-ink" onClick={() => show('tally')}>Return to tally</button>
-      {!full && !invalid && <button type="button" className="fe-button" onClick={() => show('interview')}>Next interview</button>}
+      <button type="button" className="fe-button fe-ink" onClick={() => show('tally')}>{ui?.returnToTally ?? 'Return to tally'}</button>
+      {!full && !invalid && <button type="button" className="fe-button" onClick={() => show('interview')}>{ui?.nextInterview ?? 'Next interview'}</button>}
     </div>
   </article>;
 
@@ -129,13 +209,17 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     <p className="fs-location" id="fs-location">{collectionLocation(borough)}</p>
     <h1 ref={heading} tabIndex={-1} aria-describedby="fs-location">{full ? 'Screening test results' : 'Test a $5 screening subscription'}</h1>
     <p className="fe-lede">{total ? screeningFinding(tally) : 'Invite up to ten NYC volunteers, one at a time. Each person can tap or say which stock screening option they’d choose. You get a tally you can download.'}</p>
-    {!invalid && !full && <button type="button" className="fe-button fe-ink" onClick={() => show('interview')}>Start an interview</button>}
+    {!invalid && !full && <div className="fs-actions">
+      <button type="button" className="fe-button fe-ink" onClick={() => show('interview')}>Start an interview</button>
+      <button type="button" className="fe-button" lang="bn" onClick={() => show('interview', 'bn')}>{screeningBengali.ui.start}</button>
+      <button type="button" className="fe-button" lang="ar" dir="rtl" onClick={() => show('interview', 'ar')}>{screeningArabic.ui.start}</button>
+    </div>}
     <PilotLocationPicker kind="screening" borough={borough}/>
     {invalid ? <p role="alert">This location’s saved tally could not be read. Start a new tally to replace it.</p> : <>
       <section className="fs-summary" aria-labelledby="fs-totals">
         <h2 id="fs-totals">{total} of {screeningLimit} answers</h2>
         <dl>{screeningOptions.map(option => <div key={option.id}><dt>{option.label}</dt><dd>{tally.counts[option.id]}</dd></div>)}</dl>
-        {total > 0 && <p>{screeningScope}</p>}
+        {total > 0 && <><p>{screeningMethodNote(tally)}</p><p>{screeningScope} <a href={screeningReportingSource.url} target="_blank" rel="noreferrer">{screeningReportingSource.title}</a></p></>}
         <div className="fs-actions">
           <button type="button" className="fe-button" disabled={!total} onClick={download}><Download size={16} aria-hidden="true"/>Download tally</button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
@@ -150,7 +234,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     {storage === 'memory' ? <div className="fs-storage" role="status">
       <p>This browser couldn’t save the latest tally. Reloading may restore earlier counts. Download any results before leaving the page.</p>
       {hasPendingTally(borough) && <button type="button" className="fe-button" onClick={() => update(tally, 'Storage checked.')}>Retry saving</button>}
-    </div> : !invalid && <p className="fs-storage">Only the counts and the last choice for Undo are saved in this tab. Download the tally before closing it. A shared link contains the question only.</p>}
+    </div> : !invalid && <p className="fs-storage">This tab saves counts and the last choice for Undo. Your counts stay here when you share the pilot link. Download them before closing the tab.</p>}
     {(total > 0 || invalid) && (clearing ? <div className="fs-reset" role="group" aria-label="Confirm new tally">
       <p>Starting over clears this location’s tally in this tab. Download any results you want to keep first.</p>
       <div className="fs-actions">
@@ -165,9 +249,14 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     <details className="fe-disclosure">
       <summary>Take the interview offline</summary>
       <p>Once this pilot is open, you can keep counting taps in this tab if the connection drops. For a visit without internet, save the field card first. Volunteers can point or answer aloud. A printed copy includes a facilitator tally.</p>
+      <p>For a practice run, ask a reader of the interview language to explain the terms in their own words before counting volunteers.</p>
       <div className="fs-actions">
         <a className="fe-button" href={fieldCard.path} target="_blank" rel="noopener noreferrer">Open the field card</a>
         <a className="fe-button" href={fieldCard.path} download={fieldCard.filename}>Save for offline use</a>
+        <a className="fe-button" lang="bn" href={bengaliCard.path} target="_blank" rel="noopener noreferrer">{screeningBengali.card.openLabel}</a>
+        <a className="fe-button" lang="bn" href={bengaliCard.path} download={bengaliCard.filename}>{screeningBengali.card.saveLabel}</a>
+        <a className="fe-button" lang="ar" dir="rtl" href={arabicCard.path} target="_blank" rel="noopener noreferrer">{screeningArabic.card.openLabel}</a>
+        <a className="fe-button" lang="ar" dir="rtl" href={arabicCard.path} download={arabicCard.filename}>{screeningArabic.card.saveLabel}</a>
       </div>
     </details>
     <details className="fe-disclosure fs-recruitment">

@@ -19,6 +19,11 @@ const boroughCodes = {
   Queens: '36081',
   'Staten Island': '36085',
 };
+const schoolCounts = { Bronx: 6, Brooklyn: 8, Manhattan: 6, Queens: 8, 'Staten Island': 2 };
+const schoolRoster = 'https://pwsblobprd.schools.nyc/prd-pws/docs/default-source/school-menus/summer2024halal.pdf#page=1';
+const summerProgram = 'https://www.schools.nyc.gov/school-life/summer-101';
+const schoolPeriod = 'June 29–September 4, 2026';
+const queensSchoolDate = 'One Queens location was listed only through August 21, 2026.';
 const habibiSource = 'https://www.aisdg.com/initiatives/habibi-tech';
 const museumTitle = 'Investing workshop at Bilalian Night';
 const museumSources = [
@@ -103,6 +108,39 @@ async function downloadText(page, button, filename, activate) {
   return readFile(await download.path(), 'utf8');
 }
 
+async function checkSchoolCounts(page, table) {
+  await table.waitFor();
+  assert.ok((await table.locator('caption').innerText()).includes(schoolPeriod));
+  for (const [borough, count] of Object.entries(schoolCounts)) {
+    const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: borough, exact: true }) });
+    assert.equal(await row.getByRole('cell').first().innerText(), String(count));
+  }
+}
+
+async function checkLiveSchoolCounts(page) {
+  const table = page.getByRole('region', { name: 'Compare the NYC boroughs', exact: true }).getByRole('table');
+  await table.getByRole('columnheader', { name: 'Summer halal meal sites', exact: true }).waitFor();
+  await table.getByRole('columnheader', { name: 'School-year menu example', exact: true }).waitFor();
+  await checkSchoolCounts(page, table);
+  for (const [borough, count] of Object.entries(schoolCounts)) {
+    const label = map(page).getByRole('button', { name: `${borough}, ${count} listed summer halal meal locations`, exact: true });
+    await label.waitFor();
+    assert.match(await label.innerText(), new RegExp(`\\b${count} sites\\b`));
+  }
+}
+
+function checkSchoolNote(text, borough) {
+  assert.ok(text.includes(`${schoolCounts[borough]} listed summer halal meal locations`));
+  assert.ok(text.includes(schoolPeriod));
+  assert.ok(text.includes(schoolRoster) && text.includes(summerProgram));
+  assert.match(text, /roster describes historical service locations/i);
+  assert.match(text, /meal uptake, order sizes and participants’ religious affiliation require separate evidence/i);
+  assert.equal(text.includes(queensSchoolDate), borough === 'Queens');
+  for (const [name, code] of Object.entries(boroughCodes)) assert.equal(text.includes(`(${code})`), name === borough);
+  const slug = borough.toLowerCase().replaceAll(' ', '-');
+  assert.ok(text.includes(canonical + `?borough=${slug}&layer=schools`));
+}
+
 async function withPage(options, exercise) {
   const context = await browser.newContext({ ...options, acceptDownloads: true, serviceWorkers: 'block' });
   try {
@@ -125,6 +163,7 @@ async function withPage(options, exercise) {
 try {
   let recipientUrl;
   let queensText;
+  let queensSchoolText;
   await withPage({ viewport: { width: 1440, height: 960 } }, async page => {
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
     await expectSelection(page, 'Manhattan', 'finance', '');
@@ -178,6 +217,7 @@ try {
     }
     assert.match(citywideBefore, /Housing finance at the Habibi Tech Summit/);
     assert.ok(citywideBefore.includes(habibiSource));
+    assert.ok(citywideBefore.includes(schoolRoster));
     const citywideAfter = await downloadText(page, citywide, 'flow-nyc-muslim-markets.txt', button => button.press('Enter'));
     assert.equal(citywideAfter, citywideBefore);
 
@@ -185,6 +225,10 @@ try {
     await expectSelection(page, 'Queens', 'schools', '?borough=queens&layer=schools');
     assert.equal(await textBox.count(), 0);
     assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-schools.txt');
+    await checkLiveSchoolCounts(page);
+    await profile(page).getByText(queensSchoolDate, { exact: true }).waitFor();
+    queensSchoolText = await downloadText(page, note, 'flow-nyc-queens-schools.txt', button => button.press('Enter'));
+    checkSchoolNote(queensSchoolText, 'Queens');
     await expectMapCenters(page, 'schools', 'click');
   });
   console.log('Desktop keyboard selection, history, and actual selected and citywide downloads passed.');
@@ -204,13 +248,22 @@ try {
 
     await layerButton(page, 'schools').tap();
     await expectSelection(page, 'Queens', 'schools', '?borough=queens&layer=schools');
+    await checkLiveSchoolCounts(page);
     await expectMapCenters(page, 'schools', 'tap');
     await hitCenter(mapBorough(page, 'Bronx'), 'tap');
     await expectSelection(page, 'Bronx', 'schools', '?borough=bronx&layer=schools');
+    await profile(page).getByText('6 listed summer halal meal locations', { exact: true }).waitFor();
     await hitCenter(schoolPin(page, 'Brooklyn'), 'tap');
     await expectSelection(page, 'Brooklyn', 'schools', '?borough=brooklyn&layer=schools');
     const schoolMenu = profile(page).getByRole('link', { name: /^Ralph A\. Fabrizio School meal/ });
     assert.equal(await schoolMenu.getAttribute('href'), 'https://www.schools.nyc.gov/schools/K170');
+    await profile(page).getByText('8 listed summer halal meal locations', { exact: true }).waitFor();
+    assert.equal(await profile(page).getByText(queensSchoolDate, { exact: true }).count(), 0);
+    assert.equal(await profile(page).getByRole('link', { name: 'Explore City buyers', exact: true }).getAttribute('href'), '/nyc/city-buyers');
+    const brooklynNotes = profile(page).getByRole('link', { name: 'Download Brooklyn notes', exact: true });
+    const brooklynSchoolText = await downloadText(page, brooklynNotes, 'flow-nyc-brooklyn-schools.txt', button => button.tap());
+    checkSchoolNote(brooklynSchoolText, 'Brooklyn');
+    assert.match(brooklynSchoolText, /Kings County \(36047\)/);
 
     await layerButton(page, 'finance').tap();
     await expectSelection(page, 'Brooklyn', 'finance', '?borough=brooklyn');
@@ -258,6 +311,33 @@ try {
     }
   });
   console.log(`Mobile (${width}px) recipient URL, reload, touch controls and venue pins, source, and invalid query defaults passed.`);
+
+  await withPage({ viewport: { width: 320, height: 844 }, javaScriptEnabled: false }, async page => {
+    const response = await page.goto(origin + path + '?layer=schools#summer-halal-meal-locations', { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Use the optimized preview for native coverage');
+    const summary = page.locator('summary#summer-halal-meal-locations');
+    const meals = summary.locator('..');
+    assert.equal(await meals.getAttribute('open'), null);
+    await summary.press('Enter');
+    const table = meals.getByRole('table');
+    await table.getByRole('columnheader', { name: 'Listed locations', exact: true }).waitFor();
+    await checkSchoolCounts(page, table);
+    assert.equal(await table.locator('tfoot').getByRole('cell').innerText(), '30');
+    await meals.getByText(queensSchoolDate, { exact: true }).waitFor();
+    for (const source of [schoolRoster, summerProgram]) await meals.locator(`a[href="${source}"]`).waitFor();
+    assert.equal(await meals.getByRole('link', { name: 'Explore City buyers', exact: true }).getAttribute('href'), '/nyc/city-buyers');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 321));
+
+    const downloads = page.locator('details#borough-field-notes');
+    await downloads.locator(':scope > summary').press('Enter');
+    const queens = downloads.locator('summary').filter({ hasText: /^Queens$/ });
+    await queens.press('Enter');
+    const note = queens.locator('..').getByRole('link', { name: 'Halal school meals', exact: true });
+    const nativeNote = await downloadText(page, note, 'flow-nyc-queens-schools.txt', button => button.press('Enter'));
+    assert.equal(nativeNote, queensSchoolText);
+  });
+  console.log('320px JavaScript-free borough table, scopes, sources and native school notes matched the interactive download.');
 } finally {
   await browser.close();
 }

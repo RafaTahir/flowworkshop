@@ -5,7 +5,9 @@ import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts
 import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
+import { statenIslandInvestHalal } from './statenIslandInvestHalal.ts';
 import { schoolFoodExample } from './schoolFoodPurchase.ts';
+import { summerHalalMealCount, summerHalalMeals } from './summerHalalMeals.ts';
 import {
   financeEventSources, formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_CELLULAR_ONLY_NOTE,
   NYC_CHECKED_ON, NYC_COUNSELING_SCOPE, NYC_HOUSEHOLD_PERIOD,
@@ -14,6 +16,13 @@ import {
 } from './index.ts';
 
 type SourceLink = Pick<NYCSource, 'title' | 'url'>;
+type LocalEvidence = {
+  title: string;
+  period: string;
+  finding: string;
+  question: string;
+  sources: readonly SourceLink[];
+};
 type LayerNote = {
   title: string;
   evidence: readonly string[];
@@ -21,7 +30,7 @@ type LayerNote = {
   limit: string;
   question: string;
   sources: readonly SourceLink[];
-  localEvidence?: { title: string; period: string; finding: string; sources: readonly SourceLink[] };
+  localEvidence?: readonly LocalEvidence[];
 };
 
 const number = new Intl.NumberFormat('en-US');
@@ -40,10 +49,10 @@ const eventVenueSources = new Map([
   ['usbcci', NYC_SOURCES.usbcciVenue],
   ['queens-museum-bilalian-night', NYC_SOURCES.queensMuseumMap],
 ]);
-const financeResources: Partial<Record<AtlasBoroughId, LayerNote['localEvidence']>> = {
-  brooklyn: brooklynFinancialEducation,
-  manhattan: baruchScreeningPractice,
-  'staten-island': statenIslandFinancialEducation,
+const financeResources: Partial<Record<AtlasBoroughId, readonly LocalEvidence[]>> = {
+  brooklyn: [brooklynFinancialEducation],
+  manhattan: [baruchScreeningPractice],
+  'staten-island': [statenIslandInvestHalal, statenIslandFinancialEducation],
 };
 
 const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) => LayerNote> = {
@@ -54,7 +63,7 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       limit: affiliationLimit,
       question: 'When you last looked for a Shariah-screened investment, where did you look first?',
       sources: [NYC_SOURCES.prri, NYC_SOURCES.prriMap],
-      localEvidence: borough.id === 'queens' ? queensLanguageAccess : undefined,
+      localEvidence: borough.id === 'queens' ? [queensLanguageAccess] : [],
     };
   },
   finance(row, atlas) {
@@ -114,18 +123,21 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
       sources: [...counseling.sources, NYC_SOURCES.counseling],
     };
   },
-  schools({ school }) {
+  schools({ borough, school }) {
     return {
       title: 'Halal school meals',
       evidence: [
         'One NYC Public Schools menu example · checked ' + NYC_CHECKED_ON,
         school.name + ' · ' + school.address,
         'The published menu listed halal breakfast and lunch options.',
+        summerHalalMeals.period,
+        summerHalalMealCount(borough.id),
+        ...(borough.id === 'queens' ? [summerHalalMeals.queensNote] : []),
       ],
       related: { title: 'Citywide purchasing example', values: [schoolFoodExample.period, schoolFoodExample.reading, schoolFoodExample.action] },
-      limit: 'The menu records an offering at one school on the checked date. Confirm current service, procurement, and order volumes with the buyer.',
+      limit: 'The menu records an offering at one school on the checked date. ' + summerHalalMeals.method + ' ' + summerHalalMeals.limit,
       question: 'What halal certification and weekly delivery volume did you require in your most recent school meal order?',
-      sources: [{ title: school.name + ' meal listing', url: school.url }, NYC_SOURCES.meals, schoolFoodExample.source],
+      sources: [{ title: school.name + ' meal listing', url: school.url }, NYC_SOURCES.meals, ...summerHalalMeals.sources, schoolFoodExample.source],
     };
   },
   restaurants(row) {
@@ -159,7 +171,8 @@ const notes: Record<AtlasLayer, (row: NYCMarketActivity, atlas: NYCAtlasBrief) =
 };
 
 export function boroughLayerNote(activity: NYCMarketActivity, layer: AtlasLayer, atlas: NYCAtlasBrief) {
-  return notes[layer](activity, atlas);
+  const note = notes[layer](activity, atlas);
+  return { ...note, localEvidence: note.localEvidence ?? [] };
 }
 
 export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer): string {
@@ -189,10 +202,10 @@ export function formatBoroughBrief(boroughId: AtlasBoroughId, layer: AtlasLayer)
     'SOURCES',
     'Sources checked ' + NYC_CHECKED_ON,
     ...Array.from(sources, ([url, title]) => `${title} · ${url}`),
-    ...(note.localEvidence ? [
-      '', note.localEvidence.title, note.localEvidence.period, note.localEvidence.finding,
-      ...note.localEvidence.sources.map(source => source.title + ' · ' + source.url),
-    ] : []),
+    ...note.localEvidence.flatMap(evidence => [
+      '', evidence.title, evidence.period, evidence.finding,
+      ...evidence.sources.map(source => source.title + ' · ' + source.url),
+    ]),
     '',
     'OPTIONAL DEMOGRAPHIC CONTEXT',
     `${religionReport.title} · ${religionReport.url}`,

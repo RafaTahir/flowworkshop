@@ -5,14 +5,26 @@ import CanvasGlobe from './CanvasGlobe';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
+import { globeHomeView, readGlobeView } from '../lib/globeLandingState';
+import type { GlobeView } from '../lib/globeGesture';
 
 export interface GlobeHandle {
   focus: (city: GlobeCity) => void;
   zoom: (direction: number) => void;
   reset: () => void;
   rotate: (direction: number) => void;
+  getView: () => GlobeView;
+  showRegion: (region: string) => void;
 }
-interface Props {
+export interface GlobeNavigation {
+  cities: readonly GlobeCity[];
+  href: (id: string) => string;
+  initialView: GlobeView;
+  onReady: () => void;
+  onUnavailable: () => void;
+}
+export interface GlobeSceneProps {
+  navigation?: GlobeNavigation;
   layer?: EarthLayer;
   selected: GlobeCity | null;
   region: string;
@@ -24,11 +36,12 @@ interface Props {
 }
 const LABELS = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 
-export default function GlobeScene({ layer = 'day', selected, region, spinning, onSelect, onHover, onInteract, controlsRef }: Props) {
+export default function GlobeScene({ layer = 'day', selected, region, spinning, onSelect, onHover, onInteract, controlsRef, navigation }: GlobeSceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<GlobeInstance | null>(null);
-  const latest = useRef({ layer, selected, region, spinning, onSelect, onHover, onInteract });
-  latest.current = { layer, selected, region, spinning, onSelect, onHover, onInteract };
+  const latest = useRef({ layer, selected, region, spinning, onSelect, onHover, onInteract, navigation });
+  latest.current = { layer, selected, region, spinning, onSelect, onHover, onInteract, navigation };
+  const lostView = useRef<GlobeView>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const reduceMotion = useReducedMotion();
   const reducedMotion = useRef(reduceMotion); reducedMotion.current = reduceMotion;
@@ -68,16 +81,18 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     })]).then(([{ default: Globe }, countries]) => {
       if (disposed) return;
       const world = new Globe(element, { animateIn: !reducedMotion.current, rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' } });
+      const guide = latest.current.navigation;
       globe.current = world;
       world.width(element.clientWidth).height(element.clientHeight)
         .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
-        .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor(feature => seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
-        .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
-        .htmlElementsData([...GLOBE_CITIES]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
+        .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
+        .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => !guide && seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
+        .htmlElementsData([...(guide?.cities ?? GLOBE_CITIES)]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
         .htmlTransitionDuration(0).htmlElement(data => {
           const city = data as GlobeCity;
-          const button = document.createElement('button');
-          button.type = 'button';
+          const button = guide ? document.createElement('a') : document.createElement('button');
+          if (button instanceof HTMLAnchorElement && guide) button.href = guide.href(city.id);
+          else if (button instanceof HTMLButtonElement) button.type = 'button';
           button.className = `globe-pin${LABELS.has(city.id) ? ' has-label' : ''}${seaMarket(city.id) ? ' is-sea' : ''}${seaMarket(city.id)?.depth === 'pilot' ? ' is-pilot' : ''}`;
           button.dataset.city = city.id;
           button.setAttribute('aria-label', `Explore ${city.name}, ${city.country}`);
@@ -86,7 +101,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
           if (seaMarket(city.id)) { const country = document.createElement('small'); country.textContent = city.country; label.append(country); }
           button.append(dot, label);
           button.addEventListener('pointerdown', event => event.stopPropagation());
-          button.addEventListener('click', event => { event.stopPropagation(); latest.current.onSelect(city); });
+          if (!guide) button.addEventListener('click', event => { event.stopPropagation(); latest.current.onSelect(city); });
           button.addEventListener('mouseenter', () => { world.controls().autoRotate = false; latest.current.onHover(city); });
           button.addEventListener('mouseleave', () => { world.controls().autoRotate = latest.current.spinning && !latest.current.selected && !reducedMotion.current; latest.current.onHover(null); });
           button.addEventListener('focus', () => { latest.current.onInteract(); latest.current.onHover(city); });
@@ -117,17 +132,28 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       observer.observe(element);
       visibility = () => { if (document.hidden) world.pauseAnimation(); else world.resumeAnimation(); };
       document.addEventListener('visibilitychange', visibility);
-      contextLost = (event: Event) => { event.preventDefault(); if (!disposed) { releaseWorld(); setStatus('failed'); } };
+      contextLost = (event: Event) => {
+        event.preventDefault();
+        if (!disposed) { lostView.current = controlsRef.current?.getView(); releaseWorld(); setStatus('failed'); }
+      };
       contextCanvas = world.renderer().domElement;
       contextCanvas?.addEventListener('webglcontextlost', contextLost);
       world.renderer().domElement.setAttribute('aria-hidden', 'true');
       controlsRef.current = {
         zoom: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, altitude: Math.max(.4, Math.min(3.6, pov.altitude * (direction > 0 ? .75 : 1.33))) }, reducedMotion.current ? 0 : 400); },
-        reset: () => fly(null, SEA_REGION),
+        reset: () => guide
+          ? world.pointOfView({ ...globeHomeView, altitude: 2.1 / globeHomeView.zoom }, duration())
+          : fly(null, SEA_REGION),
         focus: city => fly(city, latest.current.region),
+        showRegion: name => fly(null, name),
         rotate: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, lng: pov.lng + direction * 25 }, reducedMotion.current ? 0 : 400); },
+        getView: () => {
+          const { lat, lng, altitude } = world.pointOfView();
+          return readGlobeView({ lat, lng, zoom: 2.1 / altitude });
+        },
       };
-      fly(latest.current.selected, latest.current.region);
+      if (guide) world.pointOfView({ ...guide.initialView, altitude: 2.1 / guide.initialView.zoom }, 0);
+      else fly(latest.current.selected, latest.current.region);
       setStatus('ready');
     }).catch(error => { if (!disposed && error.name !== 'AbortError') { releaseWorld(); setStatus('failed'); } });
     return () => {
@@ -138,13 +164,14 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   useEffect(() => {
     const world = globe.current;
     if (!world || status !== 'ready') return;
+    if (navigation) { navigation.onReady(); return; }
     const view = selected ? { lat: selected.lat, lng: selected.lng, altitude: .68 } : globeRegionView(region);
     world.pointOfView(view, reducedMotion.current ? 0 : 1100);
     host.current?.querySelectorAll<HTMLElement>('.globe-pin').forEach(pin => {
       pin.classList.toggle('is-selected', pin.dataset.city === selected?.id);
       pin.setAttribute('aria-pressed', String(pin.dataset.city === selected?.id));
     });
-  }, [selected, region, status]);
+  }, [selected, region, status, navigation]);
   useEffect(() => {
     const world = globe.current;
     if (!world || status !== 'ready') return;
@@ -158,6 +185,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   return <div className={`flow-globe-scene${region === SEA_REGION && !selected ? ' is-sea-focus' : ''}`}>
     <div ref={host} className={`globe-canvas${status === 'failed' ? ' is-failed' : ''}`} />
     {status === 'loading' && <div className="globe-load" role="status"><span className="globe-load-orbit" /><span>Opening up your world…</span></div>}
-    {status === 'failed' && <CanvasGlobe layer={layer} selected={selected} region={region} spinning={spinning} onSelect={onSelect} onHover={onHover} onInteract={onInteract} controlsRef={controlsRef} />}
+    {status === 'failed' && <CanvasGlobe layer={layer} selected={selected} region={region} spinning={spinning} onSelect={onSelect} onHover={onHover} onInteract={onInteract} controlsRef={controlsRef}
+      navigation={navigation && lostView.current ? { ...navigation, initialView: lostView.current } : navigation}/>}
   </div>;
 }

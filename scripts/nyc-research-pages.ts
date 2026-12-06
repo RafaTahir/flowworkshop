@@ -4,10 +4,12 @@ import type { Plugin } from 'vite';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
-import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath, homeInvestingPlanLink } from '../src/features/entry/boroughInvestingRoute.ts';
+import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
+import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -19,33 +21,41 @@ import {
   screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
-import { screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
+import { arabicBoroughNames, screeningArabic } from '../src/features/pilot/screeningArabic.ts';
+import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
+import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
+import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
-import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
-import { screeningLimit, screeningOptions, screeningQuestion, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
+import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
-import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
-import { getBusinessDynamics, type BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
+import type { BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
-import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
+import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from '../src/features/nyc/jobsTrend.ts';
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
-import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
+import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief, type NYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
-import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, defaultAtlasSelection, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
+import { NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR } from '../src/features/nyc/nonemployer.ts';
 import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
-import { schoolFoodExample } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { schoolFoodExample, schoolMealRequests } from '../src/features/nyc/schoolFoodPurchase.ts';
+import { summerHalalMeals, summerHalalMealsFragment } from '../src/features/nyc/summerHalalMeals.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
+import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
 import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from '../src/features/resources/procurement.ts';
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
+import { cityHubBriefPath, cityHubPath, readCityHubPath, releasedCities } from '../src/data/cityReleases.ts';
+import { getCityHubMetadata } from '../src/lib/cityHubMetadata.ts';
+import { cityHubDownload, cityHubMarkup, cityHubStyles } from './city-hub-html.ts';
 
-type Link = { title: string; url: string; download?: string };
+type Link = { title: string; url: string; download?: string; language?: ScreeningCardLanguage };
 type SectionContent = { details: readonly string[]; sources: readonly Link[]; action?: Link };
 type ResearchContent = {
   details: readonly string[];
@@ -58,7 +68,8 @@ type ResearchContent = {
   boroughPlan?: ReturnType<typeof buildBoroughInvestingPlan>;
   screeningBorough?: AtlasBoroughId;
   businessDynamics?: BusinessDynamics;
-  jobsTrend?: ReturnType<typeof getJobsTrend>;
+  jobsTrend?: NYCSectorBrief['jobsTrend'];
+  nonemployer?: NYCSectorBrief['nonemployer'];
 };
 type ResearchPage = NycResearchMetadata & ResearchContent;
 
@@ -151,6 +162,7 @@ const hubs: readonly ResearchPage[] = [
       `${queensMuseumWorkshop.date} · Queens Museum. ${queensMuseumWorkshop.scope}`,
       'The atlas links dated program records and general financial counseling to borough-level household and industry data. Each measure has a different scope.',
       `${brooklynFinancialEducation.title} · ${brooklynFinancialEducation.period}. ${brooklynFinancialEducation.finding}`,
+      `${statenIslandInvestHalal.title} · ${statenIslandInvestHalal.period}. ${statenIslandInvestHalal.finding}`,
       `${statenIslandFinancialEducation.title} · ${statenIslandFinancialEducation.period}. ${statenIslandFinancialEducation.finding}`,
       atlas.religion.cityFinding + ' ' + atlas.religion.queensFinding,
       affiliationSummary,
@@ -158,7 +170,7 @@ const hubs: readonly ResearchPage[] = [
       'The one-question screening test tallies volunteers’ choices between free screening, a proposed $5 monthly plan and neither. Its field card includes a printable tally.',
     ],
     sources: [NYC_SOURCES.usbcci, NYC_SOURCES.queensMuseumProgram, NYC_SOURCES.queensMuseumRecap,
-      NYC_SOURCES.meals, NYC_SOURCES.counseling, ...brooklynFinancialEducation.sources, NYC_SOURCES.statenIslandFinancialEducation,
+      NYC_SOURCES.meals, NYC_SOURCES.counseling, ...brooklynFinancialEducation.sources, ...statenIslandInvestHalal.sources, NYC_SOURCES.statenIslandFinancialEducation,
       NYC_SOURCES.population, NYC_SOURCES.prri, NYC_SOURCES.prriMap, ...atlas.activity.map(row => row.religionReport)],
     linksHeading: 'Research Islamic investing',
     links: [
@@ -177,7 +189,6 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   const location = boroughGeography.find(({ id }) => id === borough);
   const links: Link[] = [
     { title: 'Open the field card', url: fieldCard.path },
-    { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
     { title: 'Compare paid pilots', url: paidPilotRoute(borough).path },
   ];
   if (location) {
@@ -186,11 +197,12 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   } else links.push({ title: 'Choose a borough for your launch plan', url: boroughInvestingPlansPath });
   return researchPage(screeningPilotPath(borough), {
     screeningBorough: borough,
+    briefDownload: { title: 'Save for offline use', url: fieldCard.path, download: fieldCard.filename },
     details: [
       'Invite up to ten volunteers, one at a time, to choose between a free stock status, a proposed $5 monthly plan with explanations and alerts, or neither.',
       'The interactive test counts choices in this tab. For a visit without internet, save the one-question field card before you leave. The printout includes an anonymous tally. Participation is voluntary and involves no purchase.',
     ],
-    sources: [screeningSource],
+    sources: [screeningSource, screeningReportingSource],
     disclosure: recruitmentDisclosure,
     linksHeading: 'Facilitator tools',
     links,
@@ -231,12 +243,15 @@ export const nycResearchPages: readonly ResearchPage[] = [
     sources: [procurementReport.source, ...procurementReport.references],
   }),
   ...NYC_SECTORS.map((sector, index) => {
-    const suppliers = getCertifiedSupplierLookup(sector.code);
+    const brief = getNYCSectorBrief(sector.code);
+    if (!brief) throw new Error('Missing sector brief for NAICS ' + sector.code);
+    const suppliers = brief.certifiedSuppliers;
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
       briefDownload: { title: 'Download brief', url: industryBriefDownloadPath(sector.code), download: industryBriefFilename(sector.code) },
-      businessDynamics: getBusinessDynamics(sector.code),
-      jobsTrend: getJobsTrend(sector.code),
+      businessDynamics: brief.businessDynamics,
+      jobsTrend: brief.jobsTrend,
+      nonemployer: brief.nonemployer,
       details: [sector.marketReading, 'Example pilot · ' + sector.example, sector.pilot, suppliers.coverage, suppliers.scope],
       sources: [...Array.from(primaryKeys, key => NYC_SOURCES[key]), suppliers.example, suppliers.directory, NYC_SOURCES.sbsSuppliers],
     });
@@ -265,34 +280,96 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, character => entities[character]);
 }
 
-function screeningOptionsMarkup() {
-  return screeningOptions.map(option =>
+function screeningOptionsMarkup(options: typeof screeningOptions = screeningOptions) {
+  return options.map(option =>
     '<li><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.detail) + '</p></li>').join('\n');
 }
 
-function screeningCollectionMarkup(borough: AtlasBoroughId) {
-  return `<p><strong>${escapeHtml(collectionLocation(borough))}</strong><br>Count only interviews held in this borough. Participants may live anywhere.</p>`;
+function screeningOfferExampleMarkup(printable = false, example: typeof screeningOfferExample | typeof screeningBengali.example | typeof screeningArabic.example = screeningOfferExample) {
+  const { summary, context, free, monthly, alert, limit } = example;
+  const content = `<p>${escapeHtml(context)}</p>
+    <dl>
+      <dt>${escapeHtml(free.label)}</dt><dd>${escapeHtml(free.text)}</dd>
+      <dt>${escapeHtml(monthly.label)}</dt><dd>${escapeHtml(monthly.text)}</dd>
+    </dl>
+    <p>${escapeHtml(alert)}</p><p>${escapeHtml(limit)}</p>`;
+  const disclosure = `<details class="flow-screening-offer"><summary>${escapeHtml(summary)}</summary>${content}</details>`;
+  return printable ? `${disclosure}
+    <section class="flow-screening-offer-print" aria-labelledby="flow-screening-offer-heading">
+      <h2 id="flow-screening-offer-heading">${escapeHtml(summary)}</h2>${content}
+    </section>` : disclosure;
 }
 
-function screeningPromptMarkup(borough: AtlasBoroughId) {
-  return `${screeningCollectionMarkup(borough)}
+const localizedScreeningCards = {
+  bn: { copy: screeningBengali, boroughNames: bengaliBoroughNames, tools: 'Bengali field card', punctuation: '।' },
+  ar: { copy: screeningArabic, boroughNames: arabicBoroughNames, tools: 'Arabic field card', punctuation: '.' },
+} as const;
+
+function screeningCollectionMarkup(borough: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
+  const locale = language === 'en' ? undefined : localizedScreeningCards[language];
+  const label = locale ? locale.copy.card.location + ' · ' + locale.boroughNames[borough] : collectionLocation(borough);
+  const scope = locale?.copy.card.locationScope ?? 'Count only interviews held in this borough. Participants may live anywhere.';
+  return `<p><strong>${escapeHtml(label)}</strong><br>${escapeHtml(scope)}</p>`;
+}
+
+function screeningPromptMarkup(borough?: AtlasBoroughId) {
+  return `${borough ? screeningCollectionMarkup(borough) : ''}
     <section aria-labelledby="flow-screening-question">
       <h2 id="flow-screening-question">${escapeHtml(screeningQuestion)}</h2>
       <p>${escapeHtml(screeningScenario)}</p>
+      ${screeningOfferExampleMarkup()}
       <ul>${screeningOptionsMarkup()}</ul>
     </section>`;
 }
 
-export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
+const screeningFieldCardEnglish = {
+  question: screeningQuestion,
+  scenario: screeningScenario,
+  options: screeningOptions,
+  example: screeningOfferExample,
+  card: {
+    title: 'stock screening field card · Flow',
+    description: 'A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.',
+    context: 'New York City · Stock screening interview',
+    instructions: 'You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.',
+    tallyHeading: 'Facilitator tally',
+    tallyInstructions: `Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.`,
+    tallyLabel: 'Anonymous answer totals',
+    blankTally: 'Blank tally',
+    scope: 'These choices measure stated preference. Paid demand requires a separate test.',
+    offline: 'This card works offline once saved. To record totals on paper, choose Print in your browser.',
+    priceSource: 'The $5 price is a proposal. The free option is based on',
+    sourceTitle: 'Zoya’s published free and Pro features',
+  },
+};
+
+function localizedScreeningCardLinks(borough?: AtlasBoroughId) {
+  return screeningCardLanguages.filter(language => language !== 'en').map(language => {
+    const { path, filename } = screeningFieldCardFor(borough, language);
+    const { copy, tools } = localizedScreeningCards[language];
+    const direction = language === 'ar' ? ' dir="rtl"' : '';
+    return `<nav class="flow-screening-card-links" aria-label="${tools}"${direction}>
+      ${linkMarkup({ title: copy.card.openLabel, url: path, language })}
+      ${linkMarkup({ title: copy.card.saveLabel, url: path, download: filename, language })}
+    </nav>`;
+  }).join('\n');
+}
+
+export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: ScreeningCardLanguage = 'en') {
+  const locale = language === 'en' ? undefined : localizedScreeningCards[language];
+  const { question, scenario, options, example, card } = locale?.copy ?? screeningFieldCardEnglish;
   const boroughName = boroughGeography.find(({ id }) => id === borough)?.name;
-  const title = (boroughName ?? 'NYC') + ' stock screening field card · Flow';
+  const title = locale
+    ? (borough ? locale.boroughNames[borough] + ' · ' : '') + card.title
+    : (boroughName ?? 'NYC') + ' ' + card.title;
+  const direction = language === 'ar' ? ' dir="rtl"' : '';
   const marks = '<i></i>'.repeat(screeningLimit);
-  const tally = screeningOptions.map(option =>
-    '<tr><th scope="row">' + escapeHtml(option.label) + '</th><td aria-label="Blank tally"><span class="marks" aria-hidden="true">' + marks + '</span></td></tr>').join('\n');
+  const tally = options.map(option =>
+    `<tr><th scope="row">${escapeHtml(option.label)}</th><td aria-label="${escapeHtml(card.blankTally)}"><span class="marks" aria-hidden="true">${marks}</span></td></tr>`).join('\n');
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="${language}"${direction}><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="A one-question field card for a voluntary NYC interview about Shariah stock screening, with a printable facilitator tally.">
+  <meta name="description" content="${escapeHtml(card.description)}">
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="data:,">
   <style>
@@ -301,50 +378,70 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId) {
     main { max-width: 40rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
     .context { margin: 0 0 .6rem; color: #42604f; font-weight: 650; }
     h1 { margin: 0; font: 600 clamp(2rem, 6vw, 3rem)/1.1 Georgia, serif; }
+    html:lang(bn) body { font-family: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", system-ui, sans-serif; }
+    html:lang(ar) body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif; }
+    html:is(:lang(bn), :lang(ar)) h1 { font-family: inherit; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.3; }
     p { margin: .55rem 0; }
     .options { list-style: none; padding: 0; margin: 1.2rem 0; border-block: 1px solid #8eaa9b; }
     .options li { padding: .8rem 0; }
     .options li + li { border-top: 1px solid #c8d6cb; }
     .options strong { font-size: 1.16rem; }
     .options p { margin: .15rem 0 0; }
+    .flow-screening-offer summary { min-height: 44px; padding-block: .6rem; cursor: pointer; font-weight: 650; }
+    .flow-screening-offer dt { font-weight: 650; }
+    .flow-screening-offer dd { margin: 0 0 .5rem; }
+    .flow-screening-offer-print { display: none; }
     footer { margin-top: 1.3rem; color: #405449; font-size: .87rem; }
     a { color: #21553a; text-underline-offset: .18em; }
+    html[dir="rtl"] a { overflow-wrap: anywhere; }
     .tally { display: none; }
     @page { margin: .55in; }
     @media print {
       body { background: white; color: black; font: 11pt/1.35 sans-serif; }
       main { max-width: none; padding: 0; }
       h1 { font-size: 24pt; }
+      html:is(:lang(bn), :lang(ar)) h1 { font-size: 22pt; }
       .options { margin: 12pt 0; }
       .options li { padding: 6pt 0; }
-      .screen { display: none; }
+      .screen, .flow-screening-offer { display: none; }
+      .flow-screening-offer-print { display: block; border: 1px solid #999; margin: 8pt 0; padding: 6pt 8pt; break-inside: avoid; }
+      .flow-screening-offer-print h2 { font-size: 12pt; margin: 0; }
+      .flow-screening-offer-print p, .flow-screening-offer-print dl { margin: 3pt 0; }
+      .flow-screening-offer-print dt { font-weight: bold; }
+      .flow-screening-offer-print dd { margin: 0; }
       .tally { display: block; margin-top: 18pt; padding-top: 8pt; border-top: 1px dashed #666; break-inside: avoid; }
       .tally h2 { font-size: 14pt; margin: 0; }
+      html:is(:lang(bn), :lang(ar)) .options { margin-block: 8pt; }
+      html:is(:lang(bn), :lang(ar)) .options li { padding-block: 4pt; }
+      html:is(:lang(bn), :lang(ar)) .tally { margin-top: 12pt; padding-top: 6pt; }
       table { border-collapse: collapse; margin: 6pt 0; }
-      th { text-align: left; padding-right: 12pt; }
+      th { text-align: start; padding-inline-end: 12pt; }
       td { padding: 3pt 0; }
       .marks { display: flex; gap: 6pt; }
       .marks i { width: 10pt; height: 10pt; border: 1pt solid black; border-radius: 50%; }
       footer { font-size: 9pt; margin-top: 8pt; }
     }
   </style></head><body><main>
-  <p class="context">New York City · Stock screening interview</p>${borough ? '\n  ' + screeningCollectionMarkup(borough) : ''}
-  <h1>${escapeHtml(screeningQuestion)}</h1>
-  <p>${escapeHtml(screeningScenario)} You can point to an option, say your answer, or skip. Taking part is voluntary. There’s no purchase.</p>
-  <ul class="options">${screeningOptionsMarkup()}</ul>
+  <p class="context">${escapeHtml(card.context)}</p>${borough ? '\n  ' + screeningCollectionMarkup(borough, language) : ''}
+  <h1>${escapeHtml(question)}</h1>
+  <p>${escapeHtml(scenario)} ${escapeHtml(card.instructions)}</p>
+  ${screeningOfferExampleMarkup(true, example)}
+  <ul class="options">${screeningOptionsMarkup(options)}</ul>
   <section class="tally" aria-labelledby="tally-heading">
-    <h2 id="tally-heading">Facilitator tally</h2>
-    <p>Fold this section out of view when showing the choices. Invite up to ${screeningLimit} volunteers in total. When reading aloud, alternate which plan you read first. Mark one circle for each answer. Leave skips uncounted.</p>
-    <table aria-label="Anonymous answer totals"><tbody>${tally}</tbody></table>
-    <p>These choices measure stated preference. Paid demand requires a separate test.</p>
+    <h2 id="tally-heading">${escapeHtml(card.tallyHeading)}</h2>
+    <p>${escapeHtml(card.tallyInstructions)}</p>
+    <table aria-label="${escapeHtml(card.tallyLabel)}"><tbody>${tally}</tbody></table>
+    <p>${escapeHtml(card.scope)}</p>
   </section>
-  <footer><p class="screen">This card works offline once saved. To record totals on paper, choose Print in your browser.</p>
-    <p>The $5 price is a proposal. The free option is based on <a href="${escapeHtml(screeningSource.url)}">Zoya’s published free and Pro features</a>.</p>
+  <footer><p class="screen">${escapeHtml(card.offline)}</p>
+    <p>${escapeHtml(card.priceSource)} <a href="${escapeHtml(screeningSource.url)}">${escapeHtml(card.sourceTitle)}</a>${locale?.punctuation ?? '.'}</p>
   </footer></main></body></html>`;
 }
 
 function linkMarkup(link: Link, active = false) {
-  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+  const direction = link.language === 'ar' ? ' dir="rtl"' : '';
+  const language = link.language ? ` lang="${link.language}" hreflang="${link.language}"${direction}` : '';
+  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${language}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
 }
 
 function linkList(links: readonly Link[]) {
@@ -404,6 +501,25 @@ function boroughNoteDownloadsMarkup() {
     ${boroughs.join('\n')}</details>`;
 }
 
+const summerHalalMealsLink = {
+  title: 'Explore halal school meals by borough',
+  url: atlasPath({ ...defaultAtlasSelection, layer: 'schools' }) + '#' + summerHalalMealsFragment,
+};
+
+function summerHalalMealsMarkup() {
+  const { title, period, counts, total, method, limit, queensNote, sources } = summerHalalMeals;
+  const rows = boroughGeography.map(({ id, name }) =>
+    `<tr><th scope="row">${escapeHtml(name)}</th><td>${counts[id]}</td></tr>`);
+  return `<details class="flow-summer-halal-meals"><summary id="${summerHalalMealsFragment}">${escapeHtml(title)}</summary>
+    <table><caption>${escapeHtml(period)}</caption>
+    <thead><tr><th scope="col">Borough</th><th scope="col">Listed locations</th></tr></thead>
+    <tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row">Citywide</th><td>${total}</td></tr></tfoot></table>
+    ${paragraphs([method, queensNote, limit])}
+    ${linkList(sources)}
+    <p>${linkMarkup(cityBuyersLink)}</p>
+  </details>`;
+}
+
 function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
   const phases = plan.phases.map(phase => {
     const tasks = phase.steps.map(({ id, title, detail }) => `<li><h4>${escapeHtml(title)}</h4><p>${escapeHtml(detail)}</p>${
@@ -411,9 +527,9 @@ function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
     }</li>`);
     return `<h3>Day ${phase.day} · ${escapeHtml(phase.title)}</h3><ul>${tasks.join('\n')}</ul><p>${escapeHtml(phase.deliverable)}</p>`;
   });
-  const findings = plan.findings.map(({ title, period, reading, gap, action, source, url }) => `<li><h3>${escapeHtml(title)}</h3>
+  const findings = plan.findings.map(({ title, period, reading, gap, action, source, url, relatedSources = [] }) => `<li><h3>${escapeHtml(title)}</h3>
     ${paragraphs([period, reading, gap, action])}
-    ${linkMarkup({ title: source, url })}</li>`);
+    ${linkList([{ title: source, url }, ...relatedSources])}</li>`);
   return `<section aria-labelledby="flow-borough-checklist"><h2 id="flow-borough-checklist">Launch checklist</h2>
     ${phases.join('\n')}</section>
     <section aria-labelledby="flow-borough-evidence"><h2 id="flow-borough-evidence">Local evidence and limits</h2>
@@ -433,7 +549,7 @@ function employerDynamicsMarkup(data: BusinessDynamics) {
     ${linkList(data.sources)}</details>`;
 }
 
-function jobsTrendMarkup(data: ReturnType<typeof getJobsTrend>) {
+function jobsTrendMarkup(data: NYCSectorBrief['jobsTrend']) {
   const { summary, scope, note, rows, totals } = jobsTrendReading(data);
   const tableRow = (name: string, values: typeof totals) => `<tr><th scope="row">${escapeHtml(name)}</th><td>${escapeHtml(values.prior)}</td><td>${escapeHtml(values.current)}</td><td>${escapeHtml(values.change)}</td></tr>`;
   return `<details class="flow-jobs-trend"><summary>${jobsTrendHeading}</summary>
@@ -442,6 +558,32 @@ function jobsTrendMarkup(data: ReturnType<typeof getJobsTrend>) {
     <tbody>${rows.map(row => tableRow(row.borough, row)).join('')}</tbody>
     <tfoot>${tableRow('Five-borough sum', totals)}</tfoot></table>
     ${paragraphs([note])}<details><summary>Employment sources</summary>${linkList(data.sources)}</details></details>`;
+}
+
+function nonemployerMarkup(data: NYCSectorBrief['nonemployer']) {
+  const { rows, scope, totals } = data;
+  const outsideScope = rows.every(row => row.status === 'outside scope');
+  const sources = [NYC_NES_SOURCE, ...NYC_NES_METHOD_SOURCES];
+  const summary = '<summary>Businesses without paid employees</summary>';
+  if (outsideScope) return `<details class="flow-nonemployers">${summary}${paragraphs(scope ? [scope] : [])}${linkList(sources)}</details>`;
+
+  const count = new Intl.NumberFormat('en-US');
+  const receipts = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const format = (value: number | null, formatter: Intl.NumberFormat) => value === null ? 'Unavailable' : formatter.format(value);
+  const tableRows = rows.map(row => {
+    const borough = boroughGeography.find(item => item.fips === row.countyFips)!;
+    const values = row.status === 'published'
+      ? `<td>${count.format(row.establishments)}</td><td>${receipts.format(row.annualReceiptsUsd)}<small>${NYC_NES_NOISE[row.receiptsNoise]}</small></td>`
+      : '<td colspan="2">No published row</td>';
+    return `<tr><th scope="row">${escapeHtml(borough.name)}</th>${values}</tr>`;
+  });
+  return `<details class="flow-nonemployers">${summary}
+    <table><caption>U.S. Census Bureau · ${NYC_NES_YEAR} · Gross receipts in current USD</caption>
+    <thead><tr><th scope="col">Borough</th><th scope="col">Business count</th><th scope="col">Annual receipts</th></tr></thead>
+    <tbody>${tableRows.join('')}</tbody><tfoot><tr><th scope="row">Five-borough sum</th>
+    <td>${format(totals.establishments, count)}</td><td>${format(totals.annualReceiptsUsd, receipts)}</td></tr></tfoot></table>
+    ${paragraphs([...(scope ? [scope] : []), ...NYC_NES_NOTES, 'The five-borough sum requires a published value for each borough.'])}
+    ${linkList(sources)}</details>`;
 }
 
 function annualCostMarkup() {
@@ -486,8 +628,16 @@ function screeningExampleMarkup() {
 function paidPilotTermsMarkup() {
   const { title, scope, steps, exemptions, sources } = paidPilotTerms;
   const checklist = steps.map(step => `<li>${escapeHtml(step)}</li>`).join('\n');
+  const { title: rehearsalTitle, notice, receipt, task, stopped } = paidPilotRehearsal;
+  const receiptMarkup = Object.values(receipt).map(({ label, value }) =>
+    `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('\n');
   return `<details><summary>${escapeHtml(title)}</summary>
     ${paragraphs([scope])}<ul>${checklist}</ul>
+    <details><summary>${escapeHtml(rehearsalTitle)}</summary>
+      ${paragraphs([notice])}<dl>${receiptMarkup}</dl>
+      ${paragraphs([task])}
+      <details><summary>Read the sample confirmation</summary>${paragraphs([stopped])}</details>
+    </details>
     ${paragraphs([exemptions])}${linkList(sources)}</details>`;
 }
 
@@ -508,9 +658,22 @@ function paidPilotStartMarkup(path: string, borough?: AtlasBoroughId) {
 function investingProductsMarkup() {
   return investingProducts.map(product => `<details class="flow-investing-product"><summary>${escapeHtml(product.name)}</summary>
     <p>${escapeHtml(product.price)} · ${escapeHtml(product.period)}</p>
-    ${paragraphs([product.service, product.cost, product.question])}
+    ${paragraphs([product.summary, product.service, product.cost])}
+    ${product.renewal ? '<p><strong>How to stop renewal</strong></p>' + paragraphs([product.renewal]) : ''}
+    ${paragraphs([product.question])}
     ${product.kind === 'fund' ? linkMarkup({ title: 'See two dividend purification examples', url: '#fi-purification' }) : ''}
+    ${product.cashExample ? linkMarkup({ title: 'Check uninvested cash', url: '#' + cashSettings.id }) : ''}
     ${linkList(product.sources)}</details>`).join('\n');
+}
+
+function fundHoldingsMarkup() {
+  const row = ({ company, spus, hlal }: typeof fundHoldings.combined) =>
+    `<tr><th scope="row">${escapeHtml(company)}</th><td>${escapeHtml(spus)}</td><td>${escapeHtml(hlal)}</td></tr>`;
+  return `<details class="flow-fund-holdings"><summary>${escapeHtml(fundHoldings.heading)}</summary>
+    <table><caption>${escapeHtml(fundHoldings.period)}</caption>
+    <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+    <tbody>${fundHoldings.rows.map(row).join('')}</tbody><tfoot>${row(fundHoldings.combined)}</tfoot></table>
+    <p>${escapeHtml(fundHoldings.note)}</p>${linkList(fundHoldings.sources)}</details>`;
 }
 
 function dividendPurificationMarkup() {
@@ -520,6 +683,21 @@ function dividendPurificationMarkup() {
     ${linkList(example.sources)}</li>`).join('\n');
   return `<details><summary>${escapeHtml(heading)}</summary>
     <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p><ul>${rows}</ul></details>`;
+}
+
+function cashSettingsMarkup() {
+  const { id, heading, intro, period, example, records, checks, downloadLabel, downloadPath, filename } = cashSettings;
+  const rows = records.map(({ label, amount, detail }) =>
+    `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(amount)}</strong> · ${escapeHtml(detail)}</dd></div>`).join('\n');
+  const checklist = checks.map(({ title, text, sources }) =>
+    `<li><h3>${escapeHtml(title)}</h3>${paragraphs([text])}${linkList(sources)}</li>`).join('\n');
+  return `<details class="flow-cash-settings"><summary>${escapeHtml(heading)}</summary>
+    <p id="${escapeHtml(id)}" tabindex="-1">${escapeHtml(intro)}</p>
+    ${paragraphs([period, example])}
+    <dl>${rows}</dl>
+    ${linkMarkup({ title: downloadLabel, url: downloadPath, download: filename })}
+    <ul>${checklist}</ul>
+  </details>`;
 }
 
 function demandEvidenceMarkup() {
@@ -538,10 +716,10 @@ function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
   const content = sections.map(section => {
     const id = escapeHtml(section.id);
     return `<section aria-labelledby="${id}"><h2 id="${id}" tabindex="-1">${escapeHtml(section.heading)}</h2>
-      ${section.id === 'fi-checks' ? dividendPurificationMarkup() : ''}
+      ${section.id === 'fi-checks' ? cashSettingsMarkup() + dividendPurificationMarkup() : ''}
       ${section.action ? linkMarkup(section.action) : ''}
       ${paragraphs(section.details)}
-      ${section.id === 'fi-products' ? annualCostMarkup() + investingProductsMarkup() : ''}
+      ${section.id === 'fi-products' ? annualCostMarkup() + fundHoldingsMarkup() + investingProductsMarkup() : ''}
       ${section.id === 'fi-demand' ? demandEvidenceMarkup() : ''}
       ${section.sources.length ? linkList(section.sources) : ''}</section>`;
   });
@@ -570,7 +748,13 @@ function cityBuyersMarkup() {
   </section>
   <details><summary>${escapeHtml(schoolFoodExample.title)}</summary>
     ${paragraphs([schoolFoodExample.period, schoolFoodExample.reading, schoolFoodExample.action])}
-    ${linkList([schoolFoodExample.source])}
+    <p><strong>${escapeHtml(summerHalalMeals.title)}</strong> · ${escapeHtml(summerHalalMeals.period)}</p>
+    <p>${summerHalalMeals.total} listed summer halal meal locations citywide. ${escapeHtml(summerHalalMeals.limit)}</p>
+    <p>${escapeHtml(summerHalalMeals.supplierCheck)}</p>
+    <p>${linkMarkup(summerHalalMealsLink)}</p>
+    <p><strong>${escapeHtml(schoolMealRequests.title)}</strong></p>
+    ${paragraphs([schoolMealRequests.reading, schoolMealRequests.action])}
+    ${linkList([schoolFoodExample.source, ...summerHalalMeals.sources, schoolMealRequests.report, schoolMealRequests.source])}
   </details>
   <section aria-labelledby="flow-buyer-tools-heading">
     <h2 id="flow-buyer-tools-heading">Check current opportunities and payments</h2>
@@ -578,48 +762,41 @@ function cityBuyersMarkup() {
   </section>`;
 }
 
-function renderPublicEntryPage(template: string, plan: ReturnType<typeof buildActionPlan>) {
+export function renderGlobeLanding(template: string) {
   const styles = `<style>
-    .flow-public-entry { box-sizing: border-box; max-width: 44rem; margin-inline: auto; padding: clamp(1rem, 5vw, 3rem); color: #162c23; background: #fff; font: 1rem/1.55 system-ui, sans-serif; }
-    .flow-public-entry h1 { margin: 0 0 .75rem; font: normal clamp(2.15rem, 6vw, 3.5rem)/1.07 Georgia, serif; }
-    .flow-public-entry h2 { margin: 1.25rem 0 .25rem; font-size: 1.2rem; font-weight: 650; }
-    .flow-public-entry p { margin: .75rem 0; }
-    .flow-public-entry a { display: inline-flex; align-items: center; min-height: 44px; color: #164932; text-decoration: underline; text-underline-offset: .18em; }
-    .flow-public-entry a:focus-visible { outline: 3px solid #247540; outline-offset: 3px; }
-    .flow-public-entry a[download] { box-sizing: border-box; max-width: 100%; padding: .55rem .9rem; border-radius: .4rem; background: #163d2c; color: #fff; font-weight: 650; text-decoration: none; }
-    .flow-public-entry .flow-home-investing a { font-weight: 650; }
-    .flow-public-entry .flow-home-investing p { margin-top: 0; }
-    .flow-public-entry ol { margin: .5rem 0 0; padding-inline-start: 1.4rem; list-style: decimal; }
-    .flow-public-entry nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .flow-native-globe { min-height:100svh; box-sizing:border-box; display:grid; justify-items:center; align-content:center; gap:1rem; padding:1rem 1rem 1.7rem; background:#0d1922; color:#f4f6f3; font:1rem/1.5 system-ui,sans-serif; text-align:center; }
+    .flow-native-globe h1 { margin:0; font:normal clamp(2rem,6vw,3.65rem)/1.1 Georgia,serif; }
+    .flow-native-globe img { width:min(70vw,48svh,30rem); height:auto; border-radius:50%; }
+    .flow-native-globe nav { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
+    .flow-native-globe a { display:inline-flex; align-items:center; min-height:44px; padding:0 .8rem; color:inherit; border:1px solid #62857f; border-radius:.4rem; text-decoration:underline; text-underline-offset:.2em; }
+    .flow-native-globe a:focus-visible { outline:3px solid #b4f5da; outline-offset:3px; }
   </style>`;
-  const download = linkMarkup({ title: nycStarterChecklist.label, url: nycStarterChecklist.path, download: nycStarterChecklist.filename });
-  const body = `<main class="flow-public-entry" aria-labelledby="flow-public-entry-heading">
-    <h1 id="flow-public-entry-heading">Enter New York with a plan.</h1>
-    <p>Use a 90-day checklist to find your first customers, run a small pilot and decide whether to expand. The checklist includes New York market evidence and links to the original sources.</p>
-    <p>${download}</p>
-    <p>The file is a citywide starting plan across all industries. Every task starts unchecked, and the file contains no saved selections or progress.</p>
-    <div class="flow-home-investing">
-      <a href="${escapeHtml(homeInvestingPlanLink.url)}" aria-describedby="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.title)}</a>
-      <p id="flow-home-investing-description">${escapeHtml(homeInvestingPlanLink.description)}</p>
-    </div>
-    <h2>What to do in your first 90 days</h2>
-    <ol>${plan.phases.map(phase => `<li>Day ${phase.day} · ${escapeHtml(phase.title)}</li>`).join('')}</ol>
-    <h2 id="flow-public-entry-research">Explore NYC research</h2>
-    <nav aria-labelledby="flow-public-entry-research">
-      ${linkMarkup({ title: 'NYC industries', url: industryDirectoryPath })}
-      ${linkMarkup(cityBuyersLink)}
-      ${linkMarkup({ title: 'Muslim markets in New York', url: '/nyc/muslim-markets' })}
-      ${linkMarkup({ title: 'Halal investing in New York', url: '/nyc/investing' })}
-    </nav>
+  const cities = releasedCities.map(city => linkMarkup({ title: city.name, url: cityHubPath(city.id) })).join('\n');
+  const body = `<main class="flow-native-globe" aria-labelledby="flow-globe-heading">
+    <h1 id="flow-globe-heading">Choose a city</h1>
+    <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
+    <nav aria-label="Browse cities">${cities}</nav>
   </main>`;
   const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');
   return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');
+}
+
+export function renderCityHubPage(template: string, id: string) {
+  const page = getCityHubMetadata(cityHubPath(id));
+  if (!page) return template;
+  const tags = getNycResearchHeadTags(page).slice(1).map(({ tag, keyAttribute, key, valueAttribute, value }) =>
+    `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`).join('\n');
+  let html = replaceTemplate(template, /<title>[^<]*<\/title>/i, '<title>' + escapeHtml(page.title) + '</title>');
+  html = replaceTemplate(html, /<meta\b[^>]*\bname=["']description["'][^>]*>/i, `<meta name="description" content="${escapeHtml(page.description)}" />`);
+  html = replaceTemplate(html, /<\/head>/i, tags + '\n<style>' + cityHubStyles + '</style>\n  </head>');
+  return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + cityHubMarkup(id) + '</div>');
 }
 
 export function renderNycResearchPage(template: string, page: ResearchPage) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
   const paidPilotBorough = readPaidPilotBorough(page.path);
+  const isScreeningPilot = page.path === screeningPilotPath() || Boolean(page.screeningBorough);
   const [, ...shareTags] = getNycResearchHeadTags(page);
   const shareMarkup = shareTags.map(({ tag, keyAttribute, key, valueAttribute, value }) =>
     `<${tag} ${keyAttribute}="${key}" ${valueAttribute}="${escapeHtml(value)}" />`,
@@ -629,7 +806,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <style>
       .flow-research-document { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 3rem; line-height: 1.6; }
       .flow-research-document nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-      .flow-guide-nav a, .flow-brief-download a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      .flow-guide-nav a, .flow-brief-download a, .flow-screening-card-links a, .flow-industry-buyer a, :is(.flow-borough-plans, .flow-atlas-notes) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); width: 100%; gap: .5rem; padding: 0; list-style: none; }
       .flow-research-document :is(.flow-borough-choices, .flow-industry-choices) a { display: block; min-height: 44px; padding: .5rem .75rem; border: 1px solid #ccdad1; border-radius: .4rem; text-decoration: none; }
       :is(.flow-borough-choices, .flow-industry-choices) a:focus-visible { outline: 2px solid #254735; outline-offset: 2px; }
@@ -643,6 +820,9 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-research-document ul { padding-left: 1.5rem; list-style-type: disc; }
       .flow-research-document a { text-decoration: underline; text-underline-offset: .2em; }
       .flow-research-document summary { cursor: pointer; padding-block: .55rem; }
+      .flow-screening-offer summary { min-height: 44px; font-weight: 650; }
+      .flow-screening-offer dt { font-weight: 650; }
+      .flow-screening-offer dd { margin: 0 0 .5rem; }
       :is(.flow-borough-plans, .flow-atlas-notes, .flow-paid-pilot-locations) summary { min-height: 44px; font-weight: 650; }
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
@@ -660,32 +840,48 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-annual-rows > li p { margin-block: .25rem; }
       .flow-annual-rows a { display: inline-block; min-height: 40px; align-content: center; }
       .flow-screening-example { margin-block: 1rem; }
-      .flow-screening-example summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-screening-example, .flow-cash-settings) summary { min-height: 44px; font-weight: 650; }
       #fi-example { padding-inline-start: .75rem; scroll-margin-top: .75rem; }
-      .flow-screening-view dl > div + div { margin-block-start: .55rem; }
-      .flow-screening-view dd { margin-inline-start: 0; }
-      .flow-screening-view a[download] { display: inline-flex; align-items: center; min-height: 44px; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) summary { min-height: 44px; font-weight: 650; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
-      :is(.flow-business-dynamics,.flow-jobs-trend) :is(th:first-child,caption) { text-align: left; }
+      :is(.flow-screening-view, .flow-cash-settings) dl > div + div { margin-block-start: .55rem; }
+      :is(.flow-screening-view, .flow-cash-settings) dd { margin-inline-start: 0; }
+      :is(.flow-screening-view, .flow-cash-settings) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th:first-child,caption) { text-align: left; }
+      .flow-nonemployers :is(th,td) { padding-inline: .25rem; vertical-align: top; }
+      .flow-nonemployers thead th:last-child { width: 44%; }
+      .flow-nonemployers td small { display: block; }
       .flow-city-buyer-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
       .flow-city-buyer-table caption { margin-top: 1rem; font-weight: 650; text-align: left; }
       .flow-city-buyer-table :is(th,td) { padding: .35rem; border-bottom: 1px solid #ccdad1; overflow-wrap: anywhere; text-align: right; vertical-align: top; }
       .flow-city-buyer-table th:first-child { width: 44%; text-align: left; }
+      .flow-fund-holdings summary { min-height: 44px; align-content: center; }
+      .flow-fund-holdings table { width: 100%; max-width: 36rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .flow-fund-holdings caption { text-align: left; margin-block: .75rem; }
+      .flow-fund-holdings :is(th, td) { padding: .45rem .35rem; border-bottom: 1px solid #ccdad1; text-align: right; }
+      .flow-fund-holdings tr > :first-child { text-align: left; }
+      .flow-summer-halal-meals summary { min-height: 44px; align-content: center; font-weight: 650; }
+      .flow-summer-halal-meals table { width: 100%; max-width: 30rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .flow-summer-halal-meals caption { text-align: left; margin-block: .5rem; }
+      .flow-summer-halal-meals :is(th, td) { padding: .3rem .35rem; border-bottom: 1px solid #ccdad1; text-align: right; }
+      .flow-summer-halal-meals tr > :first-child { text-align: left; }
     </style>`;
   const body = `<main class="flow-research-document" aria-labelledby="flow-research-heading">
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
-    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>${page.screeningBorough ? '\n    ' + screeningPromptMarkup(page.screeningBorough) : ''}
-    ${page.path === atlasBasePath ? boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
+    ${isScreeningPilot ? localizedScreeningCardLinks(page.screeningBorough) : ''}
+    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
+    ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
+    ${page.path === atlasBasePath ? summerHalalMealsMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
     ${page.path === industryDirectoryPath ? industryDirectoryMarkup() : ''}
     ${page.path === buyerBriefPath ? cityBuyersMarkup() : ''}
     ${page.jobsTrend ? jobsTrendMarkup(page.jobsTrend) : ''}
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
+    ${page.nonemployer ? nonemployerMarkup(page.nonemployer) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
@@ -707,15 +903,20 @@ export function nycResearchHtml(): Plugin {
   if (!newYork) throw new Error('The public NYC checklist requires the New York market.');
   const starterPlan = buildActionPlan(newYork, allIndustriesOption.id, allIndustriesOption.label);
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
+  const cityDocuments = new Map(releasedCities.map(({ id }) => [cityHubPath(id), { id, fileName: cityHubPath(id).slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
     [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
-    ...pilotLocations.map(borough => [screeningFieldCardFor(borough).path, {
-      source: renderScreeningFieldCard(borough), contentType: 'text/html; charset=utf-8',
+    ...releasedCities.map(({ id }) => [cityHubBriefPath(id), {
+      source: cityHubDownload(id), contentType: 'text/plain; charset=utf-8',
     }] as const),
+    ...screeningCardLanguages.flatMap(language => pilotLocations.map(borough => [screeningFieldCardFor(borough, language).path, {
+      source: renderScreeningFieldCard(borough, language), contentType: 'text/html; charset=utf-8',
+    }] as const)),
     ...pilotLocations.map(borough => [paidPilotRoute(borough).worksheetPath, {
       source: formatPaidPilotWorksheet(borough), contentType: 'text/plain; charset=utf-8',
     }] as const),
     [investingResearchDownloadPath, { source: investingResearchText(), contentType: 'text/plain; charset=utf-8' }],
+    [cashSettings.downloadPath, { source: formatCashSettings(), contentType: 'text/plain; charset=utf-8' }],
     [buyerBriefDownloadPath, { source: procurementNotes().join('\n'), contentType: 'text/plain; charset=utf-8' }],
     [atlasDownload.path, { source: formatNYCAtlasBrief(), contentType: 'text/plain; charset=utf-8' }],
     ...boroughGeography.flatMap(({ id }) => atlasLayers.map(layer => [boroughNoteDownload(id, layer).path, {
@@ -734,7 +935,11 @@ export function nycResearchHtml(): Plugin {
   return {
     name: 'flow-nyc-research-html',
     transformIndexHtml(html, { server, originalUrl }) {
-      return server && originalUrl?.split('?', 1)[0] === '/' ? renderPublicEntryPage(html, starterPlan) : html;
+      if (!server) return html;
+      const path = originalUrl?.split('?', 1)[0].replace(/\/(?:index\.html)?$/, '') ?? '';
+      const city = readCityHubPath(path);
+      if (city) return renderCityHubPage(html, city);
+      return path === '' ? renderGlobeLanding(html) : html;
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
@@ -752,7 +957,7 @@ export function nycResearchHtml(): Plugin {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0].replace(/\/$/, '');
-        const entry = path && documents.get(path);
+        const entry = path && (documents.get(path) ?? cityDocuments.get(path));
         if (!entry) return next();
 
         // Vite's SPA fallback intercepts slashless directory requests before serving their index.
@@ -771,7 +976,7 @@ export function nycResearchHtml(): Plugin {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
         }
         const template = index.source;
-        index.source = renderPublicEntryPage(template, starterPlan);
+        index.source = renderGlobeLanding(template);
         for (const [path, { source }] of standaloneFiles) {
           this.emitFile({ type: 'asset', fileName: path.slice(1), source });
         }
@@ -781,6 +986,9 @@ export function nycResearchHtml(): Plugin {
             fileName,
             source: renderNycResearchPage(template, page),
           });
+        }
+        for (const { id, fileName } of cityDocuments.values()) {
+          this.emitFile({ type: 'asset', fileName, source: renderCityHubPage(template, id) });
         }
       },
     },

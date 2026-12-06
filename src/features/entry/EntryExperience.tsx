@@ -51,7 +51,7 @@ export default function EntryExperience({route}: {route:string}) {
       <NYCResearch key={id} view={id === 'industries' ? 'sectors' : 'boroughs'} initialSector={detail}
         industryMeasure={readIndustryMeasure(params.get('measure'))} atlasSelection={id === 'muslim-markets' ? readAtlasSelection(params) : undefined}/>
     </div>;
-  } else if (!section) content = <Home/>;
+  } else if (section === 'nyc' && !id) content = <Home/>;
   else content = <section className="fe-wrap fe-page"><h1>Plan unavailable</h1><p>Choose a market to open its current brief.</p><a className="fe-button fe-ink" href="#/markets">Choose a market</a></section>;
   const pageRoute = section === 'nyc' && id === 'industries' ? '#/nyc/industries' : route;
   return <PublicShell route={pageRoute}><Suspense fallback={<p role="status" className="fe-wrap fe-page">Opening your workspace…</p>}>{content}</Suspense></PublicShell>;

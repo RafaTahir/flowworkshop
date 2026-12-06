@@ -14,10 +14,12 @@ test('Queens language-access evidence retains the survey subgroup, missing relig
   assert.match(finding, /Religion was missing for 82 of the 395/);
   assert.match(finding, /did not measure investment spending or willingness to pay for screening/);
   assert.match(question, /Could pilot volunteers.*free and \$5 options.*preferred language/);
+  assert.match(question, /separate practice session.*monthly charge and the free result/);
   const text = investingResearchText();
   for (const field of [title, period, finding, question, ...sources.map(source => source.url)]) assert.ok(text.includes(field));
   assert.deepEqual(sources.map(source => source.url), [
     'https://pmc.ncbi.nlm.nih.gov/articles/PMC13241436/', 'https://doi.org/10.1007/s10900-025-01534-x',
+    'https://ccsg.isr.umich.edu/chapters/translation/overview/',
   ]);
   assert.ok(!investingComparisonText('screening').includes(title));
 });

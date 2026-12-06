@@ -6,7 +6,10 @@ import type { ActionStepId } from './planMetadata.ts';
 import { boroughInvestingPlansPath } from './boroughInvestingRoute.ts';
 import { buyerBriefPath, cityBuyerFinding } from '../resources/procurement.ts';
 
-export type Finding = { title: string; reading: string; gap: string; action: string; source: string; url: string; period: string };
+export type Finding = {
+  title: string; reading: string; gap: string; action: string; source: string; url: string; period: string;
+  relatedSources?: readonly { title: string; url: string }[];
+};
 type Step = { id: ActionStepId; title: string; detail: string };
 export type Phase = { day: number; title: string; deliverable: string; steps: Step[]; buyerEvidence?: Finding };
 
@@ -116,7 +119,8 @@ export function formatActionPlan(plan: ReturnType<typeof buildActionPlan>, compl
         phase.buyerEvidence.gap, phase.buyerEvidence.action, phase.buyerEvidence.source + ' · ' + phase.buyerEvidence.url,
         'Explore City buyers · https://flowworkshop.vercel.app' + buyerBriefPath] : []), '']),
     'MARKET EVIDENCE', '',
-    ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action, item.source + ' — ' + item.url, '']),
+    ...plan.findings.flatMap(item => [item.title.toUpperCase(), item.reading, item.period, 'Open question: ' + item.gap, 'Next action: ' + item.action,
+      item.source + ' — ' + item.url, ...(item.relatedSources ?? []).map(source => source.title + ' — ' + source.url), '']),
     ...plan.contextCredits, '', plan.sectorDetail,
   ].join('\n').trimEnd() + '\n';
 }

@@ -6,9 +6,11 @@ import { businessDynamicsHeading, businessDynamicsReading } from './businessDyna
 import { getJobsTrend, jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrendReading } from './jobsTrend.ts';
 import { habibiTechSummit } from './habibiTechSummit.ts';
 import { statenIslandFinancialEducation } from './statenIslandFinancialEducation.ts';
+import { statenIslandInvestHalal } from './statenIslandInvestHalal.ts';
 import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
 import { schoolFoodExample } from './schoolFoodPurchase.ts';
+import { summerHalalMealCount, summerHalalMeals } from './summerHalalMeals.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
 import { boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
@@ -254,8 +256,8 @@ const MARKET_OPPORTUNITIES = [
   },
   {
     title: 'School and institutional meals',
-    body: schoolFoodExample.period + '. ' + schoolFoodExample.reading + ' NYC Public Schools lists individual school menus. The November 2026 executive order gives agencies a route to improve service for dietary needs.',
-    sources: ['mealBuy', 'meals', 'foodAccess'],
+    body: schoolFoodExample.period + '. ' + schoolFoodExample.reading + ' NYC Public Schools lists individual school menus. The November 2026 executive order gives agencies a route to improve service for dietary needs. ' + summerHalalMeals.supplierCheck,
+    sources: ['mealBuy', 'meals', 'foodAccess', 'summerHalalRoster', 'summerMealsPeriod'],
   },
   {
     title: 'Catering and dining',
@@ -568,7 +570,7 @@ export function formatNYCAtlasBrief(): string {
     ].join('\n')),
     '',
     'LOCAL RESEARCH FOR AN INVESTING PILOT',
-    ...[brooklynFinancialEducation, baruchScreeningPractice, queensLanguageAccess, statenIslandFinancialEducation].flatMap(resource => [
+    ...[brooklynFinancialEducation, baruchScreeningPractice, queensLanguageAccess, statenIslandInvestHalal, statenIslandFinancialEducation].flatMap(resource => [
       '', resource.title, resource.period, resource.finding,
       ...resource.sources.map(source => source.title + ' · ' + source.url),
     ]),
@@ -583,6 +585,14 @@ export function formatNYCAtlasBrief(): string {
       `${formatNumber(row.restaurants)} restaurant establishments · ${formatNumber(row.cateringGroup)} special food service establishments · ${formatNumber(row.grocery)} grocery and convenience establishments.`,
       `Halal school menu example · ${row.school.name}, ${row.school.address}\n${row.school.url}`,
     ].join('\n')),
+    '',
+    summerHalalMeals.title.toUpperCase(),
+    summerHalalMeals.period,
+    `${summerHalalMeals.total} listed summer halal meal locations citywide`,
+    ...brief.boroughs.map(borough => `${borough.name} · ${summerHalalMealCount(borough.id)}`),
+    summerHalalMeals.queensNote,
+    summerHalalMeals.method,
+    summerHalalMeals.limit,
     '',
     'AFFILIATION RESEARCH',
     brief.religion.cityFinding,

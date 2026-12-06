@@ -3,6 +3,7 @@ import { farmProfiles } from './farmCensus.ts';
 import { householdSpending } from './householdSpending.ts';
 import { queensMuseumProgram, queensMuseumWorkshop } from './queensMuseumWorkshop.ts';
 import { moneySmartSource } from './statenIslandFinancialEducation.ts';
+import { summerHalalMeals } from './summerHalalMeals.ts';
 
 export type NYCSource = {
   id: string;
@@ -61,6 +62,8 @@ export const NYC_SOURCES = {
   halal: source('halal-registry', 'Halal foods registration and registry', 'New York State Department of Agriculture and Markets', 'https://agriculture.ny.gov/halal', 'Public filings and agency requirements. Verify the actual certifier and current offering directly.'),
   halalLaw: source('halal-law', 'Halal food and food products packaging', 'New York State Senate', 'https://www.nysenate.gov/legislation/laws/AGM/201-E', 'Packaging, certifier registration and advertising provisions for products represented as halal.'),
   meals: source('school-meals', 'School Meals and Halal Food Program', 'NYC Public Schools', 'https://www.schools.nyc.gov/school-life/school-meals', 'NYC Public Schools offers expanded certified halal meals through its program upon request. Check the individual school menu.'),
+  summerHalalRoster: summerHalalMeals.sources[0],
+  summerMealsPeriod: summerHalalMeals.sources[1],
   mealBuy: source('halal-procurement', 'School halal chicken procurement notice', 'NYC Public Schools and The City Record', 'https://www.nyc.gov/assets/dcas/downloads/pdf/cityrecord/2026/cityrecord-06-25-26.pdf#page=16', 'June 25, 2026 notice concerns a requested extension for a named supplier. It identifies an institutional buying use case.'),
   foodAccess: source('food-guidance', 'Executive Order 25 on dietary food access', 'NYC Mayor’s Office', 'https://www.nyc.gov/mayors-office/news/2026/11/executive-order-no--25', 'November 18, 2026 order directs development of food guidance and procurement coordination for dietary needs across several city services.'),
   rights: source('nyc-human-rights', 'NYC Human Rights Law', 'NYC Commission on Human Rights', 'https://www.nyc.gov/site/cchr/law/chapter-1.page', 'Religion or creed is a protected category in public accommodations and employment.'),

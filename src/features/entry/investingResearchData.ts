@@ -1,8 +1,10 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
-import { annualCostRows, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
+import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
+import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
+import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
@@ -12,6 +14,7 @@ import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { queensLanguageAccess } from '../nyc/queensLanguageAccess.ts';
 import { queensMuseumWorkshopFinding } from '../nyc/queensMuseumWorkshop.ts';
 import { statenIslandFinancialEducation } from '../nyc/statenIslandFinancialEducation.ts';
+import { statenIslandInvestHalal } from '../nyc/statenIslandInvestHalal.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
@@ -32,12 +35,14 @@ export const nycInvestingTakeaway = 'Baruch students practice Shariah stock scre
 
 interface InvestingProduct {
   name: string;
+  cashExample?: true;
   kind: Exclude<InvestingFilter, 'all'>;
   price: string;
   period: string;
   summary: string;
   service: string;
   cost: string;
+  renewal?: string;
   question: string;
   sources: InvestingSource[];
 }
@@ -78,7 +83,7 @@ export function spokenAnnualBalance(answer: string): AnnualBalance | null {
     .replace(/^(?:please )?(?:show me |choose |use )?/, '').replace(/\s+dollars?$/, '').trim();
   if (!amount || /[%£€]|\b(?:percent|months?)\b/.test(amount)) return null;
   const thousands = amount.match(/^\$?(1|10|25)\s*(?:k|thousand)$/);
-  return readAnnualBalance(thousands ? thousands[1] + '000' : spokenNumber(amount));
+  return readAnnualBalance(thousands ? thousands[1] + '000' : spokenNumber(amount === 'a hundred' ? 'one hundred' : amount));
 }
 
 export function annualFeeHeading(balance: AnnualBalance) {
@@ -93,13 +98,18 @@ export const investingDemandNote = 'Local programs show what organizers offered 
 export const investingProducts: InvestingProduct[] = [
   {
     name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
-    summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.',
+    summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers. A standard Robinhood connection is read-only.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Its read-only AI assistant connector launched November 12, 2026. With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them. Free trials exclude the connector. In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
     cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
-    question: 'Is the free status enough for me, or would I use the explanation and alerts at the renewal price on my device?',
+    renewal: 'In Zoya, open Explore → Settings and check “Billing via.” Tap “Subscribed until…” to manage renewal through Apple, Google Play or Stripe. Paid access runs through the current billing cycle. To request a refund, contact the original app store or, for Stripe payments, Zoya.',
+    question: 'Want to place Robinhood orders from Zoya? Link a dedicated Robinhood Agentic Trading account from a desktop browser first. Once it syncs, select that account when entering an order in the Zoya phone app.',
     sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'),
+      source('Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'),
+      source('Zoya · Cancel a subscription', 'https://help.zoya.finance/en/articles/12003874-how-do-i-cancel-my-zoya-pro-subscription'),
+      source('Zoya · Identify your biller and request a refund', 'https://help.zoya.finance/en/articles/13134471-how-do-i-request-a-refund-for-my-zoya-pro-subscription'),
+      source('Robinhood · Which account can an external app trade in?', 'https://robinhood.com/us/en/support/articles/agentic-trading-overview/'),
       source('Zoya assistant connector launch · November 12, 2026', 'https://blog.zoya.finance/introducing-the-zoya-mcp/'),
       source('Zoya assistant connector access and permissions', 'https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp')],
   },
@@ -109,9 +119,14 @@ export const investingProducts: InvestingProduct[] = [
     period: 'U.S. research subscription · July 13, 2026 Form ADV',
     summary: 'See detailed stock and ETF compliance reports, portfolio tools and advanced research.',
     service: 'Premium provides screening and research tools as a non-advisory service. Self-directed and managed investing accounts have their own advisory fee schedules.',
-    cost: `Twelve monthly payments total $${musaffaPremium.monthly * 12}. The prepaid one-year subscription costs $${musaffaPremium.prepaidAnnual}. Check the billing offered for your account.`,
+    cost: `The U.S. brochure lists twelve monthly payments totaling $${musaffaPremium.monthly * 12}, or $${musaffaPremium.prepaidAnnual} prepaid for a year. ${musaffaPremium.storePrices}`,
+    renewal: 'Check your receipt. For direct billing, manage your plan in the Musaffa dashboard. For an Apple-billed purchase, open Apple Subscriptions. Musaffa’s terms say recurring access continues through the paid period. Its terms exclude prepaid periods from automatic renewal, and its U.S. brochure lists the one-year prepayment as nonrefundable.',
     question: 'What would I use often enough to justify paying for a year of screening reports?',
-    sources: [musaffaPremium.feeSource, musaffaPremium.featureSource,
+    sources: [musaffaPremium.feeSource, musaffaPremium.featureSource, musaffaPremium.storeSource,
+      source('Musaffa · Manage a direct subscription', 'https://musaffa.com/pricing/'),
+      source('Musaffa · Renewal and cancellation terms, §5.5', 'https://musaffa.com/terms-of-use/'),
+      source('Musaffa U.S. brochure · One-year prepaid fees (p. 15)', 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=15'),
+      source('Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'),
       source('Musaffa adviser record (SEC IAPD)', 'https://adviserinfo.sec.gov/firm/summary/338525')],
   },
   {
@@ -129,7 +144,7 @@ export const investingProducts: InvestingProduct[] = [
     price: `$${manzilTrading.annualFixedFee}/year + ${manzilTrading.assetFeeLabel} of invested assets on Core`,
     period: 'U.S. Trading plan · September 2026 Form CRS',
     summary: 'Choose and trade U.S. stocks and ETFs screened using Zoya’s AAOIFI methodology.',
-    service: 'You choose which stocks to buy from Manzil’s screened list. Alpaca Securities LLC executes trades and holds the assets. SEC records show a New York adviser notice filing effective March 25, 2026. Account opening depends on your eligibility and the applicable brokerage agreement.',
+    service: 'You choose which stocks to buy from Manzil’s screened list. Manzil describes its U.S. trading accounts as non-interest-bearing. Alpaca Securities LLC executes trades and holds the assets. SEC records show a New York adviser notice filing effective March 25, 2026. Account opening depends on your eligibility and the applicable brokerage agreement.',
     cost: `The published Core minimum is $${manzilTrading.minimumAssets} in assets. At a steady $10,000 fully invested, the standard fee is ${manzilTradingAnnualAmount(10000)} a year. The relationship summary shows the $${manzilTrading.annualFixedFee} fixed fee billed at $${manzilTrading.annualFixedFee / 12} a month. The fixed fee is waived at $${manzilTrading.subscriptionWaiverAssets.toLocaleString('en-US')}. Check your written fee schedule and any separate broker or fund fees.`,
     question: 'Will the screened list cover what I want to buy, and how do the account fees compare with keeping my current broker?',
     sources: [manzilTrading.feeSource, manzilTrading.relationshipSource, manzilTrading.billingSource,
@@ -139,11 +154,13 @@ export const investingProducts: InvestingProduct[] = [
   },
   {
     name: 'Robinhood self-directed cash account', kind: 'selfDirected', price: '$0 commissions on US-listed stocks and ETFs', period: 'US individual brokerage · app and web orders',
-    summary: 'Choose your own holdings through a cash brokerage account. Sale and transfer fees can apply.',
+    summary: 'Choose your own holdings. Fractional orders start at $1 for eligible stocks and ETFs. Check the ticker in the order preview.',
     service: 'A mainstream brokerage for choosing your own holdings. Stock sale proceeds can be traded again after settlement, normally one trading day. Margin borrowing requires a separate account type. NYC applicants need to be 18 or older, have a valid SSN and a qualifying residential address, and meet US citizenship, permanent residence or visa requirements.',
-    cost: 'Opening and account maintenance cost $0. Regulatory charges can apply to stock sales, and outgoing account transfers can carry a fee. The Gold membership is optional.',
+    cost: `Opening and account maintenance cost $0. Regulatory charges can apply to stock sales. Robinhood lists a $${robinhoodOutboundTransfer.fee} fee for full or partial outgoing brokerage transfers through ACATS. On a full transfer, Robinhood sells fractional shares and sends the cash later. On a partial transfer, the fractions stay in your Robinhood account. Gold is optional.`,
     question: 'How many of ten NYC volunteers would choose a proposed $5/month plan for explanations and alerts when a stock’s screening status is free? A no-payment pilot measures stated preference.',
     sources: [robinhoodFees, source('Robinhood trading and account charges', 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/'),
+      source('Robinhood · Fractional order eligibility', 'https://robinhood.com/us/en/support/articles/fractional-shares/'),
+      robinhoodOutboundTransfer.source,
       source('Robinhood cash and margin account rules', 'https://robinhood.com/us/en/support/articles/robinhood-accounts/'), robinhoodEligibility, screeningSource],
   },
   {
@@ -177,7 +194,16 @@ export const investingProducts: InvestingProduct[] = [
       source('S&P benchmark industry exclusions, November 2026', 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf#page=10')],
   },
   {
-    name: 'Robinhood Gold', kind: 'mainstream', price: '$5/month or $50/year', period: 'US membership terms',
+    name: hlalFund.name, kind: 'fund', price: `${hlalFund.expenseLabel} annual fund operating expenses`, period: 'September 30, 2026 summary prospectus',
+    summary: 'Wahed’s Nasdaq-listed ETF seeks to track the FTSE Shariah USA Index. Shares trade through brokers that offer the fund.',
+    service: 'The benchmark screens large- and mid-cap U.S. stocks in the FTSE USA Index for business activities and financial ratios, then weights eligible stocks by market capitalization. The index is reconstituted quarterly. The prospectus describes ongoing and annual checks and says Yasaar reviews index constituents for potential purification. Wahed publishes a per-share purification amount each quarter.',
+    cost: 'The annual expense ratio covers operating the fund. Brokerage charges and the bid–ask spread can add trading costs. Wahed’s managed account has a separate advisory fee schedule. Screening subscriptions charge for research and alerts.',
+    question: 'How do the FTSE screening rules and holdings compare with SPUS, and what purification figures does each fund publish?',
+    sources: [hlalFund.source, source('Wahed HLAL fund documents and quarterly purification amounts', 'https://www.wahed.com/hlal'),
+      source('FTSE Yasaar index ground rules, sections 4–5', 'https://www.lseg.com/content/dam/ftse-russell/en_us/documents/ground-rules/ftse-yasaar-global-equity-shariah-index-series-ground-rules.pdf#page=9')],
+  },
+  {
+    name: 'Robinhood Gold', kind: 'mainstream', cashExample: true, price: '$5/month or $50/year', period: 'US membership terms',
     summary: 'An optional brokerage membership with market data, eligible cash interest and margin features.',
     service: 'A premium brokerage membership for market data and other account features. The membership includes eligible cash interest and margin features to review separately.',
     cost: 'Twelve monthly payments total $60, or $50 on the annual plan. These are membership charges. Brokerage transaction fees can apply separately.',
@@ -209,6 +235,7 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
       question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
       sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
+    statenIslandInvestHalal,
     statenIslandFinancialEducation,
   ] },
   { title: 'What New York State respondents reported', findings: [
@@ -238,10 +265,10 @@ export const investingEvidence: InvestingEvidenceGroup[] = [
       finding: 'PRRI publishes county-level estimates of adult religious affiliation and reports a higher Muslim share in New York City than nationally. The estimates describe affiliation. Product use, investment account access and subscription demand require separate research.',
       question: 'Which opt-in channels would reach different boroughs and investor experience levels?',
       sources: [source('PRRI NYC demographic analysis', 'https://prri.org/spotlight/mapping-new-york-citys-religious-landscape-after-a-historic-mayoral-race/')] },
-    { title: 'Invested assets in a US Shariah-screened ETF', period: 'August 31, 2026 · Fund-wide',
-      finding: 'SPUS reported $3.136 billion in net assets in its SEC-filed holdings schedule. Assets reflect the fund as a whole, including changes in security prices. The filing gives no subscriber or borough breakdown.',
-      question: 'Which NYC investors already use funds like this, and what problems would a separate tool solve for them?',
-      sources: [source('SPUS schedule of investments (SEC EDGAR)', 'https://www.sec.gov/Archives/edgar/data/1742912/000200032426005927/spus-soi_83126.htm')] },
+    { title: 'Assets in two US Shariah-screened funds', period: 'August 31, 2026 · Fund-wide',
+      finding: 'SPUS reported $3.136 billion in net assets and HLAL reported $944.5 million on the same date. These amounts include changes in security prices. The filings give no subscriber or borough breakdown.',
+      question: 'When NYC volunteers already own a screened fund, what would they pay a separate tool to help them do?',
+      sources: fundHoldings.sources },
   ] },
 ];
 
@@ -306,12 +333,15 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
     `Sources checked ${investingReview.label}.`, investingCostNote,
     ...investingProductsFor(filter).flatMap(product => [
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
+      ...(product.renewal ? ['How to stop renewal', product.renewal] : []),
       product.question, ...exportSources(product.sources),
+      ...(product.cashExample ? ['Check uninvested cash · https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id] : []),
     ]),
     '', annualFeeHeading(balance), annualCostNote,
     ...annualComparisonFor(filter, balance).flatMap(row => [
       '', row.name + ' · ' + row.amount, row.basis, ...exportSources([row.source, ...(row.references ?? [])]),
     ]),
+    ...(['all', 'fund'].includes(filter) ? ['', formatFundHoldings()] : []),
     ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
   ].join('\n');
 }
@@ -322,7 +352,7 @@ export function investingResearchText(balance: AnnualBalance = defaultAnnualBala
     'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
-    '', 'What to check before launch', formatDividendPurification(), ...investingChecks.flatMap(findingLines),
+    '', 'What to check before launch', formatCashSettings(), formatDividendPurification(), ...investingChecks.flatMap(findingLines),
     'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');

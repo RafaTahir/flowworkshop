@@ -1,9 +1,17 @@
 .fs-pilot { max-width: 48rem; }
+.fs-language { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fs-language button {
+  min-height: 44px; padding-inline: .85rem; border: 1px solid var(--fe-line); border-radius: .5rem; background: white;
+}
+.fs-language button[aria-pressed="true"] { color: white; background: var(--fe-ink); border-color: var(--fe-ink); }
+.fs-voice-help { margin-block: .75rem; color: var(--fe-muted); }
+.fs-pilot:is([lang="bn"], [lang="ar"]) { line-height: 1.6; }
+.fs-pilot[lang="ar"] :is(h1, h2) { letter-spacing: normal; line-height: 1.35; }
 .fs-pilot .fs-prompt { font-size: clamp(2rem, 4vw, 3rem); margin-top: .65rem; }
 .fs-pilot .fs-options { display: grid; gap: .625rem; margin: 1.25rem 0 .75rem; }
 .fs-pilot .fs-option {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .75rem;
-  text-align: left; padding: .9rem 1rem; border: 1px solid var(--fe-line); border-radius: .5rem; background: white;
+  text-align: start; padding: .9rem 1rem; border: 1px solid var(--fe-line); border-radius: .5rem; background: white;
 }
 .fs-option strong, .fs-option small { display: block; }
 .fs-option small { margin-top: .2rem; color: var(--fe-muted); font-size: .9rem; }
@@ -24,4 +32,9 @@
 .fs-feedback:not(:empty) { margin-block: .75rem; }
 .fs-pilot .fs-copy { display: block; width: 100%; min-height: 12rem; padding: .75rem; border: 1px solid var(--fe-line); }
 .fs-pilot .fe-disclosure { margin-block: .6rem; }
+.fs-offer-example summary { min-height: 44px; align-content: center; cursor: pointer; }
+.fs-offer-example dl { margin: .75rem 0; }
+.fs-offer-example dt { font-weight: 650; }
+.fs-offer-example dt:not(:first-child) { margin-top: .7rem; }
+.fs-offer-example dd { margin: .2rem 0; }
 .fs-recruitment > summary { padding-block: .55rem; }

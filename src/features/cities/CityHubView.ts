@@ -1,0 +1,137 @@
+import { createElement as el, type ReactNode, type Ref } from 'react';
+import {
+  cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
+  type cityFlyoverMedia, type cityHubGuide,
+} from './cityHubPresentation.ts';
+import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
+
+export function CityHubPoster({ media, imageRef, onLoad }: {
+  media: ReturnType<typeof cityFlyoverMedia>;
+  imageRef?: Ref<HTMLImageElement>;
+  onLoad?: () => void;
+}) {
+  return el('picture', null,
+    el('source', { media: cityFlyoverMobile, srcSet: media.mobilePoster }),
+    el('img', { ref: imageRef, src: media.desktopPoster, alt: '', fetchpriority: 'high', onLoad }),
+  );
+}
+
+function sourceLinks(links: readonly CityHubLink[]) {
+  return links.length ? el('ul', { className: 'city-hub-source-links' },
+    links.map(link => el('li', { key: link.url }, el('a', { href: link.url }, link.title))),
+  ) : null;
+}
+
+function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: string }) {
+  return el('div', { className: 'city-hub-evidence' },
+    label && el('p', { className: 'city-hub-kicker' }, label),
+    el('h3', null, evidence.title),
+    el('p', null, evidence.reading),
+    el('p', { className: 'city-hub-meta' }, `${evidence.scope} · ${evidence.period}`),
+    evidence.limit && el('p', { className: 'city-hub-note' }, evidence.limit),
+    sourceLinks(evidence.sources),
+  );
+}
+
+function section(section: typeof cityHubSections[number], ...body: ReactNode[]) {
+  return el('section', { className: 'city-hub-section', 'aria-labelledby': section.id },
+    el('h2', { id: section.id, tabIndex: -1 }, section.title),
+    ...body,
+  );
+}
+
+export function CityHubView({ page, liveMedia }: {
+  page: NonNullable<ReturnType<typeof cityHubGuide>>;
+  liveMedia?: ReactNode;
+}) {
+  return el('div', { className: 'city-hub-shell' },
+    el('a', { className: 'city-hub-skip', href: '#' + cityHubMainId }, 'Skip to city guide'),
+    el('header', { className: 'city-hub-header' },
+      el('div', { className: 'city-hub-header-inner' },
+        el('a', { className: 'city-hub-brand', href: '/', 'aria-label': 'Flow home' }, 'Flow', el('span', { 'aria-hidden': true }, '.')),
+        el('nav', { 'aria-label': 'Main navigation' },
+          el('a', { href: '/#city-directory' }, 'Browse cities'),
+          el('a', { href: '/#/saved' }, 'Saved work'),
+        ),
+      ),
+    ),
+    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia)),
+  );
+}
+
+function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode) {
+  const { guide, media, plan, download, investing, starter, related } = page;
+  const [priorities, launch, overview, industries, sources] = cityHubSections;
+  return el('article', { className: 'city-hub' },
+    el('section', { className: 'city-hub-hero', 'aria-labelledby': 'city-hub-title' },
+      el('div', { className: 'city-hub-hero-content' },
+        el('h1', { id: 'city-hub-title' }, guide.heading),
+        el('p', null, guide.description),
+        el('div', { className: 'city-hub-hero-actions' },
+          el('a', { className: 'city-hub-button city-hub-primary', href: plan.url }, plan.title),
+          el('a', { className: 'city-hub-button city-hub-secondary', href: download.url, download: download.filename }, download.title),
+        ),
+        investing && el('a', { className: 'city-hub-hero-link', href: investing.url }, investing.title),
+      ),
+      liveMedia ?? el('div', { className: 'city-hub-art', 'aria-hidden': true }, el(CityHubPoster, { media })),
+    ),
+    el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
+      cityHubSections.map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
+    ),
+    el('div', { className: 'city-hub-body' },
+      section(priorities, el('div', { className: 'city-hub-disclosures' },
+        guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail' },
+          el('summary', null, el('strong', null, priority.title), el('span', null, priority.scope)),
+          el('div', { className: 'city-hub-detail-content' },
+            el('div', { className: 'city-hub-grid' },
+              cityHubPriorityEvidence(priority).map(({ label, evidence }) => el(Evidence, { key: label, label, evidence })),
+            ),
+            el('p', { className: 'city-hub-pilot' }, el('strong', null, 'Test the offer'), priority.test),
+            sourceLinks(priority.links ?? []),
+          ),
+        )),
+      )),
+      section(launch,
+        el('ol', { className: 'city-hub-phases' },
+          guide.phases.map(phase => el('li', { key: phase.day },
+            el('p', { className: 'city-hub-kicker' }, 'By day ' + phase.day),
+            el('h3', null, phase.title),
+            el('p', null, phase.action),
+            el('p', { className: 'city-hub-note' }, phase.outcome),
+            el('a', { href: cityHubPlanPath(guide.id, phase.day) }, `Open day ${phase.day} checklist`),
+          )),
+        ),
+        starter && el('a', { className: 'city-hub-inline-link', href: starter.path, download: starter.filename }, starter.label),
+      ),
+      section(overview,
+        el('p', null, guide.boundary),
+        el('div', { className: 'city-hub-grid' },
+          guide.overview.map(evidence => el(Evidence, { key: evidence.title, evidence })),
+        ),
+      ),
+      section(industries,
+        el('p', null, guide.industries.scope),
+        el('details', { className: 'city-hub-detail' },
+          el('summary', null, el('strong', null, guide.industries.heading), el('span', null, guide.industries.classification)),
+          el('div', { className: 'city-hub-detail-content' },
+            el('ul', { className: 'city-hub-categories' },
+              guide.industries.categories.map(category => el('li', { key: category.code },
+                category.url ? el('a', { href: category.url }, category.name) : category.name,
+                el('small', null, category.code),
+              )),
+            ),
+            guide.industries.directory && el('a', { className: 'city-hub-inline-link', href: guide.industries.directory.url }, guide.industries.directory.title),
+          ),
+        ),
+      ),
+      section(sources, el('ul', { className: 'city-hub-reference-list' },
+        cityHubSources(guide).map(source => el('li', { key: source.url },
+          el('a', { href: source.url }, source.title), el('small', null, source.publisher),
+        )),
+      )),
+      el('nav', { className: 'city-hub-related', 'aria-label': 'More from Flow' },
+        related.map(link => el('a', { key: link.url, href: link.url }, link.title)),
+      ),
+    ),
+  );
+}

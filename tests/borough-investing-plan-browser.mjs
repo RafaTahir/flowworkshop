@@ -1,4 +1,4 @@
-/** Verify the Queens atlas, investing checklist, and shared download against a built Flow app. */
+/** Verify borough investing plan handoffs, scoped progress and native blank downloads. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -6,13 +6,16 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const atlasPath = '/nyc/muslim-markets?borough=queens';
+const mapOrigin = atlasPath + '&layer=affiliation';
 const financePlan = '/#/entry/new-york?industry=52';
 const launchPlans = '/nyc/investing/launch-plans/';
 const queensPlan = launchPlans + 'queens';
+const statenPlan = launchPlans + 'staten-island';
 const legacyQueensPlan = financePlan + '&borough=queens';
 const queensPublicLink = 'https://flowworkshop.vercel.app' + queensPlan;
 const queensHeading = 'Queens halal investing launch plan';
 const filename = 'flow-nyc-queens-halal-investing-plan.txt';
+const statenFilename = 'flow-nyc-staten-island-halal-investing-plan.txt';
 const downloadPath = launchPlans + filename;
 const firstTask = 'Test free screening against the $5 option';
 const taskIds = ['customers', 'alternatives', 'requirements', 'pilot', 'results', 'decision'];
@@ -21,9 +24,10 @@ const browser = await chromium.launch({
   ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
 });
 
-async function withGuest(width, exercise, { javaScriptEnabled = true } = {}) {
+async function withGuest(width, exercise, { javaScriptEnabled = true, storageState } = {}) {
   const context = await browser.newContext({
     javaScriptEnabled, acceptDownloads: true, serviceWorkers: 'block', viewport: { width, height: 844 }, reducedMotion: 'reduce',
+    isMobile: width === 320, hasTouch: width === 320, storageState,
   });
   try {
     await context.route('**/*', route => {
@@ -53,15 +57,51 @@ async function progress(page, count) {
   assert.deepEqual(await Promise.all(tasks.map(task => task.getAttribute('aria-labelledby'))), taskIds.map(id => 'task-' + id));
 }
 
-async function captureDownload(page, control) {
-  const [file] = await Promise.all([page.waitForEvent('download'), control.click()]);
-  assert.equal(file.suggestedFilename(), filename);
+async function captureDownload(page, control, expectedFilename = filename) {
+  const activate = () => page.viewportSize().width === 320 ? control.tap() : control.press('Enter');
+  const [file] = await Promise.all([page.waitForEvent('download'), activate()]);
+  assert.equal(file.suggestedFilename(), expectedFilename);
   assert.equal(await file.failure(), null);
   return readFile(await file.path());
 }
 
-function downloadPlan(page) {
-  return captureDownload(page, page.getByRole('button', { name: 'Download plan', exact: true }));
+function downloadPlan(page, expectedFilename = filename) {
+  return captureDownload(page, page.getByRole('button', { name: 'Download plan', exact: true }), expectedFilename);
+}
+
+async function firstScreen(control) {
+  const box = await control.evaluate(node => {
+    const { top, right, bottom, left, width, height } = node.getBoundingClientRect();
+    return { top, bottom, left, right, hit: node.contains(document.elementFromPoint(left + width / 2, top + height / 2)) };
+  });
+  assert.ok(box.top >= -1 && box.left >= -1 && box.bottom <= 845 && box.right <= 321 && box.hit,
+    (await control.innerText()) + ' must be visible and tappable before scrolling: ' + JSON.stringify(box));
+  return box;
+}
+
+async function checkHandoff(page) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByText(/Download a 90-day checklist with local evidence, pilot steps and your current progress/).waitFor();
+  const download = page.getByRole('button', { name: 'Download plan', exact: true });
+  const change = page.getByRole('link', { name: 'Choose another borough', exact: true });
+  const jump = page.getByRole('button', { name: /^View next task/ });
+  assert.equal(await change.getAttribute('href'), launchPlans.slice(0, -1));
+  assert.equal(await page.getByRole('link', { name: 'Change industry', exact: true }).count(), 0);
+  if (page.viewportSize().width === 320) {
+    const primary = await firstScreen(download);
+    const switcher = await firstScreen(change);
+    const next = await firstScreen(jump);
+    assert.ok(primary.top <= switcher.top && switcher.bottom <= next.top,
+      'The download and borough switch must precede the next task');
+  } else {
+    await page.getByRole('link', { name: '‹ Home', exact: true }).focus();
+    for (const control of [download, page.getByRole('button', { name: 'Save plan' }),
+      page.getByRole('button', { name: 'Copy public link' }), change, jump]) {
+      await page.keyboard.press('Tab');
+      assert.ok(await control.evaluate(node => node === document.activeElement), 'Expected keyboard focus on ' + await control.innerText());
+    }
+  }
+  return { change, jump };
 }
 
 function queensAtlasLink(page) {
@@ -91,36 +131,26 @@ try {
   assert.equal(blankTasks[0], firstTask);
   assert.ok(blankText.includes('https://flowworkshop.vercel.app' + atlasPath));
 
-  await withGuest(320, async page => {
-    await page.goto(origin + queensPlan, { waitUntil: 'domcontentloaded' });
-    const main = page.getByRole('main');
-    await main.getByRole('heading', { level: 1, name: queensHeading, exact: true }).waitFor();
-    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), queensPublicLink);
-    for (const title of blankTasks) await main.getByText(title, { exact: true }).waitFor();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    const nativeDownload = main.getByRole('link', { name: 'Download the unfilled Queens plan', exact: true });
-    assert.equal(await nativeDownload.getAttribute('href'), downloadPath);
-    assert.equal(await nativeDownload.getAttribute('download'), filename);
-    assert.deepEqual(await captureDownload(page, nativeDownload), blank);
-  }, { javaScriptEnabled: false });
-
   let copiedPath;
-  await withGuest(390, async page => {
-    await page.goto(origin + atlasPath, { waitUntil: 'domcontentloaded' });
+  let savedState;
+  let blankStaten;
+  await withGuest(320, async page => {
+    await page.goto(origin + mapOrigin, { waitUntil: 'domcontentloaded' });
     const openQueens = queensAtlasLink(page);
     await openQueens.waitFor();
     assert.equal(new URL(await openQueens.getAttribute('href'), page.url()).href, origin + queensPlan);
-    await openQueens.click();
+    await openQueens.tap();
     await expectQueensPlan(page, 0);
+    await checkHandoff(page);
     assert.deepEqual(await downloadPlan(page), blank);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     await page.getByRole('button', { name: 'Save plan', exact: true }).click();
     const task = page.getByRole('checkbox', { name: firstTask, exact: true });
     const nextTask = page.getByRole('button', { name: /^View next task · By day 30 Test free screening against the \$5 option$/ });
-    await nextTask.press('Enter');
+    await nextTask.tap();
     assert.ok(await task.evaluate(control => control === document.activeElement));
-    await task.press('Space');
+    await task.tap();
     await progress(page, 1);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expectQueensPlan(page, 1);
@@ -144,7 +174,8 @@ try {
     copiedPath = recipient.pathname + recipient.search + recipient.hash;
 
     await page.getByRole('link', { name: 'Open the borough evidence', exact: true }).click();
-    await page.waitForURL(origin + atlasPath);
+    await page.waitForURL(origin + mapOrigin);
+    await page.getByRole('button', { name: 'Muslim affiliation', pressed: true, exact: true }).waitFor();
     await queensAtlasLink(page).click();
     await expectQueensPlan(page, 1);
 
@@ -154,6 +185,28 @@ try {
     const savedQueens = page.getByRole('link', { name: /Queens.*1 of 6 tasks complete/i });
     await savedQueens.click();
     await expectQueensPlan(page, 1);
+
+    await page.getByRole('link', { name: 'Choose another borough', exact: true }).tap();
+    await page.waitForURL(origin + launchPlans.slice(0, -1));
+    await page.getByRole('navigation', { name: 'Borough launch plans' }).getByRole('link', { name: 'Staten Island', exact: true }).tap();
+    await page.waitForURL(origin + statenPlan);
+    await progress(page, 0);
+    const { jump } = await checkHandoff(page);
+    blankStaten = await downloadPlan(page, statenFilename);
+    assert.match(blankStaten.toString(), /^Staten Island, New York City \/ Halal investing launch plan$/m);
+    assert.match(blankStaten.toString(), /\n0 of 6 tasks complete\n/);
+    await jump.tap();
+    const statenTask = page.getByRole('checkbox', { name: firstTask, exact: true });
+    assert.ok(await statenTask.evaluate(node => node === document.activeElement));
+    await statenTask.tap();
+    await progress(page, 1);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await progress(page, 1);
+    const updatedStaten = (await downloadPlan(page, statenFilename)).toString();
+    assert.match(updatedStaten, /\n1 of 6 tasks complete\n/);
+    assert.ok(updatedStaten.includes('[x] ' + firstTask));
+    assert.equal((updatedStaten.match(/^\[x\]/gm) ?? []).length, 1);
+    savedState = await page.context().storageState();
 
     for (const [path, heading] of [
       [financePlan, 'New York City'],
@@ -170,12 +223,38 @@ try {
     assert.equal(copiedPath, queensPlan);
     await page.goto(origin + copiedPath, { waitUntil: 'domcontentloaded' });
     await expectQueensPlan(page, 0);
+    const { jump } = await checkHandoff(page);
+    await page.keyboard.press('Enter');
+    const task = page.getByRole('checkbox', { name: firstTask, exact: true });
+    assert.ok(await task.evaluate(node => node === document.activeElement));
+    assert.ok(await jump.isVisible());
     await page.getByRole('button', { name: 'Save plan', exact: true, pressed: false }).waitFor();
     assert.deepEqual(await downloadPlan(page), blank);
     await page.goto(origin + legacyQueensPlan, { waitUntil: 'domcontentloaded' });
     await expectQueensPlan(page, 0);
   });
-  console.log('Queens atlas round trip, canonical and legacy sharing, isolated progress, and no-JS tasks and download passed.');
+  // Carry the two real saved checklists into a script-disabled visit. Both native files must stay blank.
+  await withGuest(320, async page => {
+    for (const [name, plan, file, expected] of [
+      ['Queens', queensPlan, filename, blank], ['Staten Island', statenPlan, statenFilename, blankStaten],
+    ]) {
+      await page.goto(origin + plan, { waitUntil: 'domcontentloaded' });
+      const main = page.getByRole('main');
+      await main.getByRole('heading', { level: 1, name: name + ' halal investing launch plan', exact: true }).waitFor();
+      assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://flowworkshop.vercel.app' + plan);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const nativeDownload = main.getByRole('link', { name: 'Download the unfilled ' + name + ' plan', exact: true });
+      assert.equal(await nativeDownload.getAttribute('href'), launchPlans + file);
+      assert.equal(await nativeDownload.getAttribute('download'), file);
+      await firstScreen(nativeDownload);
+      const contents = await captureDownload(page, nativeDownload, file);
+      assert.deepEqual(contents, expected);
+      const titles = [...contents.toString().matchAll(/^\[ \] (.+)$/gm)].map(match => match[1]);
+      assert.equal(titles.length, 6);
+      for (const title of titles) await main.getByText(title, { exact: true }).waitFor();
+    }
+  }, { javaScriptEnabled: false, storageState: savedState });
+  console.log('First-screen and keyboard borough downloads, next-task focus, saved Queens and Staten Island progress, atlas layer return and native blank files passed.');
 } finally {
   await browser.close();
 }

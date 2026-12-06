@@ -1,0 +1,152 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { releasedCities, cityHubPath } from '../data/cityReleases';
+import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
+import type { GlobeHandle } from './GlobeScene';
+import ErrorBoundary from './ErrorBoundary';
+import './GlobeLanding.css';
+
+const GlobeScene = lazy(() => import('./GlobeScene'));
+const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
+const cityIds = releasedCities.map(city => city.id);
+const regions = [...new Set(releasedCities.map(city => city.region))];
+const idle = () => {};
+
+function GraphicsUnavailable({ onFailure }: { onFailure: () => void }) {
+  useEffect(onFailure, [onFailure]);
+  return null;
+}
+
+export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?: boolean }) {
+  const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds, regions));
+  const [directory, setDirectory] = useState(directoryOpen || saved.directory);
+  const [layer, setLayer] = useState(saved.layer);
+  const [region, setRegion] = useState(saved.region ?? 'World');
+  const [ready, setReady] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const controls = useRef<GlobeHandle | null>(null);
+  const main = useRef<HTMLElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
+  const restore = useRef(saved.opener);
+  const onReady = useCallback(() => setReady(true), []);
+  const onUnavailable = useCallback(() => { setUnavailable(true); setDirectory(true); }, []);
+  const navigation = useMemo(() => ({
+    cities: releasedCities, href: cityHubPath, initialView: saved.view, onReady, onUnavailable,
+  }), [saved.view, onReady, onUnavailable]);
+
+  useEffect(() => {
+    if (directoryOpen) { setDirectory(true); details.current?.querySelector('summary')?.focus(); }
+  }, [directoryOpen]);
+
+  useEffect(() => {
+    const opener = restore.current;
+    if (!opener || (opener.source === 'marker' && !ready && !unavailable)) return;
+    const area = main.current;
+    if (!area) return;
+    const focusOrigin = () => {
+      if (document.activeElement !== document.body) return true;
+      const marker = area.querySelector<HTMLElement>(`a.globe-pin[data-city="${opener.city}"]`);
+      if (opener.source === 'marker' && !unavailable && marker?.getClientRects().length) {
+        marker.focus({ preventScroll: true });
+        return true;
+      }
+      if (opener.source === 'directory' || unavailable) {
+        if (!details.current) return false;
+        details.current.open = true;
+        const link = details.current.querySelector<HTMLElement>(`a[data-city="${opener.city}"]`);
+        if (!link) return false;
+        link.focus();
+        return true;
+      }
+      return false;
+    };
+    let frame = 0, attempts = 0;
+    const restoreFocus = () => {
+      if (focusOrigin()) { restore.current = undefined; return; }
+      if (++attempts < 50) frame = window.requestAnimationFrame(restoreFocus);
+      else { restore.current = undefined; details.current?.querySelector('summary')?.focus({ preventScroll: true }); }
+    };
+    frame = window.requestAnimationFrame(restoreFocus);
+    return () => cancelAnimationFrame(frame);
+  }, [ready, unavailable]);
+
+  function remember(opener: GlobeOpener) {
+    try {
+      history.replaceState({ ...history.state, flowGlobe: {
+        view: controls.current?.getView() ?? saved.view, layer, region,
+        directory: details.current?.open === true, opener,
+      } }, '');
+    } catch { /* Native navigation still works when history cannot be written. */ }
+  }
+  function openSpoken(text: string) {
+    const id = spokenGlobeCity(text, releasedCities);
+    if (id) { remember({ city: id, source: 'directory' }); window.location.assign(cityHubPath(id)); }
+    else { setFeedback('Choose a city below or say one city name again.'); details.current?.querySelector<HTMLElement>('nav a')?.focus(); }
+  }
+  function revealDirectory() {
+    setDirectory(true);
+    if (details.current) { details.current.open = true; details.current.querySelector('summary')?.focus(); }
+  }
+  function showRegion(name: string) {
+    if (name === 'World') controls.current?.reset();
+    else controls.current?.showRegion(name);
+    setRegion(name);
+  }
+
+  return <main className="globe-landing" ref={main} onClickCapture={event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
+    const city = link?.dataset.city;
+    if (link && city && cityIds.includes(city)) remember({ city, source: link.classList.contains('globe-pin') ? 'marker' : 'directory' });
+  }}>
+    <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
+    <header className="gl-header"><a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a></header>
+    <div className="gl-intro"><h1>Choose a city</h1><p>Open a city’s market research and launch plans.</p></div>
+    {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;
+        const key = event.key;
+        if (key === 'ArrowLeft' || key === 'ArrowRight') { event.preventDefault(); controls.current?.rotate(key === 'ArrowRight' ? 1 : -1); }
+        if (key === '+' || key === '=' || key === '-') { event.preventDefault(); controls.current?.zoom(key === '-' ? -1 : 1); }
+      }}>
+      <ErrorBoundary fallback={<GraphicsUnavailable onFailure={onUnavailable}/>}>
+        <Suspense fallback={<p role="status" className="gl-loading">Opening globe…</p>}>
+          <GlobeScene layer={layer} selected={null} region="All" spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
+            controlsRef={controls} navigation={navigation}/>
+        </Suspense>
+      </ErrorBoundary>
+    </div>}
+    <div className="gl-dock">
+      {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">
+        <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => controls.current?.rotate(-1)}><ChevronLeft/></button>
+        <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => controls.current?.rotate(1)}><ChevronRight/></button>
+        <button type="button" title="Zoom in" aria-label="Zoom in" disabled={!ready} onClick={() => controls.current?.zoom(1)}><Plus/></button>
+        <button type="button" title="Zoom out" aria-label="Zoom out" disabled={!ready} onClick={() => controls.current?.zoom(-1)}><Minus/></button>
+        <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>
+        <button type="button" title="Night lights" aria-label="Night lights" aria-pressed={layer === 'night'} onClick={() => setLayer(layer === 'day' ? 'night' : 'day')}>{layer === 'day' ? <Moon/> : <Sun/>}</button>
+      </div>}
+      <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
+        setDirectory(event.currentTarget.open); if (!event.currentTarget.open) setFeedback('');
+      }}>
+        <summary><List size={18}/>Browse cities<ArrowDown size={15}/></summary>
+        {directory && <div className="gl-city-list">
+          {unavailable && <p role="status">Choose a city to open its guide.</p>}
+          <nav aria-label="City guides">{releasedCities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}>
+            <span>{city.name}</span><ChevronRight size={16} aria-hidden="true"/>
+          </a>)}</nav>
+          {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
+            <span id="gl-regions-heading">Show on globe</span>
+            {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
+              onClick={() => showRegion(name)}>{name}</button>)}
+          </div>}
+          <ErrorBoundary fallback={<p>Choose a city above.</p>}>
+            <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
+          </ErrorBoundary>
+          {feedback && <p role="status">{feedback}</p>}
+        </div>}
+      </details>
+    </div>
+    <footer className="gl-credit"><Globe2 size={13} aria-hidden="true"/><a href="/globe/NASA-IMAGERY-CREDITS.txt" target="_blank" rel="noreferrer">NASA Earth imagery</a></footer>
+  </main>;
+}

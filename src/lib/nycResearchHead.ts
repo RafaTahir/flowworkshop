@@ -1,7 +1,8 @@
 import { getNycResearchHeadTags, getNycResearchMetadata } from './nycResearchMetadata.ts';
+import { getCityHubMetadata } from './cityHubMetadata.ts';
 
 export function updateNycResearchHead(route: string, doc: Document = document) {
-  for (const { tag, keyAttribute, key, valueAttribute, value } of getNycResearchHeadTags(getNycResearchMetadata(route))) {
+  for (const { tag, keyAttribute, key, valueAttribute, value } of getNycResearchHeadTags(getCityHubMetadata(route) ?? getNycResearchMetadata(route))) {
     const existing = doc.head.querySelector(`${tag}[${keyAttribute}="${key}"]`);
     if (!value) {
       existing?.remove();

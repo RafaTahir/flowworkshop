@@ -1,10 +1,12 @@
 import { GLOBE_CITIES } from '../data/globeCities';
 import { boroughPlanTitle, readPlanBorough } from '../features/entry/planBookmarks';
 import { getNycResearchMetadata } from './nycResearchMetadata';
+import { getCityHubMetadata } from './cityHubMetadata';
 
 const pages: Record<string, string> = {
   '/markets': 'Choose a market',
   '/saved': 'Saved work',
+  '/nyc': 'New York planning overview',
   '/nyc/sources': 'New York research sources',
   '/nyc/compare': 'Compare New York industries',
   '/client': 'Private client workspace',
@@ -21,8 +23,9 @@ const citySections: Record<string, string> = {
 };
 
 export function pageTitle(hash: string) {
-  const researchPage = getNycResearchMetadata(hash);
+  const researchPage = getCityHubMetadata(hash) ?? getNycResearchMetadata(hash);
   if (researchPage) return researchPage.title;
+  if (!hash || hash === '#/') return pages['/globe'] + ' · Flow';
   const path = hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '');
   let label = Object.prototype.hasOwnProperty.call(pages, path) ? pages[path] : '';
   if (!label) {

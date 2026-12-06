@@ -4,7 +4,7 @@ import { investorMobileTrading, investorParticipation, investorParticipationRead
 import { householdSpending } from '../nyc/householdSpending';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest';
 import { queensMuseumWorkshop } from '../nyc/queensMuseumWorkshop';
-import { schoolFoodExample } from '../nyc/schoolFoodPurchase';
+import { schoolFoodExample, schoolMealRequests } from '../nyc/schoolFoodPurchase';
 import { awardExample, buyerTools, goodsBuyerExample, procurementNotes, procurementReport } from './procurement';
 
 export const researchTopics = {
@@ -105,6 +105,10 @@ export const researchSources: Resource[] = [
     references: [...new Set([...procurementReport.references, ...goodsBuyerExample.sources])] },
   { topic: 'buyers', ...schoolFoodExample.source, scope: 'NYC Public Schools', period: schoolFoodExample.period,
     question: schoolFoodExample.title, limit: schoolFoodExample.reading },
+  { topic: 'buyers', ...schoolMealRequests.report, publisher: 'NYC Department of Education via NYC Council',
+    scope: 'NYC public school meals', period: 'FY 2026 school-year meals through December 31, 2025',
+    question: schoolMealRequests.title, limit: schoolMealRequests.reading + ' ' + schoolMealRequests.action,
+    references: [schoolMealRequests.source] },
   ...buyerTools.map(tool => ({ topic: 'buyers' as const, ...tool.source })),
   { topic: 'buyers', ...awardExample.source },
 ];

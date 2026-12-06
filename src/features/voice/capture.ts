@@ -51,17 +51,18 @@ interface RecognitionFactory {
   available?(options: { langs: string[]; processLocally: true }): Promise<string>;
 }
 
-export async function localRecognizer(): Promise<LocalRecognition | null> {
+export async function localRecognizer(language = 'en-US'): Promise<LocalRecognition | null> {
   const browser = window as Window & { SpeechRecognition?: RecognitionFactory; webkitSpeechRecognition?: RecognitionFactory };
   const Factory = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
   if (!Factory?.available) return null;
   try {
-    if (await Factory.available({ langs: ['en-US'], processLocally: true }) !== 'available') return null;
+    if (await Factory.available({ langs: [language], processLocally: true }) !== 'available') return null;
     const recognition = new Factory();
     if (!('processLocally' in recognition)) return null;
     recognition.processLocally = true;
     if (!recognition.processLocally) return null;
-    recognition.lang = 'en-US';
+    recognition.lang = language;
+    if (recognition.lang !== language) return null;
     recognition.continuous = false;
     recognition.interimResults = false;
     return recognition;

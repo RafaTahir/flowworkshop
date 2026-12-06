@@ -16,7 +16,7 @@ try {
     page.setDefaultNavigationTimeout(90000);
     page.on('pageerror', error => errors.push(error.message));
     const noOverflow = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width + ' px on ' + page.url());
-    await page.goto(base, {waitUntil:'domcontentloaded'});
+    await page.goto(base + '/#/nyc', {waitUntil:'domcontentloaded'});
     const open = page.getByRole('link',{name:'Open the New York market-entry plan',exact:true});
     await open.waitFor();
     assert.equal(await page.locator('input:visible,select:visible,textarea:visible').count(), 0);
@@ -63,7 +63,7 @@ try {
     await noOverflow();
     await page.getByRole('link',{name:'Open the industry evidence'}).click();
     await page.getByRole('heading',{name:'Finance and Insurance',exact:true}).waitFor();
-    const nonemployerButton = page.getByRole('button',{name:'Nonemployers',exact:true});
+    const nonemployerButton = page.getByRole('button',{name:'Businesses without paid employees',exact:true});
     await nonemployerButton.press('Enter');
     assert.equal(await nonemployerButton.getAttribute('aria-pressed'), 'true');
     const nonemployerTable = page.getByRole('region',{name:'Borough nonemployer table'});

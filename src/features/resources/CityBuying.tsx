@@ -1,6 +1,8 @@
 import { ArrowDownToLine, ArrowUpRight } from 'lucide-react';
 import { awardExample, buyerBriefDownloadPath, buyerBriefFilename, buyerTools, goodsBuyerExample, procurementReport, repeatPurchaseCheck } from './procurement';
-import { schoolFoodExample } from '../nyc/schoolFoodPurchase';
+import { schoolFoodExample, schoolMealRequests } from '../nyc/schoolFoodPurchase';
+import { atlasPath, defaultAtlasSelection } from '../nyc/boroughAtlasRoute';
+import { summerHalalMeals, summerHalalMealsFragment } from '../nyc/summerHalalMeals';
 import './resources.css';
 
 export default function CityBuying({ standalone = false }: { standalone?: boolean }) {
@@ -59,6 +61,17 @@ export default function CityBuying({ standalone = false }: { standalone?: boolea
       <p className="fr-buyer-period">{schoolFoodExample.period}</p>
       <p>{schoolFoodExample.reading}</p><p>{schoolFoodExample.action}</p>
       <a className="inline-flex min-h-11 items-center gap-1 font-semibold underline" href={schoolFoodExample.source.url} target="_blank" rel="noreferrer">{schoolFoodExample.source.title}<ArrowUpRight aria-hidden="true" size={15}/></a>
+      <h3 className="mt-4 font-semibold">{summerHalalMeals.title}</h3>
+      <p className="fr-buyer-period">{summerHalalMeals.period}</p>
+      <p>{summerHalalMeals.total} listed summer halal meal locations citywide. {summerHalalMeals.supplierCheck}</p>
+      <ul className="fr-buyer-links">
+        <li><a href={atlasPath({ ...defaultAtlasSelection, layer: 'schools' }) + '#' + summerHalalMealsFragment}>Explore halal school meals by borough</a></li>
+        {summerHalalMeals.sources.map(ref => <li key={ref.url}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a></li>)}
+      </ul>
+      <h3 className="mt-4 font-semibold">{schoolMealRequests.title}</h3>
+      <p>{schoolMealRequests.reading}</p><p>{schoolMealRequests.action}</p>
+      <ul className="fr-buyer-links">{[schoolMealRequests.report, schoolMealRequests.source].map(ref =>
+        <li key={ref.url}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a></li>)}</ul>
     </details>
     <details className="fr-history mx-1 mb-6">
       <summary>Check whether an agency buys repeatedly</summary>
@@ -70,7 +83,6 @@ export default function CityBuying({ standalone = false }: { standalone?: boolea
     </details>
     {standalone && <nav className="fe-crosslinks" aria-label="New York market research">
       <a href="/#/entry/new-york">Open the NYC action plan</a>
-      <a href="/nyc/muslim-markets?layer=schools">Explore halal school meals by borough</a>
     </nav>}
   </Container>;
 }

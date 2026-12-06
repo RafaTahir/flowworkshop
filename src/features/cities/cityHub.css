@@ -1,0 +1,191 @@
+.city-hub-shell {
+  --city-ink: #112c26;
+  --city-muted: #465b55;
+  --city-accent: #c8f18c;
+  --city-line: #ccdad1;
+  --city-surface: #fff;
+  --city-width: min(1180px, calc(100% - clamp(24px, 7vw, 96px)));
+  min-height: 100vh;
+  display: flow-root;
+  color: var(--city-ink);
+  background: #f7f9f5;
+  font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.city-hub { width: var(--city-width); margin: clamp(12px, 2.5vw, 32px) auto 0; }
+.city-hub-header { border-bottom: 1px solid var(--city-line); }
+.city-hub-header-inner, .city-hub-header nav { display: flex; align-items: center; gap: clamp(12px, 3vw, 30px); }
+.city-hub-header-inner { justify-content: space-between; width: var(--city-width); max-width: 100%; min-height: 62px; margin-inline: auto; }
+.city-hub-header a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: .9rem; font-weight: 650; text-decoration: none; }
+.city-hub-header a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.city-hub-header a.city-hub-brand { font-size: 1.85rem; font-weight: 740; letter-spacing: -.07em; }
+.city-hub-brand span { color: #267b52; }
+.city-hub-skip { position: fixed; top: 8px; left: 12px; z-index: 5; padding: 9px 13px; background: white; color: var(--city-ink); transform: translateY(-150%); }
+.city-hub-skip:focus { transform: none; }
+.city-hub-shell main:focus { outline: none; }
+
+.city-hub * { box-sizing: border-box; }
+.city-hub-shell :is(a, button, summary):focus-visible { outline: 3px solid #007751; outline-offset: 3px; }
+.city-hub a { color: #145d45; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.city-hub :is(h1, h2, h3, p) { margin: 0; }
+.city-hub h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); letter-spacing: -.045em; line-height: 1.2; scroll-margin-top: 1rem; }
+.city-hub h3 { font-weight: 720; font-size: 1.05rem; line-height: 1.3; }
+.city-hub :where(ul, ol) { margin: 0; }
+
+.city-hub-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(350px, 42vw, 500px);
+  overflow: hidden;
+  border-radius: 14px;
+  color: #fff;
+  background: #142e28;
+}
+
+.city-hub-art, .city-hub-art::after, .city-hub-art :is(picture, img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.city-hub-art { pointer-events: none; }
+.city-hub-art :is(img, video) { object-fit: cover; object-position: center; }
+.city-hub-art::after {
+  content: "";
+  background: linear-gradient(90deg, rgba(8, 28, 24, .97), rgba(8, 28, 24, .78) 41%, rgba(8, 28, 24, .13) 90%);
+}
+.city-hub-video { visibility: hidden; }
+.city-hub-video.is-visible { visibility: visible; }
+.city-hub-hero-content {
+  z-index: 1;
+  max-width: 695px;
+  padding: clamp(24px, 5.5vw, 76px);
+  padding-bottom: max(75px, 5.5vw);
+}
+.city-hub-hero h1 { font-size: clamp(2.15rem, 5.9vw, 4.9rem); letter-spacing: -.065em; line-height: .99; text-wrap: balance; }
+.city-hub-hero-content > p { max-width: 48ch; margin-top: 14px; color: #f2f6f3; font-size: clamp(.98rem, 2.1vw, 1.16rem); }
+.city-hub-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.city-hub a.city-hub-button, .city-hub-player-button, .city-hub-hero-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  font-weight: 680;
+  line-height: 1.25;
+}
+.city-hub a.city-hub-button, .city-hub-player-button {
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  text-decoration: none;
+}
+.city-hub-button svg, .city-hub-hero-link svg { flex-shrink: 0; }
+.city-hub a.city-hub-primary { background: var(--city-accent); color: var(--city-ink); }
+.city-hub a.city-hub-primary:hover { background: #deffaa; }
+.city-hub a.city-hub-secondary { background: #15332a; color: #fff; border-color: #80a28e; }
+.city-hub a.city-hub-secondary:hover, .city-hub-player-button:hover { background: #21483a; }
+.city-hub a.city-hub-hero-link { margin-top: 8px; color: #fff; text-decoration: underline; }
+.city-hub-hero :is(a, button):focus-visible { outline-color: #e1ffb7; }
+.city-hub-player {
+  position: absolute;
+  z-index: 2;
+  inset: auto 14px 14px auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 28px);
+}
+.city-hub-player-button { background: #142e28; color: #fff; border-color: #90af9f; white-space: nowrap; font: inherit; cursor: pointer; }
+.city-hub-player-error { color: #fff; background: #142e28; padding: 4px 7px; border-radius: 6px; font-size: .8rem; }
+
+.city-hub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--city-line);
+}
+.city-hub-tabs a, .city-hub-related a, .city-hub-inline-link, .city-hub-phases li > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+}
+.city-hub-tabs a, .city-hub-related a { text-decoration: none; }
+.city-hub-tabs a:hover, .city-hub-related a:hover { text-decoration: underline; }
+
+.city-hub-body { max-width: 1040px; margin-inline: auto; }
+.city-hub-section { padding-block: clamp(22px, 4vw, 43px); border-bottom: 1px solid var(--city-line); }
+.city-hub-section > :is(p, ol, div, ul, details) { margin-top: 13px; }
+.city-hub-section > p, .city-hub-note { color: var(--city-muted); }
+.city-hub-disclosures { display: grid; gap: 9px; }
+.city-hub-detail {
+  min-width: 0;
+  border: 1px solid var(--city-line);
+  border-radius: 8px;
+  background: var(--city-surface);
+}
+.city-hub-detail summary { padding: 11px 16px; min-height: 44px; cursor: pointer; }
+.city-hub-detail summary span { display: block; color: var(--city-muted); font-size: .9rem; }
+.city-hub-detail-content { padding: 0 clamp(12px, 2vw, 22px) 16px; }
+.city-hub-grid, .city-hub-phases {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+.city-hub-phases { padding: 0; list-style: none; }
+.city-hub-evidence, .city-hub-phases > li {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--city-line);
+  border-radius: 8px;
+  background: var(--city-surface);
+}
+.city-hub :is(.city-hub-evidence, .city-hub-phases li) p { margin-top: 6px; }
+.city-hub :is(.city-hub-evidence, .city-hub-phases li) .city-hub-kicker { margin: 0 0 5px; }
+.city-hub-kicker, .city-hub-meta { color: var(--city-muted); font-size: .86rem; font-weight: 650; }
+.city-hub-note, .city-hub-source-links { font-size: .91rem; }
+.city-hub-source-links { display: grid; gap: 4px; padding-left: 1.1rem; margin-top: 6px; }
+.city-hub .city-hub-pilot { padding: 12px 14px; margin-top: 12px; background: #edf4e8; border-radius: 7px; }
+.city-hub-pilot strong { display: block; }
+.city-hub-categories, .city-hub-reference-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 6px 12px;
+  padding: 0;
+  list-style: none;
+}
+.city-hub-categories li, .city-hub-reference-list li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 7px 10px;
+  border-left: 2px solid var(--city-line);
+  overflow-wrap: anywhere;
+}
+.city-hub :is(.city-hub-categories, .city-hub-reference-list) small { color: var(--city-muted); font-size: .82rem; }
+.city-hub-related { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 10px 0 24px; }
+
+@media (max-width: 720px) {
+  .city-hub-art::after {
+    background: linear-gradient(180deg, rgba(8, 28, 24, .06) 4%, rgba(8, 28, 24, .87) 50%, rgba(8, 28, 24, .97));
+  }
+  .city-hub-hero { align-items: end; }
+  .city-hub-hero-content { padding: 84px 16px 70px; }
+  .city-hub-hero-actions { gap: 8px; margin-top: 14px; }
+  .city-hub-tabs { gap: 0 13px; font-size: .9rem; }
+}
+
+@media print {
+  .city-hub-header, .city-hub-skip { display: none; }
+  .city-hub { width: 100%; margin: 0; }
+  .city-hub-hero { min-height: 0; color: #000; background: transparent; }
+  .city-hub-hero-content { padding: 0; }
+  .city-hub-hero-content > p { color: #000; }
+  .city-hub :is(.city-hub-art, .city-hub-player, .city-hub-tabs, .city-hub-hero-actions, .city-hub-hero-link) { display: none; }
+}

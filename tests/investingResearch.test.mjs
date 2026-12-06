@@ -6,11 +6,14 @@ import {
   investingProductsFor, investingResearchText, investingReview, spokenAnnualBalance,
 } from '../src/features/entry/investingResearchData.ts';
 import { nycBankingBarriers } from '../src/features/nyc/nycBankingBarriers.ts';
+import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
+import { fundHoldings, formatFundHoldings } from '../src/features/entry/fundHoldings.ts';
 
 test('spoken example balances accept one supported dollar amount', () => {
   for (const [answer, balance] of [
     ['Please show me twenty-five thousand dollars.', 25000], ['$10,000', 10000],
     ['use 25k', 25000], ['1 thousand', 1000], ['one thousand or ten thousand', null],
+    ['one hundred dollars', 100], ['a hundred dollars', 100], ['$100', 100], ['100 or 1000', null],
     ['one thousand percent', null], ['£1000', null], ['five hundred dollars', null],
   ]) assert.equal(spokenAnnualBalance(answer), balance, answer);
 });
@@ -25,6 +28,25 @@ test('product filters partition the comparison by service', () => {
     return matches;
   });
   assert.deepEqual(new Set(filtered), new Set(investingProducts));
+});
+
+test('HLAL appears as a brokerage-traded FTSE fund with the index rules and its own expense ratio', () => {
+  const funds = investingProductsFor('fund');
+  assert.deepEqual(funds.map(product => product.name), ['SPUS', 'HLAL']);
+  const hlal = funds[1];
+  assert.equal(hlal.period, 'September 30, 2026 summary prospectus');
+  assert.match(hlal.summary, /Nasdaq-listed ETF.*FTSE Shariah USA Index.*brokers that offer the fund/);
+  assert.match(hlal.service, /large- and mid-cap U\.S\. stocks in the FTSE USA Index.*business activities and financial ratios.*market capitalization/);
+  assert.match(hlal.service, /reconstituted quarterly.*ongoing and annual checks.*Yasaar.*potential purification.*per-share purification amount/);
+  assert.match(hlal.cost, /Brokerage charges and the bid–ask spread.*managed account has a separate advisory fee schedule.*Screening subscriptions/);
+  assert.equal(hlal.sources.some(source => source.url === 'https://www.wahed.com/hlal'), true);
+  assert.equal(hlal.sources.some(source => source.url.includes('ftse-yasaar-global-equity-shariah-index-series-ground-rules.pdf')), true);
+  for (const notes of [investingComparisonText('fund', 10000), investingResearchText(10000)]) {
+    assert.ok(notes.includes(`HLAL · ${investingFilters.fund}\n${hlal.price} · ${hlal.period}`));
+    assert.match(notes, /HLAL · \$50/);
+    assert.ok(notes.includes(hlal.sources[0].url));
+  }
+  assert.doesNotMatch(investingComparisonText('managed'), /^HLAL · /m);
 });
 
 test('speaking a service accepts one label or intent and leaves ambiguous requests undecided', () => {
@@ -64,6 +86,20 @@ test('comparison download keeps all visible price terms, questions, and primary 
   }
 });
 
+test('the two August holdings schedules use their own total net assets for the common-stock comparison', () => {
+  assert.deepEqual([...fundHoldings.rows, fundHoldings.combined], [
+    { company: 'NVIDIA', spus: '13.81%', hlal: '12.80%' },
+    { company: 'Apple', spus: '12.02%', hlal: '11.61%' },
+    { company: 'Microsoft', spus: '9.73%', hlal: '9.55%' },
+    { company: 'Three stocks combined', spus: '35.56%', hlal: '33.96%' },
+  ]);
+  const holdings = formatFundHoldings();
+  for (const filter of Object.keys(investingFilters)) {
+    assert.equal(investingComparisonText(filter, 100).includes(holdings), ['all', 'fund'].includes(filter));
+  }
+  assert.ok(holdings.includes('August 31, 2026') && fundHoldings.sources.every(source => holdings.includes(source.url)));
+});
+
 test('research download retains dated local and national evidence plus the regulatory sources', () => {
   const exported = investingResearchText();
   const findings = [...investingEvidence.flatMap(group => group.findings), ...investingChecks];
@@ -77,6 +113,14 @@ test('research download retains dated local and national evidence plus the regul
       assert.equal(new URL(source.url).protocol, 'https:');
     }
   }
+});
+
+test('the cash checklist follows its product in comparison downloads and is complete in the research download', () => {
+  const link = 'https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id;
+  for (const category of Object.keys(investingFilters)) {
+    assert.equal(investingComparisonText(category).includes(link), ['all', 'mainstream'].includes(category), category);
+  }
+  assert.equal(investingResearchText().split(formatCashSettings()).length, 2);
 });
 
 test('the prospective New York Fintech Week recruiting route stays with launch checks', () => {
@@ -225,11 +269,15 @@ test('screening comparison and full research preserve Zoya’s free baseline, pa
   assert.match(zoya.service, /read-only AI assistant connector launched November 12, 2026/);
   assert.match(zoya.service, /With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them\. Free trials exclude the connector/);
   assert.match(zoya.service, /In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker.*broker executes the trades.*assets stay in the brokerage account/);
+  assert.match(zoya.summary, /standard Robinhood connection is read-only/);
+  assert.match(zoya.question, /Robinhood Agentic Trading account from a desktop browser.*Zoya phone app/);
   for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
     for (const field of [zoya.price, zoya.period, zoya.service, investingReview.label]) assert.ok(notes.includes(field));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8455907-what-is-included-in-a-zoya-pro-subscription'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'));
+    assert.ok(notes.includes(zoya.question));
+    assert.ok(notes.includes('https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'));
     assert.ok(notes.includes('https://blog.zoya.finance/introducing-the-zoya-mcp/'));
     assert.ok(notes.includes('https://help.zoya.finance/en/articles/18355499-what-is-the-zoya-mcp'));
   }
@@ -245,6 +293,9 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   assert.match(cash.service, /Margin borrowing requires a separate account type/);
   assert.match(cash.service, /18 or older.*SSN.*residential address.*visa/);
   assert.match(cash.cost, /maintenance cost \$0.*Regulatory charges.*transfers/);
+  assert.match(cash.summary, /Fractional orders start at \$1 for eligible stocks and ETFs/);
+  assert.match(cash.cost, /\$100 fee for full or partial outgoing brokerage transfers through ACATS/);
+  assert.match(cash.cost, /full transfer.*sells fractional shares.*partial transfer.*fractions stay/);
   assert.match(cash.question, /how many of ten NYC volunteers would choose a proposed \$5\/month.*explanations and alerts.*stock’s screening status is free/i);
   assert.match(cash.question, /no-payment pilot measures stated preference/i);
   const exported = investingComparisonText('selfDirected');
@@ -254,6 +305,21 @@ test('self-directed clients can compare a mainstream cash brokerage with paid sc
   }
   assert.doesNotMatch(exported, /Robinhood Gold ·/);
   assert.ok(investingComparisonText('mainstream').includes('Robinhood Gold ·'));
+});
+
+test('screening downloads show how to stop each provider’s renewal and find its billing evidence', () => {
+  const [zoya, musaffa] = investingProductsFor('screening');
+  assert.match(zoya.renewal, /Billing via.*Apple, Google Play or Stripe.*Paid access.*billing cycle.*refund/);
+  assert.match(musaffa.renewal, /dashboard.*Apple Subscriptions.*prepaid periods.*one-year prepayment as nonrefundable/);
+  for (const [product, fragment] of [[zoya, '12003874-how-do-i-cancel'], [musaffa, 'Form-ADV-Part-2A.pdf#page=15']]) {
+    const citation = product.sources.find(ref => ref.url.includes(fragment));
+    assert.ok(citation);
+    for (const notes of [investingComparisonText('screening'), investingResearchText()]) {
+      assert.ok(notes.includes('How to stop renewal\n' + product.renewal));
+      assert.ok(notes.includes(citation.url));
+    }
+    assert.ok(!investingComparisonText('selfDirected').includes(product.renewal));
+  }
 });
 
 test('Manzil Trading distinguishes screened trading, brokerage custody and the New York adviser filing', () => {

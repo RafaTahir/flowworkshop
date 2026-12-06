@@ -60,6 +60,10 @@ const earlierDebtShare = 100 * earlier.debt / earlier.assets;
 const latestDebtShare = 100 * latest.debt / latest.assets;
 const marketValueDebtShare = 100 * latest.debt / latest.marketValue;
 const debtShareChange = latestDebtShare - earlierDebtShare;
+export const screeningDebtExample = {
+  debtMillions: latest.debt, assetsMillions: latest.assets,
+  earlierPercent: earlierDebtShare, latestPercent: latestDebtShare,
+} as const;
 const ruleChangeDebtShare = 100 * ruleChange.debtBillions / ruleChange.averageEquityBillions;
 const ruleChangeBufferLimit = ruleChange.updatedThreshold + ruleChange.bufferPoints;
 

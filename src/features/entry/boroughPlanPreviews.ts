@@ -5,5 +5,5 @@ export const boroughPlanPreviews: Record<AtlasBoroughId, string> = {
   brooklyn: 'Housing finance at the Habibi Tech Summit',
   manhattan: 'Stock screening at Baruch College',
   queens: 'Investing workshop at the Queens Museum',
-  'staten-island': 'College financial education',
+  'staten-island': 'Adviser-led halal investing in 2019',
 };

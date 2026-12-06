@@ -5,9 +5,19 @@ import { NYC_SECTOR_CODES } from '../src/features/nyc/sectorNames.ts';
 import { getCertifiedSupplierLookup } from '../src/features/nyc/certifiedSuppliers.ts';
 import { annualBalances, annualCostRows } from '../src/features/entry/investingAnnualCosts.ts';
 import { screeningExampleSources } from '../src/features/entry/screeningExample.ts';
+import { cashSettings } from '../src/features/entry/cashSettings.ts';
 
 const catalog = await publicCatalog();
 const source = pattern => catalog.find(entry => pattern.test(entry.url)).url;
+
+test('cash references retain the statement and cash-split pages in the source audit', () => {
+  for (const check of cashSettings.checks) {
+    for (const { url, title } of check.sources) {
+      const entry = catalog.find(item => item.url === url.split('#')[0]);
+      assert.ok(entry?.citations.some(item => item.catalog === 'Uninvested cash checklist' && item.url === url && item.title === title), title);
+    }
+  }
+});
 
 test('the screening sample cites official accounting, market-value and screening references', () => {
   for (const source of screeningExampleSources) {

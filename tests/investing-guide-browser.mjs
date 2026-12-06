@@ -9,8 +9,55 @@ const guide = origin + '/nyc/investing';
 const canonical = 'https://flowworkshop.vercel.app/nyc/investing';
 const researchFilename = 'flow-nyc-halal-investing-research.txt';
 const sections = { Products: 'fi-products', 'NYC demand': 'fi-demand', 'Launch checks': 'fi-checks' };
+const zoyaName = 'Zoya Pro';
+const musaffaName = 'Musaffa Premium';
+const cashAccountName = 'Robinhood self-directed cash account';
 const zoyaPrice = '$9.99 or $14.99 for one month';
-const zoyaSummary = 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers.';
+const zoyaReadOnly = 'A standard Robinhood connection is read-only.';
+const zoyaSummary = 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers. ' + zoyaReadOnly;
+const zoyaOrdering = [
+  'Link a dedicated Robinhood Agentic Trading account from a desktop browser first.',
+  'Once it syncs, select that account when entering an order in the Zoya phone app.',
+];
+const zoyaAccountSources = [
+  ['Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'],
+  ['Robinhood · Which account can an external app trade in?', 'https://robinhood.com/us/en/support/articles/agentic-trading-overview/'],
+];
+const zoyaRenewal = [
+  'In Zoya, open Explore → Settings and check “Billing via.”',
+  'Tap “Subscribed until…” to manage renewal through Apple, Google Play or Stripe.',
+  'Paid access runs through the current billing cycle.',
+];
+const zoyaRenewalSources = [
+  ['Zoya · Cancel a subscription', 'https://help.zoya.finance/en/articles/12003874-how-do-i-cancel-my-zoya-pro-subscription'],
+  ['Zoya · Identify your biller and request a refund', 'https://help.zoya.finance/en/articles/13134471-how-do-i-request-a-refund-for-my-zoya-pro-subscription'],
+];
+const musaffaRenewal = [
+  'For direct billing, manage your plan in the Musaffa dashboard.',
+  'For an Apple-billed purchase, open Apple Subscriptions.',
+  'Its terms exclude prepaid periods from automatic renewal, and its U.S. brochure lists the one-year prepayment as nonrefundable.',
+];
+const musaffaPrices = [
+  '$20/month or $200 prepaid for one year',
+  'The U.S. App Store lists Premium offers at $14.99 or $18 per month and $89.99 or $144.99 per year.',
+];
+const musaffaRenewalSources = [
+  ['Musaffa U.S. App Store purchases', 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968'],
+  ['Musaffa U.S. Premium fee in Form ADV, Item 5C', 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13'],
+  ['Musaffa · Manage a direct subscription', 'https://musaffa.com/pricing/'],
+  ['Musaffa · Renewal and cancellation terms, §5.5', 'https://musaffa.com/terms-of-use/'],
+  ['Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'],
+];
+const cashOrderMinimum = 'Fractional orders start at $1 for eligible stocks and ETFs.';
+const cashTransferTerms = [
+  '$100 fee for full or partial outgoing brokerage transfers through ACATS.',
+  'On a full transfer, Robinhood sells fractional shares and sends the cash later.',
+  'On a partial transfer, the fractions stay in your Robinhood account.',
+];
+const cashAccountSources = [
+  ['Robinhood · Fractional order eligibility', 'https://robinhood.com/us/en/support/articles/fractional-shares/'],
+  ['Robinhood · Outbound transfers and fees', 'https://robinhood.com/us/en/support/articles/transfer-stocks-out-of-your-robinhood-account/'],
+];
 const storeUrl = 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610';
 const customerPaths = {
   'Run a customer test': '/nyc/investing/pilot',
@@ -31,12 +78,22 @@ function cards(page) {
   return page.getByRole('list', { name: 'Product comparison', exact: true }).locator(':scope > li');
 }
 
-function zoya(page) {
-  return cards(page).filter({ has: page.getByRole('heading', { name: 'Zoya Pro', exact: true }) });
+function productCard(page, name) {
+  return cards(page).filter({ has: page.getByRole('heading', { name, exact: true }) });
 }
 
 function disclosure(card) {
   return card.locator('details > summary').filter({ hasText: /^Costs and sources for Zoya Pro$/ });
+}
+
+async function checkAccountGuidance(card, terms, sources) {
+  const text = await card.innerText();
+  for (const term of terms) assert.ok(text.includes(term), term);
+  for (const [name, url] of sources) {
+    const reference = card.getByRole('link', { name, exact: true });
+    await reference.waitFor();
+    assert.equal(await reference.getAttribute('href'), url);
+  }
 }
 
 async function withViewport(width, height, mobile, exercise, javaScriptEnabled = true) {
@@ -109,9 +166,10 @@ async function measureOverview(page, width, height) {
   assert.ok(cardCount > 1, 'All products must show multiple providers');
   assert.equal(await cards(page).locator('details:not([open])').count(), cardCount);
   assert.equal(await cards(page).locator('summary').count(), cardCount);
-  await zoya(page).getByRole('heading', { name: 'Zoya Pro', exact: true }).waitFor();
-  await zoya(page).locator('header').getByText(zoyaPrice, { exact: true }).waitFor();
-  await zoya(page).locator('header').getByText(zoyaSummary, { exact: true }).waitFor();
+  const zoya = productCard(page, zoyaName);
+  await zoya.getByRole('heading', { name: zoyaName, exact: true }).waitFor();
+  await zoya.locator('header').getByText(zoyaPrice, { exact: true }).waitFor();
+  await zoya.locator('header').getByText(zoyaSummary, { exact: true }).waitFor();
   const measure = await page.evaluate(() => {
     const absoluteTop = selector => Math.round(document.querySelector(selector).getBoundingClientRect().top + scrollY);
     const introBottom = Math.round(document.querySelector('.fi-intro').getBoundingClientRect().bottom + scrollY);
@@ -199,6 +257,10 @@ async function verifyCollapsedResearchDownload(page, exporter) {
   for (const passage of [...demandTitles, ...expected, '$0.0048 per share', '1.66% quarterly factor', 'estimated $0.13']) {
     assert.ok(research.includes(passage), `The research download must retain ${passage}`);
   }
+  for (const term of [zoyaReadOnly, ...zoyaOrdering, cashOrderMinimum, ...cashTransferTerms]) assert.ok(research.includes(term), term);
+  for (const [, url] of [...zoyaAccountSources, ...cashAccountSources]) assert.ok(research.includes(url), url);
+  for (const term of [...zoyaRenewal, ...musaffaPrices, ...musaffaRenewal]) assert.ok(research.includes(term), term);
+  for (const [, url] of [...zoyaRenewalSources, ...musaffaRenewalSources]) assert.ok(research.includes(url), url);
   return bytes;
 }
 
@@ -217,7 +279,7 @@ async function checkDividendExamples(page, withJavaScript) {
 try {
   await withViewport(390, 844, true, async page => {
     await measureOverview(page, 390, 844);
-    const card = zoya(page);
+    const card = productCard(page, zoyaName);
     const summary = disclosure(card);
     const store = card.getByRole('link', { name: 'US App Store prices', exact: true });
     await card.getByText('Costs to check', { exact: true }).waitFor({ state: 'hidden' });
@@ -226,6 +288,7 @@ try {
     await card.getByText('Costs to check', { exact: true }).waitFor();
     await card.getByText('Ask before choosing', { exact: true }).waitFor();
     await card.getByText(/\$119\.88 or \$179\.88 before tax/).waitFor();
+    await checkAccountGuidance(card, [zoyaReadOnly, ...zoyaOrdering], zoyaAccountSources);
     assert.equal(await store.getAttribute('href'), storeUrl);
     await page.keyboard.press('Tab');
     assert.equal(await store.evaluate(el => el === document.activeElement), true);
@@ -257,18 +320,29 @@ try {
     await expectDestination(page, 'NYC demand', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
     assert.equal(await cards(page).count(), 2);
-    await cards(page).getByRole('heading', { name: 'Musaffa Premium', exact: true }).waitFor();
-    assert.equal(await zoya(page).locator('details[open]').count(), 1);
+    const musaffa = productCard(page, musaffaName);
+    await musaffa.getByRole('heading', { name: musaffaName, exact: true }).waitFor();
+    const zoya = productCard(page, zoyaName);
+    assert.equal(await zoya.locator('details[open]').count(), 1);
+    assert.equal(await productCard(page, cashAccountName).count(), 0);
     await nav(page).getByRole('link', { name: 'Products', exact: true }).tap();
     await expectDestination(page, 'Products', query);
-    const summary = disclosure(zoya(page));
-    const store = zoya(page).getByRole('link', { name: 'US App Store prices', exact: true });
+    for (const [card, terms, sources] of [
+      [zoya, zoyaRenewal, zoyaRenewalSources],
+      [musaffa, [...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
+    ]) {
+      await card.getByText('How to stop renewal', { exact: true }).waitFor();
+      await checkAccountGuidance(card, terms, sources);
+    }
+    const summary = disclosure(zoya);
+    const store = zoya.getByRole('link', { name: 'US App Store prices', exact: true });
     await store.waitFor();
     await summary.tap();
     await store.waitFor({ state: 'hidden' });
     await summary.tap();
     await store.waitFor();
     assert.equal(await store.getAttribute('href'), storeUrl);
+    await checkAccountGuidance(zoya, [zoyaReadOnly, ...zoyaOrdering], zoyaAccountSources);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 321));
     await nav(page).getByRole('link', { name: 'Launch checks', exact: true }).tap();
     await expectDestination(page, 'Launch checks', query);
@@ -279,8 +353,23 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'Launch checks', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
+    await page.getByRole('button', { name: 'Self-directed', exact: true }).tap();
+    await page.waitForURL(url => url.searchParams.get('filter') === 'selfDirected');
+    await page.getByRole('button', { name: 'Self-directed', exact: true, pressed: true }).waitFor();
+    const cash = productCard(page, cashAccountName);
+    await cash.waitFor();
+    await cash.locator('header').getByText(cashOrderMinimum).waitFor();
+    await checkAccountGuidance(cash, [cashOrderMinimum, ...cashTransferTerms], cashAccountSources);
+    assert.equal(await zoya.count(), 0);
+    assert.equal(await productCard(page, 'Robinhood Gold').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 321));
     await page.goto(guide + '?filter=fund');
-    await page.getByRole('link', { name: 'See two dividend purification examples', exact: true }).tap();
+    for (const name of ['SPUS', 'HLAL']) {
+      const fund = cards(page).filter({ has: page.getByRole('heading', { name, exact: true }) });
+      const purification = fund.getByRole('link', { name: 'See two dividend purification examples', exact: true });
+      assert.equal(await purification.getAttribute('href'), '#fi-purification');
+      if (name === 'HLAL') await purification.tap();
+    }
     await page.waitForURL(guide + '?filter=fund#fi-purification');
     await checkDividendExamples(page, true);
     await page.reload();
@@ -303,6 +392,17 @@ try {
     const response = await page.goto(guide, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200);
     assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Run the static guide check against a built preview or Vercel');
+    for (const [name, terms, sources] of [
+      [zoyaName, [zoyaReadOnly, ...zoyaOrdering, 'How to stop renewal', ...zoyaRenewal], [...zoyaAccountSources, ...zoyaRenewalSources]],
+      [musaffaName, ['How to stop renewal', ...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
+      [cashAccountName, [cashOrderMinimum, ...cashTransferTerms], cashAccountSources],
+    ]) {
+      const summary = page.locator('details.flow-investing-product > summary').filter({ hasText: new RegExp('^' + name + '$') });
+      const card = summary.locator('..');
+      await summary.press('Enter');
+      await checkAccountGuidance(card, terms, sources);
+      await summary.press('Enter');
+    }
     const groups = await expectClosedDemandGroups(page);
     for (const group of await groups.all()) {
       const summary = group.locator('summary');

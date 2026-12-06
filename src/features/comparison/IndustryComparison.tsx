@@ -1,13 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { ChevronDown, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { NYC_CHECKED_ON, NYC_SECTORS, NYC_SOURCES } from '../nyc';
+import { NYC_SECTOR_NAMES, type NYCSectorCode } from '../nyc/sectorNames';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from '../entry/selection';
 import {
   boroughValue, comparisonContent, comparisonDownload, comparisonHref, comparisonPair,
   coverage, dataSources, differentCohorts, disclosure, measures, totalValue, type Measure,
 } from './comparison';
+import { comparisonStartingSector } from './comparisonRoute';
 import './comparison.css';
 
 type Side = 'left' | 'right';
@@ -15,19 +17,85 @@ const sides: readonly Side[] = ['left', 'right'];
 const metricChoices = Object.keys(measures) as Measure[];
 const sectorChoices = NYC_SECTORS.map(sector => ({ id: sector.code, label: sector.title }));
 
+function IndustryChoices({ side, excluded, selected, href, onClose, onFeedback }: {
+  side: Side;
+  excluded: NYCSectorCode;
+  selected?: NYCSectorCode;
+  href: (sector: NYCSectorCode) => string;
+  onClose?: () => void;
+  onFeedback: (message: string) => void;
+}) {
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  return <section id="comparison-choices" className="flow-compare-choices" aria-label={'Choose the ' + (side === 'left' ? 'first' : 'second') + ' industry'}
+    onKeyDown={event => { if (event.key === 'Escape') onClose?.(); }}>
+    {onClose && <button className="fe-small-link" type="button" onClick={onClose}>Close choices</button>}
+    <SpeakAnswer label="Speak an industry" onAnswer={text => {
+      const result = resolveSpokenChoice(text, sectorChoices);
+      const matching = result.choices.filter(choice => choice.id !== excluded);
+      const exact = NYC_SECTORS.find(sector => result.certain && matching[0]?.id === sector.code);
+      if (exact) {
+        onClose?.();
+        onFeedback('');
+        window.location.hash = href(exact.code);
+      } else {
+        setSuggestions(matching.map(choice => choice.id));
+        onFeedback(matching.length ? 'Tap the industry you meant.' : result.choices.length ? 'That industry is already in the comparison. Choose a different industry.' : 'No listed industry matched. Choose a tile or try speaking again.');
+      }
+    }}/>
+    {suggestions.length > 0 && <button type="button" className="fe-small-link" onClick={() => { setSuggestions([]); onFeedback(''); }}>Show all choices</button>}
+    <div>{NYC_SECTORS.filter(sector => sector.code !== excluded && (!suggestions.length || suggestions.includes(sector.code))).map(sector =>
+      <a key={sector.code} href={href(sector.code)} aria-current={selected === sector.code ? 'true' : undefined} onClick={event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        onClose?.();
+        onFeedback('');
+      }}>{sector.title}<small>NAICS {sector.code}</small></a>
+    )}</div>
+  </section>;
+}
+
 export default function IndustryComparison({ route }: { route: string }) {
+  const startingSector = comparisonStartingSector(route);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousStart = useRef<NYCSectorCode | null>(null);
+
+  useEffect(() => {
+    if (previousStart.current === startingSector) return;
+    const frame = requestAnimationFrame(() => {
+      previousStart.current = startingSector;
+      heading.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [startingSector]);
+
+  return startingSector
+    ? <StartingIndustryComparison key={startingSector} sector={startingSector} heading={heading}/>
+    : <CompleteIndustryComparison route={route} heading={heading}/>;
+}
+
+function StartingIndustryComparison({ sector, heading }: { sector: NYCSectorCode; heading: Ref<HTMLHeadingElement> }) {
+  const [feedback, setFeedback] = useState('');
+  const title = NYC_SECTOR_NAMES[sector];
+  return <article className="fe-wrap fe-page flow-comparison">
+    <a className="fe-back" href={'/nyc/industries/' + sector}>‹ {title} evidence</a>
+    <h1 ref={heading} tabIndex={-1}>Choose a second industry</h1>
+    <p className="fe-lede">Compare with {title} using payroll data across the five boroughs.</p>
+    <p role="status" className="fe-feedback">{feedback}</p>
+    <IndustryChoices side="right" excluded={sector}
+      href={right => comparisonHref({ left: sector, right, measure: 'establishments' })} onFeedback={setFeedback}/>
+  </article>;
+}
+
+function CompleteIndustryComparison({ route, heading }: { route: string; heading: Ref<HTMLHeadingElement> }) {
   const pair = useMemo(() => comparisonPair(route), [route]);
   const data = useMemo(() => comparisonContent(pair), [pair]);
   const [chooser, setChooser] = useState<Side | null>(null);
   const [feedback, setFeedback] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const triggers = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({});
   const { left, right, measure } = data;
 
   function closeChooser() {
     if (chooser) triggers.current[chooser]?.focus();
     setChooser(null);
-    setSuggestions([]);
   }
 
   function changeMeasure(value: Measure) {
@@ -43,7 +111,7 @@ export default function IndustryComparison({ route }: { route: string }) {
 
   return <article className="fe-wrap fe-page flow-comparison">
     <a className="fe-back" href="/nyc/industries">‹ New York industries</a>
-    <div className="fe-intro"><div><h1>Compare NYC industries</h1>
+    <div className="fe-intro"><div><h1 ref={heading} tabIndex={-1}>Compare NYC industries</h1>
       <p className="fe-lede">Compare payroll activity across the five boroughs, then choose a question to test with buyers.</p></div>
       <button className="fe-button fe-ink" type="button" onClick={download}><Download size={17} aria-hidden="true"/>Download comparison</button>
     </div>
@@ -52,37 +120,15 @@ export default function IndustryComparison({ route }: { route: string }) {
       {sides.map(side => <button type="button" key={side} className="flow-compare-selector"
         ref={node => { triggers.current[side] = node; }} aria-expanded={chooser === side}
         aria-controls={chooser === side ? 'comparison-choices' : undefined}
-        onClick={() => { setSuggestions([]); setFeedback(''); setChooser(current => current === side ? null : side); }}>
+        onClick={() => { setFeedback(''); setChooser(current => current === side ? null : side); }}>
         <span>{side === 'left' ? 'First industry' : 'Second industry'}</span>
         <strong>{data[side].brief.title}</strong><small>NAICS {pair[side]} · {data[side].brief.cohort}</small>
         <ChevronDown size={18} aria-hidden="true"/>
       </button>)}
     </div>
-    {chooser && <section id="comparison-choices" className="flow-compare-choices" aria-label={'Choose the ' + (chooser === 'left' ? 'first' : 'second') + ' industry'}
-      onKeyDown={event => { if (event.key === 'Escape') closeChooser(); }}>
-      <button className="fe-small-link" type="button" onClick={closeChooser}>Close choices</button>
-      <SpeakAnswer label="Speak an industry" onAnswer={text => {
-        const other = pair[chooser === 'left' ? 'right' : 'left'];
-        const result = resolveSpokenChoice(text, sectorChoices);
-        const matching = result.choices.filter(choice => choice.id !== other);
-        const exact = NYC_SECTORS.find(sector => result.certain && matching[0]?.id === sector.code);
-        if (exact) {
-          closeChooser(); setFeedback(''); window.location.hash = comparisonHref({ ...pair, [chooser]: exact.code });
-        } else {
-          setSuggestions(matching.map(choice => choice.id));
-          setFeedback(matching.length ? 'Tap the industry you meant.' : result.choices.length ? 'That industry is already in the comparison. Choose a different industry.' : 'No listed industry matched. Choose a tile or try speaking again.');
-        }
-      }}/>
-      {suggestions.length > 0 && <button type="button" className="fe-small-link" onClick={() => { setSuggestions([]); setFeedback(''); }}>Show all choices</button>}
-      <div>{NYC_SECTORS.filter(sector => sector.code !== pair[chooser === 'left' ? 'right' : 'left'] && (!suggestions.length || suggestions.includes(sector.code))).map(sector =>
-        <a key={sector.code} href={comparisonHref({ ...pair, [chooser]: sector.code })}
-          aria-current={pair[chooser] === sector.code ? 'true' : undefined} onClick={event => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            closeChooser();
-            setFeedback('');
-          }}>{sector.title}<small>NAICS {sector.code}</small></a>
-      )}</div>
-    </section>}
+    {chooser && <IndustryChoices key={chooser} side={chooser} excluded={pair[chooser === 'left' ? 'right' : 'left']}
+      selected={pair[chooser]} href={sector => comparisonHref({ ...pair, [chooser]: sector })}
+      onClose={closeChooser} onFeedback={setFeedback}/>}
 
     <section aria-labelledby="comparison-boroughs">
       <h2 id="comparison-boroughs">Payroll activity by borough</h2>

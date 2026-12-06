@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { paidPilotPaymentNote, paidPilotPaymentSource } from '../src/features/pilot/paidPilotGuide.ts';
-import { formatPaidPilotTerms, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
+import { formatPaidPilotTerms, paidPilotRehearsal, paidPilotSampleReceipt, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import {
   blankPaidPilotResults, formatPaidPilotResults, formatPaidPilotWorksheet,
   paidPilotArms, paidPilotChannels, paidPilotFields, paidPilotMethods, paidPilotMetrics,
@@ -197,4 +197,26 @@ test('results and the blank worksheet share cohort labels, methods and the payme
   for (const { label } of paidPilotFields) assert.equal(worksheet.split(label + ' · ________').length - 1, 2);
   for (const { title, url } of paidPilotTerms.sources) assert.ok(worksheet.includes(title + ' · ' + url));
   assert.throws(() => formatPaidPilotResults({ A: { paid: 2, qualified: 1 }, B: {} }, today), /cannot exceed/);
+});
+
+test('blank worksheets contain the fictional receipt and the expected cancellation outcome', () => {
+  const { receipt, notice, task, stopped, stoppedNextCharge } = paidPilotRehearsal;
+  assert.match(notice, /Fictional receipt in English.*No payment or pilot result/);
+  assert.equal(receipt.paid.value, '$5.00 on June 1, 2027');
+  assert.equal(receipt.next.value, '$5.00 on July 1, 2027');
+  assert.equal(receipt.deadline.value, 'July 1, 2027');
+  assert.equal(receipt.access.value, 'June 30, 2027');
+  assert.equal(stoppedNextCharge, 'None scheduled in this sample');
+  assert.match(stopped, /next charge is canceled.*through June 30, 2027/);
+  const stoppedReceipt = paidPilotSampleReceipt(true);
+  assert.deepEqual(stoppedReceipt.next, { label: 'Next charge', value: stoppedNextCharge });
+  assert.deepEqual(stoppedReceipt.deadline, { label: 'Renewal', value: 'Stopped' });
+  assert.deepEqual(stoppedReceipt.access, receipt.access);
+  assert.deepEqual(paidPilotSampleReceipt(false).deadline, { label: 'Cancel before', value: 'July 1, 2027' });
+  for (const borough of [undefined, 'queens']) {
+    const worksheet = formatPaidPilotWorksheet(borough);
+    for (const line of Object.values(receipt)) assert.ok(worksheet.includes(`${line.label} · ${line.value}`));
+    for (const line of [notice, task, stopped]) assert.ok(worksheet.includes(line));
+  }
+  assert.doesNotMatch(formatPaidPilotResults(blankPaidPilotResults()), /Fictional receipt/);
 });

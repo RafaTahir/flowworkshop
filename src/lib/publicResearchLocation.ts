@@ -6,6 +6,7 @@ import { industryMeasurePath, readIndustryMeasure } from '../features/nyc/sector
 import { getNycResearchMetadata } from './nycResearchMetadata';
 import { readPilotBorough } from '../features/pilot/screeningPilotRoute';
 import { readPaidPilotBorough } from '../features/pilot/paidPilotGuide';
+import { cityHubPath, readCityHubPath } from '../data/cityReleases.ts';
 
 /** Only these public routes have a corresponding static document on Vercel. */
 export function isPublicResearchPath(path: string) {
@@ -49,6 +50,12 @@ export function flowLocation(url: URL) {
   const fromFragment = hasRouteHash ? url.hash.slice(1).split('?') : null;
   const destination = fromFragment ? fromFragment[0].replace(/\/$/, '') : path;
   const params = new URLSearchParams(fromFragment ? fromFragment[1] : url.search);
+  const cityHub = readCityHubPath(destination);
+  if (cityHub) {
+    const address = cityHubPath(cityHub);
+    const anchor = !hasRouteHash && /^#[a-z][\w-]*$/i.test(url.hash) ? url.hash : '';
+    return { route: '#' + address, address: address + anchor };
+  }
   const borough = readBoroughInvestingPath(destination) ?? (fromFragment && destination === '/entry/new-york'
     ? readPlanBorough('new-york', params.get('industry') ?? '', params.get('borough')) : undefined);
   if (borough) {
@@ -73,6 +80,6 @@ export function flowLocation(url: URL) {
     return { route: '#' + address, address: address + anchor };
   }
   // Keep access links in the fragment when leaving a public research path.
-  if (hasRouteHash && isPublicResearchPath(path)) return { route: url.hash, address: '/' + url.hash };
+  if (hasRouteHash && (isPublicResearchPath(path) || readCityHubPath(path))) return { route: url.hash, address: '/' + url.hash };
   return { route: url.hash, address: url.pathname + url.search + url.hash };
 }

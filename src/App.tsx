@@ -1,9 +1,12 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import EntryExperience from './features/entry/EntryExperience';
 import { pageTitle } from './lib/pageTitle';
 import { updateNycResearchHead } from './lib/nycResearchHead';
 import { flowLocation, investingAtlasReturn, isPublicResearchPath } from './lib/publicResearchLocation';
+import { readCityHubPath } from './data/cityReleases';
 const GlobeHome = lazy(() => import('./components/GlobeHome'));
+const GlobeLanding = lazy(() => import('./components/GlobeLanding'));
+const CityHub = lazy(() => import('./features/cities/CityHub'));
+const EntryExperience = lazy(() => import('./features/entry/EntryExperience'));
 import { useMarketShortlist } from './hooks/useMarketShortlist';
 import MarketShortlistRecovery from './components/MarketShortlistRecovery';
 const ResearchWorkspace = lazy(() => import('./components/ResearchWorkspace'));
@@ -85,10 +88,15 @@ export default function App() {
       window.removeEventListener('popstate', navigate);
     };
   }, []);
-  if (!route || route === '#/' || /^#\/(entry|markets|saved|nyc|client)(?:[/?]|$)/.test(route)) {
-    return <EntryExperience route={route}/>;
+  if (!route || route === '#/' || route === '#/globe' || route === '#city-directory') {
+    return <>{recovery}<Suspense fallback={<WorkspaceLoading/>}><GlobeLanding directoryOpen={route === '#city-directory'}/></Suspense></>;
   }
-  if (route === '#city-directory' || route === '#/globe' || route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
+  const cityHub = readCityHubPath(route.slice(1));
+  if (cityHub) return <Suspense fallback={<WorkspaceLoading/>}><CityHub key={cityHub} cityId={cityHub}/></Suspense>;
+  if (/^#\/(entry|markets|saved|nyc|client)(?:[/?]|$)/.test(route)) {
+    return <Suspense fallback={<WorkspaceLoading/>}><EntryExperience route={route}/></Suspense>;
+  }
+  if (route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
     return <>{recovery}<Suspense fallback={<WorkspaceLoading/>}><GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} /></Suspense></>;
   }
   if (!route.startsWith('#/plan')) {

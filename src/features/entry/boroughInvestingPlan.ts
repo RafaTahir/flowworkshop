@@ -1,12 +1,15 @@
 import { atlasPath, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { boroughLayerNote, formatBoroughBrief } from '../nyc/boroughBrief.ts';
 import { formatNYCCellularOnly, getNYCAtlasBrief, NYC_CELLULAR_ONLY_LABEL, NYC_HOUSEHOLD_PERIOD, NYC_SOURCES } from '../nyc/index.ts';
+import { nycArabicFinancialCounseling } from '../nyc/nycArabicFinancialCounseling.ts';
 import { nycBankingBarriers } from '../nyc/nycBankingBarriers.ts';
 import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
+import { screeningFieldCardFor } from '../pilot/screeningFieldCards.ts';
 import { investingServiceChecks } from './investingResearchData.ts';
 import { screeningRuleChangeLink } from './screeningExample.ts';
+import { cashSettings } from './cashSettings.ts';
 import type { Finding, Phase } from './actionPlan.ts';
 
 const guide = 'https://flowworkshop.vercel.app/nyc/investing';
@@ -39,11 +42,12 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     action: 'Use the published program to understand the topics people encountered. Recruit your own opt-in sample.',
     source: event.source.title, url: event.source.url,
   }));
-  if (finance.localEvidence) {
-    const local = finance.localEvidence;
+  for (const local of finance.localEvidence) {
     findings.push({ title: local.title, reading: local.finding, period: local.period, gap: 'Demand for paid stock screening in ' + location + ' remains unmeasured.',
-      action: 'Ask volunteers which investing decision they last needed help with.', source: local.sources[0].title, url: local.sources[0].url });
+      action: local.question,
+      source: local.sources[0].title, url: local.sources[0].url, relatedSources: local.sources.slice(1) });
   }
+  if (borough === 'brooklyn') findings.push(nycArabicFinancialCounseling);
   findings.push({
     title: 'Muslim affiliation in ' + location, reading: affiliation.evidence[0], period: 'PRRI county estimates · 2023',
     gap: affiliation.limit, action: affiliation.question, source: affiliation.sources[1].title, url: affiliation.sources[1].url,
@@ -63,15 +67,19 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     'Compare products and fees · ' + guide + '#fi-products',
     'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
     screeningRuleChangeLink.title + ' · https://flowworkshop.vercel.app' + screeningRuleChangeLink.url,
+    'Check uninvested cash · ' + guide + '#' + cashSettings.id,
     'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
+    'Printable interview card in English · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough).path,
+    'Printable interview card in Bengali · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'bn').path,
+    'Printable interview card in Arabic · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'ar').path,
     'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '',
     'PRIMARY SOURCES',
     ...[screeningSource, ...investingServiceChecks.flatMap(check => check.sources), ...nycBankingBarriers.sources].map(source => source.title + ' · ' + source.url),
   ];
   const sectorDetail = [formatBoroughBrief(borough, 'finance'), '', ...planLinks,
-    ...(affiliation.localEvidence ? ['', affiliation.localEvidence.title, affiliation.localEvidence.period, affiliation.localEvidence.finding,
-      ...affiliation.localEvidence.sources.map(source => source.title + ' · ' + source.url)] : []),
+    ...affiliation.localEvidence.flatMap(local => ['', local.title, local.period, local.finding,
+      ...local.sources.map(source => source.title + ' · ' + source.url)]),
   ].join('\n');
   return { city: name + ', New York City', industry: 'Halal investing launch plan', phases, findings,
     contextCredits: ['Borough finance map · https://flowworkshop.vercel.app' + atlasPath({ borough, layer: 'finance' })], sectorDetail };
