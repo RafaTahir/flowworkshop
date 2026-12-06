@@ -92,7 +92,7 @@ const operatingYear = '2021 operations, published in the 2022 census';
 export const bangkokCityHub = {
   id: 'bangkok',
   name: 'Bangkok',
-  heading: 'Bangkok market-entry research',
+  heading: 'Bangkok market-entry guide',
   description: 'Choose a Bangkok district and plan a 90-day demand test for digital services, retail or food service.',
   boundary: 'Bangkok Metropolitan Administration covers 50 districts. Adjacent provinces in Greater Bangkok have their own authorities. Verify which district or municipality handles the actual address.',
   overview: [

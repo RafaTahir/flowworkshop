@@ -76,7 +76,7 @@ const londonSections = [
 export const londonCityHub = {
   id: 'london',
   name: 'London',
-  heading: 'London market-entry research',
+  heading: 'London market-entry guide',
   description: 'Choose a borough, compare local buyers and competitors, and plan a 90-day test for digital services, retail or food service.',
   boundary: 'Greater London contains 32 boroughs and the City of London. Confirm the local authority by postcode before applying premises rules. UK company rules and England business rates cover different geographies.',
   overview: [
