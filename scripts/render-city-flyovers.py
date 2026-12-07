@@ -1,4 +1,6 @@
-"""Render Flow's illustrated city flyovers with Blender.
+"""Render the original illustrated city studies with Blender.
+
+The city guides use the photographic assets built by render-city-photography.py.
 
 blender -b -t 3 --factory-startup --python scripts/render-city-flyovers.py -- CITY OUTPUT_DIR [--still]
 The output is an image sequence. Use an H.264 encoder to package it at 15 fps.

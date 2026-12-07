@@ -22,6 +22,7 @@ const asset = (id, variant, extension) => '/cities/flyovers/' + id + '-' + varia
 const playButton = page => page.getByRole('button', { name: 'Play flyover', exact: true });
 const pauseButton = page => page.getByRole('button', { name: 'Pause flyover', exact: true });
 const video = page => page.locator('video.city-hub-video');
+const photos = JSON.parse(await readFile(new URL('../src/features/cities/cityPhotography.json', import.meta.url), 'utf8'));
 
 async function openGuide(page, id, name) {
   const response = await page.goto(origin + path(id), { waitUntil: 'domcontentloaded' });
@@ -37,6 +38,43 @@ async function waitForPoster(page, id, variant) {
   }, asset(id, variant, 'webp'));
 }
 
+async function checkCredit(page, id) {
+  const photo = photos[id];
+  const credit = page.locator('figure.city-hub-photo > figcaption');
+  assert.ok(await credit.isVisible(), 'Credit remains visible without opening a disclosure');
+  assert.ok((await credit.innerText()).includes(photo.landmark), 'The photograph identifies its subject');
+  const source = credit.getByRole('link', { name: photo.author, exact: true });
+  assert.equal(await source.getAttribute('href'), photo.source);
+  const license = credit.locator('a[rel~="license"]');
+  assert.equal(await license.innerText(), photo.license);
+  assert.equal(await license.getAttribute('href'), photo.licenseUrl);
+}
+
+async function checkPhotoGeometry(page, layout) {
+  const photo = await page.locator('.city-hub-photo-frame').boundingBox();
+  const copy = await page.locator('.city-hub-hero-content').boundingBox();
+  const credit = await page.locator('.city-hub-photo-credit').boundingBox();
+  assert.ok(photo && copy && credit);
+  if (layout === 'desktop') {
+    const overlap = copy.x + copy.width - photo.x;
+    assert.ok(overlap >= copy.width * .25 && overlap <= copy.width * .60, 'The photo extends behind the text gradient');
+    assert.ok(photo.x + photo.width - copy.x - copy.width >= copy.width, 'At least half the hero remains clear of the text');
+    assert.ok(credit.x >= copy.x + copy.width - 1 && credit.y + credit.height <= photo.y + photo.height + 1,
+      'The credit stays on the image and clear of the text');
+  } else {
+    assert.ok(Math.abs(photo.width * 25 / 32 - photo.height) <= 1, 'Phone displays the full 32:25 frame');
+    assert.ok(credit.y >= photo.y + photo.height - 1 && copy.y >= credit.y + credit.height - 1,
+      'Phone shows its full photo, credit and guide in order');
+  }
+  const player = page.locator('.city-hub-player-button');
+  if (await player.count()) {
+    const box = await player.boundingBox();
+    assert.ok(box && box.x >= photo.x && box.y >= photo.y
+      && box.x + box.width <= photo.x + photo.width + 1
+      && box.y + box.height <= photo.y + photo.height + 1, 'Play control stays inside the media area');
+  }
+}
+
 async function checkNative() {
   const context = await browser.newContext({ ...phone, javaScriptEnabled: false, acceptDownloads: true });
   try {
@@ -44,6 +82,8 @@ async function checkNative() {
     for (const [id, name] of cities) {
       await openGuide(page, id, name);
       await waitForPoster(page, id, 'mobile');
+      await checkCredit(page, id);
+      await checkPhotoGeometry(page, 'mobile');
       assert.equal(await video(page).count(), 0);
       assert.equal(await playButton(page).count(), 0);
       const downloadLink = page.getByRole('link', { name: 'Download city guide', exact: true });
@@ -79,6 +119,8 @@ async function checkDesktopAutoplay() {
     assert.deepEqual(clips, []);
     releasePoster();
     await waitForPoster(page, 'singapore', 'desktop');
+    await checkCredit(page, 'singapore');
+    await checkPhotoGeometry(page, 'desktop');
     await page.locator('.city-hub-video.is-visible').waitFor();
     await pauseButton(page).focus();
     await page.keyboard.press('Space');
@@ -112,6 +154,7 @@ async function checkPhonePreferences() {
       await openGuide(page, 'kuala-lumpur', 'Kuala Lumpur');
       await waitForPoster(page, 'kuala-lumpur', 'mobile');
       await playButton(page).waitFor();
+      await checkPhotoGeometry(page, 'mobile');
       assert.equal(await video(page).getAttribute('src'), null);
       if (preference === 'motion') {
         await playButton(page).tap();

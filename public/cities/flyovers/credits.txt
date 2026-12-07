@@ -1,58 +1,68 @@
-FLOW CITY FLYOVERS
+FLOW · CITY PHOTOGRAPHY
 
-The background films and stills are original illustrated Blender renderings.
-Flow modeled simplified landmark silhouettes and surrounding buildings for
-these views. The surrounding blocks are illustrative. The views do not use
-satellite tile recordings, third-party photographs or purchased meshes.
+The city posters and silent films use the photographs credited below. Flow cropped and resized each photograph for desktop and mobile, estimated relative depth, and animated a short camera move through projected photographic points. Observed buildings and scenery come from one camera position per city.
 
-Landmark design references
+Each adapted poster and film is offered under the license listed with its source photograph. CC0 dedications apply to the source and to Flow’s contributions to those media. These media licenses are separate from the rest of the application.
 
-New York City:
-Empire State Building · Architecture and Design
-https://www.esbnyc.com/about/architecture-design
-New York City Landmarks Preservation Commission · Chrysler Building
-https://s-media.nyc.gov/agencies/lpc/lp/0992.pdf
+New York City
+Empire State Building, Midtown Manhattan
+Original photograph: Empire State Building illuminated at night aerial view Manhattan
+Photographer: SebastianBlumeArt
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Empire_State_Building_illuminated_at_night_aerial_view_Manhattan.jpg
+License for this photograph, adapted stills and clips: CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
 
-Singapore:
-Marina Bay Sands · Architecture of Marina Bay Sands
-https://www.marinabaysands.com/guides/exceptional-experiences/marina-bay-sands-architecture.html
+Singapore
+Marina Bay Sands, Helix Bridge and ArtScience Museum
+Original photograph: Puente Helix, museo ArtScience y hotel Marina Bay Sands, Marina Bay, Singapur, 2023-08-17, DD 67-69 HDR
+Photographer: Diego Delso, delso.photo
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Puente_Helix,_museo_ArtScience_y_hotel_Marina_Bay_Sands,_Marina_Bay,_Singapur,_2023-08-17,_DD_67-69_HDR.jpg
+License for this photograph, adapted stills and clips: CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
 
-Kuala Lumpur:
-Petronas Twin Towers · Design and Structure
-https://www.petronastwintowers.com.my/the-towers/design-structure/
-Dewan Bandaraya Kuala Lumpur · Development Control, iconic landmarks
-https://ppkl.dbkl.gov.my/wp-content/uploads/2025/06/1.-VOLUME-1-PART-1_DEVELOPMENT-CONTROL_.pdf#page=108
+Kuala Lumpur
+Petronas Twin Towers
+Original photograph: Kuala Lumpur Skyline at dusk 1
+Photographer: Walkerssk
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Kuala_Lumpur_Skyline_at_dusk_1.jpg
+License for this photograph, adapted stills and clips: CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
 
-London:
-Tower Bridge · Bridge engineering
-https://www.towerbridge.org.uk/stories/what-type-of-bridge-is-tower-bridge
-Speirs Major · 30 St Mary Axe
-https://speirsmajor.com/projects/410/30-st-mary-s-axe
+London
+Palace of Westminster and Elizabeth Tower
+Original photograph: Palace of Westminster and Big Ben viewed from Westminster Bridge
+Photographer: APK
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_and_Big_Ben_viewed_from_Westminster_Bridge.jpg
+License for this photograph, adapted stills and clips: CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
 
-Bangkok:
-Tourism Authority of Thailand · Wat Arun
-https://www.tourismthailand.org/Promotions/65/wat-arun-or-temple-of-dawn-is-located-along-with-chao-phraya-river
-The Grand Palace · Precinct plan, including Phra Sri Rattana Chedi
-https://www.royalgrandpalace.th/download/plan_v_2025_eng.pdf
+Bangkok
+Wat Arun on the Chao Phraya River
+Original photograph: Wat Arun in the Evening
+Photographer: IPhi044
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Wat_Arun_in_the_Evening.jpg
+License for this photograph, adapted stills and clips: CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
 
-Manila:
-Intramuros Administration · Manila Cathedral and Fort Santiago site directory
-https://intramuros.gov.ph/sites-museums/
-Intramuros Administration · Fort Santiago gate
-https://intramuros.gov.ph/fs/
+Manila
+Rizal Monument, Rizal Park
+Original photograph: Rizal Monument (Manila, 2024)
+Photographer: Ernest Malsin
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Rizal_Monument_(Manila,_2024).jpg
+License for this photograph, adapted stills and clips: CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
 
-Jakarta:
-Jakarta Provincial Government · Monumen Nasional and Istiqlal Mosque
-https://www.jakarta.go.id/index.php/landmark-jakarta
+Jakarta
+Jakarta History Museum, Fatahillah Square
+Original photograph: Batavia City Hall (Jakarta History Museum) Fatahillah Square (2025) - img 01
+Photographer: Chainwit.
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Batavia_City_Hall_(Jakarta_History_Museum)_Fatahillah_Square_(2025)_-_img_01.jpg
+License for this photograph, adapted stills and clips: CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
 
-Ho Chi Minh City:
-Bitexco · Bitexco Financial Tower
-https://bitexco.com.vn/en/project/bitexco-financial-tower/
-Atkins · Landmark 81 case study
-https://www.atkinsrealis.com/~/media/Files/A/atkinsrealis/download-centre/en/case-study/landmark-case-study.pdf
+Ho Chi Minh City
+Saigon Central Post Office
+Original photograph: Central Post Office, Ho Chi Minh City
+Photographer: alex.ch
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Central_Post_Office,_Ho_Chi_Minh_City.jpg
+License for this photograph, adapted stills and clips: CC BY 2.0 · https://creativecommons.org/licenses/by/2.0/
 
-Sydney:
-Sydney Opera House · The spherical solution
-https://www.sydneyoperahouse.com/our-story/the-spherical-solution
-Transport for NSW · Sydney Harbour Bridge Conservation Management Plan
-https://www.transport.nsw.gov.au/system/files/media/documents/2023/sydney-harbour-bridge-conservation-management-plan_0.pdf#page=133
+Sydney
+Sydney Harbour Bridge and Opera House
+Original photograph: Sydney Harbour including Harbour bridge and Opera House
+Photographer: Gibrate1
+Photograph and license record: https://commons.wikimedia.org/wiki/File:Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg
+License for this photograph, adapted stills and clips: CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
