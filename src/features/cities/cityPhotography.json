@@ -1,0 +1,216 @@
+{
+  "new-york": {
+    "landmark": "Empire State Building, Midtown Manhattan",
+    "author": "SebastianBlumeArt",
+    "source": "https://commons.wikimedia.org/wiki/File:Empire_State_Building_illuminated_at_night_aerial_view_Manhattan.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "676b9b188240ba8de99575b651cd1c1ec057f34830191b00690852a33332ebff",
+    "framing": {
+      "desktop": [
+        0.51,
+        0.48,
+        0.96
+      ],
+      "mobile": [
+        0.51,
+        0.48,
+        0.95
+      ]
+    },
+    "direction": -1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Empire_State_Building_illuminated_at_night_aerial_view_Manhattan.jpg",
+    "relief": 0.34,
+    "smoothDepth": 0.012
+  },
+  "singapore": {
+    "landmark": "Marina Bay Sands, Helix Bridge and ArtScience Museum",
+    "author": "Diego Delso, delso.photo",
+    "source": "https://commons.wikimedia.org/wiki/File:Puente_Helix,_museo_ArtScience_y_hotel_Marina_Bay_Sands,_Marina_Bay,_Singapur,_2023-08-17,_DD_67-69_HDR.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "abd92e27e7fb1b3b97b071de7fb22d6de781eb4e2b9e9c2805deab1d58b22e1f",
+    "framing": {
+      "desktop": [
+        0.53,
+        0.5,
+        1
+      ],
+      "mobile": [
+        0.6,
+        0.5,
+        0.99
+      ]
+    },
+    "direction": -1,
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Puente_Helix%2C_museo_ArtScience_y_hotel_Marina_Bay_Sands%2C_Marina_Bay%2C_Singapur%2C_2023-08-17%2C_DD_67-69_HDR.jpg/3840px-Puente_Helix%2C_museo_ArtScience_y_hotel_Marina_Bay_Sands%2C_Marina_Bay%2C_Singapur%2C_2023-08-17%2C_DD_67-69_HDR.jpg",
+    "relief": 0.45,
+    "smoothDepth": 0.012
+  },
+  "kuala-lumpur": {
+    "landmark": "Petronas Twin Towers",
+    "author": "Walkerssk",
+    "source": "https://commons.wikimedia.org/wiki/File:Kuala_Lumpur_Skyline_at_dusk_1.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "fa977d5e69d626244669d517e8b90476a05eca8016762457ad37ace46daa29ac",
+    "framing": {
+      "desktop": [
+        0.37,
+        0.48,
+        0.985
+      ],
+      "mobile": [
+        0.37,
+        0.48,
+        0.98
+      ]
+    },
+    "direction": -1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Kuala_Lumpur_Skyline_at_dusk_1.jpg",
+    "relief": 0.25,
+    "smoothDepth": 0.012
+  },
+  "london": {
+    "landmark": "Palace of Westminster and Elizabeth Tower",
+    "author": "APK",
+    "source": "https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_and_Big_Ben_viewed_from_Westminster_Bridge.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "2c11c6f0030a03bc17ca93db0eb72a9c1af81fd1d33521c1ce3949b96c28c0c6",
+    "framing": {
+      "desktop": [
+        0.61,
+        0.5,
+        1
+      ],
+      "mobile": [
+        0.74,
+        0.5,
+        1
+      ]
+    },
+    "direction": -1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/9/99/Palace_of_Westminster_and_Big_Ben_viewed_from_Westminster_Bridge.jpg",
+    "relief": 0.2
+  },
+  "bangkok": {
+    "landmark": "Wat Arun on the Chao Phraya River",
+    "author": "IPhi044",
+    "source": "https://commons.wikimedia.org/wiki/File:Wat_Arun_in_the_Evening.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Wat_Arun_in_the_Evening.jpg",
+    "sha256": "6719239b47b70690637084850ed4ecd1c5c65ad6fc165584e0af6cff665f5f7d",
+    "framing": {
+      "desktop": [
+        0.43,
+        0.49,
+        0.95
+      ],
+      "mobile": [
+        0.42,
+        0.49,
+        0.97
+      ]
+    },
+    "direction": 1,
+    "relief": 0.42
+  },
+  "manila": {
+    "landmark": "Rizal Monument, Rizal Park",
+    "author": "Ernest Malsin",
+    "source": "https://commons.wikimedia.org/wiki/File:Rizal_Monument_(Manila,_2024).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "6d76de3b0a3e71ff04dcaf0208f6746a33c1ed954c76dfb65db537e45a5611b9",
+    "framing": {
+      "desktop": [
+        0.5,
+        0.5,
+        0.65
+      ],
+      "mobile": [
+        0.5,
+        0.5,
+        0.65
+      ]
+    },
+    "direction": 1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Rizal_Monument_%28Manila%2C_2024%29.jpg",
+    "relief": 0.42,
+    "smoothDepth": 0.012
+  },
+  "jakarta": {
+    "landmark": "Jakarta History Museum, Fatahillah Square",
+    "author": "Chainwit.",
+    "source": "https://commons.wikimedia.org/wiki/File:Batavia_City_Hall_(Jakarta_History_Museum)_Fatahillah_Square_(2025)_-_img_01.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "d381d694287523b1110c804716aaccaea57f9a81e203de957f87433a560da3c2",
+    "framing": {
+      "desktop": [
+        0.48,
+        0.57,
+        0.98
+      ],
+      "mobile": [
+        0.48,
+        0.57,
+        0.98
+      ]
+    },
+    "direction": -1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/44/Batavia_City_Hall_%28Jakarta_History_Museum%29_Fatahillah_Square_%282025%29_-_img_01.jpg",
+    "relief": 0.52,
+    "smoothDepth": 0.012
+  },
+  "ho-chi-minh-city": {
+    "landmark": "Saigon Central Post Office",
+    "author": "alex.ch",
+    "source": "https://commons.wikimedia.org/wiki/File:Central_Post_Office,_Ho_Chi_Minh_City.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "4dce6d76d10c6e34e5c77b63a68dcea6ad636f6ec40c39e3d63490d43948732a",
+    "framing": {
+      "desktop": [
+        0.52,
+        0.5,
+        0.86
+      ],
+      "mobile": [
+        0.52,
+        0.5,
+        0.86
+      ]
+    },
+    "direction": 1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/30/Central_Post_Office%2C_Ho_Chi_Minh_City.jpg",
+    "relief": 0.4,
+    "smoothDepth": 0.012
+  },
+  "sydney": {
+    "landmark": "Sydney Harbour Bridge and Opera House",
+    "author": "Gibrate1",
+    "source": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "cbb5ce7c9bf40d8c96595f67a70641c26ad428fc908884e0b076e5b476df0508",
+    "framing": {
+      "desktop": [
+        0.51,
+        0.53,
+        0.98
+      ],
+      "mobile": [
+        0.52,
+        0.53,
+        0.98
+      ]
+    },
+    "direction": 1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg",
+    "relief": 0.23,
+    "smoothDepth": 0.012
+  }
+}
