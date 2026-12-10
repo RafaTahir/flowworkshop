@@ -63,3 +63,8 @@ Reproduce the June employment snapshot with `node --experimental-strip-types scr
 Record each verified improvement and the next research action between sessions. No unattended schedule is configured.
 
 The next commercial evidence comes from customers who choose to pay for a screening subscription. A facilitator can compare two opt-in cohorts in one browser tab and download the results. The private workspace additionally supports saved client comparisons and targets when configured. Keep unknowns blank until the client has observations. Continue checking provider prices, borough-level evidence and subscription regulations against dated sources.
+# Pricing and the Market Decision Workbook
+
+The public [pricing and comparison page](https://flowworkshop.vercel.app/pricing) includes a free example and lets visitors compare two of the 24 cities. The paid product is a four-sheet editable workbook for one city pair at US$39 before applicable tax. The site shows the sample while checkout is unavailable.
+
+The [commercial model](docs/FLOW_COMMERCIAL_PLAN.md) explains the customer, offer and unit economics. The [merchant setup guide](docs/workbook-checkout.md) covers Stripe onboarding, Vercel settings, verified delivery and recovery. Regenerate the downloadable example after changing its source findings with `node --experimental-strip-types scripts/write-workbook-sample.mjs`.

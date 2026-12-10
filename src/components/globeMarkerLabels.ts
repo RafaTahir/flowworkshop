@@ -22,7 +22,7 @@ export function globeMarkerLabels(host: HTMLElement, getZoom: () => number) {
         y: rect.top + rect.height / 2 - bounds.top, width: label.offsetWidth, height: label.offsetHeight,
       }];
     });
-    const obstructions = Array.from(landing?.querySelectorAll('.gl-brand, .gl-intro h1, .gl-intro p, .gl-tools, .gl-directory summary, .gl-city-list') ?? [])
+    const obstructions = Array.from(landing?.querySelectorAll('.gl-brand, .gl-pricing, .gl-intro h1, .gl-intro p, .gl-tools, .gl-directory summary, .gl-city-list') ?? [])
       .flatMap(element => {
         const { left, right, top, bottom, width } = element.getBoundingClientRect();
         if (!width || bottom <= bounds.top || top >= bounds.bottom) return [];

@@ -1021,8 +1021,10 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const home = documents.get('index.html');
     assert.doesNotMatch(home, /flow-research-heading|rel="canonical"|client workspace|accessToken/i);
     assert.ok(home.includes(FLOW_DEFAULT_DESCRIPTION));
-    assert.match(home, /<div id="root"><main[^>]+>\s*<h1[^>]*>Choose a city<\/h1>/i);
+    assert.match(home, /<div id="root"><main[^>]+aria-labelledby="flow-globe-heading"/i);
+    assert.match(home, /<h1 id="flow-globe-heading">Choose a city<\/h1>/i);
     assert.match(home, /src="\/globe\/world-poster.webp"/);
+    assert.match(home, /<a href="\/pricing">Pricing<\/a>/);
     const picker = home.match(/<nav aria-label="Browse cities">([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(picker);
     assert.deepEqual(Array.from(picker.matchAll(/href="([^"]+)"/g), match => match[1]), releasedCities.map(city => cityHubPath(city.id)));

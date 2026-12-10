@@ -24,6 +24,7 @@ export default function App() {
   const { selectedCountries, setSelectedCountries, shortlistSaved } = shortlist;
   const recovery = <MarketShortlistRecovery shortlist={shortlist} />;
   useEffect(() => {
+    if (route === '#/plans') { window.location.replace('/pricing'); return; }
     document.title = pageTitle(route);
     updateNycResearchHead(route);
   }, [route]);
@@ -96,8 +97,9 @@ export default function App() {
   if (/^#\/(entry|markets|saved|nyc|client)(?:[/?]|$)/.test(route)) {
     return <Suspense fallback={<WorkspaceLoading/>}><EntryExperience route={route}/></Suspense>;
   }
-  if (route === '#/decide' || route === '#/plans' || route.startsWith('#/city/')) {
-    return <>{recovery}<Suspense fallback={<WorkspaceLoading/>}><GlobeHome workspace={route === '#/decide' ? 'decide' : route === '#/plans' ? 'plans' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} /></Suspense></>;
+  if (route === '#/plans') return <main><a href="/pricing">Open pricing and city comparison</a></main>;
+  if (route === '#/decide' || route.startsWith('#/city/')) {
+    return <>{recovery}<Suspense fallback={<WorkspaceLoading/>}><GlobeHome workspace={route === '#/decide' ? 'decide' : undefined} cityId={route.startsWith('#/city/') ? route.split('/')[2] : undefined} citySection={route.startsWith('#/city/') ? route.split('/')[3] : undefined} onAddMarket={id => setSelectedCountries(previous => previous.includes(id) ? previous : [...previous, id])} /></Suspense></>;
   }
   if (!route.startsWith('#/plan')) {
     const requested = route.split('/')[2] as ResearchView;
