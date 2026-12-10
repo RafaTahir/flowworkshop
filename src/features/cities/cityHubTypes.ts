@@ -4,7 +4,7 @@ export type CityHubId = ReleasedCityId;
 
 export type CityHubLink = { title: string; url: string };
 export type CityHubSource = CityHubLink & { publisher: string };
-export type CityLaunchPilot = { title: string; action: string; measure: string };
+export type CityLaunchPilot = { introduction: string; title: string; action: string; measure: string };
 
 export type CityHubEvidence = {
   title: string;

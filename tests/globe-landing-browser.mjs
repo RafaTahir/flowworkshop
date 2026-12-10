@@ -39,12 +39,24 @@ try {
     const browse = page.locator('#gl-cities > summary');
     await browse.tap(); const regions = page.getByRole('group', { name: 'Show on globe' });
     const region = name => regions.getByRole('button', { name, exact: true });
+    const chooseRegion = async name => {
+      await region(name).tap();
+      await page.waitForFunction(() => !document.querySelector('#gl-cities').open && document.activeElement?.id === 'gl-world');
+    };
     assert.equal(await region('World').getAttribute('aria-pressed'), 'true');
-    await region('Asia').tap(); await page.locator('.canvas-globe a[data-city="singapore"]').waitFor();
+    await chooseRegion('Asia');
+    await page.locator('.canvas-globe a[data-city="singapore"]').waitFor();
     assert.equal(await marker.isVisible(), false);
+    const globeInView = await page.locator('#gl-world').evaluate(globe => {
+      const { top, bottom } = globe.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    });
+    assert.equal(globeInView, true);
+    await browse.tap();
+    assert.equal(await region('Asia').getAttribute('aria-pressed'), 'true');
     assert.equal(await cityLinks(page).count(), releasedCities.length);
     assert.equal(new URL(page.url()).pathname, '/');
-    await region('Americas').tap(); await marker.waitFor(); await browse.tap();
+    await chooseRegion('Americas'); await marker.waitFor();
     await button(page, 'Night lights').tap(); await button(page, 'Zoom in').tap();
     await page.waitForFunction(() => document.querySelector('.canvas-globe > a[data-city="new-york"]')?.style.left);
     await page.evaluate(() => history.replaceState({ ...history.state, globeTest: 'preserve' }, ''));
@@ -58,12 +70,13 @@ try {
     await button(page, 'Reset globe').tap(); assert.equal(await region('World').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.canvas-globe > a[data-city]').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()),
       releasedCities.map(city => city.id).sort());
-    await region('Europe').tap();
+    await chooseRegion('Europe');
     const paris = link(page, 'Explore Paris, France');
     await paris.waitFor();
     await marker.waitFor({ state: 'hidden' });
     const europeanCities = releasedCities.filter(city => city.region === 'Europe').map(city => city.id).sort();
     assert.deepEqual(await page.locator('#gl-world').getByRole('link').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()), europeanCities);
+    await browse.tap();
     assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(city => city.dataset.city)), releasedCities.map(city => city.id));
     await browse.tap();
     await paris.locator('.globe-pin-dot').tap();

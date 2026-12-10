@@ -5,6 +5,7 @@ import { getNYCSectorBrief, formatNYCSectorBrief, NYC_NES_SOURCE, NYC_NES_YEAR, 
 import type { ActionStepId } from './planMetadata.ts';
 import { boroughInvestingPlansPath } from './boroughInvestingRoute.ts';
 import { buyerBriefPath, cityBuyerFinding } from '../resources/procurement.ts';
+import { cityLaunchPilots } from '../cities/cityLaunchPilots.ts';
 
 export type Finding = {
   title: string; reading: string; gap: string; action: string; source: string; url: string; period: string;
@@ -29,6 +30,7 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
   const population = context?.facts.find(fact => /population|residents/i.test(fact.label)) ?? context?.facts[0];
   const localRule = business?.facts.find(fact => fact.scope === 'city') ?? business?.facts[0];
   const subject = industry === 'all' ? 'your offer' : industryName.toLowerCase();
+  const guidePilot = industry === 'all' ? Object.entries(cityLaunchPilots).find(([id]) => id === city.id)?.[1] : undefined;
   const nySales = context?.facts.find(fact => fact.label === 'Retail sales');
   const findings: Finding[] = [
     { title: 'Demand', reading: sector ? sector.marketReading : ny && nySales ? nySales.value + ' in New York City retail sales in 2022.' : city.tagline,
@@ -57,10 +59,16 @@ export function buildActionPlan(city: GlobeCity, industry: string, industryName:
     ] },
     { day: 60, title: 'Run one small pilot', deliverable: 'A measured trial with a clear success threshold.', steps: [
       { id: 'requirements', title: 'Confirm the pilot requirements', detail: sector?.regulation.text ?? ('Before you test, ask the responsible agency which permissions apply to this activity in ' + city.name + '. Keep the source and the date checked.') },
-      { id: 'pilot', title: 'Test one offer', detail: (sector?.pilot ?? 'Try the offer through one opt-in channel and record how many people respond, buy, or decline.') + ' Set the success threshold before you start.' },
+      { id: 'pilot', title: 'Test one offer',
+        detail: guidePilot
+          ? guidePilot.action + ' Adapt this to your offer and set a success threshold before testing.'
+          : (sector?.pilot ?? 'Try the offer through one opt-in channel and record how many people respond, buy, or decline.') + ' Set the success threshold before you start.' },
     ] },
     { day: 90, title: 'Decide whether to expand', deliverable: 'A written decision with an owner and review date.', steps: [
-      { id: 'results', title: 'Review the results', detail: 'Compare your pilot results with the threshold you set. Record the number who took part, cost per response, and the strongest reason to reconsider.' },
+      { id: 'results', title: 'Review the results',
+        detail: guidePilot
+          ? guidePilot.measure + ' Compare the results with your threshold.'
+          : 'Compare your pilot results with the threshold you set. Record the number who took part, cost per response, and the strongest reason to reconsider.' },
       { id: 'decision', title: 'Choose your next move', detail: 'Choose whether to expand, revise, or stop. Write down why, who owns the decision, and when you will review it.' },
     ] },
   ];
