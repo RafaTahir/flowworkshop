@@ -2,37 +2,51 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { releasedCities } from '../src/data/cityReleases.ts';
+import { GLOBE_CITIES } from '../src/data/globeCities.ts';
+import { CITY_BUSINESS } from '../src/data/cityBusiness.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 import { NYC_SECTOR_CODES, NYC_SECTOR_NAMES } from '../src/features/nyc/sectorNames.ts';
 import { nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 
 const evidenceFields = ['demand', 'competition', 'cost', 'rules'];
 
-test('each release city provides a portable evidence pack and three practical launch tests', () => {
-  assert.deepEqual(Object.keys(cityHubContent).sort(), releasedCities.map(({ id }) => id).sort());
+test('every globe city has a portable guide with local research and a 90-day plan', () => {
+  assert.deepEqual(releasedCities, GLOBE_CITIES);
+  assert.deepEqual(Object.keys(cityHubContent).sort(), GLOBE_CITIES.map(({ id }) => id).sort());
   assert.deepEqual(JSON.parse(JSON.stringify(cityHubContent)), cityHubContent);
   for (const [id, guide] of Object.entries(cityHubContent)) {
     assert.equal(guide.id, id);
     assert.match(guide.heading, /market-entry guide$/);
     assert.ok(guide.boundary.length > 0);
-    assert.ok(guide.industries.directory?.url);
     assert.deepEqual(guide.phases.map(phase => phase.day), [30, 60, 90]);
     for (const { title, action, outcome } of guide.phases) assert.ok(title && action && outcome);
-    assert.deepEqual(guide.priorities.map(priority => priority.id), [id === 'new-york' ? 'finance' : 'digital-services', 'retail', 'food-service']);
+    if (guide.research) {
+      const city = GLOBE_CITIES.find(city => city.id === id);
+      assert.deepEqual(guide.research.questions, city.launchChecklist);
+      assert.deepEqual(guide.industries.categories.map(item => item.name), city.industries);
+      assert.deepEqual(guide.research.sources.map(item => item.url), city.sources.map(item => item.url));
+      assert.equal(guide.overview.length, CITY_BUSINESS[id].facts.length);
+    } else {
+      assert.ok(guide.industries.directory?.url);
+      assert.equal(new URL(guide.industries.source.url).protocol, 'https:');
+      assert.deepEqual(guide.priorities.map(priority => priority.id), [id === 'new-york' ? 'finance' : 'digital-services', 'retail', 'food-service']);
+    }
     const allEvidence = [...guide.overview, ...guide.priorities.flatMap(priority => {
       assert.ok(priority.scope && priority.test);
       return evidenceFields.map(field => priority[field]);
     })];
     for (const item of allEvidence) {
-      assert.ok(item.title && item.scope && item.period && item.reading && item.limit);
+      assert.ok(item.title && item.scope && item.period && item.reading);
+      if (!guide.research) assert.ok(item.limit);
       assert.ok(item.sources.length > 0);
       for (const source of item.sources) assert.ok(source.publisher && source.title && new URL(source.url).protocol === 'https:');
     }
-    assert.equal(new URL(guide.industries.source.url).protocol, 'https:');
   }
 });
 
 test('every public city has an in-budget desktop and mobile poster and MP4', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../src/features/cities/cityPhotography.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(manifest).sort(), GLOBE_CITIES.map(city => city.id).sort());
   for (const { id } of releasedCities) {
     for (const [size, imageLimit, videoLimit] of [['mobile', 120, 750], ['desktop', 200, 1536]]) {
       const base = `../public/cities/flyovers/${id}-${size}`;

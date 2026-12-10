@@ -36,6 +36,7 @@ export function cityHubDownload(cityId: string) {
   return [
     guide.heading, new URL(cityHubPath(cityId), origin).href, '', guide.description, '',
     cityHubSections[0].title.toUpperCase(), '',
+    ...(guide.research?.questions ?? []),
     ...guide.priorities.flatMap(priority => [
       priority.title, priority.scope, '',
       ...cityHubPriorityEvidence(priority).flatMap(item => evidenceText(item.evidence, item.label)),
@@ -51,7 +52,7 @@ export function cityHubDownload(cityId: string) {
     ...guide.overview.flatMap(evidence => evidenceText(evidence)),
     cityHubSections[3].title.toUpperCase(), '',
     guide.industries.heading, guide.industries.classification, guide.industries.scope, '',
-    ...guide.industries.categories.map(category => `${category.code} — ${category.name}`),
+    ...guide.industries.categories.map(category => category.code ? `${category.code} — ${category.name}` : category.name),
     ...(guide.industries.directory ? ['', new URL(guide.industries.directory.url, origin).href] : []), '',
     cityHubSections[4].title.toUpperCase(), '',
     ...cityHubSources(guide).flatMap(source => [sourceText(source), '']),

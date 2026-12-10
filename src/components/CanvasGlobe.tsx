@@ -7,7 +7,7 @@ import type { GlobeSceneProps } from './GlobeScene';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { dragGlobeView, pinchGlobeView, interruptGlobeFlight, wheelPixelDelta, globeDisplayView, isCurrentGlobeFrame, type GlobeFramePose } from '../lib/globeGesture';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
-import { globeHomeView, readGlobeView } from '../lib/globeLandingState';
+import { globeHomeView, globeMarkerMatchesRegion, readGlobeView } from '../lib/globeLandingState';
 
 const labels = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 export default function CanvasGlobe(props: GlobeSceneProps) {
@@ -182,7 +182,8 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
         const visible=Math.sin(lat)*Math.sin(lat0)+Math.cos(lat)*Math.cos(lat0)*Math.cos((city.lng-drawView.lng)*rad)>.08;
         const xy=projection([city.lng,city.lat]);
         const within=!!xy&&xy[0]>12&&xy[0]<w-12&&xy[1]>12&&xy[1]<h-12;
-        pin.style.display=visible&&within?'flex':'none';
+        const matchesRegion = !guide || globeMarkerMatchesRegion(city, latest.current.region);
+        pin.style.display=visible&&within&&matchesRegion?'flex':'none';
         if(xy){pin.style.left=`${xy[0]}px`;pin.style.top=`${xy[1]}px`;}
         pin.classList.toggle('is-selected',latest.current.selected?.id===city.id);
         if (!guide) pin.setAttribute('aria-pressed',String(latest.current.selected?.id===city.id));

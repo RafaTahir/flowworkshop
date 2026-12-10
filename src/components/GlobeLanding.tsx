@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
-import { releasedCities, cityHubPath } from '../data/cityReleases';
+import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
 import type { GlobeHandle } from './GlobeScene';
 import ErrorBoundary from './ErrorBoundary';
@@ -98,7 +98,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
     const city = link?.dataset.city;
-    if (link && city && cityIds.includes(city)) remember({ city, source: link.classList.contains('globe-pin') ? 'marker' : 'directory' });
+    if (link && city && isReleasedCity(city)) remember({ city, source: link.classList.contains('globe-pin') ? 'marker' : 'directory' });
   }}>
     <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
     <header className="gl-header"><a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a></header>
@@ -112,7 +112,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       }}>
       <ErrorBoundary fallback={<GraphicsUnavailable onFailure={onUnavailable}/>}>
         <Suspense fallback={<p role="status" className="gl-loading">Opening globe…</p>}>
-          <GlobeScene layer={layer} selected={null} region="All" spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
+          <GlobeScene layer={layer} selected={null} region={region} spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
             controlsRef={controls} navigation={navigation}/>
         </Suspense>
       </ErrorBoundary>

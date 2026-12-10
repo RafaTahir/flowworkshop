@@ -1,16 +1,12 @@
-import { GLOBE_CITIES } from './globeCities.ts';
+import { GLOBE_CITIES, type GlobeCityId } from './globeCities.ts';
 
-const releasedCityIds = [
-  'new-york', 'singapore', 'kuala-lumpur',
-  'london', 'bangkok', 'manila', 'jakarta', 'ho-chi-minh-city', 'sydney',
-] as const;
-export type ReleasedCityId = typeof releasedCityIds[number];
+export type ReleasedCityId = GlobeCityId;
+export const releasedCities = GLOBE_CITIES;
 
 export function isReleasedCity(id: string): id is ReleasedCityId {
-  return releasedCityIds.some(released => released === id);
+  return releasedCities.some(city => city.id === id);
 }
 
-export const releasedCities = GLOBE_CITIES.filter(city => isReleasedCity(city.id));
 export const cityHubPath = (id: string) => '/cities/' + id;
 export const cityHubBriefFilename = (id: string) => 'flow-' + id + '-market-entry.txt';
 export const cityHubBriefPath = (id: string) => cityHubPath(id) + '/' + cityHubBriefFilename(id);

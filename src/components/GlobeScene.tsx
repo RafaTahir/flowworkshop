@@ -5,7 +5,7 @@ import CanvasGlobe from './CanvasGlobe';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
-import { globeHomeView, readGlobeView } from '../lib/globeLandingState';
+import { globeHomeView, globeMarkerMatchesRegion, readGlobeView } from '../lib/globeLandingState';
 import type { GlobeView } from '../lib/globeGesture';
 
 export interface GlobeHandle {
@@ -83,11 +83,14 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       const world = new Globe(element, { animateIn: !reducedMotion.current, rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' } });
       const guide = latest.current.navigation;
       globe.current = world;
+      const cities = guide
+        ? guide.cities.filter(city => globeMarkerMatchesRegion(city, latest.current.region))
+        : GLOBE_CITIES;
       world.width(element.clientWidth).height(element.clientHeight)
         .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
         .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
         .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => !guide && seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
-        .htmlElementsData([...(guide?.cities ?? GLOBE_CITIES)]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
+        .htmlElementsData([...cities]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
         .htmlTransitionDuration(0).htmlElement(data => {
           const city = data as GlobeCity;
           const button = guide ? document.createElement('a') : document.createElement('button');
@@ -164,7 +167,11 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   useEffect(() => {
     const world = globe.current;
     if (!world || status !== 'ready') return;
-    if (navigation) { navigation.onReady(); return; }
+    if (navigation) {
+      world.htmlElementsData(navigation.cities.filter(city => globeMarkerMatchesRegion(city, region)));
+      navigation.onReady();
+      return;
+    }
     const view = selected ? { lat: selected.lat, lng: selected.lng, altitude: .68 } : globeRegionView(region);
     world.pointOfView(view, reducedMotion.current ? 0 : 1100);
     host.current?.querySelectorAll<HTMLElement>('.globe-pin').forEach(pin => {

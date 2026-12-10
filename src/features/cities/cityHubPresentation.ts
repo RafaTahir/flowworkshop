@@ -70,7 +70,8 @@ export function cityHubPriorityEvidence(priority: CityHubPriority) {
 export function cityHubSources(guide: CityHubContent) {
   const sources = [
     ...guide.overview.flatMap(item => item.sources),
-    guide.industries.source,
+    ...(guide.industries.source ? [guide.industries.source] : []),
+    ...(guide.research?.sources ?? []),
     ...guide.priorities.flatMap(priority => cityHubPriorityEvidence(priority).flatMap(item => item.evidence.sources)),
   ];
   return [...new Map(sources.map(source => [source.url, source])).values()];
