@@ -303,7 +303,7 @@ test('refunds, disputes, expired sessions and expired credentials cannot produce
 
 test('the registered Vercel entry runs built JavaScript under native Node HTTP without payment settings', async () => {
   await execFileAsync(process.execPath, ['scripts/build-workbook-api.mjs']);
-  const original = await readFile(new URL('../api/market-workbook.mjs', import.meta.url), 'utf8');
+  const original = await readFile(new URL('../api/market-workbook.js', import.meta.url), 'utf8');
   assert.match(original, /workbookApi\.mjs/);
   const artifact = await readFile(new URL('../server/generated/workbook/workbookApi.mjs', import.meta.url), 'utf8');
   assert.match(artifact, /import\(["']\.\/market-workbook-[A-Z0-9]+\.mjs["']\)/);
@@ -312,7 +312,7 @@ test('the registered Vercel entry runs built JavaScript under native Node HTTP w
     "import assert from 'node:assert/strict';",
     "import { once } from 'node:events';",
     "import { createServer } from 'node:http';",
-    "import handler from './api/market-workbook.mjs';",
+    "import handler from './api/market-workbook.js';",
     "const server = createServer(handler);",
     "server.listen(0, '127.0.0.1');",
     "await once(server, 'listening');",
@@ -331,8 +331,6 @@ test('the registered Vercel entry runs built JavaScript under native Node HTTP w
   ].join('\n');
   await execFileAsync(process.execPath, ['--no-experimental-strip-types', '--input-type=module', '-e', probe], { env: {} });
 
-  const deployment = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  assert.equal(deployment.functions['api/market-workbook.mjs'].includeFiles, 'server/generated/workbook/**');
   const client = await build({
     bundle: true, write: false, metafile: true, format: 'esm', platform: 'browser',
     entryPoints: ['src/features/commerce/offer.ts'],

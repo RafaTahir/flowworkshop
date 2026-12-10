@@ -1,99 +1,57 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
   "headers": [
     {
       "source": "/nyc/investing/pilot/field-card-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-bronx-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-brooklyn-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-manhattan-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-queens-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-staten-island-ar.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island-ar.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island-ar.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-bronx-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-brooklyn-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-manhattan-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-queens-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-staten-island-bn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island-bn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island-bn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [
+      "headers": [
         {
           "key": "Content-Disposition",
           "value": "inline; filename=\"flow-nyc-screening-field-card.html\""
@@ -102,38 +60,23 @@
     },
     {
       "source": "/nyc/investing/pilot/field-card-bronx.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-bronx.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-brooklyn.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-brooklyn.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-manhattan.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-manhattan.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-queens.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-queens.html\"" }]
     },
     {
       "source": "/nyc/investing/pilot/field-card-staten-island.html",
-      "functions": {
-    "api/market-workbook.mjs": { "includeFiles": "server/generated/workbook/**" }
-  },
-  "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island.html\"" }]
+      "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-staten-island.html\"" }]
     }
   ]
 }

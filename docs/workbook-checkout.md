@@ -19,7 +19,7 @@ Do not use client-exposed environment variable prefixes for these settings. The 
 
 ## Server build
 
-The Vercel function at /api/market-workbook is a Node HTTP adapter. The npm install and build lifecycles run the workbook API bundler, and the Vercel function includes the ignored JavaScript output. To regenerate that output alone, run npm run build:workbook-api. Leave the project’s npm lifecycle scripts enabled. Vite’s public output contains the sample file only. The function loads the paid workbook generator after payment verification.
+The Vercel function at /api/market-workbook is a Node HTTP adapter. The npm install and build lifecycles run the workbook API bundler, and the Vercel function traces its JavaScript imports. To regenerate that output alone, run npm run build:workbook-api. Leave the project’s npm lifecycle scripts enabled. Vite’s public output contains the sample file only. The function loads the paid workbook generator after payment verification.
 
 ## Purchase and recovery
 
