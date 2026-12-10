@@ -84,4 +84,8 @@
   .gl-directory summary { justify-content: center; }
   .gl-city-list { position: static; width: 100%; box-shadow: none; border: 0; margin: 0; }
   .gl-scene .globe-pin .globe-pin-label { font-size: .75rem; }
+  /* Keep the outer WebGL markers’ labels inside a narrow viewport. */
+  .gl-scene .globe-canvas .globe-pin[data-city="mumbai"] .globe-pin-label { left: 35px; right: auto; }
+  .gl-scene .globe-canvas .globe-pin[data-city="auckland"] .globe-pin-label { left: auto; right: 35px; }
+  .gl-scene .globe-canvas .globe-pin[data-city="tokyo"] .globe-pin-label { top: calc(50% + 38px); left: auto; right: 25px; }
 }
