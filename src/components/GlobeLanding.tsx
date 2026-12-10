@@ -112,7 +112,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       }}>
       <ErrorBoundary fallback={<GraphicsUnavailable onFailure={onUnavailable}/>}>
         <Suspense fallback={<p role="status" className="gl-loading">Opening globe…</p>}>
-          <GlobeScene layer={layer} selected={null} region="All" spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
+          <GlobeScene layer={layer} selected={null} region={region} spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
             controlsRef={controls} navigation={navigation}/>
         </Suspense>
       </ErrorBoundary>

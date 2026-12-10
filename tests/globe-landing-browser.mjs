@@ -58,8 +58,22 @@ try {
     await button(page, 'Reset globe').tap(); assert.equal(await region('World').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.canvas-globe > a[data-city]').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()),
       releasedCities.map(city => city.id).sort());
+    await region('Europe').tap();
+    const paris = link(page, 'Explore Paris, France');
+    await paris.waitFor();
+    await marker.waitFor({ state: 'hidden' });
+    const europeanCities = releasedCities.filter(city => city.region === 'Europe').map(city => city.id).sort();
+    assert.deepEqual(await page.locator('#gl-world').getByRole('link').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()), europeanCities);
+    assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(city => city.dataset.city)), releasedCities.map(city => city.id));
+    await browse.tap();
+    await paris.getByText('Paris', { exact: true }).tap();
+    await page.waitForURL(base + cityHubPath('paris'));
+    await page.goBack();
+    await page.waitForFunction(() => document.activeElement?.matches('a.globe-pin[data-city="paris"]'));
+    await browse.tap();
+    assert.equal(await region('Europe').getAttribute('aria-pressed'), 'true');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log('320px Canvas marker, direct city hub, Back to marker focus and imagery passed.');
+    console.log('320px Canvas markers, regional filtering, complete directory, direct city hubs, Back focus and imagery passed.');
   } finally { await mobile.close(); }
 
   const desktop = await contextFor(false, true);

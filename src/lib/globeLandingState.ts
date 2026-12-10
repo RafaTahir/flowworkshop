@@ -1,6 +1,8 @@
 import type { GlobeView } from './globeGesture.ts';
 
 export const globeHomeView: GlobeView = { lat: 30, lng: -32, zoom: 1 };
+export const globeMarkerMatchesRegion = (city: { region: string }, region: string) =>
+  region === 'World' || city.region === region;
 export type GlobeOpener = { city: string; source: 'marker' | 'directory' };
 export type GlobeLandingState = { view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; opener?: GlobeOpener };
 
