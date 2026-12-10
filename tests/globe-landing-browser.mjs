@@ -77,6 +77,7 @@ try {
     const europeanCities = releasedCities.filter(city => city.region === 'Europe').map(city => city.id).sort();
     assert.deepEqual(await page.locator('#gl-world').getByRole('link').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()), europeanCities);
     await browse.tap();
+    await cityLinks(page).first().waitFor();
     assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(city => city.dataset.city)), releasedCities.map(city => city.id));
     await browse.tap();
     await paris.locator('.globe-pin-dot').tap();

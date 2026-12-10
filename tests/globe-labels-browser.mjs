@@ -75,7 +75,9 @@ try {
 
       const browse = page.locator('#gl-cities > summary');
       await browse.click();
-      assert.equal(await page.getByRole('navigation', { name: 'City guides' }).getByRole('link').count(), releasedCities.length);
+      const directoryLinks = page.getByRole('navigation', { name: 'City guides' }).getByRole('link');
+      await directoryLinks.first().waitFor();
+      assert.equal(await directoryLinks.count(), releasedCities.length);
       const asiaRegion = page.getByRole('group', { name: 'Show on globe' }).getByRole('button', { name: 'Asia', exact: true });
       if (mobile) await asiaRegion.tap();
       else await asiaRegion.press('Enter');

@@ -112,9 +112,10 @@ async function checkPrint() {
 }
 
 try {
-  await checkSharedTopic();
   await checkPrint();
-  console.log('Passed city topic sharing, publisher Back focus and closed/part-open print checks.');
+  console.log('Passed closed and partially open guide print checks.');
+  await checkSharedTopic();
+  console.log('Passed city topic sharing and publisher Back focus.');
 } finally {
   await browser.close();
 }
