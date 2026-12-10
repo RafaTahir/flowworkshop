@@ -89,6 +89,19 @@ async function checkNative() {
       assert.ok(text.includes(name));
       assert.ok(text.includes('By day 90') && text.includes('RESEARCH SOURCES'));
       assert.ok(text.includes(canonical + path(id)));
+      await page.getByRole('link', { name: 'Local market', exact: true }).tap();
+      assert.equal(new URL(page.url()).hash, '#city-local-market');
+      for (const label of ['Local demand', 'Competitors', 'Regulations', 'Demographics']) {
+        const topic = page.locator('.city-market-topic').filter({ has: page.locator('summary strong', { hasText: label }) });
+        await topic.locator('summary').tap();
+        const findings = topic.locator('.city-market-findings > li');
+        assert.ok(await findings.count() >= 2, id + ' ' + label);
+        assert.ok(await findings.first().isVisible());
+        assert.ok(text.includes(await findings.first().locator('h3').innerText()));
+        assert.ok(text.includes(await findings.first().getByRole('link').first().getAttribute('href')));
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await topic.locator('summary').tap();
+      }
       await page.getByRole('link', { name: '90-day plan', exact: true }).tap();
       assert.equal(new URL(page.url()).hash, '#city-launch-checklist');
       if (id === 'new-york') {

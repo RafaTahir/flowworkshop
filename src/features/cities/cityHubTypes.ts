@@ -4,6 +4,7 @@ export type CityHubId = ReleasedCityId;
 
 export type CityHubLink = { title: string; url: string };
 export type CityHubSource = CityHubLink & { publisher: string };
+export type CityLaunchPilot = { title: string; action: string; measure: string };
 
 export type CityHubEvidence = {
   title: string;
@@ -42,7 +43,11 @@ export type CityHubContent = {
     directory?: CityHubLink;
   };
   priorities: readonly CityHubPriority[];
-  research?: { questions: readonly string[]; sources: readonly CityHubSource[] };
+  research?: {
+    pilot: CityLaunchPilot;
+    questions: readonly string[];
+    sources: readonly CityHubSource[];
+  };
   phases: readonly { day: 30 | 60 | 90; title: string; action: string; outcome: string }[];
   links: readonly CityHubLink[];
 };

@@ -44,14 +44,14 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (!opener || (opener.source === 'marker' && !ready && !unavailable)) return;
     const area = main.current;
     if (!area) return;
-    const focusOrigin = () => {
+    const focusOrigin = (directoryFallback = false) => {
       if (document.activeElement !== document.body) return true;
       const marker = area.querySelector<HTMLElement>(`a.globe-pin[data-city="${opener.city}"]`);
-      if (opener.source === 'marker' && !unavailable && marker?.getClientRects().length) {
+      if (opener.source === 'marker' && !unavailable && marker?.getClientRects().length && !marker.hasAttribute('data-outside')) {
         marker.focus({ preventScroll: true });
         return true;
       }
-      if (opener.source === 'directory' || unavailable) {
+      if (opener.source === 'directory' || unavailable || directoryFallback) {
         if (!details.current) return false;
         details.current.open = true;
         const link = details.current.querySelector<HTMLElement>(`a[data-city="${opener.city}"]`);
@@ -65,7 +65,10 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     const restoreFocus = () => {
       if (focusOrigin()) { restore.current = undefined; return; }
       if (++attempts < 50) frame = window.requestAnimationFrame(restoreFocus);
-      else { restore.current = undefined; details.current?.querySelector('summary')?.focus({ preventScroll: true }); }
+      else {
+        restore.current = undefined;
+        if (!focusOrigin(true)) details.current?.querySelector('summary')?.focus({ preventScroll: true });
+      }
     };
     frame = window.requestAnimationFrame(restoreFocus);
     return () => cancelAnimationFrame(frame);
@@ -102,7 +105,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   }}>
     <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
     <header className="gl-header"><a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a></header>
-    <div className="gl-intro"><h1>Choose a city</h1><p>Open a city’s market research and launch plans.</p></div>
+    <div className="gl-intro"><h1>Choose a city</h1><p>Open a city’s market research and launch plans. Zoom in for more city names.</p></div>
     {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
       onKeyDown={event => {
         if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;

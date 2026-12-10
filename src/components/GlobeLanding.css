@@ -12,35 +12,39 @@
 .gl-brand span { color: var(--gl-accent); }
 .gl-intro { pointer-events: none; padding: clamp(20px, 3vw, 36px) clamp(20px, 5vw, 80px) 0; }
 .gl-intro h1 { margin: 0; font: 500 clamp(2.6rem, 5vw, 5rem)/1.02 Georgia, 'Times New Roman', serif; letter-spacing: -.055em; }
-.gl-intro p { margin: .65rem 0 0; font-size: clamp(.9rem, 1.3vw, 1.05rem); line-height: 1.5; color: var(--gl-muted); }
+.gl-intro p { max-width: 36ch; margin: .65rem 0 0; font-size: clamp(.9rem, 1.3vw, 1.05rem); line-height: 1.5; color: var(--gl-muted); text-shadow: 0 1px 4px #071514; }
 .gl-scene { grid-row: 3; min-height: 280px; position: relative; isolation: isolate; outline-offset: -4px !important; }
 .gl-scene .flow-globe-scene, .gl-scene .globe-canvas, .gl-scene .canvas-globe, .gl-scene .canvas-globe > canvas { width: 100%; height: 100%; position: absolute; inset: 0; }
 .gl-scene .globe-canvas.is-failed { display: none; }
 .gl-scene .globe-canvas, .gl-scene .canvas-globe { overflow: hidden; }
 .gl-scene canvas { display: block; touch-action: none; }
-.gl-scene .globe-pin { position: relative; display: flex; justify-content: center; align-items: center; min-width: 44px; min-height: 44px; padding: 0; color: var(--gl-text); background: transparent; pointer-events: none; transform: translate(-50%, -50%); text-decoration: none; border: none; }
+.gl-scene .globe-pin { position: relative; display: flex; width: 44px; height: 44px; padding: 0 !important; color: var(--gl-text); background: transparent; pointer-events: none !important; transform: translate(-50%, -50%); text-decoration: none; border: none; }
 .gl-scene .canvas-globe > .globe-pin { position: absolute; }
-.gl-scene .globe-pin-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: #dcffc5; box-shadow: 0 0 0 5px #162a24b0, 0 0 0 6px #c0efa980, 0 0 16px #aff4c7; }
-.gl-scene .globe-pin .globe-pin-label { display: flex; position: absolute; align-items: center; top: calc(50% + var(--pin-label-y, 0px)); left: 35px; min-width: 44px; min-height: 44px; transform: translateY(-50%); border: 1px solid #55726a; border-radius: 6px; padding: 5px 9px; color: #f2fff0; background: #102422f0; font: 650 .84rem/1.3 system-ui, sans-serif; white-space: nowrap; }
-/* Keep empty areas of overlapping markers from intercepting the visible labels or dots. */
-.gl-scene .globe-pin :is(.globe-pin-dot, .globe-pin-label) { pointer-events: auto; }
+.gl-scene .globe-pin[data-outside] { visibility: hidden; }
+.gl-scene .globe-pin[data-city] .globe-pin-dot {
+  position: absolute; inset: 50% auto auto 50%; width: var(--pin-hit, 0px); height: var(--pin-hit, 0px);
+  transform: translate(-50%, -50%); display: grid; place-items: center; background: transparent; box-shadow: none;
+  pointer-events: auto;
+}
+.gl-scene .globe-pin-dot::before {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--gl-accent);
+  box-shadow: 0 0 0 1.5px #071514, 0 0 8px #aff4c7b3; pointer-events: none;
+}
+.gl-scene .globe-pin[data-city] .globe-pin-label {
+  display: grid; align-items: center; position: absolute; inset: calc(50% + var(--pin-label-y, 0px)) auto auto calc(50% + var(--pin-label-x, 0px));
+  width: max-content; min-height: 28px; padding: 3px 4px; border: 0; border-radius: 0;
+  color: #f2fff0; background: transparent; backdrop-filter: none;
+  font: 650 .84rem/1.2 system-ui, sans-serif; letter-spacing: normal; white-space: nowrap;
+  text-shadow: 1px 0 #071514, -1px 0 #071514, 0 1px #071514, 0 -1px #071514, 0 1px 4px #000;
+  pointer-events: none; visibility: hidden;
+}
+.gl-scene .globe-pin[data-show-label]:not([data-outside]) .globe-pin-label { visibility: visible; pointer-events: auto; }
 .gl-scene .globe-pin-label small { display: none; }
-.gl-scene .globe-pin:is([data-city="london"], [data-city="dubai"], [data-city="mumbai"], [data-city="bangkok"], [data-city="shanghai"], [data-city="sydney"], [data-city="sao-paulo"], [data-city="nairobi"], [data-city="kuala-lumpur"]) .globe-pin-label {
-  left: auto; right: 35px;
+.gl-scene .globe-pin:is(:focus-visible, :hover) .globe-pin-label { color: var(--gl-accent); text-decoration: underline; text-underline-offset: .18em; }
+.gl-scene .globe-pin:focus-visible { outline: none; }
+.gl-scene .globe-pin:focus-visible .globe-pin-dot::before {
+  outline: 2px solid var(--gl-text); outline-offset: 3px;
 }
-.gl-scene .globe-pin:is([data-city="toronto"], [data-city="seoul"], [data-city="paris"], [data-city="san-francisco"], [data-city="singapore"]) .globe-pin-label {
-  left: 50%; transform: translate(-50%, -50%);
-}
-.gl-scene .globe-pin:is([data-city="toronto"], [data-city="seoul"]) { --pin-label-y: -32px; }
-.gl-scene .globe-pin:is([data-city="paris"], [data-city="san-francisco"]) { --pin-label-y: 35px; }
-.gl-scene .globe-pin:is([data-city="london"], [data-city="dubai"]) { --pin-label-y: -27px; }
-.gl-scene .globe-pin[data-city="nairobi"] { --pin-label-y: 28px; }
-.gl-scene .globe-pin[data-city="kuala-lumpur"] { --pin-label-y: 12px; }
-.gl-scene .globe-pin[data-city="manila"] { --pin-label-y: -15px; }
-.gl-scene .globe-pin[data-city="ho-chi-minh-city"] { --pin-label-y: 6px; }
-.gl-scene .globe-pin[data-city="singapore"] { --pin-label-y: 46px; }
-.gl-scene .globe-pin[data-city="singapore"] .globe-pin-label { left: calc(50% - 22px); }
-.gl-scene .globe-pin:focus-visible .globe-pin-label, .gl-scene .globe-pin:hover .globe-pin-label { background: #c0efa9; color: #10251b; border-color: #c0efa9; }
 .gl-loading, .globe-landing .globe-load { position: absolute; inset: 44% 0 auto; text-align: center; color: var(--gl-muted); font-size: .85rem; }
 .gl-dock { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 12px; padding: 10px 16px; grid-row: 4; }
 .gl-tools, .gl-directory { border: 1px solid var(--gl-line); border-radius: 12px; background: #0c201e; }
@@ -83,9 +87,5 @@
   .gl-directory { width: min(288px, 100%); }
   .gl-directory summary { justify-content: center; }
   .gl-city-list { position: static; width: 100%; box-shadow: none; border: 0; margin: 0; }
-  .gl-scene .globe-pin .globe-pin-label { font-size: .75rem; }
-  /* Keep the outer WebGL markers’ labels inside a narrow viewport. */
-  .gl-scene .globe-canvas .globe-pin[data-city="mumbai"] .globe-pin-label { left: 35px; right: auto; }
-  .gl-scene .globe-canvas .globe-pin[data-city="auckland"] .globe-pin-label { left: auto; right: 35px; }
-  .gl-scene .globe-canvas .globe-pin[data-city="tokyo"] .globe-pin-label { top: calc(50% + 38px); left: auto; right: 25px; }
+  .gl-scene .globe-pin[data-city] .globe-pin-label { font-size: .77rem; }
 }

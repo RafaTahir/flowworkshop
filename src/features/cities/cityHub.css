@@ -194,6 +194,43 @@
 .city-hub :is(.city-hub-categories, .city-hub-reference-list) small { color: var(--city-muted); font-size: .82rem; }
 .city-hub-related { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 10px 0 24px; }
 
+.city-market-topics { border-block: 1px solid var(--city-line); }
+.city-market-topic + .city-market-topic { border-top: 1px solid var(--city-line); }
+.city-market-topic summary {
+  display: grid;
+  grid-template-columns: minmax(8rem, .34fr) 1fr auto;
+  align-items: center;
+  min-height: 64px;
+  gap: 8px 18px;
+  padding: 12px 10px;
+  cursor: pointer;
+}
+.city-market-topic summary::-webkit-details-marker { display: none; }
+.city-market-topic summary::after {
+  content: '';
+  grid-column: -2 / -1;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: solid #336549;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.city-market-topic[open] summary::after { transform: rotate(225deg); }
+.city-market-topic[open] .city-market-preview { display: none; }
+.city-market-topic summary:hover, .city-market-topic[open] summary { background: #edf4e8; }
+.city-market-topic summary strong { font-size: 1.05rem; }
+.city-market-preview { color: var(--city-muted); font-size: .96rem; }
+.city-market-findings { list-style: none; padding: 0 10px 18px; }
+.city-market-findings > li { max-width: 78ch; padding-top: 16px; }
+.city-market-findings p { margin-top: 4px; }
+.city-market-findings .city-hub-source-links a { text-decoration: underline; }
+@media (max-width: 580px) {
+  .city-market-topic summary { grid-template-columns: 1fr auto; gap: 1px 8px; }
+  .city-market-preview { grid-column: 1; }
+  .city-market-topic summary::after { grid-column: 2; grid-row: 1 / span 2; }
+}
+
 @media (max-width: 720px) {
   .city-hub-hero { display: block; min-height: 0; }
   .city-hub-photo { width: 100%; }

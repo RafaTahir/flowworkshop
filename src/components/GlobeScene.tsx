@@ -7,6 +7,7 @@ import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { GLOBE_CITIES, type GlobeCity } from '../data/globeCities';
 import { globeHomeView, globeMarkerMatchesRegion, readGlobeView } from '../lib/globeLandingState';
 import type { GlobeView } from '../lib/globeGesture';
+import { globeMarkerLabels } from './globeMarkerLabels';
 
 export interface GlobeHandle {
   focus: (city: GlobeCity) => void;
@@ -60,9 +61,11 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     let visibility: (() => void) | undefined;
     let contextCanvas: HTMLCanvasElement | undefined;
     let contextLost: ((event: Event) => void) | undefined;
+    let markerLabels: ReturnType<typeof globeMarkerLabels> | undefined;
     const abort = new AbortController();
     const releaseWorld = () => {
       observer?.disconnect();
+      markerLabels?.dispose();
       if (visibility) document.removeEventListener('visibilitychange', visibility);
       if (contextCanvas && contextLost) contextCanvas.removeEventListener('webglcontextlost', contextLost);
       controlsRef.current = null;
@@ -98,6 +101,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
           else if (button instanceof HTMLButtonElement) button.type = 'button';
           button.className = `globe-pin${LABELS.has(city.id) ? ' has-label' : ''}${seaMarket(city.id) ? ' is-sea' : ''}${seaMarket(city.id)?.depth === 'pilot' ? ' is-pilot' : ''}`;
           button.dataset.city = city.id;
+          if (guide) button.dataset.outside = '';
           button.setAttribute('aria-label', `Explore ${city.name}, ${city.country}`);
           const dot = document.createElement('span'); dot.className = 'globe-pin-dot'; dot.setAttribute('aria-hidden', 'true');
           const label = document.createElement('span'); label.className = 'globe-pin-label'; label.textContent = city.name;
@@ -130,7 +134,11 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
         latest.current.onInteract();
       });
       world.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
-      world.onZoom(pov => element.classList.toggle('is-close', pov.altitude < 1.15));
+      if (guide) markerLabels = globeMarkerLabels(element, () => 2.1 / world.pointOfView().altitude);
+      world.onZoom(pov => {
+        element.classList.toggle('is-close', pov.altitude < 1.15);
+        markerLabels?.schedule();
+      });
       observer = new ResizeObserver(() => world.width(element.clientWidth).height(element.clientHeight));
       observer.observe(element);
       visibility = () => { if (document.hidden) world.pauseAnimation(); else world.resumeAnimation(); };

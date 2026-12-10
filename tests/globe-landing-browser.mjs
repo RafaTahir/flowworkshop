@@ -35,7 +35,7 @@ try {
     const page = await mobile.newPage(); page.setDefaultTimeout(45_000);
     await page.goto(base, { waitUntil: 'commit' }); await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
     const marker = link(page, 'Explore New York City, United States');
-    await marker.waitFor(); await button(page, 'Rotate east').waitFor();
+    await page.locator('.canvas-globe a.globe-pin[data-show-label]').first().waitFor();
     const browse = page.locator('#gl-cities > summary');
     await browse.tap(); const regions = page.getByRole('group', { name: 'Show on globe' });
     const region = name => regions.getByRole('button', { name, exact: true });
@@ -66,7 +66,7 @@ try {
     assert.deepEqual(await page.locator('#gl-world').getByRole('link').evaluateAll(pins => pins.map(pin => pin.dataset.city).sort()), europeanCities);
     assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(city => city.dataset.city)), releasedCities.map(city => city.id));
     await browse.tap();
-    await paris.getByText('Paris', { exact: true }).tap();
+    await paris.locator('.globe-pin-dot').tap();
     await page.waitForURL(base + cityHubPath('paris'));
     await page.goBack();
     await page.waitForFunction(() => document.activeElement?.matches('a.globe-pin[data-city="paris"]'));
