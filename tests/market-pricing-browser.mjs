@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const {chromium} = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
+const browser = await chromium.launch({channel:process.env.FLOW_BROWSER_CHANNEL || 'chrome'});
+const endpoint = '**/api/market-workbook?**';
+const json = (route, value) => route.fulfill({contentType:'application/json',body:JSON.stringify(value)});
+try {
+  for (const width of [320,1280]) {
+    const context = await browser.newContext({viewport:{width,height:850}, isMobile: width === 320, hasTouch: width === 320, acceptDownloads:true});
+    const page = await context.newPage();
+    await page.route(endpoint, route => json(route,{available:false,mode:null}));
+    await page.goto(origin + '/pricing?city=nairobi');
+    await page.getByRole('button',{name:'Change Nairobi'}).waitFor();
+    await page.getByText(/Sales haven’t opened yet/).waitFor();
+    await page.getByRole('button',{name:'Change London'}).click();
+    const picker = page.getByRole('dialog');
+    assert.equal(await picker.getByRole('button',{name:'Nairobi',exact:true}).isEnabled(),false);
+    await picker.getByRole('button',{name:'Tokyo',exact:true}).click();
+    await page.getByRole('button',{name:'Change Tokyo'}).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('compare'),'tokyo');
+    await page.getByRole('button',{name:'Competitors',exact:true}).click();
+    assert.ok(await page.getByRole('heading',{name:/Naivas Westlands/i}).isVisible());
+    await page.reload();
+    await page.getByRole('button',{name:'Change Tokyo'}).waitFor();
+    const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download free sample',exact:true}).click()]);
+    assert.equal(download.suggestedFilename(),'flow-workbook-sample.xlsx');
+    assert.equal((await readFile(await download.path())).subarray(0,2).toString(),'PK');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.screenshot({path:join(tmpdir(),'flow-market-studio-pricing-'+width+'.png')});
+    await context.close();
+  }
+  const page = await browser.newPage();
+  let chargeAttempts = 0;
+  await page.route(endpoint,route=>{
+    if(route.request().method()==='POST'){
+      chargeAttempts++;
+      assert.deepEqual(route.request().postDataJSON(),{first:'tokyo',second:'london'});
+      return route.fulfill({status:503,contentType:'application/json',body:'{}'});
+    }
+    return json(route,{available:true,mode:'test'});
+  });
+  await page.goto(origin+'/pricing?city=tokyo&compare=london');
+  await page.getByRole('button',{name:'Try test checkout'}).click();
+  await page.getByText(/Checkout could not open/).waitFor();
+  assert.equal(chargeAttempts,1);
+  await page.unroute(endpoint);
+  await page.route(endpoint,route=>json(route,{available:true,mode:'test',order:{first:'tokyo',second:'london',state:'paid',sessionId:'cs_test_example'}}));
+  await page.goto(origin+'/pricing');
+  await page.getByRole('link',{name:'Download your workbook'}).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('city'),'tokyo');
+  assert.equal(await page.getByRole('button',{name:'Change Tokyo'}).count(),1);
+  await page.goto(origin+'/#/plans');
+  await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/pricing');
+  console.log('Pricing passed on 320px and desktop, including pair selection, sample download, unavailable checkout, test payment failure and recovery.');
+} finally { await browser.close(); }

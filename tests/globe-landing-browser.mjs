@@ -34,6 +34,13 @@ try {
   try {
     const page = await mobile.newPage(); page.setDefaultTimeout(45_000);
     await page.goto(base, { waitUntil: 'commit' }); await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
+    const pricing = link(page, 'Pricing');
+    assert.equal(await pricing.getAttribute('href'), '/pricing');
+    assert.equal(await pricing.evaluate(anchor => {
+      const { x, y, width, height } = anchor.getBoundingClientRect();
+      return x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && height >= 44
+        && document.elementFromPoint(x + width / 2, y + height / 2) === anchor;
+    }), true);
     const marker = link(page, 'Explore New York City, United States');
     await page.locator('.canvas-globe a.globe-pin[data-show-label]').first().waitFor();
     const browse = page.locator('#gl-cities > summary');
@@ -86,8 +93,13 @@ try {
     await page.waitForFunction(() => document.activeElement?.matches('a.globe-pin[data-city="paris"]'));
     await browse.tap();
     assert.equal(await region('Europe').getAttribute('aria-pressed'), 'true');
+    const newYork = cityLinks(page).filter({ hasText: 'New York City' });
+    assert.equal(await newYork.getAttribute('aria-describedby'), 'gl-country-new-york');
+    assert.equal(await page.locator('#gl-country-new-york').innerText(), 'United States');
+    await newYork.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#gl-cities').open && document.activeElement?.matches('#gl-cities > summary'));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log('320px Canvas markers, regional filtering, complete directory, direct city hubs, Back focus and imagery passed.');
+    console.log('320px Canvas, regional filtering, directory details and Escape, direct hubs, Back focus, imagery and quiet pricing link passed.');
   } finally { await mobile.close(); }
 
   const desktop = await contextFor(false, true);
@@ -114,4 +126,17 @@ try {
     assert.equal(await page.locator('details#gl-cities').getAttribute('open'), '');
     console.log('Desktop no-graphics links, keyboard Back, reviewed/cancelled/ambiguous voice choices and directory alias passed.');
   } finally { await desktop.close(); }
+
+  const native = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  try {
+    const page = await native.newPage();
+    await page.goto(base);
+    await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
+    const cities = page.getByRole('navigation', { name: 'Browse cities', exact: true }).getByRole('link');
+    assert.deepEqual(await cities.evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await link(page, 'Pricing').press('Enter');
+    await page.waitForURL(base + '/pricing');
+    console.log('Native phone directory lists all city guides and its Pricing link works with JavaScript disabled.');
+  } finally { await native.close(); }
 } finally { await browser.close(); }

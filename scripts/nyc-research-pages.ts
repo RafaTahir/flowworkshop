@@ -764,17 +764,30 @@ function cityBuyersMarkup() {
 
 export function renderGlobeLanding(template: string) {
   const styles = `<style>
-    .flow-native-globe { min-height:100svh; box-sizing:border-box; display:grid; justify-items:center; align-content:center; gap:1rem; padding:1rem 1rem 1.7rem; background:#0d1922; color:#f4f6f3; font:1rem/1.5 system-ui,sans-serif; text-align:center; }
-    .flow-native-globe h1 { margin:0; font:normal clamp(2rem,6vw,3.65rem)/1.1 Georgia,serif; }
-    .flow-native-globe img { width:min(70vw,48svh,30rem); height:auto; border-radius:50%; }
-    .flow-native-globe nav { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
-    .flow-native-globe a { display:inline-flex; align-items:center; min-height:44px; padding:0 .8rem; color:inherit; border:1px solid #62857f; border-radius:.4rem; text-decoration:underline; text-underline-offset:.2em; }
-    .flow-native-globe a:focus-visible { outline:3px solid #b4f5da; outline-offset:3px; }
+    .flow-native-globe { --ink:#f2f3e8; --muted:#becdc2; --accent:#d9e6aa; --panel:#10221e; --line:#546d60; min-height:100svh; box-sizing:border-box; padding:0 clamp(20px,5vw,80px) 2rem; color:var(--ink); background:radial-gradient(ellipse at 58% 46%,#173a36,transparent 57%),radial-gradient(ellipse at 12% 11%,#283025,transparent 42%),#081513; font:1rem/1.5 system-ui,sans-serif; }
+    .flow-native-globe header { display:flex; justify-content:space-between; align-items:center; padding-block:clamp(7px,1.35vw,18px); border-bottom:1px solid #becdc243; }
+    .flow-native-globe header a { display:inline-flex; align-items:center; min-height:44px; color:var(--muted); font-size:.9rem; text-decoration:none; }
+    .flow-native-globe header a:hover { text-decoration:underline; text-underline-offset:.24em; }
+    .flow-native-globe header .flow-native-brand { color:var(--ink); font-size:1.75rem; font-weight:750; letter-spacing:-.095em; }
+    .flow-native-brand span { color:var(--accent); }
+    .flow-native-globe section { display:grid; place-items:start center; gap:1rem; padding-block:clamp(21px,3.6vw,52px) 1.5rem; }
+    .flow-native-globe section div { justify-self:start; }
+    .flow-native-globe h1 { margin:0; font:normal clamp(2.8rem,5.8vw,5.7rem)/.99 Georgia,serif; letter-spacing:-.065em; }
+    .flow-native-globe p { margin:.85rem 0 0; max-width:32ch; color:var(--muted); font-size:clamp(.92rem,1.25vw,1.04rem); line-height:1.55; }
+    .flow-native-globe img { width:min(76vw,48svh,29rem); height:auto; border-radius:50%; }
+    .flow-native-globe nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr)); gap:.5rem; margin-inline:auto; max-width:72rem; }
+    .flow-native-globe nav a { display:flex; align-items:center; min-height:46px; padding:0 .7rem; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:.5rem; text-decoration:none; }
+    .flow-native-globe nav a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:.24em; }
+    .flow-native-globe a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    @media (min-width:801px) { .flow-native-globe section { grid-template-columns:1fr 1.4fr; align-items:center; } }
   </style>`;
   const cities = releasedCities.map(city => linkMarkup({ title: city.name, url: cityHubPath(city.id) })).join('\n');
   const body = `<main class="flow-native-globe" aria-labelledby="flow-globe-heading">
-    <h1 id="flow-globe-heading">Choose a city</h1>
-    <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
+    <header><a class="flow-native-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a><a href="/pricing">Pricing</a></header>
+    <section>
+      <div><h1 id="flow-globe-heading">Choose a city</h1><p>Explore local market research and 90-day launch plans.</p></div>
+      <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
+    </section>
     <nav aria-label="Browse cities">${cities}</nav>
   </main>`;
   const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');

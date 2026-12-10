@@ -1,4 +1,25 @@
-# Flow: commercial direction and validation plan
+# Flow commercial model
+
+## Current offer
+
+Flow serves founders and small advisory teams deciding where to run their first market test. The globe and free city guides help a visitor discover a relevant market. Each guide links to a two-city comparison with a free, downloadable example. The buyer pays for a reusable decision document and planning tools.
+
+| Product | Customer outcome | Price |
+| --- | --- | --- |
+| City explorer | Read all 24 guides, follow original sources and download a 90-day checklist | Free |
+| Market Decision Workbook | Compare two chosen cities in Excel. Set decision weights, follow source links, estimate break-even and assign a local pilot | US$39 per pair, paid once, plus applicable tax |
+
+The unit of sale is a city pair. A repeat download of that purchase is available in the same browser for 90 days, and the downloaded file can be kept. The first product fits an occasional expansion decision. Recurring revenue would require a recurring customer need, such as ongoing evidence updates or team reviews.
+
+**Acquisition.** Send a prospective buyer to a relevant city guide or a direct comparison like `/pricing?city=nairobi&compare=lagos`. The free evidence preview and sample let them assess quality before purchase. The paid workbook's four worksheets are generated from the pair they choose.
+
+**Economics.** At 25 paid pairs, gross product sales before tax and refunds would be US$975. This is an illustration. Track contribution per purchase as the selling price less refunds, payment costs, variable hosting and support. Compare that contribution with acquisition cost before buying traffic. Staff time for maintaining citations and local content is a separate operating cost.
+
+**Validation.** Review sample downloads, completed paid orders, refunds and support requests for the same period when those measurements are available. Ask early buyers whether the scorecard helped them choose a pilot. US$39 is an initial price, with no claim of validated willingness to pay.
+
+**Activation.** The pricing page can operate in sample-only mode. Stripe account onboarding and merchant configuration are needed before it offers live checkout. See [workbook checkout operations](./workbook-checkout.md).
+
+## Earlier research and pricing hypotheses
 
 Research date: 6 November 2026. This is a strategy proposal, not validated demand, revenue, a customer commitment or permission to begin billing.
 
@@ -48,7 +69,7 @@ These are proposed experiments and thresholds, not completed work:
 5. **Decision quality:** missing inputs remain missing; country and city data are not conflated; data observation dates are distinct from retrieval; user preference scores are not forecasts. Test the formulas and exports against adverse inputs.
 6. **Operational support:** named support process, monitoring, accessibility/device QA, performance budgets, coverage-change handling and service expectations that match resources.
 
-## Current commercial constraints
+## Constraints at the November research date
 
 The current preview is a local-first, source-backed prototype. It has no billing, shared accounts, server-persisted global projects, paid data feed or validated customer demand. It has 24 setup guides and one city-scale geographic pilot. Those are real improvements, but they do not establish a viable business by themselves. The next valuable work is testing the decision workflow with the right buyers and deepening licensed evidence for their specific use case.
 
