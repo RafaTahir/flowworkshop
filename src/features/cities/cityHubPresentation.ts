@@ -1,8 +1,7 @@
-import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities } from '../../data/cityReleases.ts';
+import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { cityHubContent } from './cityHubContent.ts';
-import cityPhotography from './cityPhotography.json' with { type: 'json' };
 import type { CityHubContent, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
 
 export const cityHubSections = [
@@ -16,10 +15,9 @@ export const cityHubSections = [
 export const cityFlyoverMobile = '(max-width: 720px)';
 export const cityHubMainId = 'city-hub-main';
 
-export function cityFlyoverMedia(cityId: keyof typeof cityPhotography) {
+export function cityFlyoverMedia(cityId: ReleasedCityId) {
   const prefix = '/cities/flyovers/' + cityId;
   return {
-    photo: cityPhotography[cityId],
     mobilePoster: prefix + '-mobile.webp',
     desktopPoster: prefix + '-desktop.webp',
     mobileVideo: prefix + '-mobile.mp4',

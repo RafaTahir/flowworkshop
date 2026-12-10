@@ -69,7 +69,9 @@
     "direction": -1,
     "download": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Kuala_Lumpur_Skyline_at_dusk_1.jpg",
     "relief": 0.25,
-    "smoothDepth": 0.012
+    "smoothDepth": 0.012,
+    "headroom": 0.043,
+    "rise": 0.004
   },
   "london": {
     "landmark": "Palace of Westminster and Elizabeth Tower",
@@ -92,7 +94,9 @@
     },
     "direction": -1,
     "download": "https://upload.wikimedia.org/wikipedia/commons/9/99/Palace_of_Westminster_and_Big_Ben_viewed_from_Westminster_Bridge.jpg",
-    "relief": 0.2
+    "relief": 0.2,
+    "headroom": 0.032,
+    "panArc": 0.041
   },
   "bangkok": {
     "landmark": "Wat Arun on the Chao Phraya River",
@@ -151,7 +155,7 @@
     "framing": {
       "desktop": [
         0.48,
-        0.57,
+        0.525,
         0.98
       ],
       "mobile": [
@@ -223,7 +227,7 @@
     "framing": {
       "desktop": [
         0.55,
-        0.47,
+        0.45,
         1
       ],
       "mobile": [
@@ -234,7 +238,9 @@
     },
     "direction": -1,
     "sha256": "e7c390e76698b32486b277ed8a3780ae49e0620a81eef934ca1e348e0da6f9f9",
-    "relief": 0.18
+    "relief": 0.18,
+    "headroom": 0.055,
+    "rise": -0.005
   },
   "toronto": {
     "landmark": "CN Tower and the downtown skyline across Toronto Harbour",
@@ -280,7 +286,8 @@
     },
     "direction": -1,
     "sha256": "fe3824104281aabfe38d7eb7a5ff818511552a7c8ff986767c504ed6ef28a671",
-    "relief": 0.2
+    "relief": 0.2,
+    "headroom": 0.04
   },
   "sao-paulo": {
     "landmark": "Octávio Frias de Oliveira Bridge over the Pinheiros River",

@@ -67,23 +67,6 @@
   inset: 0;
   background: linear-gradient(90deg, #142e28, rgba(20, 46, 40, .95) 10%, rgba(20, 46, 40, .82) 23%, rgba(20, 46, 40, .37) 36%, transparent 53%);
 }
-.city-hub-photo-credit {
-  position: absolute;
-  inset: auto 12px 12px auto;
-  max-width: 68%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 .8em;
-  padding: 3px 10px;
-  border-radius: 5px;
-  color: #e1e8e4;
-  background: rgba(12, 32, 28, .91);
-  font-size: .78rem;
-  line-height: 1.45;
-}
-.city-hub-landmark { color: #fff; font-weight: 600; }
-.city-hub-photo-credit a { display: inline-block; padding-block: 4px; color: #e2efdf; }
 .city-hub-video { visibility: hidden; }
 .city-hub-video.is-visible { visibility: visible; }
 .city-hub-hero-content {
@@ -127,7 +110,17 @@
   gap: 10px;
   max-width: calc(100% - 28px);
 }
-.city-hub-player-button { background: #142e28; color: #fff; border-color: #90af9f; white-space: nowrap; font: inherit; cursor: pointer; }
+.city-hub-player-button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: rgba(255, 255, 255, .55);
+  background: rgba(12, 32, 28, .78);
+  color: #fff;
+  cursor: pointer;
+}
 .city-hub-player-error { color: #fff; background: #142e28; padding: 4px 7px; border-radius: 6px; font-size: .8rem; }
 
 .city-hub-tabs {
@@ -206,7 +199,6 @@
   .city-hub-photo { width: 100%; }
   .city-hub-photo-frame { aspect-ratio: 32 / 25; }
   .city-hub-art::after { display: none; }
-  .city-hub-photo-credit { position: static; max-width: none; padding: 5px 14px; background: #102822; border-radius: 0; }
   .city-hub-hero-content { padding: 20px 16px; }
   .city-hub-hero-actions { gap: 8px; margin-top: 14px; }
   .city-hub-tabs { gap: 0 13px; font-size: .9rem; }
