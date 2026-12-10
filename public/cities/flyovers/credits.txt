@@ -1,6 +1,6 @@
 FLOW · CITY PHOTOGRAPHY
 
-The city posters and silent films use the photographs credited below. Flow cropped and resized each photograph for desktop and mobile, estimated relative depth, and animated a short camera move through projected photographic points. Observed buildings and scenery come from one camera position per city.
+The city posters and silent loops use the photographs credited below. Flow cropped each photograph for desktop and mobile and estimated depth from that single view. In each loop the camera travels around a closed path, so foreground details and the distant skyline move at different speeds.
 
 Each adapted poster and film is offered under the license listed with its source photograph. CC0 dedications apply to the source and to Flow’s contributions to those media. These media licenses are separate from the rest of the application.
 

@@ -1,6 +1,6 @@
-"""Build the city-guide stills and silent eight-second photographic camera moves.
+"""Build the city-guide stills and silent eight-second photographic camera loops.
 
-Install numpy, Pillow, opencv-python-headless, numba, and onnxruntime offline or
+Install numpy, Pillow, opencv-python-headless, and onnxruntime offline or
 in a build environment. Supply ffmpeg and the Apache-2.0 Depth Anything V2 Small
 FP32 ONNX graph. No model or renderer is shipped to the browser.
 
@@ -11,9 +11,9 @@ python scripts/render-city-photography.py --model model-fp32.onnx --ffmpeg ffmpe
     --sources ./original-photos --output ./public/cities/flyovers new-york
 
 Save the original referenced by each manifest entry as CITY.jpg. The build
-checks its SHA-256. A pinhole camera projects the source pixels as soft,
-depth-ordered point splats. The short baseline limits newly exposed surfaces
-in these single-view scenes.
+checks its SHA-256. The camera travels around a short, closed orbit through
+a smoothed depth field. A backward warp samples the original photograph on
+every frame so thin structures retain their edges throughout the orbit.
 """
 
 import argparse
@@ -26,7 +26,6 @@ from tempfile import TemporaryDirectory
 from time import sleep
 
 import cv2
-from numba import njit
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
@@ -46,10 +45,10 @@ def crop_reference(image, width, height, framing):
     cx, cy, fraction = framing
     aspect = width / height
     cropped_width = min(image.width, image.height * aspect) * fraction
-    cropped_height = cropped_width / aspect
+    cropped_height = min(image.height, cropped_width / aspect)
     x = min(max(0, cx * image.width - cropped_width / 2), image.width - cropped_width)
     y = min(max(0, cy * image.height - cropped_height / 2), image.height - cropped_height)
-    box = (x, y, x + cropped_width, y + cropped_height)
+    box = (x, y, min(image.width, x + cropped_width), min(image.height, y + cropped_height))
     return np.asarray(image.resize((width, height), Image.Resampling.LANCZOS, box=box))
 
 
@@ -82,89 +81,68 @@ def inverse_depth(image, session):
     return np.clip(refined, 0, 1)
 
 
-@njit(cache=True)
-def project_splats(depth, progress, direction, weights):
-    """Return source texture coordinates for the foremost soft splats per pixel."""
-    height, width = depth.shape
+def camera_pose(frame, width, height, direction, pan_arc=0, rise=.018):
+    # Sample one period without a duplicate end frame. The sine component
+    # gives frame zero a nonzero velocity and the same tangent after wrapping.
+    angle = math.tau * (frame % (FPS * SECONDS)) / (FPS * SECONDS)
+    sweep = math.sin(angle)
+    arc = 1 - math.cos(angle)
+    # An off-center landmark can sweep toward the open part of the picture.
+    lateral_sweep = .025 if pan_arc else .044
+    pan_x = width * (lateral_sweep * sweep + pan_arc * arc) * direction
+    pan_y = height * (.012 * sweep - rise * arc)
+    zoom = 1 + .024 * arc + .009 * sweep
+    travel_x = width * .068 * sweep * direction
+    travel_y = height * .026 * arc
+    travel_z = .06 * arc
+    return pan_x, pan_y, zoom, travel_x, travel_y, travel_z
+
+
+def project_photo(image, depth, coordinates, pose):
+    """Invert the pinhole projection on a continuous relative-depth surface."""
+    x, y = coordinates
+    height, width = image.shape[:2]
     cx, cy = (width - 1) / 2, (height - 1) / 2
-    grid = np.zeros((height, width, 3), np.float32)
-    nearest = np.full((height, width), -1.0, np.float32)
-    # An off-axis move, slightly converged on the middle distance. Camera
-    # translation varies by inverse depth; the reference-plane shift is common.
-    travel_x = width * .030 * progress * direction
-    travel_y = height * -.007 * progress
-    for y in range(height):
-        for x in range(width):
-            inverse_z = .14 + .86 * depth[y, x]
-            perspective = 1.0 / (1.0 - .043 * progress * inverse_z)
-            px = cx + ((x - cx) - travel_x * inverse_z) * perspective + travel_x * .40
-            py = cy + ((y - cy) - travel_y * inverse_z) * perspective + travel_y * .40
-            x0, y0 = math.floor(px), math.floor(py)
-            for yy in (y0, y0 + 1):
-                if yy < 0 or yy >= height:
-                    continue
-                wy = weights[min(255, int(abs(py - yy) * 255))]
-                for xx in (x0, x0 + 1):
-                    if xx < 0 or xx >= width:
-                        continue
-                    weight = wy * weights[min(255, int(abs(px - xx) * 255))]
-                    if weight <= 0:
-                        continue
-                    previous = nearest[yy, xx]
-                    if inverse_z < previous - .045:
-                        continue
-                    if inverse_z > previous + .045:
-                        grid[yy, xx, :] = 0.0
-                    nearest[yy, xx] = max(previous, inverse_z)
-                    grid[yy, xx, 0] += weight * x
-                    grid[yy, xx, 1] += weight * y
-                    grid[yy, xx, 2] += weight
-    mapping = np.zeros((height, width, 2), np.float32)
-    for y in range(height):
-        for x in range(width):
-            total = grid[y, x, 2]
-            if total > 0:
-                mapping[y, x, 0] = grid[y, x, 0] / total
-                mapping[y, x, 1] = grid[y, x, 1] / total
-    # Newly visible slivers have no corresponding source pixels. Extend the
-    # distant surface at their boundary instead of smearing a closer silhouette.
-    for y in range(height):
-        x = 0
-        while x < width:
-            if nearest[y, x] >= 0:
-                x += 1
-                continue
-            start = x
-            while x < width and nearest[y, x] < 0:
-                x += 1
-            left, right = start - 1, x
-            if left < 0 and right >= width:
-                for xx in range(start, x):
-                    mapping[y, xx, 0], mapping[y, xx, 1] = xx, y
-                continue
-            far = left if right >= width or (left >= 0 and nearest[y, left] < nearest[y, right]) else right
-            for xx in range(start, x):
-                mapping[y, xx] = mapping[y, far]
-    return mapping
+    pan_x, pan_y, zoom, travel_x, travel_y, travel_z = pose
+    plane_x = (x - cx - pan_x) / zoom
+    plane_y = (y - cy - pan_y) / zoom
+    base_x, base_y = cx + plane_x, cy + plane_y
+    shift_x, shift_y = travel_x - plane_x * travel_z, travel_y - plane_y * travel_z
+    map_x, map_y = base_x, base_y
+    # The bounded, smoothed depth varies slowly over each move. Iterate in
+    # source coordinates to keep the projection free of holes and edge fills.
+    for _ in range(4):
+        local_depth = cv2.remap(depth, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        map_x = base_x + shift_x * local_depth
+        map_y = base_y + shift_y * local_depth
+    if map_x.min() < 1 or map_x.max() >= width - 2 or map_y.min() < 1 or map_y.max() >= height - 2:
+        raise ValueError('Camera moved beyond the source photo overscan')
+    return cv2.remap(image, map_x, map_y, cv2.INTER_CUBIC)
 
 
 def render_variant(photo, entry, variant, output, name, session, ffmpeg):
     width, height, poster_budget, video_budget, bitrate = VARIANTS[variant]
-    padding = round(width * .018)
-    pad_y = round(height * .018)
+    pan_arc = entry.get('panArc', 0)
+    padding = round(width * (.082 + pan_arc * .35))
+    pad_y = round(height * .066)
     image = crop_reference(photo, width + 2 * padding, height + 2 * pad_y, entry['framing'][variant])
     depth = inverse_depth(image, session)
     # Single-view depth can separate a thin cable from the sky inconsistently.
     # A broader depth field keeps the camera displacement continuous there;
     # image colors still come from the full-resolution original photograph.
-    smooth = entry.get('smoothDepth', 0) * width
-    if smooth:
-        depth = cv2.GaussianBlur(depth, (0, 0), sigmaX=smooth)
+    smooth = max(.018, entry.get('smoothDepth', 0)) * width
+    depth = cv2.GaussianBlur(depth, (0, 0), sigmaX=smooth)
     # Very fine spires against the sky cannot support a wide baseline from one
     # exposure. Compress depth around the convergence plane for those views.
-    relief = entry.get('relief', 1.0)
-    depth = .34 + (depth - .34) * relief
-    crop = np.s_[pad_y:pad_y + height, padding:padding + width]
+    relief = entry.get('relief', .4)
+    depth = (depth - .34) * relief
+    # The main arc rises. A tighter photo can use some of its spare top
+    # margin to retain a landmark’s tip while keeping the bottom protected.
+    left = padding - round(width * pan_arc * .32 * entry['direction'])
+    top = pad_y - round(height * entry.get('headroom', 0))
+    if top < 1 or top + height >= image.shape[0] or left < 1 or left + width >= image.shape[1]:
+        raise ValueError(f'Camera headroom exceeds the source crop for {name}')
+    crop = np.s_[top:top + height, left:left + width]
     poster = Image.fromarray(image[crop])
     poster_file = output / f'{name}-{variant}.webp'
     for quality in range(88, 46, -3):
@@ -180,18 +158,19 @@ def render_variant(photo, entry, variant, output, name, session, ffmpeg):
                '-threads', '2', '-preset', 'medium', '-crf', '20', '-maxrate', bitrate,
                '-bufsize', bitrate, '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                str(video_file)]
-    weights = np.exp(-.5 * (np.linspace(0, 1, 256) / .48) ** 2).astype(np.float32)
-    weights -= weights[-1]
+    coordinates = np.meshgrid(
+        np.arange(left, left + width, dtype=np.float32),
+        np.arange(top, top + height, dtype=np.float32),
+    )
+    rise = entry.get('rise', .018)
     with subprocess.Popen(command, stdin=subprocess.PIPE) as writer:
         for frame in range(FPS * SECONDS):
             if frame == 0:
-                rgb = image
+                rgb = image[crop]
             else:
-                t = frame / (FPS * SECONDS - 1)
-                eased = t * t * (3 - 2 * t)
-                uv = project_splats(depth, eased, entry['direction'], weights)
-                rgb = cv2.remap(image, uv, None, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-            writer.stdin.write(np.ascontiguousarray(rgb[crop]).tobytes())
+                pose = camera_pose(frame, width, height, entry['direction'], pan_arc, rise)
+                rgb = project_photo(image, depth, coordinates, pose)
+            writer.stdin.write(np.ascontiguousarray(rgb).tobytes())
         writer.stdin.close()
         if writer.wait():
             raise RuntimeError(f'FFmpeg failed for {video_file}')
@@ -205,17 +184,18 @@ def main():
     parser.add_argument('cities', nargs='+')
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--sources', type=Path, required=True)
+    parser.add_argument('--manifest', type=Path, default=MANIFEST)
     parser.add_argument('--output', type=Path, default=ROOT / 'public/cities/flyovers')
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
     if sha256(args.model.read_bytes()).hexdigest() != MODEL_SHA256:
         parser.error('Expected Depth Anything V2 Small FP32 at revision 4472b7362082ad9968fee890ca0f1e5aca36b93d')
-    entries = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    entries = json.loads(args.manifest.read_text(encoding='utf-8'))
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
     options.inter_op_num_threads = 1
     session = ort.InferenceSession(str(args.model), options, providers=['CPUExecutionProvider'])
-    cv2.setNumThreads(2)
+    cv2.setNumThreads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     for city in args.cities:
         entry = entries[city]

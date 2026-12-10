@@ -40,31 +40,28 @@ async function waitForPoster(page, id, variant) {
 
 async function checkCredit(page, id) {
   const photo = photos[id];
-  const credit = page.locator('figure.city-hub-photo > figcaption');
-  assert.ok(await credit.isVisible(), 'Credit remains visible without opening a disclosure');
-  assert.ok((await credit.innerText()).includes(photo.landmark), 'The photograph identifies its subject');
-  const source = credit.getByRole('link', { name: photo.author, exact: true });
-  assert.equal(await source.getAttribute('href'), photo.source);
-  const license = credit.locator('a[rel~="license"]');
-  assert.equal(await license.innerText(), photo.license);
-  assert.equal(await license.getAttribute('href'), photo.licenseUrl);
+  const hero = page.locator('.city-hub-hero');
+  const heroText = await hero.innerText();
+  for (const text of ['Photo by', photo.landmark, photo.author, photo.license, 'Play flyover', 'Pause flyover', 'Replay flyover']) {
+    assert.equal(heroText.includes(text), false, 'Hero has no visible label: ' + text);
+  }
+  assert.equal(await hero.locator('figcaption, a[rel~="license"]').count(), 0);
+  const credit = page.getByRole('navigation', { name: 'More from Flow' }).getByRole('link', { name: 'Flyover credits', exact: true });
+  assert.equal(await credit.getAttribute('href'), '/cities/flyovers/credits.txt');
+  return credit;
 }
 
 async function checkPhotoGeometry(page, layout) {
   const photo = await page.locator('.city-hub-photo-frame').boundingBox();
   const copy = await page.locator('.city-hub-hero-content').boundingBox();
-  const credit = await page.locator('.city-hub-photo-credit').boundingBox();
-  assert.ok(photo && copy && credit);
+  assert.ok(photo && copy);
   if (layout === 'desktop') {
     const overlap = copy.x + copy.width - photo.x;
     assert.ok(overlap >= copy.width * .25 && overlap <= copy.width * .60, 'The photo extends behind the text gradient');
     assert.ok(photo.x + photo.width - copy.x - copy.width >= copy.width, 'At least half the hero remains clear of the text');
-    assert.ok(credit.x >= copy.x + copy.width - 1 && credit.y + credit.height <= photo.y + photo.height + 1,
-      'The credit stays on the image and clear of the text');
   } else {
     assert.ok(Math.abs(photo.width * 25 / 32 - photo.height) <= 1, 'Phone displays the full 32:25 frame');
-    assert.ok(credit.y >= photo.y + photo.height - 1 && copy.y >= credit.y + credit.height - 1,
-      'Phone shows its full photo, credit and guide in order');
+    assert.ok(Math.abs(copy.y - photo.y - photo.height) <= 1, 'Guide follows the uninterrupted phone image');
   }
   const player = page.locator('.city-hub-player-button');
   if (await player.count()) {
@@ -72,6 +69,7 @@ async function checkPhotoGeometry(page, layout) {
     assert.ok(box && box.x >= photo.x && box.y >= photo.y
       && box.x + box.width <= photo.x + photo.width + 1
       && box.y + box.height <= photo.y + photo.height + 1, 'Play control stays inside the media area');
+    assert.ok(box.width >= 44 && box.height >= 44, 'Icon retains a full touch target');
   }
 }
 
@@ -82,7 +80,7 @@ async function checkNative() {
     for (const [id, name] of cities) {
       await openGuide(page, id, name);
       await waitForPoster(page, id, 'mobile');
-      await checkCredit(page, id);
+      const credits = await checkCredit(page, id);
       await checkPhotoGeometry(page, 'mobile');
       assert.equal(await video(page).count(), 0);
       assert.equal(await playButton(page).count(), 0);
@@ -96,6 +94,14 @@ async function checkNative() {
       assert.ok(text.includes(canonical + path(id)));
       await page.getByRole('link', { name: '90-day plan', exact: true }).tap();
       assert.equal(new URL(page.url()).hash, '#city-launch-checklist');
+      if (id === 'new-york') {
+        await credits.tap();
+        const text = await page.locator('body').innerText();
+        for (const photo of Object.values(photos)) {
+          assert.ok(text.includes(photo.author) && text.includes(photo.source) && text.includes(photo.licenseUrl),
+            'The native credits destination provides each author, original source and license');
+        }
+      }
     }
   } finally {
     await context.close();
@@ -109,8 +115,11 @@ async function checkDesktopAutoplay() {
   try {
     const page = await context.newPage();
     const clips = [];
-    page.on('request', request => { if (request.url().endsWith('.mp4')) clips.push(new URL(request.url()).pathname); });
-    await page.route(origin + asset('singapore', 'desktop', 'webp'), async route => {
+    page.on('request', request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.endsWith('.mp4')) clips.push(pathname);
+    });
+    await page.route(url => url.origin === origin && url.pathname === asset('singapore', 'desktop', 'webp'), async route => {
       await posterHeld;
       await route.continue();
     });
@@ -130,10 +139,23 @@ async function checkDesktopAutoplay() {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !document.querySelector('.city-hub-video')?.paused);
     assert.deepEqual([...new Set(clips)], [asset('singapore', 'desktop', 'mp4')]);
-    const replay = page.getByRole('button', { name: 'Replay flyover', exact: true });
-    await replay.waitFor({ timeout: 20000 });
-    assert.equal(await video(page).evaluate(element => element.ended && !element.loop && element.muted && element.playsInline), true);
-    await replay.press('Enter');
+    assert.equal(await video(page).evaluate(element => element.loop && element.muted && element.playsInline), true);
+    const wrapped = await video(page).evaluate(element => new Promise(resolve => {
+      let previous = element.currentTime;
+      const timeout = setTimeout(() => { element.removeEventListener('timeupdate', watch); resolve(false); }, (element.duration + 10) * 1000);
+      function watch() {
+        const now = element.currentTime;
+        if (previous > element.duration / 2 && now < element.duration / 2) {
+          clearTimeout(timeout);
+          element.removeEventListener('timeupdate', watch);
+          resolve(!element.ended && !element.paused && element.classList.contains('is-visible'));
+        }
+        previous = now;
+      }
+      element.addEventListener('timeupdate', watch);
+    }));
+    assert.equal(wrapped, true, 'Native playback wraps naturally and stays visible without user input');
+    assert.equal(await page.getByRole('button', { name: 'Replay flyover' }).count(), 0);
     await pauseButton(page).waitFor();
   } finally {
     releasePoster();
@@ -156,11 +178,12 @@ async function checkPhonePreferences() {
       await playButton(page).waitFor();
       await checkPhotoGeometry(page, 'mobile');
       assert.equal(await video(page).getAttribute('src'), null);
-      if (preference === 'motion') {
-        await playButton(page).tap();
-        await page.waitForFunction(() => document.querySelector('.city-hub-video')?.classList.contains('is-visible'));
-        assert.equal(await video(page).getAttribute('src'), asset('kuala-lumpur', 'mobile', 'mp4'));
-      }
+      await playButton(page).tap();
+      await page.locator('.city-hub-video.is-visible').waitFor();
+      const path = await video(page).evaluate(element => new URL(element.currentSrc).pathname);
+      assert.equal(path, asset('kuala-lumpur', 'mobile', 'mp4'));
+      await pauseButton(page).tap();
+      assert.equal(await video(page).evaluate(element => element.paused), true);
       if (preference === '2g') {
         await page.getByRole('link', { name: '90-day plan', exact: true }).press('Enter');
         await page.reload({ waitUntil: 'domcontentloaded' });
@@ -170,6 +193,48 @@ async function checkPhonePreferences() {
     } finally {
       await context.close();
     }
+  }
+}
+
+async function checkVisibility() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
+  try {
+    await context.addInitScript(() => {
+      let hidden = true;
+      Object.defineProperty(document, 'hidden', { get: () => hidden });
+      window.setGuideHidden = value => {
+        hidden = value;
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+    });
+    const page = await context.newPage();
+    await openGuide(page, 'london', 'London');
+    await waitForPoster(page, 'london', 'desktop');
+    await playButton(page).waitFor();
+    assert.equal(await video(page).getAttribute('src'), null, 'Background guides wait for a visible tab');
+    const hide = () => page.evaluate(() => window.setGuideHidden(true));
+    const show = () => page.evaluate(() => window.setGuideHidden(false));
+    await show();
+    await page.locator('.city-hub-video.is-visible').waitFor();
+    await hide();
+    await playButton(page).waitFor();
+    assert.equal(await video(page).evaluate(element => element.paused), true);
+    await show();
+    await page.waitForFunction(() => document.querySelector('.city-hub-video')?.paused === false);
+    await pauseButton(page).press('Space');
+    await playButton(page).waitFor();
+    await hide();
+    await show();
+    assert.equal(await video(page).evaluate(element => element.paused), true, 'A manual pause survives tab changes');
+    await playButton(page).press('Enter');
+    await page.waitForFunction(() => document.querySelector('.city-hub-video')?.paused === false);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await playButton(page).waitFor();
+    await hide();
+    await show();
+    assert.equal(await video(page).evaluate(element => element.paused), true, 'Turning on reduced motion pauses ongoing playback');
+  } finally {
+    await context.close();
   }
 }
 
@@ -204,8 +269,9 @@ try {
   await checkNative();
   await checkDesktopAutoplay();
   await checkPhonePreferences();
+  await checkVisibility();
   await checkRejectedAutoplay();
-  console.log('City guide flyovers passed on 320px touch, desktop keyboard and no-JavaScript downloads.');
+  console.log('City guide loops passed on 320px touch and desktop keyboard, with natural wrap, background-tab recovery, motion/data preferences and native credits/downloads.');
 } finally {
   await browser.close();
 }
