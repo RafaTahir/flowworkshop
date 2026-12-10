@@ -69,7 +69,9 @@
     "direction": -1,
     "download": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Kuala_Lumpur_Skyline_at_dusk_1.jpg",
     "relief": 0.25,
-    "smoothDepth": 0.012
+    "smoothDepth": 0.012,
+    "headroom": 0.043,
+    "rise": 0.004
   },
   "london": {
     "landmark": "Palace of Westminster and Elizabeth Tower",
@@ -92,7 +94,9 @@
     },
     "direction": -1,
     "download": "https://upload.wikimedia.org/wikipedia/commons/9/99/Palace_of_Westminster_and_Big_Ben_viewed_from_Westminster_Bridge.jpg",
-    "relief": 0.2
+    "relief": 0.2,
+    "headroom": 0.032,
+    "panArc": 0.041
   },
   "bangkok": {
     "landmark": "Wat Arun on the Chao Phraya River",
@@ -151,7 +155,7 @@
     "framing": {
       "desktop": [
         0.48,
-        0.57,
+        0.525,
         0.98
       ],
       "mobile": [

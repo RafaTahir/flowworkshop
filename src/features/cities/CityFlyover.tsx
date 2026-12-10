@@ -1,16 +1,16 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { cityFlyoverMedia, cityFlyoverMobile } from './cityHubPresentation';
 import { CityHubPoster } from './CityHubView';
 
 type ConnectionPreference = EventTarget & { saveData?: boolean; effectiveType?: string };
-type Playback = 'still' | 'starting' | 'playing' | 'paused' | 'ended';
+type Playback = 'still' | 'starting' | 'playing' | 'paused';
 
 export default function CityFlyover({ media }: { media: ReturnType<typeof cityFlyoverMedia> }) {
   const poster = useRef<HTMLImageElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const requested = useRef(0);
-  const triedDefault = useRef(false);
+  const startWhenVisible = useRef(true);
   const [posterReady, setPosterReady] = useState(false);
   const [hasFrame, setHasFrame] = useState(false);
   const [playback, setPlayback] = useState<Playback>('still');
@@ -37,8 +37,6 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
       element.src = source;
     } else if (element.error) {
       element.load();
-    } else if (element.ended) {
-      element.currentTime = 0;
     }
     try {
       await element.play();
@@ -64,32 +62,43 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
     const connection = (navigator as Navigator & { connection?: ConnectionPreference }).connection;
     const restrict = () => Boolean(motion.matches || connection?.saveData
       || connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g');
-    const pauseIfNeeded = () => {
+    const onPreferenceChange = () => {
       const element = video.current;
-      if ((restrict() || document.hidden) && element && !element.paused) pause();
+      if (restrict() && element && !element.paused) {
+        startWhenVisible.current = false;
+        pause();
+      }
     };
-    if (posterReady && !triedDefault.current) {
-      triedDefault.current = true;
-      if (!restrict() && !document.hidden) void play(false);
-    }
-    motion.addEventListener?.('change', pauseIfNeeded);
-    connection?.addEventListener?.('change', pauseIfNeeded);
-    document.addEventListener('visibilitychange', pauseIfNeeded);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (video.current && !video.current.paused) {
+          startWhenVisible.current = true;
+          pause();
+        }
+      } else if (posterReady && startWhenVisible.current) {
+        startWhenVisible.current = false;
+        if (!restrict()) void play(false);
+      }
+    };
+    onVisibilityChange();
+    motion.addEventListener?.('change', onPreferenceChange);
+    connection?.addEventListener?.('change', onPreferenceChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      motion.removeEventListener?.('change', pauseIfNeeded);
-      connection?.removeEventListener?.('change', pauseIfNeeded);
-      document.removeEventListener('visibilitychange', pauseIfNeeded);
+      motion.removeEventListener?.('change', onPreferenceChange);
+      connection?.removeEventListener?.('change', onPreferenceChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [pause, play, posterReady]);
 
   const active = playback === 'playing' || playback === 'starting';
-  const label = active ? 'Pause flyover' : playback === 'ended' ? 'Replay flyover' : 'Play flyover';
-  const Icon = active ? Pause : playback === 'ended' ? RotateCcw : Play;
+  const label = active ? 'Pause flyover' : 'Play flyover';
+  const Icon = active ? Pause : Play;
   return <>
     <div className="city-hub-art" aria-hidden="true">
       <CityHubPoster media={media} imageRef={poster} onLoad={() => setPosterReady(true)}/>
       <video id={videoId} ref={video} className={hasFrame ? 'city-hub-video is-visible' : 'city-hub-video'}
-        muted playsInline preload="none"
+        muted playsInline loop preload="none"
         onPlaying={event => {
           if (!event.currentTarget.paused) {
             setHasFrame(true);
@@ -97,11 +106,10 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
           }
         }}
         onPause={event => {
-          if (event.currentTarget.paused && !event.currentTarget.ended) {
+          if (event.currentTarget.paused) {
             setPlayback(state => state === 'playing' || state === 'starting' ? 'paused' : state);
           }
         }}
-        onEnded={() => setPlayback('ended')}
         onError={() => {
           setHasFrame(false);
           setPlayback('still');
@@ -109,11 +117,11 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
     </div>
     <div className="city-hub-player">
       {error && <span className="city-hub-player-error" role="status">{error}</span>}
-      <button className="city-hub-player-button" type="button" aria-controls={videoId} onClick={() => {
-        triedDefault.current = true;
+      <button className="city-hub-player-button" type="button" aria-label={label} title={label} aria-controls={videoId} onClick={() => {
+        startWhenVisible.current = false;
         if (active) pause();
         else void play(true);
-      }}><Icon size={17} aria-hidden="true"/>{label}</button>
+      }}><Icon size={18} aria-hidden="true"/></button>
     </div>
   </>;
 }
