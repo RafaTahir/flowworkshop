@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
 import { makeWorkbookCheckoutHandler } from '../server/workbookCheckout.ts';
+import { nodeWorkbookHandler } from '../server/workbookNode.ts';
 import { marketWorkbookOffer, marketWorkbookPricingPath, readMarketWorkbookPair } from '../src/features/commerce/offer.ts';
 
+const execFileAsync = promisify(execFile);
 const origin = 'https://preview.example.test';
 const price = 3900;
 const startDate = Date.UTC(2027, 0, 1);
@@ -67,7 +74,7 @@ function testShop(env = settings()) {
     },
   });
   return {
-    created, read, fulfilled, orders,
+    created, read, fulfilled, orders, handler,
     request(action, { method = 'GET', browser, body, query = {}, headers = {}, requestOrigin = origin } = {}) {
       const url = new URL(marketWorkbookOffer.endpoint, requestOrigin);
       url.search = new URLSearchParams({ action, ...query });
@@ -294,18 +301,79 @@ test('refunds, disputes, expired sessions and expired credentials cannot produce
   assert.equal(shop.fulfilled.length, 0);
 });
 
+test('the registered Vercel entry runs built JavaScript under native Node HTTP without payment settings', async () => {
+  await execFileAsync(process.execPath, ['scripts/build-workbook-api.mjs']);
+  const original = await readFile(new URL('../api/market-workbook.js', import.meta.url), 'utf8');
+  assert.match(original, /workbookApi\.mjs/);
+  const artifact = await readFile(new URL('../server/generated/workbook/workbookApi.mjs', import.meta.url), 'utf8');
+  assert.match(artifact, /import\(["']\.\/market-workbook-[A-Z0-9]+\.mjs["']\)/);
+  assert.doesNotMatch(artifact, /(?:from\s*|import\()["']\.[^"']+\.tsx?["']/);
+  const probe = [
+    "import assert from 'node:assert/strict';",
+    "import { once } from 'node:events';",
+    "import { createServer } from 'node:http';",
+    "import handler from './api/market-workbook.js';",
+    "const server = createServer(handler);",
+    "server.listen(0, '127.0.0.1');",
+    "await once(server, 'listening');",
+    "try {",
+    "  const origin = 'http://127.0.0.1:' + server.address().port;",
+    "  const endpoint = origin + '/api/market-workbook?action=';",
+    "  const status = await fetch(endpoint + 'status');",
+    "  assert.equal(status.status, 200);",
+    "  assert.match(status.headers.get('cache-control'), /no-store/);",
+    "  assert.deepEqual(await status.json(), { available: false, mode: null });",
+    "  const checkout = await fetch(endpoint + 'checkout', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ first: 'new-york', second: 'london' }) });",
+    "  assert.equal(checkout.status, 503);",
+    "  const download = await fetch(endpoint + 'download&session_id=cs_test_synthetic1');",
+    "  assert.equal(download.status, 503);",
+    "} finally { server.close(); }",
+  ].join('\n');
+  await execFileAsync(process.execPath, ['--no-experimental-strip-types', '--input-type=module', '-e', probe], { env: {} });
 
-test('the Vercel API entry bundles the generator and SDK on the Node path alone', async () => {
-  const settings = { bundle: true, write: false, metafile: true, format: 'esm' };
-  const server = await build({ ...settings, platform: 'node', packages: 'external', entryPoints: ['api/market-workbook.ts'] });
-  const inputs = Object.keys(server.metafile.inputs);
-  assert.ok(inputs.includes('server/market-workbook.ts'));
-  assert.ok(inputs.includes('server/workbookCheckout.ts'));
-  assert.ok(server.metafile.inputs['api/market-workbook.ts'].imports.some(item =>
-    item.path === 'server/market-workbook.ts' && item.kind === 'dynamic-import'));
-  assert.match(server.outputFiles[0].text, /from "stripe"/);
-
-  const client = await build({ ...settings, platform: 'browser', entryPoints: ['src/features/commerce/offer.ts'] });
+  const client = await build({
+    bundle: true, write: false, metafile: true, format: 'esm', platform: 'browser',
+    entryPoints: ['src/features/commerce/offer.ts'],
+  });
   assert.ok(Object.keys(client.metafile.inputs).every(file => file.startsWith('src/')));
   assert.doesNotMatch(client.outputFiles[0].text, /STRIPE_SECRET_KEY|FLOW_WORKBOOK_COOKIE_SECRET|node:crypto|market-workbook\.ts/);
+});
+
+test('the Node adapter handles proxy origin, discrete browser cookies and binary delivery', async () => {
+  const env = settings();
+  const shop = testShop(env);
+  const server = createServer(nodeWorkbookHandler(shop.handler));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const endpoint = 'http://127.0.0.1:' + server.address().port + marketWorkbookOffer.endpoint;
+  env.FLOW_WORKBOOK_ORIGIN = new URL(endpoint.replace('http:', 'https:')).origin;
+  const headers = {
+    origin: env.FLOW_WORKBOOK_ORIGIN,
+    'x-forwarded-proto': 'https',
+    'content-type': 'application/json',
+  };
+  try {
+    const begin = await fetch(endpoint + '?action=checkout', { method: 'POST', headers, body: JSON.stringify(firstPair) });
+    assert.equal(begin.status, 201);
+    const cookieHeaders = begin.headers.getSetCookie();
+    assert.equal(cookieHeaders.length, 2);
+    const cookies = new Map();
+    saveCookies(begin, cookies);
+    const { url } = await begin.json();
+    const id = new URL(url).pathname.split('/').at(-1);
+    shop.pay(id);
+
+    const expected = await fetch(endpoint + '?action=download&session_id=' + id, {
+      headers: { ...headers, cookie: [...cookies.values()].join('; ') },
+    });
+    assert.equal(expected.status, 200);
+    assert.equal(await expected.text(), 'PK\nnew-york\nsingapore');
+
+    const copied = await fetch(endpoint + '?action=download&session_id=' + id, { headers });
+    assert.equal(copied.status, 404);
+    const oversized = await fetch(endpoint + '?action=checkout', { method: 'POST', headers, body: 'x'.repeat(500) });
+    assert.equal(oversized.status, 413);
+  } finally {
+    server.close();
+  }
 });
