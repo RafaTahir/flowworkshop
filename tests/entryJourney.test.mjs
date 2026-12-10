@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
+import { cityLaunchPilots } from '../src/features/cities/cityLaunchPilots.ts';
 
 const bundled = await build({
   stdin: { contents: `export * from './src/features/entry/actionPlan'; export * from './src/features/entry/selection'; export * from './src/data/globeCities';`, resolveDir: process.cwd() },
@@ -24,6 +25,31 @@ test('each city and industry can open a complete public brief without entering a
         assert.ok(text.includes(finding.action));
       }
     }
+  }
+});
+
+test('city guide pilot actions and measures follow the day links into the all-industry checklist and export', () => {
+  for (const [id, pilot] of Object.entries(cityLaunchPilots)) {
+    const city = GLOBE_CITIES.find(item => item.id === id);
+    const plan = buildActionPlan(city, 'all', 'All industries');
+    const pilotTask = plan.phases.find(phase => phase.day === 60).steps.find(step => step.id === 'pilot');
+    const resultsTask = plan.phases.find(phase => phase.day === 90).steps.find(step => step.id === 'results');
+    assert.equal(pilotTask.title, 'Test one offer', id);
+    assert.equal(resultsTask.title, 'Review the results', id);
+    assert.ok(pilotTask.detail.startsWith(pilot.action), id);
+    assert.match(pilotTask.detail, /Adapt this to your offer and set a success threshold/, id);
+    assert.ok(resultsTask.detail.startsWith(pilot.measure), id);
+    assert.match(resultsTask.detail, /Compare the results with your threshold/, id);
+
+    const text = formatActionPlan(plan, ['pilot']);
+    const byDay60 = text.slice(text.indexOf('DAY 60'), text.indexOf('DAY 90'));
+    const byDay90 = text.slice(text.indexOf('DAY 90'), text.indexOf('MARKET EVIDENCE'));
+    assert.ok(byDay60.includes('[x] Test one offer') && byDay60.includes(pilot.action), id);
+    assert.ok(byDay90.includes('[ ] Review the results') && byDay90.includes(pilot.measure), id);
+
+    const sector = industryChoices(city).find(choice => choice.id !== 'all');
+    const industryText = formatActionPlan(buildActionPlan(city, sector.id, sector.label));
+    assert.ok(!industryText.includes(pilot.action) && !industryText.includes(pilot.measure), id);
   }
 });
 

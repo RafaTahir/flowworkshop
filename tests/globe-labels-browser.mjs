@@ -75,13 +75,17 @@ try {
 
       const browse = page.locator('#gl-cities > summary');
       await browse.click();
-      await page.getByRole('group', { name: 'Show on globe' }).getByRole('button', { name: 'Asia', exact: true }).click();
-      assert.equal(await page.getByRole('navigation', { name: 'City guides' }).getByRole('link').count(), releasedCities.length);
-      await browse.click();
-      await page.evaluate(() => window.scrollTo(0, 0));
+      const directoryLinks = page.getByRole('navigation', { name: 'City guides' }).getByRole('link');
+      await directoryLinks.first().waitFor();
+      assert.equal(await directoryLinks.count(), releasedCities.length);
+      const asiaRegion = page.getByRole('group', { name: 'Show on globe' }).getByRole('button', { name: 'Asia', exact: true });
+      if (mobile) await asiaRegion.tap();
+      else await asiaRegion.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('#gl-cities').open && document.activeElement?.id === 'gl-world');
       await globe.locator('a[data-city="singapore"]').waitFor();
       await paint(page);
       const asia = await inspect(page);
+      assert.ok(asia.bounds.top >= 0 && asia.bounds.bottom <= asia.viewportHeight, `${mode}: showing a region reveals the full globe`);
       assertClear(asia, `${mode} Asia`);
       assert.ok(asia.dots.every(dot => releasedCities.find(city => city.id === dot.id)?.region === 'Asia'));
       const hidden = asia.dots.find(dot => !asia.labels.some(label => label.id === dot.id));

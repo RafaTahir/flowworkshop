@@ -96,6 +96,14 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     else controls.current?.showRegion(name);
     setRegion(name);
   }
+  function chooseRegion(name: string) {
+    showRegion(name);
+    setDirectory(false);
+    if (details.current) details.current.open = false;
+    const globe = main.current?.querySelector<HTMLElement>('#gl-world');
+    globe?.focus({ preventScroll: true });
+    globe?.scrollIntoView({ block: 'nearest' });
+  }
 
   return <main className="globe-landing" ref={main} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -141,7 +149,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
             <span id="gl-regions-heading">Show on globe</span>
             {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
-              onClick={() => showRegion(name)}>{name}</button>)}
+              onClick={() => chooseRegion(name)}>{name}</button>)}
           </div>}
           <ErrorBoundary fallback={<p>Choose a city above.</p>}>
             <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>

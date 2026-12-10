@@ -1,4 +1,4 @@
-import { createElement as el, type ReactNode, type Ref } from 'react';
+import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
@@ -35,14 +35,15 @@ function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: stri
   );
 }
 
-function MarketTopics({ market }: { market: CityMarketEvidence }) {
-  return el('div', { className: 'city-market-topics' },
+function MarketTopics({ market, onClick }: { market: CityMarketEvidence; onClick?: MouseEventHandler<HTMLDivElement> }) {
+  return el('div', { className: 'city-market-topics', onClick },
     marketTopics.map(({ key, label }) => el('details', { key, className: 'city-market-topic', 'data-topic': key },
       el('summary', null,
         el('strong', null, label),
         el('span', { className: 'city-market-preview' }, market[key][0].title),
+        el('small', { className: 'city-market-count' }, market[key].length + ' findings'),
       ),
-      el('ul', { className: 'city-market-findings' }, market[key].map(finding =>
+      el('ul', { className: 'city-market-findings', id: 'city-market-' + key, 'aria-label': label }, market[key].map(finding =>
         el('li', { key: finding.title },
           el('h3', null, finding.title),
           el('p', null, finding.detail),
@@ -61,9 +62,10 @@ function section(section: typeof cityHubSections[number], ...body: ReactNode[]) 
   );
 }
 
-export function CityHubView({ page, liveMedia }: {
+export function CityHubView({ page, liveMedia, onMarketClick }: {
   page: NonNullable<ReturnType<typeof cityHubGuide>>;
   liveMedia?: ReactNode;
+  onMarketClick?: MouseEventHandler<HTMLDivElement>;
 }) {
   return el('div', { className: 'city-hub-shell' },
     el('a', { className: 'city-hub-skip', href: '#' + cityHubMainId }, 'Skip to city guide'),
@@ -76,11 +78,11 @@ export function CityHubView({ page, liveMedia }: {
         ),
       ),
     ),
-    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia)),
+    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia, onMarketClick)),
   );
 }
 
-function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode) {
+function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
   const { guide, media, plan, download, investing, starter, related } = page;
   const [market, priorities, launch, overview, industries, sources] = cityHubSections;
   return el('article', { className: 'city-hub' },
@@ -104,7 +106,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       [market, priorities, launch, industries, sources].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
     ),
     el('div', { className: 'city-hub-body' },
-      section(market, el(MarketTopics, { market: page.market })),
+      section(market, el(MarketTopics, { market: page.market, onClick: onMarketClick })),
       section(priorities, el('div', { className: 'city-hub-disclosures' },
         guide.research && el('div', { className: 'city-hub-evidence' },
           el('h3', null, guide.research.pilot.title),

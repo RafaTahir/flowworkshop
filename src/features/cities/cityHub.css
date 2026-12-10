@@ -198,7 +198,7 @@
 .city-market-topic + .city-market-topic { border-top: 1px solid var(--city-line); }
 .city-market-topic summary {
   display: grid;
-  grid-template-columns: minmax(8rem, .34fr) 1fr auto;
+  grid-template-columns: minmax(8rem, .34fr) 1fr auto auto;
   align-items: center;
   min-height: 64px;
   gap: 8px 18px;
@@ -221,14 +221,15 @@
 .city-market-topic summary:hover, .city-market-topic[open] summary { background: #edf4e8; }
 .city-market-topic summary strong { font-size: 1.05rem; }
 .city-market-preview { color: var(--city-muted); font-size: .96rem; }
+.city-market-count { grid-column: -3 / -2; color: var(--city-muted); font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .city-market-findings { list-style: none; padding: 0 10px 18px; }
 .city-market-findings > li { max-width: 78ch; padding-top: 16px; }
 .city-market-findings p { margin-top: 4px; }
 .city-market-findings .city-hub-source-links a { text-decoration: underline; }
 @media (max-width: 580px) {
-  .city-market-topic summary { grid-template-columns: 1fr auto; gap: 1px 8px; }
-  .city-market-preview { grid-column: 1; }
-  .city-market-topic summary::after { grid-column: 2; grid-row: 1 / span 2; }
+  .city-market-topic summary { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; }
+  .city-market-preview { grid-column: 1 / -1; grid-row: 2; }
+  .city-market-count, .city-market-topic summary::after { grid-row: 1; }
 }
 
 @media (max-width: 720px) {
@@ -242,6 +243,10 @@
 }
 
 @media print {
+  .city-hub details::details-content { display: block; content-visibility: visible; }
+  .city-hub details > summary { display: block; padding-inline: 0; min-height: 0; background: transparent; }
+  .city-market-topic summary::after, .city-market-topic .city-market-preview, .city-market-count { display: none; }
+  .city-market-findings > li, .city-hub-evidence, .city-hub-phases li { break-inside: avoid; }
   .city-hub-header, .city-hub-skip { display: none; }
   .city-hub { width: 100%; margin: 0; }
   .city-hub-hero { min-height: 0; color: #000; background: transparent; }

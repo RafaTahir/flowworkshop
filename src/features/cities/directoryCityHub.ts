@@ -9,7 +9,7 @@ export function directoryCityHub(city: GlobeCity & { id: GlobeCityId }, pilot: C
     id: city.id,
     name: city.name,
     heading: city.name + ' market-entry guide',
-    description: city.tagline,
+    description: pilot.introduction,
     boundary: business.summary,
     overview: business.facts.map(fact => ({
       title: fact.label,
