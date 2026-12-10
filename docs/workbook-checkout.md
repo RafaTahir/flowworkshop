@@ -17,6 +17,10 @@ Configure these as Vercel server environment variables for the intended deployme
 
 Do not use client-exposed environment variable prefixes for these settings. The Stripe SDK and workbook generator execute in the server function. Checkout stays disabled when its settings are absent, when the origin differs, or when the mode conflicts with the Vercel environment. The preview still needs its own key and signing secret. The function uses live Stripe Tax to add tax to the advertised US$39 price. Stripe collects and retains the checkout customer and billing details it needs. Flow stores the city pair, Stripe session identifier and a signed browser receipt. [Stripe key handling](https://docs.stripe.com/keys-best-practices)
 
+## Server build
+
+The Vercel function at /api/market-workbook is a Node HTTP adapter. The npm install and build lifecycles run the workbook API bundler, and the Vercel function includes the ignored JavaScript output. To regenerate that output alone, run npm run build:workbook-api. Leave the project’s npm lifecycle scripts enabled. Vite’s public output contains the sample file only. The function loads the paid workbook generator after payment verification.
+
 ## Purchase and recovery
 
 1. Choose a pair and open Stripe-hosted Checkout. The session records the two city IDs and an opaque purchase reference. An open Stripe session can be resumed from the pricing page in the checkout browser.

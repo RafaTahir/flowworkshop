@@ -16,6 +16,8 @@ type Settings = {
   now?: () => number;
 };
 
+export const maxCheckoutBodyBytes = 240;
+
 const sku = 'flow-market-decision-workbook-v1';
 const currency = marketWorkbookOffer.currency.toLowerCase();
 const receiptSeconds = marketWorkbookOffer.recoveryDays * 24 * 60 * 60;
@@ -212,7 +214,7 @@ async function readPair(request: Request) {
   for (;;) {
     const chunk = await reader.read();
     if (chunk.done) break;
-    if (bytes.length + chunk.value.length > 240) {
+    if (bytes.length + chunk.value.length > maxCheckoutBodyBytes) {
       await reader.cancel();
       return null;
     }

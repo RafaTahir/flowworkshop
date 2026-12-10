@@ -114,8 +114,11 @@ export async function buildMarketWorkbook(first: ReleasedCityId, second: Release
     numeric(row.getCell(2), 'decimal', 0, 1);
     for (const n of [3, 4]) numeric(row.getCell(n), 'whole', 1, 5);
   }
-  const weighted = (col: string) => ({ formula: `IF(OR(COUNT(${col}5:${col}9)<>5,ABS(SUM(B5:B9)-1)>0.00001),"",SUMPRODUCT(B5:B9,${col}5:${col}9))` });
-  const total = line(score, ['Weighted score / 5', { formula: 'SUM(B5:B9)' }, weighted('C'), weighted('D'), 'Review the evidence and your assumptions before making a decision.']);
+  const weighted = (col: string) => ({
+    formula: `IF(OR(COUNT(${col}5:${col}9)<>5,ABS(SUM(B5:B9)-1)>0.00001),"",SUMPRODUCT(B5:B9,${col}5:${col}9))`,
+    result: '',
+  });
+  const total = line(score, ['Weighted score / 5', { formula: 'SUM(B5:B9)', result: 1 }, weighted('C'), weighted('D'), 'Review the evidence and your assumptions before making a decision.']);
   total.getCell(2).numFmt = '0%';
   total.getCell(3).numFmt = total.getCell(4).numFmt = '0.00';
   line(score, ['Decision and rationale', null, null, null, null], [5]);
@@ -135,7 +138,7 @@ export async function buildMarketWorkbook(first: ReleasedCityId, second: Release
     ['Pilot contribution after costs', (c: string) => `IF(COUNT(${c}6:${c}9)=4,${c}6*(${c}7-${c}8)-${c}9,"")`, 'Projected receipts less variable and fixed costs.'],
     ['Break-even units', (c: string) => `IF(COUNT(${c}7:${c}9)<>3,"",IF(${c}7<=${c}8,"No positive margin",ROUNDUP(${c}9/(${c}7-${c}8),0)))`, 'Orders required to cover fixed costs at a positive margin per order.'],
   ] as const) {
-    line(budget, [label, { formula: formula('B') }, { formula: formula('C') }, note]);
+    line(budget, [label, { formula: formula('B'), result: '' }, { formula: formula('C'), result: '' }, note]);
   }
   const plan = sheet(book, '90-day pilot', 'Choose an owner and a measurable success threshold before the trial. Record observed results at the end of each phase.',
     ['City', 'By day', 'Milestone', 'Local action', 'Outcome to record', 'Owner', 'Target or result'], [20, 12, 34, 65, 52, 22, 35]);

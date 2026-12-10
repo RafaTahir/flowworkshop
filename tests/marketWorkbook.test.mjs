@@ -7,12 +7,13 @@ import { cityMarketEvidence } from '../src/features/cities/evidence/index.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 
 test('a purchased pair receives a usable scorecard, evidence, budget and local pilot', async () => {
-  const book = XLSX.read(await buildMarketWorkbook('nairobi', 'tokyo'), {type:'buffer'});
+  const book = XLSX.read(await buildMarketWorkbook('nairobi', 'tokyo'), {type:'buffer', sheetStubs:true});
   assert.deepEqual(book.SheetNames, ['Decision scorecard', 'Market evidence', 'Pilot budget', '90-day pilot']);
   const score = book.Sheets[book.SheetNames[0]];
   assert.equal(score.C4.v, 'Nairobi');
   assert.equal(score.D4.v, 'Tokyo');
-  assert.equal(score.C5, undefined);
+  assert.ok(!score.C5 || score.C5.t === 'z');
+  assert.equal(score.B10.v, 1);
   assert.match(score.C10.f, /SUMPRODUCT/);
   const budget = book.Sheets['Pilot budget'];
   assert.match(budget.B11.f, /ROUNDUP/);
