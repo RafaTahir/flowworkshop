@@ -1037,9 +1037,7 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     for (const path of [checklistPath, '/nyc/investing/launch-plans', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) {
       assert.ok(newYork.includes(`href="${path}"`), path);
     }
-    for (const { id } of GLOBE_CITIES.filter(city => !releasedCities.some(released => released.id === city.id))) {
-      assert.ok(!documents.has(`cities/${id}/index.html`), id);
-    }
+    assert.deepEqual(releasedCities.map(city => city.id), GLOBE_CITIES.map(city => city.id));
     const checklist = downloads.get(checklistPath);
     assert.match(checklist, /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
     assert.equal((checklist.match(/^\[ \]/gm) || []).length, 6);

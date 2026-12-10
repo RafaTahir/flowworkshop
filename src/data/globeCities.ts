@@ -43,7 +43,7 @@ export interface GlobeCity {
 export const GLOBE_RESEARCH_NOTE =
   'Curated research starting points, not market rankings. Industry themes are prompts, not measured opportunities. Verify current guidance, geographic scope and requirements for your activity and address.';
 
-export const GLOBE_CITIES: readonly GlobeCity[] = [
+const cityDirectory = [
   {
     id: 'new-york', name: 'New York City', country: 'United States', region: 'Americas',
     lat: 40.7128, lng: -74.006, timezone: 'America/New_York',
@@ -428,7 +428,10 @@ export const GLOBE_CITIES: readonly GlobeCity[] = [
       'Which national setup and Auckland Council activity or premises checks apply?',
     ],
   },
-];
+] as const satisfies readonly GlobeCity[];
+
+export type GlobeCityId = typeof cityDirectory[number]['id'];
+export const GLOBE_CITIES: readonly (GlobeCity & { id: GlobeCityId })[] = cityDirectory;
 
 export const GLOBE_REGIONS: readonly GlobeRegion[] = [
   'Asia', 'Europe', 'Americas', 'Africa', 'Oceania', 'Middle East',

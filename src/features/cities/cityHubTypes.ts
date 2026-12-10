@@ -37,11 +37,12 @@ export type CityHubContent = {
     heading: string;
     classification: string;
     scope: string;
-    categories: readonly { code: string; name: string; url?: string }[];
-    source: CityHubSource;
+    categories: readonly { code?: string; name: string; url?: string }[];
+    source?: CityHubSource;
     directory?: CityHubLink;
   };
   priorities: readonly CityHubPriority[];
+  research?: { questions: readonly string[]; sources: readonly CityHubSource[] };
   phases: readonly { day: 30 | 60 | 90; title: string; action: string; outcome: string }[];
   links: readonly CityHubLink[];
 };

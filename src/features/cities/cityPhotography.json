@@ -311,5 +311,278 @@
     "direction": 1,
     "sha256": "9704a4ce47b179815b77d948c9e9d8946693403737094b5121ac4c3a87257266",
     "relief": 0.2
+  },
+  "paris": {
+    "landmark": "Eiffel Tower and Paris skyline from Montparnasse",
+    "author": "Jeremy Segrott",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Eiffel_Tower,_viewed_from_Tour_Montparnasse,_25_July_2022.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "80cc078572e364b2330dae64cb262439df2540014124ff04fa4b95dd150143db",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/d/d7/The_Eiffel_Tower%2C_viewed_from_Tour_Montparnasse%2C_25_July_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "framing": {
+      "desktop": [
+        0.31,
+        0.27,
+        0.69
+      ],
+      "mobile": [
+        0.33,
+        0.34,
+        0.79
+      ]
+    },
+    "direction": 1,
+    "relief": 0.3,
+    "smoothDepth": 0.022,
+    "rise": 0.009,
+    "headroom": 0.008
+  },
+  "berlin": {
+    "landmark": "Brandenburg Gate, Pariser Platz",
+    "author": "KK nationsonline",
+    "source": "https://commons.wikimedia.org/wiki/File:Brandenburg-Gate-Berlin.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "10ae54308f75293ec4b192c573ae465e420527b820944a74ac9adbccc66b017e",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/71/Brandenburg-Gate-Berlin.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "framing": {
+      "desktop": [
+        0.42,
+        0.56,
+        0.77
+      ],
+      "mobile": [
+        0.48,
+        0.57,
+        0.82
+      ]
+    },
+    "direction": -1,
+    "relief": 0.4,
+    "smoothDepth": 0.022
+  },
+  "auckland": {
+    "landmark": "Sky Tower across Waitematā Harbour",
+    "author": "Pseudopanax at English Wikipedia",
+    "source": "https://commons.wikimedia.org/wiki/File:Auckland_CBD_skyline_from_Waitemata_Harbour_entrance.jpg",
+    "license": "Public domain (author dedication)",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-self",
+    "sha256": "67338047698e1e46d736dd0c31db317f6b3747f31e43a89a89c63d61217a365e",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/37/Auckland_CBD_skyline_from_Waitemata_Harbour_entrance.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "framing": {
+      "desktop": [
+        0.44,
+        0.45,
+        0.99
+      ],
+      "mobile": [
+        0.46,
+        0.47,
+        0.98
+      ]
+    },
+    "direction": 1,
+    "relief": 0.34,
+    "smoothDepth": 0.022,
+    "rise": 0.012
+  },
+  "lagos": {
+    "landmark": "Third Mainland Bridge across Lagos Lagoon",
+    "author": "JohnBrainy Visuals",
+    "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Adekunle_sea_front_Third_mainland_bridge%2C_Lagos%2C_Nigeria_04.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "03ed74b80381a55295842e7d02b6cf6e8c0c69172f8c8963abc82d5a9e9d0aa6",
+    "framing": {
+      "desktop": [
+        0.51,
+        0.53,
+        0.98
+      ],
+      "mobile": [
+        0.46,
+        0.52,
+        0.99
+      ]
+    },
+    "direction": 1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/2/22/Aerial_view_of_Adekunle_sea_front_Third_mainland_bridge%2C_Lagos%2C_Nigeria_04.jpg",
+    "relief": 0.47,
+    "smoothDepth": 0.021,
+    "capturedOn": "2019-06-01"
+  },
+  "nairobi": {
+    "landmark": "Central Nairobi from the KICC rooftop",
+    "author": "Lebu Ayiga",
+    "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Nairobi_skyline_from_the_KICC_rooftop_at_golden_hour.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "12e9bfe0c905262c0528006518b0e549a0c9f151590a1058d668c507e5e4ba12",
+    "framing": {
+      "desktop": [
+        0.5,
+        0.54,
+        1
+      ],
+      "mobile": [
+        0.52,
+        0.55,
+        0.99
+      ]
+    },
+    "direction": -1,
+    "download": "https://upload.wikimedia.org/wikipedia/commons/6/60/Aerial_view_of_the_Nairobi_skyline_from_the_KICC_rooftop_at_golden_hour.jpg",
+    "relief": 0.45,
+    "smoothDepth": 0.02,
+    "capturedOn": "2021-11-13"
+  },
+  "cape-town": {
+    "landmark": "Table Mountain and Victoria & Alfred Waterfront",
+    "author": "Matthiasmullie",
+    "source": "https://commons.wikimedia.org/wiki/File:Cape_Town_Table_Mountain.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "08a10012452cab1c61df12669017ad051f6be0e7903ac0d831f6fbd77c50dedc",
+    "framing": {
+      "desktop": [
+        0.57,
+        0.49,
+        1
+      ],
+      "mobile": [
+        0.56,
+        0.49,
+        1
+      ]
+    },
+    "direction": 1,
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Cape_Town_Table_Mountain.jpg/3840px-Cape_Town_Table_Mountain.jpg",
+    "relief": 0.45,
+    "smoothDepth": 0.02,
+    "capturedOn": "2017-08-09"
+  },
+  "mumbai": {
+    "landmark": "Gateway of India and the Taj Mahal Palace Hotel",
+    "author": "Vyacheslav Argenberg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mumbai%2C_India%2C_Taj_Mahal_Palace_Hotel_and_Gateway_of_India.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "a81c44953bcab8c681e43b6a11a151e6195b86a533d0d8c36842f39f1bd6db68",
+    "framing": {
+      "desktop": [
+        0.55,
+        0.51,
+        1
+      ],
+      "mobile": [
+        0.57,
+        0.51,
+        1
+      ]
+    },
+    "direction": 1,
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Mumbai%2C_India%2C_Taj_Mahal_Palace_Hotel_and_Gateway_of_India.jpg/3840px-Mumbai%2C_India%2C_Taj_Mahal_Palace_Hotel_and_Gateway_of_India.jpg",
+    "relief": 0.36,
+    "smoothDepth": 0.02,
+    "capturedOn": "2007-10-14"
+  },
+  "dubai": {
+    "landmark": "Al Fahidi Fort in historic Dubai",
+    "author": "Jasonbalaba",
+    "source": "https://commons.wikimedia.org/wiki/File:Al_Fahidi_Fort_(Dubai_Museum).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Al_Fahidi_Fort_%28Dubai_Museum%29.jpg",
+    "sha256": "7796720778367ca5ab9e45187d3b050150251907838c986baefd3042424b0efd",
+    "framing": {
+      "desktop": [
+        0.46,
+        0.46,
+        1
+      ],
+      "mobile": [
+        0.43,
+        0.5,
+        1
+      ]
+    },
+    "direction": -1,
+    "relief": 0.29,
+    "headroom": 0.036,
+    "rise": 0.012
+  },
+  "shanghai": {
+    "landmark": "Oriental Pearl Tower and Pudong skyline across the Huangpu River",
+    "author": "Daniel Lu (User:dllu)",
+    "source": "https://commons.wikimedia.org/wiki/File:Lujiazui_skyline_across_the_Huangpu_River_at_night_Shanghai_dllu.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Lujiazui_skyline_across_the_Huangpu_River_at_night_Shanghai_dllu.jpg",
+    "sha256": "5ca3cb9e6aa1a2c6d0ac6149cc69c73c41e9c8f0958174e1543eef1d291271b3",
+    "framing": {
+      "desktop": [
+        0.52,
+        0.46,
+        1
+      ],
+      "mobile": [
+        0.53,
+        0.5,
+        1
+      ]
+    },
+    "direction": 1,
+    "relief": 0.29,
+    "headroom": 0.025,
+    "rise": 0.012
+  },
+  "seoul": {
+    "landmark": "Gyeonghoeru Pavilion at Gyeongbokgung Palace and its reflecting pond",
+    "author": "Frank Schulenburg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gyeonghoeru_(Royal_Banquet_Hall)_at_Gyeongbokgung_Palace,_Seoul.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Gyeonghoeru_%28Royal_Banquet_Hall%29_at_Gyeongbokgung_Palace%2C_Seoul.jpg",
+    "sha256": "04c1c38433107ffb386cf7337617adaf3db2d365e9a7465e1b953b413fc587c3",
+    "framing": {
+      "desktop": [
+        0.52,
+        0.46,
+        1
+      ],
+      "mobile": [
+        0.55,
+        0.5,
+        1
+      ]
+    },
+    "direction": -1,
+    "relief": 0.34,
+    "headroom": 0.02,
+    "rise": 0.014
+  },
+  "tokyo": {
+    "landmark": "Tokyo Tower and the Minato skyline at golden hour",
+    "author": "David Kernan",
+    "source": "https://commons.wikimedia.org/wiki/File:Minato_City,_Tokyo,_Japan.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/35/Minato_City%2C_Tokyo%2C_Japan.jpg",
+    "sha256": "4b186ff5628c0d14f5c66b3c11ebef13ba8fa3468fe9d91f781ae7862db85bf9",
+    "framing": {
+      "desktop": [
+        0.46,
+        0.51,
+        1
+      ],
+      "mobile": [
+        0.49,
+        0.51,
+        1
+      ]
+    },
+    "direction": 1,
+    "relief": 0.36
   }
 }

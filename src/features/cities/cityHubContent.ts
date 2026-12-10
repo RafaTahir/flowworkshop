@@ -1,4 +1,9 @@
 import { bangkokCityHub } from './bangkokCityHub.ts';
+import { berlinCityHub } from './berlinCityHub.ts';
+import { dubaiCityHub } from './dubaiCityHub.ts';
+import { parisCityHub } from './parisCityHub.ts';
+import { GLOBE_CITIES } from '../../data/globeCities.ts';
+import { directoryCityHub } from './directoryCityHub.ts';
 import { hoChiMinhCityHub } from './hoChiMinhCityHub.ts';
 import { jakartaCityHub } from './jakartaCityHub.ts';
 import { kualaLumpurCityHub } from './kualaLumpurCityHub.ts';
@@ -15,7 +20,10 @@ import type { CityHubContent, CityHubId } from './cityHubTypes.ts';
 
 export type { CityHubContent, CityHubEvidence, CityHubId, CityHubLink, CityHubPriority, CityHubSource } from './cityHubTypes.ts';
 
-export const cityHubContent: Readonly<Record<CityHubId, CityHubContent>> = {
+const detailedGuides: Partial<Record<CityHubId, CityHubContent>> = {
+  berlin: berlinCityHub,
+  dubai: dubaiCityHub,
+  paris: parisCityHub,
   'new-york': newYorkCityHub,
   singapore: singaporeCityHub,
   'kuala-lumpur': kualaLumpurCityHub,
@@ -30,3 +38,7 @@ export const cityHubContent: Readonly<Record<CityHubId, CityHubContent>> = {
   'mexico-city': mexicoCityHub,
   'sao-paulo': saoPauloCityHub,
 };
+
+export const cityHubContent = Object.fromEntries(GLOBE_CITIES.map(city =>
+  [city.id, detailedGuides[city.id] ?? directoryCityHub(city)] as const,
+)) as Readonly<Record<CityHubId, CityHubContent>>;
