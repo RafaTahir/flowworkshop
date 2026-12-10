@@ -1,0 +1,137 @@
+import type { CityMarketEvidence, MarketFinding } from './types.ts'
+
+function finding(title: string, detail: string, scope: string, period: string, ...sources: MarketFinding['sources']): MarketFinding {
+  return { title, detail, scope, period, sources }
+}
+
+const capeCensus = { title: 'City of Cape Town · Census 2022 population and households', url: 'https://resource.capetown.gov.za/documentcentre/Documents/City%20research%20reports%20and%20review/Census_2022_Trends_and_Changes.pdf#page=3' }
+const capeSurvey = { title: 'City of Cape Town · Q4 2025 economic report, tourism section', url: 'https://www.capetown.gov.za/media/auvegkuf/cct-epic-2025-q4.pdf#page=48' }
+
+export const africaEvidence = {
+  lagos: {
+    demand: [
+      finding('More than 9 million Blue Line passenger journeys',
+        'LAMATA reports more than 9 million passenger journeys on over 70,000 rail services in the first three years of the Mile 2–Marina corridor. Observe station-exit traffic at the precise time and place you plan to sell.',
+        'Lagos Rail Mass Transit, Blue Line Mile 2–Marina corridor', 'September 2023 to September 2026',
+        { title: 'LAMATA · Three years of Blue Line ridership', url: 'https://www.lamata-ng.com/2026/09/05/three-years-on-blue-line-moves-9m-passengers-in-70000-trips/' }),
+      finding('State ferry service carried more than 3 million passengers',
+        'LAGFERRY reported carrying more than 3 million passengers over four years and operating from 17 jetties as of the briefing. Use it to identify waterfront catchments, then measure jetty-specific footfall and orders.',
+        'LAGFERRY network in Lagos State, operator-reported passenger movements', 'Four years preceding the October 3, 2025 briefing',
+        { title: 'Lagos State Government · Transport survey briefing with LAGFERRY figures', url: 'https://lagosstate.gov.ng/news/all/view/68e0daa288319a643b66b801' }),
+    ],
+    competitors: [
+      finding('SPAR operates on Adeola Odeku Street',
+        'SPAR lists its supermarket at 47 Adeola Odeku Street, Victoria Island. Walk this catchment and benchmark a fixed basket, opening hours and pickup options.',
+        'Victoria Island, formal grocery retail', 'Operator directory checked December 2026',
+        { title: 'SPAR Nigeria · Lagos store locator', url: 'https://sparnigeria.com/store-locator/' }),
+      finding('Hubmart has a competing Victoria Island outlet',
+        'Hubmart lists its Lagos grocery operation at 35 Adeola Odeku Street, on the same street as SPAR. Compare fresh-food assortment and checkout with the same basket and time window.',
+        'Victoria Island, formal grocery retail', 'Company profile and supplier store listing checked December 2026',
+        { title: 'Hubmart Stores · Company profile and location', url: 'https://ng.linkedin.com/company/hubmart-stores' },
+        { title: 'Clear Essence · Hubmart retail location', url: 'https://www.clearessence.com/store-locator/hubmart-stores' }),
+    ],
+    regulations: [
+      finding('Check outdoor signage with LASAA',
+        'Lagos State regulates outdoor signage, including first-party storefront signs. Check the sign class, size and applicable permit before buying or installing a display.',
+        'Lagos State, outdoor signs for local premises', 'LASAA rules and 2026 rate schedule',
+        { title: 'LASAA · Regulations and rules', url: 'https://lasaa.lg.gov.ng/regulations/regulations-and-rules' },
+        { title: 'LASAA · First-party annual permit fees', url: 'https://www.lasaa.lg.gov.ng/download/lasaa-rate-2026.pdf#page=3' }),
+      finding('Register packaged food products with NAFDAC',
+        'The national regulator publishes registration routes for food made in Nigeria and for imports. For your own packaged product, confirm the correct route and factor inspection and label review into the launch.',
+        'Nigerian food-product rules, applicable to a Lagos packaged-food business', 'NAFDAC guidance reviewed December 2026',
+        { title: 'NAFDAC · Current published food registration guidelines', url: 'https://nafdac.gov.ng/food/food-guidelines/' }),
+    ],
+    demographics: [
+      finding('12.79 million in the UN-defined Lagos urban centre',
+        'The UN estimated 12.792 million people in the Lagos urban centre. Its harmonized urban boundary differs from Lagos State and larger estimates of Greater Lagos.',
+        'Lagos urban centre under the UN Degree of Urbanization definition', 'Mid-2025 estimate',
+        { title: 'UN DESA · World Urbanization Prospects 2025, largest-city table', url: 'https://population.un.org/wup/assets/Publications/undesa_pd_2025_wup2025_summary_of_results_final.pdf#page=121' }),
+      finding('Household internet access was 65% in the Lagos State survey',
+        'The household survey estimated 65.0% had internet access at home and 97.2% had a mobile phone. These state-level estimates support testing a low-data buying flow and a pickup alternative.',
+        'Lagos State households in Nigeria’s NBS–UNICEF Multiple Indicator Cluster Survey', '2021 survey',
+        { title: 'NBS and UNICEF · Nigeria MICS, household ICT table SR.9.2', url: 'https://www.unicef.org/nigeria/media/6316/file/2021%20MICS%20full%20report%20.pdf#page=83' }),
+    ],
+  },
+  nairobi: {
+    demand: [
+      finding('Nairobi–Embakasi rail recorded 77,645 passenger journeys in September',
+        'The monthly rail series reported 77,645 passenger journeys on the Nairobi–Embakasi line in September, compared with 67,242 in August. Use the counts as a corridor footfall proxy and observe the precise station or handoff point.',
+        'Nairobi–Embakasi metre-gauge rail corridor, passenger counts', 'August and September 2026, provisional',
+        { title: 'Kenya National Bureau of Statistics · September indicators, table 19(e)', url: 'https://www.knbs.or.ke/wp-content/uploads/2026/11/Kenya-Leading-Economic-Indicators-September-2026.pdf#page=50' }),
+      finding('Nairobi City County produced 27.4% of Kenya’s value added',
+        'The county accounted for just over one-quarter of Kenya’s gross value added. This is output across industries. A supplier or retailer should still measure actual orders from a specific local buyer group.',
+        'Nairobi City County, share of national gross value added', '2024, in the 2025 county-product release',
+        { title: 'Kenya National Bureau of Statistics · Gross County Product 2025', url: 'https://repository.knbs.or.ke/entities/publication/7b86f948-dc7c-4862-952a-a18169e6d136' }),
+    ],
+    competitors: [
+      finding('Naivas Westlands runs a food market on Waiyaki Way',
+        'The operator lists a fresh-food market and prepared-food options at its Delta, Waiyaki Way branch. Compare convenience, ready-to-eat items and a small staple basket.',
+        'Westlands, Nairobi City County, modern grocery retail', 'Operator information reviewed December 2026',
+        { title: 'Naivas · Westlands Foodmarket', url: 'https://naivas.info/naivas-westlands/' }),
+      finding('Carrefour operates a hypermarket at Sarit Centre',
+        'The operator identifies its Sarit Centre store in Westlands. A 2025 dairy-supplier merchandising tender names both this store and Naivas Westlands, making them useful benchmarks in one local market.',
+        'Westlands, Nairobi City County, modern grocery retail', 'Operator announcement and 2025 supplier tender',
+        { title: 'Majid Al Futtaim · Carrefour at Sarit Centre', url: 'https://www.majidalfuttaim.com/en/media-centre/press-releases/detail/2018/03/fifth-carrefour-hypermarket-at-sarit-centre' },
+        { title: 'New Kenya Cooperative Creameries · Store list, merchandising tender', url: 'https://www.newkcc.co.ke/wp-content/uploads/2025/06/PROVISION-OF-MERCHANDISING-SERVICES.pdf#page=98' }),
+    ],
+    regulations: [
+      finding('Use Nairobi’s Unified Business Permit portal',
+        'Nairobi City County combines several local permissions in its UBP. Enter the actual activity and premises. Entity registration and any additional sector permissions are separate decisions.',
+        'Nairobi City County, premises-based business licensing', 'Current county portal checked December 2026',
+        { title: 'Nairobi City County · Unified Business Permit', url: 'https://easyubp.nairobi.go.ke/' }),
+      finding('Alcohol sales need an additional county licence',
+        'The county liquor department identifies a Unified Business Permit as a prerequisite to obtaining its liquor licence. Check this before adding beer or wine to a grocery or prepared-food pilot.',
+        'Nairobi City County, retail or hospitality businesses selling alcohol', 'County guidance issued 2024 and reviewed December 2026',
+        { title: 'Nairobi City County Liquor Department · Licensing prerequisites', url: 'https://nairobi.go.ke/nairobi-city-countys-liquor-department-holds-first-stakeholder-forum-in-embakasi-west-sub-county-marking-a-significant-step-towards-strengthening-relations-between-the-department-and-its' }),
+    ],
+    demographics: [
+      finding('4.40 million residents in Nairobi City County',
+        'The national census counted 4,397,073 people within the county boundary. Nearby counties and cross-boundary commuters have separate counts.',
+        'Nairobi City County, enumerated population', '2019 census',
+        { title: 'Kenya National Bureau of Statistics · Census volume II, table 2.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-2-Distribution-of-Population-by-Administrative-Units.pdf#page=22' }),
+      finding('90.6% of conventional households rented or were provided their home',
+        'The census grouped rented and provided dwellings together for 1,354,882 of 1,494,676 conventional households. Check tenancy and building access if a pilot depends on deliveries or physical installations.',
+        'Nairobi City County, tenure percentages among conventional households', '2019 census',
+        { title: 'Kenya National Bureau of Statistics · Census volume IV, table 2.10', url: 'https://repository.knbs.or.ke/server/api/core/bitstreams/8c7de889-0d80-482b-8753-5778b19223fd/content#page=264' }),
+    ],
+  },
+  'cape-town': {
+    demand: [
+      finding('Surveyed accommodation averaged 65.3% occupancy',
+        'Cape Town Tourism’s surveyed establishments averaged 65.3% occupancy, down from 67.5% a year earlier. Domestic travelers bought 46.7% of room nights in the sample. Compare the same season for your own location and segment.',
+        'Cape Town surveyed accommodation, room occupancy and sold nights', 'Q4 2025 compared with Q4 2024', capeSurvey),
+      finding('Table Mountain Aerial Cableway recorded 374,808 visits',
+        'This was the highest count among the four attractions tracked in the city’s report. Use visits to time a test near a tourist route, then count sales at that location.',
+        'Table Mountain Aerial Cableway, operator visits in city tourism report', 'Q4 2025', capeSurvey),
+    ],
+    competitors: [
+      finding('Holiday Inn Express Cape Town City Centre',
+        'The hotel at St George’s Mall advertises an included breakfast and meeting facilities. Compare the total room price and business services when testing lodging for weekday travelers.',
+        'Cape Town City Centre, short-stay hotels', 'Property details reviewed December 2026',
+        { title: 'IHG · Cape Town City Centre hotel and breakfast offer', url: 'https://www.ihg.com/holidayinnexpress/hotels/us/en/cape-town/cptst/hoteldetail' }),
+      finding('ONOMO Inn on the Square',
+        'ONOMO’s Greenmarket Square property lists 165 rooms, meeting facilities and a restaurant. Compare weekday, leisure and family offerings at nearby hotels for the same dates.',
+        'Cape Town City Centre, short-stay hotels', '2026 property brochure and live listing',
+        { title: 'ONOMO Hotels · Cape Town Inn on the Square', url: 'https://www.onomohotels.com/en/hotel/onomo-hotel-cape-town-inn-on-the-square/' }),
+    ],
+    regulations: [
+      finding('Check property zoning for the intended use',
+        'The city requires the permitted use of a property to match the planned trade. For a guesthouse or bed and breakfast, check the property’s zoning or consent before signing a lease or offering rooms.',
+        'City of Cape Town municipal property and land-use rules', 'Municipal guidance reviewed December 2026',
+        { title: 'City of Cape Town · Legal trading and business premises', url: 'https://www.capetown.gov.za/work-and-business/doing-business-in-the-city/register-your-business-premises/legal-trading-and-business-premises/' },
+        { title: 'City of Cape Town · Home businesses and bed and breakfasts', url: 'https://www.capetown.gov.za/work-and-business/doing-business-in-the-city/register-your-business-premises/home-based-business/' }),
+      finding('Serving meals adds food premises approval',
+        'Cape Town requires a Certificate of Acceptability for food premises and directs businesses preparing meals to apply for a business licence as well. Check kitchen layout and zoning if a lodging test includes breakfast.',
+        'City of Cape Town food premises and meal preparation', 'Municipal guidance reviewed December 2026',
+        { title: 'City of Cape Town · Apply for a Certificate of Acceptability', url: 'https://www.capetown.gov.za/city-connect/apply/health-and-safety/environmental-health/apply-for-a-certificate-of-acceptability/' }),
+    ],
+    demographics: [
+      finding('4.77 million residents in the municipality',
+        'Cape Town counted 4,772,846 residents in 2022, 27.6% more than in 2011. The municipal count covers suburbs as well as the city centre.',
+        'City of Cape Town metropolitan municipality, resident count', '2022 census', capeCensus),
+      finding('Household numbers rose faster than the population',
+        'Cape Town counted 1,452,845 households, up 36.0% from 2011, while the average household size fell from 3.5 to 3.3 people.',
+        'City of Cape Town metropolitan municipality, households', '2022 census compared with 2011', capeCensus),
+    ],
+  },
+} satisfies Record<'lagos' | 'nairobi' | 'cape-town', CityMarketEvidence>

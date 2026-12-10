@@ -6,6 +6,7 @@ import {
   cityHubGuide, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
 } from '../src/features/cities/cityHubPresentation.ts';
 import type { CityHubEvidence, CityHubSource } from '../src/features/cities/cityHubTypes.ts';
+import { marketTopics } from '../src/features/cities/evidence/index.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
 
 export const cityHubStyles = readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8');
@@ -32,29 +33,41 @@ export function cityHubDownload(cityId: string) {
   const page = cityHubGuide(cityId);
   if (!page) return '';
   const { guide, plan, investing, starter, related } = page;
+  const [market, priorities, launch, overview, industries, sources] = cityHubSections;
   const links = [plan, ...(investing ? [investing] : []), ...(starter ? [{ title: starter.label, url: starter.path }] : []), ...related];
   return [
     guide.heading, new URL(cityHubPath(cityId), origin).href, '', guide.description, '',
-    cityHubSections[0].title.toUpperCase(), '',
-    ...(guide.research?.questions ?? []),
+    market.title.toUpperCase(), '',
+    ...marketTopics.flatMap(({ key, label }) => [
+      label.toUpperCase(), '',
+      ...page.market[key].flatMap(finding => [
+        finding.title, finding.detail, `${finding.scope} · ${finding.period}`,
+        ...finding.sources.map(source => `${source.title} — ${source.url}`), '',
+      ]),
+    ]),
+    priorities.title.toUpperCase(), '',
+    ...(guide.research ? [
+      guide.research.pilot.title, guide.research.pilot.action, guide.research.pilot.measure, '',
+      'Questions for your first pilot', ...guide.research.questions, '',
+    ] : []),
     ...guide.priorities.flatMap(priority => [
       priority.title, priority.scope, '',
       ...cityHubPriorityEvidence(priority).flatMap(item => evidenceText(item.evidence, item.label)),
       'Test the offer', priority.test,
       ...(priority.links ?? []).map(link => `${link.title} — ${new URL(link.url, origin).href}`), '',
     ]),
-    cityHubSections[1].title.toUpperCase(), '',
+    launch.title.toUpperCase(), '',
     ...guide.phases.flatMap(phase => [
       `By day ${phase.day} — ${phase.title}`, phase.action, phase.outcome,
       new URL(cityHubPlanPath(cityId, phase.day), origin).href, '',
     ]),
-    cityHubSections[2].title.toUpperCase(), '', guide.boundary, '',
+    overview.title.toUpperCase(), '', guide.boundary, '',
     ...guide.overview.flatMap(evidence => evidenceText(evidence)),
-    cityHubSections[3].title.toUpperCase(), '',
+    industries.title.toUpperCase(), '',
     guide.industries.heading, guide.industries.classification, guide.industries.scope, '',
     ...guide.industries.categories.map(category => category.code ? `${category.code} — ${category.name}` : category.name),
     ...(guide.industries.directory ? ['', new URL(guide.industries.directory.url, origin).href] : []), '',
-    cityHubSections[4].title.toUpperCase(), '',
+    sources.title.toUpperCase(), '',
     ...cityHubSources(guide).flatMap(source => [sourceText(source), '']),
     'WORK IN FLOW', ...links.map(link => `${link.title} — ${new URL(link.url, origin).href}`), '',
   ].join('\n');

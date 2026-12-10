@@ -8,6 +8,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { dragGlobeView, pinchGlobeView, interruptGlobeFlight, wheelPixelDelta, globeDisplayView, isCurrentGlobeFrame, type GlobeFramePose } from '../lib/globeGesture';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { globeHomeView, globeMarkerMatchesRegion, readGlobeView } from '../lib/globeLandingState';
+import { globeMarkerLabels } from './globeMarkerLabels';
 
 const labels = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'san-francisco', 'sydney', 'sao-paulo', 'cape-town']);
 export default function CanvasGlobe(props: GlobeSceneProps) {
@@ -80,6 +81,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     pctx.fillStyle = '#68b0ae55'; pctx.beginPath(); pctx.arc(2.5, 2.5, .65, 0, Math.PI * 2); pctx.fill();
     const pattern = context.createPattern(patternCanvas, 'repeat')!;
     const pins = Array.from(element.querySelectorAll<HTMLElement>('.globe-pin'));
+    const markerLabels = guide ? globeMarkerLabels(element, () => displayed.current.zoom) : undefined;
     const resize = () => {
       w = element.clientWidth; h = element.clientHeight;
       const pixel = Math.min(window.devicePixelRatio || 1, 1.7);
@@ -183,7 +185,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
         const xy=projection([city.lng,city.lat]);
         const within=!!xy&&xy[0]>12&&xy[0]<w-12&&xy[1]>12&&xy[1]<h-12;
         const matchesRegion = !guide || globeMarkerMatchesRegion(city, latest.current.region);
-        pin.style.display=visible&&within&&matchesRegion?'flex':'none';
+        pin.style.display=visible&&(guide || within)&&matchesRegion?'flex':'none';
         if(xy){pin.style.left=`${xy[0]}px`;pin.style.top=`${xy[1]}px`;}
         pin.classList.toggle('is-selected',latest.current.selected?.id===city.id);
         if (!guide) pin.setAttribute('aria-pressed',String(latest.current.selected?.id===city.id));
@@ -191,7 +193,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
       if (!ready) { ready = true; guide?.onReady(); }
     };
     frame=requestAnimationFrame(render);
-    return()=>{disposed=true;loadLayer.current=null;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('lostpointercapture',pointerup);surface.removeEventListener('wheel',wheel);};
+    return()=>{disposed=true;markerLabels?.dispose();loadLayer.current=null;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('lostpointercapture',pointerup);surface.removeEventListener('wheel',wheel);};
   }, [props.controlsRef]);
   useEffect(() => { loadLayer.current?.(props.layer ?? 'day'); }, [props.layer]);
   return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode">
@@ -199,6 +201,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     {(props.navigation?.cities ?? GLOBE_CITIES).map(city => {
       const pinProps = {
         'data-city': city.id, 'aria-label': `Explore ${city.name}, ${city.country}`,
+        'data-outside': props.navigation ? '' : undefined,
         className: `globe-pin${labels.has(city.id) ? ' has-label' : ''}${seaMarket(city.id) ? ' is-sea' : ''}${seaMarket(city.id)?.depth === 'pilot' ? ' is-pilot' : ''}`,
         onMouseEnter: () => { props.onInteract(); props.onHover(city); }, onMouseLeave: () => props.onHover(null),
         onFocus: () => { props.onInteract(); props.onHover(city); }, onBlur: () => props.onHover(null),

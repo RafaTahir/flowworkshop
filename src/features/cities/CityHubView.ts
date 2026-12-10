@@ -3,6 +3,8 @@ import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
 } from './cityHubPresentation.ts';
+import { marketTopics } from './evidence/index.ts';
+import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
@@ -30,6 +32,25 @@ function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: stri
     el('p', { className: 'city-hub-meta' }, `${evidence.scope} · ${evidence.period}`),
     evidence.limit && el('p', { className: 'city-hub-note' }, evidence.limit),
     sourceLinks(evidence.sources),
+  );
+}
+
+function MarketTopics({ market }: { market: CityMarketEvidence }) {
+  return el('div', { className: 'city-market-topics' },
+    marketTopics.map(({ key, label }) => el('details', { key, className: 'city-market-topic', 'data-topic': key },
+      el('summary', null,
+        el('strong', null, label),
+        el('span', { className: 'city-market-preview' }, market[key][0].title),
+      ),
+      el('ul', { className: 'city-market-findings' }, market[key].map(finding =>
+        el('li', { key: finding.title },
+          el('h3', null, finding.title),
+          el('p', null, finding.detail),
+          el('p', { className: 'city-hub-meta' }, finding.scope, ' · ', finding.period),
+          sourceLinks(finding.sources),
+        ),
+      )),
+    )),
   );
 }
 
@@ -61,7 +82,7 @@ export function CityHubView({ page, liveMedia }: {
 
 function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode) {
   const { guide, media, plan, download, investing, starter, related } = page;
-  const [priorities, launch, overview, industries, sources] = cityHubSections;
+  const [market, priorities, launch, overview, industries, sources] = cityHubSections;
   return el('article', { className: 'city-hub' },
     el('section', { className: 'city-hub-hero', 'aria-labelledby': 'city-hub-title' },
       el('div', { className: 'city-hub-photo' },
@@ -80,11 +101,20 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       ),
     ),
     el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
-      cityHubSections.map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
+      [market, priorities, launch, industries, sources].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
     ),
     el('div', { className: 'city-hub-body' },
+      section(market, el(MarketTopics, { market: page.market })),
       section(priorities, el('div', { className: 'city-hub-disclosures' },
-        guide.research && el('ul', null, guide.research.questions.map(question => el('li', { key: question }, question))),
+        guide.research && el('div', { className: 'city-hub-evidence' },
+          el('h3', null, guide.research.pilot.title),
+          el('p', null, guide.research.pilot.action),
+          el('p', { className: 'city-hub-note' }, guide.research.pilot.measure),
+        ),
+        guide.research && el('details', { className: 'city-hub-detail' },
+          el('summary', null, el('strong', null, 'Questions for your first pilot')),
+          el('ul', { className: 'city-hub-detail-content' }, guide.research.questions.map(question => el('li', { key: question }, question))),
+        ),
         guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail' },
           el('summary', null, el('strong', null, priority.title), el('span', null, priority.scope)),
           el('div', { className: 'city-hub-detail-content' },

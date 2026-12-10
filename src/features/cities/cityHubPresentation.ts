@@ -1,10 +1,12 @@
 import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
+import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import type { CityHubContent, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
 
 export const cityHubSections = [
+  { id: 'city-local-market', title: 'The local market', nav: 'Local market' },
   { id: 'city-industry-priorities', title: 'Business opportunities', nav: 'Opportunities' },
   { id: 'city-launch-checklist', title: 'Your first 90 days', nav: '90-day plan' },
   { id: 'city-market-context', title: 'Market context', nav: 'Market context' },
@@ -47,6 +49,7 @@ export function cityHubGuide(cityId: string) {
   nextLinks.push({ title: 'Flyover credits', url: '/cities/flyovers/credits.txt' });
   return {
     guide,
+    market: cityMarketEvidence[cityId],
     download,
     plan,
     media: cityFlyoverMedia(cityId),
@@ -68,7 +71,11 @@ export function cityHubPriorityEvidence(priority: CityHubPriority) {
 }
 
 export function cityHubSources(guide: CityHubContent) {
+  const market = cityMarketEvidence[guide.id];
   const sources = [
+    ...marketTopics.flatMap(({ key }) => market[key].flatMap(item =>
+      item.sources.map(source => ({ ...source, publisher: new URL(source.url).hostname.replace(/^www\./, '') })),
+    )),
     ...guide.overview.flatMap(item => item.sources),
     ...(guide.industries.source ? [guide.industries.source] : []),
     ...(guide.research?.sources ?? []),
