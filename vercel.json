@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
+      "source": "/cities/:city([a-z-]+)/guide.pdf",
+      "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\"flow-:city-market-guide.pdf\"" }]
+    },
+    {
+      "source": "/cities/:city([a-z-]+)/data.xlsx",
+      "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\"flow-:city-market-data.xlsx\"" }]
+    },
+    {
       "source": "/nyc/investing/pilot/field-card-ar.html",
       "headers": [{ "key": "Content-Disposition", "value": "inline; filename=\"flow-nyc-screening-field-card-ar.html\"" }]
     },
