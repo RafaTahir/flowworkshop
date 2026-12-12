@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
 import { cityReportPdfFilename, cityReportPdfPath, cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { marketSignals } from '../src/features/cities/marketSignals/index.ts';
+import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 
 test('the city report uses a stable native URL and seven independently selectable sections', async () => {
   assert.deepEqual(cityReportSections.map(section => section.id), [
@@ -20,4 +21,13 @@ test('a selected city PDF embeds its font and only the relevant clickable source
   assert.ok(structure.includes('/FontFile2'));
   assert.ok(structure.includes('/URI (' + marketSignals.london.spending.sources[0].url + ')'));
   assert.ok(!structure.includes(marketSignals.london.demand.sources[0].url));
+});
+
+test('New York competition PDF includes the advertised investing subscription sources', async () => {
+  const selected = Buffer.from(await buildCityReportPdf('new-york', ['competition'])).toString('latin1');
+  const unrelated = Buffer.from(await buildCityReportPdf('new-york', ['demand'])).toString('latin1');
+  for (const { url } of screeningBenchmark.sources) {
+    assert.ok(selected.includes('/URI (' + url + ')'));
+    assert.ok(!unrelated.includes(url));
+  }
 });

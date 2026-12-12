@@ -34,7 +34,7 @@ try {
   await phone.goto(url, { waitUntil: 'domcontentloaded' });
   const direct = phone.getByRole('link', { name: 'Download PDF', exact: true });
   assert.equal(await direct.getAttribute('href'), cityReportPdfPath(city));
-  assert.equal(await phone.getByRole('button', { name: 'Choose PDF sections' }).count(), 0);
+  assert.equal(await phone.getByRole('button', { name: 'Customize PDF or Excel' }).count(), 0);
   const full = await fileFrom(phone, () => direct.tap(), fullName);
   const pages = checkPdf(full);
   assert.ok(pages > 1);
@@ -44,12 +44,12 @@ try {
   touch.setDefaultTimeout(timeout);
   const page = await touch.newPage();
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  const open = page.getByRole('button', { name: 'Choose PDF sections' });
+  const open = page.getByRole('button', { name: 'Customize PDF or Excel' });
   await open.tap();
-  const dialog = page.getByRole('dialog', { name: 'Choose PDF sections' });
-  const tiles = dialog.getByRole('group', { name: 'PDF sections' });
-  const pdf = dialog.getByRole('button', { name: 'Download selected sections' });
-  const xlsx = dialog.getByRole('button', { name: 'Download data (.xlsx)' });
+  const dialog = page.getByRole('dialog', { name: 'Customize PDF or Excel' });
+  const tiles = dialog.getByRole('group', { name: 'Report sections' });
+  const pdf = dialog.getByRole('button', { name: 'Download PDF' });
+  const xlsx = dialog.getByRole('button', { name: 'Download Excel' });
   assert.equal(await tiles.getByRole('button', { pressed: true }).count(), cityReportSections.length);
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
   await dialog.getByRole('button', { name: 'Clear', exact: true }).tap();
@@ -70,7 +70,7 @@ try {
   await dialog.getByRole('button', { name: 'Select all' }).tap();
   assert.equal(await directSave.count(), 0);
   assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
-  await dialog.getByRole('button', { name: 'Close PDF options' }).tap();
+  await dialog.getByRole('button', { name: 'Close download options' }).tap();
   assert.ok(await open.evaluate(el => document.activeElement === el));
   await touch.close();
 
@@ -78,7 +78,7 @@ try {
   desktop.setDefaultTimeout(timeout);
   const keyboard = await desktop.newPage();
   await keyboard.goto(base + '/cities/new-york', { waitUntil: 'domcontentloaded' });
-  const trigger = keyboard.getByRole('button', { name: 'Choose PDF sections' });
+  const trigger = keyboard.getByRole('button', { name: 'Customize PDF or Excel' });
   await trigger.focus();
   await keyboard.keyboard.press('Enter');
   const keyboardDialog = keyboard.getByRole('dialog');

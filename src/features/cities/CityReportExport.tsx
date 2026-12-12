@@ -93,7 +93,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
 
   return <>
     <button className="city-report-opener" type="button" ref={opener} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-      <SlidersHorizontal size={15} aria-hidden="true"/> Choose PDF sections
+      <SlidersHorizontal size={15} aria-hidden="true"/> Customize PDF or Excel
     </button>
     <dialog className="city-report-dialog" ref={dialog} aria-labelledby="city-report-title" onClose={() => {
       resetFeedback();
@@ -101,8 +101,8 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     }}>
       <div className="city-report-panel">
         <div className="city-report-heading">
-          <h2 id="city-report-title">Choose PDF sections</h2>
-          <button className="city-report-close" type="button" aria-label="Close PDF options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
+          <h2 id="city-report-title">Customize PDF or Excel</h2>
+          <button className="city-report-close" type="button" aria-label="Close download options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
         </div>
         <p className="city-report-intro">Include the sections you need from the {cityName} guide. Each comes with its sources.</p>
         <div className="city-report-selection">
@@ -110,18 +110,18 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <button type="button" disabled={full} onClick={() => changeSelection(allSections)}>Select all</button>
           <button type="button" disabled={!selected.length} onClick={() => changeSelection([])}>Clear</button>
         </div>
-        <div role="group" aria-label="PDF sections" className="city-report-tiles">
+        <div role="group" aria-label="Report sections" className="city-report-tiles">
           {cityReportSections.map(section => <button key={section.id} type="button" aria-pressed={selected.includes(section.id)} title={section.description} onClick={() => toggle(section.id)}>
             <span className="city-report-check" aria-hidden="true">{selected.includes(section.id) && <Check size={13} strokeWidth={3}/>}</span>{section.label}
           </button>)}
         </div>
         <div className="city-report-downloads">
           <button className="city-report-save" type="button" disabled={!selected.length} aria-disabled={!selected.length || Boolean(working)} onClick={() => void download('pdf')}>
-            <Download size={17} aria-hidden="true"/> Download selected sections
+            <Download size={17} aria-hidden="true"/> Download PDF
           </button>
-          <button className="city-report-sheet" type="button" disabled={!hasData} aria-disabled={!hasData || Boolean(working)} onClick={() => void download('xlsx')}>Download data (.xlsx)</button>
+          <button className="city-report-sheet" type="button" disabled={!hasData} aria-disabled={!hasData || Boolean(working)} onClick={() => void download('xlsx')}>Download Excel</button>
         </div>
-        <p className="city-report-help">The spreadsheet includes figures from Demand, Spending and Competition.</p>
+        <p className="city-report-help">Excel includes the figures and sources for your selected data sections.</p>
         <div className="city-report-feedback" role="status">
           {notice || (!selected.length && 'Choose a section to download.')}
           {retryPdf && <a href={retryPdf} download={customFilename}>Save selected PDF again</a>}

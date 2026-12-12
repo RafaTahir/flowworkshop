@@ -8,6 +8,7 @@ import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.
 import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { marketSignals } from './marketSignals/index.ts';
+import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
@@ -142,6 +143,10 @@ export async function buildCityReportPdf(
         pdf.paragraph(rival.offer);
         pdf.caption(rival.channel + ' · ' + rival.scope);
         pdf.links([rival.source]);
+      }
+      if (city === 'new-york') {
+        pdf.heading('Shariah-compliant investing in New York');
+        metric(pdf, screeningBenchmark);
       }
     },
     opportunity: () => {

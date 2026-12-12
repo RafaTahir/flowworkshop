@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { releasedCities, cityHubPath, cityHubBriefPath } from '../src/data/cityReleases.ts';
 import { marketNumber, marketSignals, marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+import ExcelJS from 'exceljs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
@@ -28,7 +29,8 @@ try {
       assert.deepEqual(await table.locator('tbody th').allTextContents(), series.points.map(p => p.label), id);
       assert.deepEqual(await table.locator('tbody td').allTextContents(), series.points.map(p => marketNumber.format(p.value)), id);
       assert.ok(await table.isVisible());
-      for (const source of series.sources) assert.equal(await market.getByRole('link', { name: source.title, exact: true }).first().getAttribute('href'), source.url);
+      const article = market.getByRole('article', { name: series.title, exact: true });
+      for (const source of series.sources) assert.equal(await article.getByRole('link', { name: source.title, exact: true }).getAttribute('href'), source.url);
       observations += series.points.length;
       charts++;
     }
@@ -43,6 +45,17 @@ try {
     const file = await native.request.get(origin + cityHubBriefPath(id));
     assert.equal(file.status(), 200);
     assert.ok((await file.text()).replaceAll('\r\n','\n').includes(marketSignalsText(id).join('\n')), id + ' download');
+    const [pdf, xlsx] = await Promise.all(['/guide.pdf', '/data.xlsx'].map(suffix => native.request.get(origin + cityHubPath(id) + suffix)));
+    assert.equal(pdf.status(), 200, id);
+    assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-', id);
+    assert.equal(xlsx.status(), 200, id);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await xlsx.body());
+    for (const [name, metric] of [['Demand', research.demand], ['Spending', research.spending], ['Benchmark', research.competition]]) {
+      const sheet = book.getWorksheet(name);
+      assert.deepEqual(metric.points.map((_,i) => sheet.getCell(i + 6, 2).value), metric.points.map(p => p.value), id + ' ' + name);
+      assert.ok(sheet.conditionalFormattings.length, id + ' ' + name + ' visual scale');
+    }
   }
   await native.close();
   const client = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });

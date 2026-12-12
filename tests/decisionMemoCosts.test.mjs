@@ -51,20 +51,27 @@ test('the real memo download callback uses validated costs and preserves source 
   const entry = fileURLToPath(new URL('../src/components/FlowDecisionWorkspace.tsx', import.meta.url));
   const compiled = await build({entryPoints:[entry],bundle:true,platform:'node',format:'cjs',write:false,
     external:['react','lucide-react','../lib/decisionSession'],
-    plugins:[{name:'view-stubs',setup(builder){builder.onResolve({filter:/^\.\//},args=>args.importer===entry?{path:args.path,external:true}:null);}}]});
+    plugins:[{name:'view-stubs',setup(builder){
+      builder.onResolve({filter:/^\.\//},args=>args.importer===entry?{path:args.path,external:true}:null);
+      builder.onResolve({filter:/^\.\.\/lib\/textReportPdf$/},()=>({path:'report',namespace:'pdf-capture'}));
+      builder.onLoad({filter:/.*/,namespace:'pdf-capture'},()=>({contents:'export const downloadReportPdf = globalThis.captureReport;'}));
+    }}]});
   const plan = {...emptyDecisionPlan(),costs:{singapore:{...complete,rent:'-500'}}};
   const react = {createElement:(type,props,...children)=>({type,props:{...props,children}}),useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useRef:initial=>({current:initial}),useEffect:()=>{}};
-  let payload, clicked=false;
+  let filename, report;
   const module={exports:{}};
-  const fakeURL=class extends URL {static createObjectURL(blob){payload=blob;return 'blob:test-only';}static revokeObjectURL(){}};
-  runInNewContext(compiled.outputFiles[0].text,{module,exports:module.exports,URL:fakeURL,Blob,Date,TextEncoder,console,React:react,
-    setTimeout:()=>0,document:{createElement:()=>({click(){clicked=true;}})},
+  runInNewContext(compiled.outputFiles[0].text,{module,exports:module.exports,URL,Date,TextEncoder,console,React:react,
+    captureReport:(name,document)=>{filename=name;report=document;},
     require:name=>name==='react'?react:name==='lucide-react'?new Proxy({},{get:(_,key)=>key}):name==='../lib/decisionSession'?{decisionSession:{read:()=>plan},availableDecisionStorage:()=>undefined}:name==='./GlobeHome'?{FlowNav:'FlowNav'}:name.startsWith('./')?{default:name}:(()=>{throw Error(name);})()});
   const tree=module.exports.default({mode:'decide',saved:['singapore','new-york'],onSaveCity(){},onRestoreShortlist(){},onPreflightShortlist(){},persistenceWarnings:null,status:''});
   let button;
-  const visit=node=>{if(Array.isArray(node)){node.forEach(visit);return;}if(node&&typeof node==='object'){if(node.type==='button'&&node.props.children.includes('Export decision memo'))button=node;visit(node.props?.children);}};
-  visit(tree);assert.ok(button);button.props.onClick();assert.equal(clicked,true);
-  const text=await payload.text();
+  const visit=node=>{if(Array.isArray(node)){node.forEach(visit);return;}if(node&&typeof node==='object'){if(node.type==='button'&&node.props.children.includes('Download decision memo (PDF)'))button=node;visit(node.props?.children);}};
+  visit(tree);assert.ok(button);await button.props.onClick();
+  assert.equal(filename,'flow-location-decision-memo.pdf');
+  assert.equal(report.title,'Location decision memo');
+  assert.match(report.subtitle,/Singapore/);
+  assert.match(report.subtitle,/New York/);
+  const text=report.lines.join('\n');
   assert.match(text,/Monthly rent: Unknown \(invalid input excluded: "-500"\)/);
   assert.doesNotMatch(text,/Monthly rent: -500/);
   assert.match(text,/regional; observed May 2023/);

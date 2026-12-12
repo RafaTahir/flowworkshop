@@ -78,11 +78,12 @@ function resultRow(row: ExcelJS.Row, lastColumn: number) {
   }
 }
 
-function markResult(page: Sheet, ref: string, formula: string, color: typeof leadingResult) {
+function markResult(page: Sheet, ref: string, formula: string, color: typeof leadingResult, priority: number) {
   page.addConditionalFormatting({
     ref,
     rules: [{
       type: 'expression',
+      priority,
       formulae: [formula],
       style: { fill: fill(color.background), font: { bold: true, color: { argb: 'FF' + color.foreground } } },
     }],
@@ -148,8 +149,8 @@ export async function buildMarketWorkbook(first: ReleasedCityId, second: Release
   resultRow(total, 4);
   total.getCell(2).numFmt = '0.00##%';
   total.getCell(3).numFmt = total.getCell(4).numFmt = '0.00';
-  markResult(score, 'B10', 'ABS(B10-1)>0.00001', checkResult);
-  markResult(score, 'C10:D10', 'IF(COUNT($C$10:$D$10)<>2,FALSE,ROUND(C10,2)>ROUND(MIN($C$10:$D$10),2))', leadingResult);
+  markResult(score, 'B10', 'ABS(B10-1)>0.00001', checkResult, 1);
+  markResult(score, 'C10:D10', 'IF(COUNT($C$10:$D$10)<>2,FALSE,ROUND(C10,2)>ROUND(MIN($C$10:$D$10),2))', leadingResult, 2);
   line(score, ['Decision and rationale', null, null, null, null], [5]);
   line(score, ['Next owner and review date', null, null, null, null], [5]);
   addEvidence(book, ids, false);
@@ -171,8 +172,8 @@ export async function buildMarketWorkbook(first: ReleasedCityId, second: Release
     resultRow(row, 3);
     row.getCell(2).numFmt = row.getCell(3).numFmt = row.number === 10 ? '#,##0.00;(#,##0.00);0.00' : '#,##0';
   }
-  markResult(budget, 'B10:C10', 'AND(ISNUMBER(B10),B10<0)', lossResult);
-  markResult(budget, 'B11:C11', 'OR(B11="No positive margin",AND(ISNUMBER(B11),ISNUMBER(B6),B11>B6))', checkResult);
+  markResult(budget, 'B10:C10', 'AND(ISNUMBER(B10),B10<0)', lossResult, 1);
+  markResult(budget, 'B11:C11', 'OR(B11="No positive margin",AND(ISNUMBER(B11),ISNUMBER(B6),B11>B6))', checkResult, 2);
   const plan = sheet(book, '90-day pilot', 'Choose an owner and a measurable success threshold before the trial. Record observed results at the end of each phase.',
     ['City', 'By day', 'Milestone', 'Local action', 'Outcome to record', 'Owner', 'Target or result'], [20, 12, 34, 65, 52, 22, 35]);
   for (const id of ids) for (const phase of cityHubContent[id].phases) {
