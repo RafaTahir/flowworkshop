@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import ExcelJS from 'exceljs';
 import * as XLSX from 'xlsx';
 import { buildMarketWorkbook, buildWorkbookSample } from '../server/market-workbook.ts';
 import { cityMarketEvidence } from '../src/features/cities/evidence/index.ts';
@@ -37,4 +38,25 @@ test('the public sample contains the two advertised cities and actual evidence o
   assert.equal(sheet.A5.v, 'New York City');
   assert.ok(XLSX.utils.sheet_to_csv(sheet).includes('London'));
   assert.match(sheet.G5.l.Target,/^https:\/\//);
+});
+
+test('scorecard and budget result cues are native Excel rules tied to live outputs', async () => {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await buildMarketWorkbook('new-york', 'london'));
+  const score = workbook.getWorksheet('Decision scorecard');
+  const budget = workbook.getWorksheet('Pilot budget');
+  const rules = sheet => new Map(sheet.model.conditionalFormattings.map(({ ref, rules }) => [ref, rules[0]]));
+  const scoreRules = rules(score);
+  const budgetRules = rules(budget);
+  assert.equal(scoreRules.get('B10').formulae[0], 'ABS(B10-1)>0.00001');
+  assert.match(scoreRules.get('C10:D10').formulae[0], /COUNT\(\$C\$10:\$D\$10\)<>2,FALSE,ROUND\(C10,2\)/);
+  assert.equal(budgetRules.get('B10:C10').formulae[0], 'AND(ISNUMBER(B10),B10<0)');
+  assert.match(budgetRules.get('B11:C11').formulae[0], /B11="No positive margin".*B11>B6/);
+  for (const rule of [...scoreRules.values(), ...budgetRules.values()]) {
+    assert.equal(rule.type, 'expression');
+    assert.match(rule.style.fill.fgColor.argb, /^FF[\dA-F]{6}$/);
+  }
+  assert.equal(score.getCell('C5').value, null);
+  assert.equal(score.getCell('C5').dataValidation.type, 'whole');
+  assert.match(budget.getCell('C11').value.formula, /ROUNDUP/);
 });

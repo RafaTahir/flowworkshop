@@ -441,7 +441,11 @@ export function renderScreeningFieldCard(borough?: AtlasBoroughId, language: Scr
 function linkMarkup(link: Link, active = false) {
   const direction = link.language === 'ar' ? ' dir="rtl"' : '';
   const language = link.language ? ` lang="${link.language}" hreflang="${link.language}"${direction}` : '';
-  return `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${language}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+  const original = `<a href="${escapeHtml(link.url)}"${link.download ? ' download="' + escapeHtml(link.download) + '"' : ''}${language}${active ? ' aria-current="page"' : ''}>${escapeHtml(link.title)}</a>`;
+  if (!link.download || !/\.(txt|html)$/.test(link.url)) return original;
+  const pdf = link.url.replace(/\.(txt|html)$/, '.pdf');
+  const filename = link.download.replace(/\.(txt|html)$/, '.pdf');
+  return `<a href="${escapeHtml(pdf)}" download="${escapeHtml(filename)}"${language}>${escapeHtml(link.title)} (PDF)</a> <small class="flow-format-alternate">${original}</small>`;
 }
 
 function linkList(links: readonly Link[]) {
@@ -945,6 +949,18 @@ export function nycResearchHtml(): Plugin {
       source: formatNYCSectorBrief(code), contentType: 'text/plain; charset=utf-8',
     }] as const),
   ]);
+  const companionPdfs = new Map<string, string>();
+  for (const [path, file] of standaloneFiles) {
+    if (path.endsWith('.txt') && !path.startsWith('/cities/')) companionPdfs.set(path.replace(/\.txt$/, '.pdf'), file.source);
+  }
+  async function renderResearchPdf(source: string) {
+    const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
+    const [title, ...body] = source.trim().split(/\r?\n/);
+    return textReportPdf({
+      title, subtitle: 'New York City market research', lines: body,
+      headings: [/^(?=.*[A-Z])[A-Z0-9 &(),/–-]{3,76}$/],
+    });
+  }
   return {
     name: 'flow-nyc-research-html',
     transformIndexHtml(html, { server, originalUrl }) {
@@ -958,6 +974,15 @@ export function nycResearchHtml(): Plugin {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0];
+        const report = path && companionPdfs.get(path);
+        if (report) {
+          void renderResearchPdf(report).then(bytes => {
+            response.setHeader('Content-Type', 'application/pdf');
+            response.setHeader('Content-Length', bytes.byteLength);
+            response.end(request.method === 'HEAD' ? undefined : Buffer.from(bytes));
+          }).catch(next);
+          return;
+        }
         const file = path && standaloneFiles.get(path);
         if (!file) return next();
         response.setHeader('Content-Type', file.contentType);
@@ -983,7 +1008,7 @@ export function nycResearchHtml(): Plugin {
     },
     generateBundle: {
       order: 'post',
-      handler(_options, bundle) {
+      async handler(_options, bundle) {
         const index = bundle['index.html'];
         if (index?.type !== 'asset' || typeof index.source !== 'string') {
           throw new Error('Vite must produce the Flow index.html entry before generating NYC research pages.');
@@ -1002,6 +1027,9 @@ export function nycResearchHtml(): Plugin {
         }
         for (const { id, fileName } of cityDocuments.values()) {
           this.emitFile({ type: 'asset', fileName, source: renderCityHubPage(template, id) });
+        }
+        for (const [path, source] of companionPdfs) {
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await renderResearchPdf(source) });
         }
       },
     },

@@ -254,7 +254,7 @@ function exampleLines(example: {
   ];
 }
 
-export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBoroughId): string {
+export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBoroughId, { inlineTranslations = true } = {}): string {
   const total = tallyTotal(tally);
   const { counts, sampleCounts } = tally;
   const sampleTotal = sampleCounts ? countTotal(sampleCounts) : 0;
@@ -287,7 +287,7 @@ export function screeningTallyText(tally: ScreeningTally, borough?: AtlasBorough
       ...exampleLines(screeningOfferExample),
     ] : []),
     ...instrumentLanguageLines(tally),
-    ...interviewTranslations.flatMap(language => {
+    ...(inlineTranslations ? interviewTranslations : []).flatMap(language => {
       const { scenario, question, options, example } = translations[language];
       return [
         '', languageNames[language] + ' interview wording', scenario, question,

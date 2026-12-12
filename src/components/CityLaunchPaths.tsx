@@ -10,15 +10,13 @@ export default function CityLaunchPaths({ cityId }: { cityId: string }) {
   const [notice, setNotice] = useState('');
   if (!research) return null;
   const route = research.routes.find(item => item.id === routeId) || research.routes[0];
-  const download = () => {
+  const download = async () => {
     try {
-      const url = URL.createObjectURL(new Blob([launchRouteText(research, route)], { type: 'text/plain;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `flow-${cityId}-${route.id}-research.txt`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice('Download requested. Check your browser’s downloads for the research checklist, source links and caveats.');
+      const { downloadReportPdf } = await import('../lib/textReportPdf');
+      await downloadReportPdf('flow-' + cityId + '-' + route.id + '-research.pdf', {
+        title: route.title, subtitle: research.cityName + ' launch research', lines: launchRouteText(research, route),
+      });
+      setNotice('Research route PDF sent to downloads.');
     } catch {
       setNotice('The browser could not start the download. The full route and sources remain readable below.');
     }
@@ -36,7 +34,7 @@ export default function CityLaunchPaths({ cityId }: { cityId: string }) {
       <div className="launch-path-evidence"><strong>Evidence to collect</strong><p>{step.evidenceToCollect}</p></div><p className="launch-path-caution">{step.caveat}</p>
       <div className="launch-path-sources">{step.sourceIds.map(id => { const source = research.sources[id]; return <div key={id}><a href={source.url} target="_blank" rel="noopener noreferrer"><span>{source.title}<small>{source.agency} · read {source.readAt}</small></span><ArrowUpRight size={13} aria-hidden="true" /></a>{source.scope && <p>{source.scope}</p>}{source.policyDates && <details className="launch-policy-dates"><summary>Dates in this source</summary><ul>{source.policyDates.map(item => <li key={`${item.date}:${item.meaning}`}><strong>{item.date}</strong> · {item.meaning}</li>)}</ul></details>}</div>; })}</div>
     </div></details></li>)}</ol>
-    <button className="atlas-secondary" onClick={download}><ArrowDownToLine size={15} aria-hidden="true" />Download this research route</button>
+    <button className="atlas-secondary" onClick={download}><ArrowDownToLine size={15} aria-hidden="true" />Download research route (PDF)</button>
     <details className="launch-path-limits"><summary>Research limits and source conflicts</summary><ul>{research.limits.map(line => <li key={line}>{line}</li>)}</ul></details>
     <p role="status" className="launch-path-notice">{notice}</p>
   </section>;

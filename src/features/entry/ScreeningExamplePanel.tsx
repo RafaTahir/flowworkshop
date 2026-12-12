@@ -75,8 +75,8 @@ export default function ScreeningExamplePanel() {
         </div>)}</dl>
         <p><strong>{example.status}.</strong> {example.scope}</p>
         {example.delivery && <p className="fi-period">{example.delivery}</p>}
-        <a className="fe-button" href={screeningExampleDownloadPath(view)} download={option.filename}>
-          <Download size={16} aria-hidden="true"/>{option.downloadLabel}
+        <a className="fe-button" href={screeningExampleDownloadPath(view).replace(/\.txt$/, '.pdf')} download={option.filename.replace(/\.txt$/, '.pdf')}>
+          <Download size={16} aria-hidden="true"/>{option.downloadLabel} (PDF)
         </a>
         <details className="fi-example-sources">
           <summary>Sources for the example</summary>

@@ -2,11 +2,17 @@ import { useEffect, type MouseEvent } from 'react';
 import CityFlyover from './CityFlyover';
 import { cityHubGuide, cityHubMainId, cityHubSections } from './cityHubPresentation';
 import { CityHubView } from './CityHubView';
+import CityReportExport from './CityReportExport';
 import './cityHub.css';
 import './cityAtlas.css';
+import './marketBriefing.css';
+import './cityReportExport.css';
+import { marketSignalSections } from './marketSignals/index';
 import { cityAtlasSection } from './cityAtlasModel';
 
-const cityHubAnchors = new Set<string>([cityHubMainId, cityAtlasSection.id, ...cityHubSections.map(section => section.id)]);
+const cityHubAnchors = new Set<string>([
+  cityHubMainId, cityAtlasSection.id, ...[...cityHubSections, ...marketSignalSections].map(section => section.id),
+]);
 
 function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -64,5 +70,6 @@ export default function CityHub({ cityId }: { cityId: string }) {
   }, [cityId]);
   const page = cityHubGuide(cityId);
   if (!page) return null;
-  return <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>} onMarketClick={rememberMarketTopic}/>;
+  return <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
+    reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>;
 }

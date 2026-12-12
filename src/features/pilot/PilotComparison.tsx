@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TileDate, TileNumber } from '../voice/AnswerTiles';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { downloadText } from '../../lib/downloadText';
+import { downloadPrivatePilotPdf } from './pilotExports';
+import { downloadPrivatePilotWorkbook } from './pilotWorkbooks';
 import { blankPilot, channels, decisions, fields, metricText, pilotExport, pilotMetrics, pilotProblem, type PilotValues } from './pilotMath';
 import './pilot.css';
 
@@ -64,13 +66,20 @@ export default function PilotComparison({client, workspaceId, canEdit}: {client:
     } catch { setStatus('Could not save. Verify your editor access or connection and try again.'); }
     finally { setBusy(false); }
   }
-  async function exportSaved() {
+  async function exportSaved(format: 'pdf' | 'xlsx' | 'text') {
     setBusy(true);
     try {
       const latest = await fetchRows();
       if (!latest?.length) { setStatus('Save a pilot observation before exporting.'); return; }
-      downloadText('flow-private-pilot-comparison.txt',pilotExport(arms.map(arm => latest.find(row => row.arm === arm)?.observations ?? blankPilot())));
-      setStatus('Exported the latest saved pilot results.');
+      const A = latest.find(row => row.arm === 'A')?.observations ?? blankPilot();
+      const B = latest.find(row => row.arm === 'B')?.observations ?? blankPilot();
+      const filename = 'flow-private-pilot-comparison.txt';
+      try {
+        if (format === 'pdf') await downloadPrivatePilotPdf(filename, [A, B]);
+        else if (format === 'xlsx') await downloadPrivatePilotWorkbook(filename, [A, B]);
+        else downloadText(filename, pilotExport([A, B]));
+        setStatus('Exported the latest saved pilot results.');
+      } catch { setStatus('Could not start the download.'); }
     } catch { setStatus('Could not verify access to the saved results.'); }
     finally { setBusy(false); }
   }
@@ -99,7 +108,14 @@ export default function PilotComparison({client, workspaceId, canEdit}: {client:
         <div role="group" aria-label="Pilot decision"><strong>Decision</strong><div className="flow-pilot-choices">{decisions.map(decision => <button key={decision} disabled={busy} aria-pressed={draft.value.decision === decision} onClick={() => change({decision})}>{decision}</button>)}</div></div>
         <div className="flow-pilot-choices"><button disabled={busy || stale} onClick={() => void save()}>Save pilot</button><button disabled={busy} onClick={() => {setDraft(null);setStale(false);setStatus('Draft discarded.');}}>Discard draft</button></div>
       </section>}
-      {!draft && <div className="flow-pilot-choices"><button disabled={busy} onClick={() => {setStatus('');void fetchRows().catch(() => setStatus('Could not reload results.'));}}>Reload saved results</button><button disabled={busy || !rows?.length} onClick={() => void exportSaved()}>Download pilot comparison</button></div>}
+      {!draft && <div className="flow-pilot-choices">
+        <button disabled={busy} onClick={() => {setStatus('');void fetchRows().catch(() => setStatus('Could not reload results.'));}}>Reload saved results</button>
+        <button disabled={busy || !rows?.length} onClick={() => void exportSaved('pdf')}>Download pilot comparison PDF</button>
+        <button disabled={busy || !rows?.length} onClick={() => void exportSaved('xlsx')}>Download editable Excel</button>
+        <button disabled={busy || !rows?.length} title="Download plain text" onClick={() => void exportSaved('text')}>
+          Download pilot comparison<span aria-hidden="true"> (.txt)</span>
+        </button>
+      </div>}
       <p role="status" aria-live="polite">{status}</p>
     </div>}
   </section>;

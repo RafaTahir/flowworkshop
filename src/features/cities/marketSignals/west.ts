@@ -1,0 +1,618 @@
+import type { ReleasedCityId } from '../../../data/cityReleases.ts';
+import type { MarketSignals, MetricSeries, SignalSource } from './types.ts';
+
+const newYorkTravel = {
+  title: 'New York City Tourism + Conventions, 2025 results',
+  url: 'https://www.business.nyctourism.com/press-media/press-releases/NYC-Tourism-Annual-Report-March-2026',
+};
+
+const sanFrancisco2024 = {
+  title: 'San Francisco Travel, 2024 results',
+  url: 'https://www.sftravel.com/media/press-release/san-francisco-travel-announces-2025-tourism-forecast-2024-results',
+};
+
+const sanFrancisco2025 = {
+  title: 'San Francisco Travel, 2025 results',
+  url: 'https://www.sftravel.com/media/press-release/san-francisco-travel-reports-visitor-spending-milestone-projects-continued',
+};
+
+const toronto2025 = {
+  title: 'Destination Toronto, 2025 visitor economy results',
+  url: 'https://www.destinationtoronto.com/work-with-us/media/press-whats-new/record-breaking-2025-sees-28-million-visitors',
+};
+
+const mexicoTourismAnnex = 'https://www.turismo.cdmx.gob.mx/storage/app/media/info_25/comparecencia/Glosa%20Primer%20informe%202025%20S%20Turismo_Final.pdf';
+
+const londonQuarterlyReport = 'https://www.visitbritain.org/media/6174/download?attachment';
+
+const londonRegionalData = {
+  title: 'VisitBritain, regional data and report downloads',
+  url: 'https://www.visitbritain.org/research-insights/inbound-visits-and-spend-annual-regional',
+};
+
+const ahoyChinatown = {
+  title: 'Ahoy New York tour comparison',
+  url: 'https://ahoynewyorkfoodtours.com/compare-tours/',
+};
+
+const secretChinatown = {
+  title: 'Secret Food Tours Chinatown and Little Italy',
+  url: 'https://www.secretfoodtours.com/new-york/chinatown-and-little-italy-food-tour-nyc/',
+};
+
+const sidewalkMission = {
+  title: 'Sidewalk Food Tours Mission District',
+  url: 'https://sidewalkfoodtours.com/san-francisco/mission-district-food-tour/',
+};
+
+const secretMission = {
+  title: 'Secret Food Tours Mission District',
+  url: 'https://www.secretfoodtours.com/san-francisco/food-tours-san-francisco/',
+};
+
+const tastyKensington = {
+  title: 'Tasty Tours Toronto Kensington Market tour',
+  url: 'https://tastytourstoronto.com/toronto-food-tours/kensington-market-taste-the-world-food-tour/',
+};
+
+const culinaryKensington = {
+  title: 'Culinary Adventure Co. Chinatown and Kensington Market tour',
+  url: 'https://culinaryadventureco.com/tour/chinatown-kensington-market-food-tour',
+};
+
+const eatMexico = {
+  title: 'Eat Mexico Chilango Tacos 101',
+  url: 'https://eatmexico.com/food-tour/chilango-tacos-101/',
+};
+
+const tacoMensch = {
+  title: 'Taco Mensch Roma and Condesa tour',
+  url: 'https://www.tacomensch.com/cdmx-local-taco-tour',
+};
+
+const aroundSaoPaulo = {
+  title: 'Around SP private gastronomy tour',
+  url: 'https://aroundsp.com/tour/gastronomytoursp/',
+};
+
+const concreteJungles = {
+  title: 'Concrete Jungles Liberdade Street Food Tour',
+  url: 'https://www.concretejunglestour.com/liberdade-and-bixiga-street-food-to',
+};
+
+const eatingBorough = {
+  title: 'Eating Europe Borough Market tour',
+  url: 'https://www.eatingeurope.com/london/tours/borough-market/',
+};
+
+const secretLondon = {
+  title: 'Secret Food Tours London Bridge',
+  url: 'https://www.secretfoodtours.com/london/london-bridge-food-tour/',
+};
+
+const louvre = {
+  title: 'Musée du Louvre guided highlights',
+  url: 'https://musee.louvre.fr/en/what-s-on/welcome-to-the-louvre',
+};
+
+const parisMuse = {
+  title: 'Paris Muse Louvre treasures tour',
+  url: 'https://parismuse.com/tours/introduction-to-the-treasures-of-the-louvre/',
+};
+
+const forkKreuzberg = {
+  title: 'Fork & Walk Tours Berlin East Meets West',
+  url: 'https://forkandwalktoursberlin.com/tour/inside-berlin-east-meets-west/',
+};
+
+const adventureKreuzberg = {
+  title: 'Adventure World Tours, Culinary Kreuzberg',
+  url: 'https://adwoto.com/en/berlin/culinary-kreuzberg-the-food-tour/',
+};
+
+type OfferPoint = { label: string; value: number; source: SignalSource };
+
+function compareOffers(
+  title: string,
+  unit: string,
+  scope: string,
+  note: string,
+  offers: readonly [OfferPoint, OfferPoint],
+): MetricSeries {
+  return {
+    title,
+    unit,
+    period: 'Checked December 12, 2026',
+    scope,
+    note,
+    points: offers.map(({ label, value }) => ({ label, value })),
+    sources: offers.map(({ source }) => source),
+  };
+}
+
+export const westSignals = {
+  'new-york': {
+    focus: 'Food tours in Lower Manhattan',
+    demand: {
+      title: 'New York City visitors by trip purpose',
+      unit: 'million visitors',
+      period: '2025',
+      scope: 'New York City, five boroughs',
+      note: 'Rounded citywide estimates. Leisure and business trip counts do not measure food-tour bookings or neighborhood traffic.',
+      points: [
+        { label: 'Leisure', value: 52.4 },
+        { label: 'Business', value: 12.6 },
+      ],
+      sources: [newYorkTravel],
+    },
+    spending: {
+      title: 'Manhattan visitor spending by category',
+      unit: 'USD million',
+      period: '2025',
+      scope: 'New York County (Manhattan)',
+      note: 'These are two estimated categories of direct local visitor spending. Food and beverage is much broader than guided tastings.',
+      points: [
+        { label: 'Food and beverage', value: 10_586.1 },
+        { label: 'Lodging', value: 15_558.6 },
+      ],
+      sources: [{
+        title: 'Empire State Development and Tourism Economics, New York City Focus, p. 22',
+        url: 'https://esd.ny.gov/sites/default/files/media/document/NYC-Economic-Impact-of-Tourism-in-New-York-2025-FINAL.pdf#page=22',
+      }],
+    },
+    competition: compareOffers(
+      'Advertised public food-tour prices',
+      'USD per adult',
+      'Chinatown and Little Italy, Manhattan',
+      'Both operators publish per-person prices for a shared tour. Tastings, optional upgrades and booking terms vary.',
+      [
+        { label: 'Ahoy New York', value: 110, source: ahoyChinatown },
+        { label: 'Secret Food Tours', value: 89.99, source: secretChinatown },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Ahoy New York Tours & Tasting',
+        offer: 'Its Chinatown and Little Italy Food Fest combines a guided walk with tastings. Compare seated stops and cancellation terms.',
+        channel: 'Direct online booking',
+        scope: 'Chinatown and Little Italy, Manhattan',
+        source: ahoyChinatown,
+      },
+      {
+        name: 'Secret Food Tours',
+        offer: 'A guided Chinatown and Little Italy tasting route sourced from local shops. Compare stop count and what the ticket includes.',
+        channel: 'Direct online booking',
+        scope: 'Chinatown and Little Italy, Manhattan',
+        source: secretChinatown,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Visitors with a packed Manhattan itinerary may pay for a shorter Chinatown and Little Italy tasting walk with a fixed finish time.',
+      test: 'Sell two small departures through one booking page. Measure paid seats per qualified booking-page visit and contribution per departure after guide and tasting costs.',
+    },
+  },
+  'san-francisco': {
+    focus: 'Food tours in the Mission District',
+    demand: {
+      title: 'San Francisco visitor volume',
+      unit: 'million visitors',
+      period: '2024 and 2025',
+      scope: 'City and County of San Francisco',
+      note: 'Annual publisher estimates shown at published precision. Citywide visitation cannot identify the Mission District’s share.',
+      points: [
+        { label: '2024', value: 23.06 },
+        { label: '2025', value: 23.7 },
+      ],
+      sources: [sanFrancisco2024, sanFrancisco2025],
+    },
+    spending: {
+      title: 'San Francisco visitor spending',
+      unit: 'USD billion',
+      period: '2019 and 2025',
+      scope: 'City and County of San Francisco',
+      note: 'Both years appear in the 2025 results release. It gives citywide nominal spending across categories. The change is before inflation and does not isolate food experiences.',
+      points: [
+        { label: '2019', value: 9.6 },
+        { label: '2025', value: 9.4 },
+      ],
+      sources: [sanFrancisco2025],
+    },
+    competition: compareOffers(
+      'Advertised Mission food-tour prices',
+      'USD per adult',
+      'Mission District, San Francisco',
+      'These are public route prices before any optional upgrades. The providers’ menus and booking terms differ.',
+      [
+        { label: 'Sidewalk Food Tours', value: 99, source: sidewalkMission },
+        { label: 'Secret Food Tours', value: 79.99, source: secretMission },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Sidewalk Food Tours',
+        offer: 'A three-hour Mission walk with five tasting stops. Compare the promised meal size and published dietary substitutions.',
+        channel: 'Direct online booking for public tours or private inquiry',
+        scope: 'Valencia Street and nearby Mission District stops, San Francisco',
+        source: sidewalkMission,
+      },
+      {
+        name: 'Secret Food Tours',
+        offer: 'A public Mission tasting route with a burrito, pastries and other neighborhood bites. Compare departure times and tasting inclusions.',
+        channel: 'Direct online booking',
+        scope: 'Valencia Street and nearby Mission District stops, San Francisco',
+        source: secretMission,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'A short weekday Mission lunch walk with clear vendor-approved dietary substitutions may suit visitors who cannot spare three hours.',
+      test: 'Offer the same departure on two weekdays with a fixed portion list and dietary terms. Record paid seats per qualified visit, refund requests and contribution per departure.',
+    },
+  },
+  toronto: {
+    focus: 'Walking lunches in Kensington Market',
+    demand: {
+      title: 'Toronto day and overnight visitors',
+      unit: 'million visitors',
+      period: '2025',
+      scope: 'City of Toronto',
+      note: 'Both groups are from the same annual reporting period. The counts are rounded and do not identify Kensington Market visits.',
+      points: [
+        { label: 'Day trips', value: 19.1 },
+        { label: 'Overnight', value: 9.1 },
+      ],
+      sources: [{
+        title: 'City of Toronto, Culture Connects implementation report, p. 4',
+        url: 'https://www.toronto.ca/legdocs/mmis/2026/ec/bgrd/backgroundfile-287266.pdf#page=4',
+      }],
+    },
+    spending: {
+      title: 'Direct visitor spending in Toronto',
+      unit: 'CAD billion',
+      period: '2024 and 2025',
+      scope: 'City of Toronto',
+      note: 'Destination Toronto compares direct spending across the two years. Estimates are rounded, before inflation, and cover multiple visitor activities.',
+      points: [
+        { label: '2024', value: 8.8 },
+        { label: '2025', value: 9.1 },
+      ],
+      sources: [
+        { title: 'Destination Toronto, 2024 visitor economy results', url: 'https://www.destinationtoronto.com/work-with-us/media/press-whats-new/9-million-visitors-spent-a-record-88-billion-in-toronto-in-2024' },
+        toronto2025,
+      ],
+    },
+    competition: compareOffers(
+      'Advertised shared food-tour prices',
+      'CAD per adult',
+      'Kensington Market and nearby Chinatown, Toronto',
+      'Tasty Tours lists a direct-web special. Culinary Adventure Co. lists its adult price. Check dates, fees and inclusions at booking.',
+      [
+        { label: 'Tasty Tours Toronto (web special)', value: 89, source: tastyKensington },
+        { label: 'Culinary Adventure Co.', value: 129, source: culinaryKensington },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Tasty Tours Toronto',
+        offer: 'A 2½-hour Kensington Market street-food walk with tastings and a neighborhood guide. Compare group size and cancellation terms.',
+        channel: 'Direct online booking',
+        scope: 'Kensington Market, Toronto',
+        source: tastyKensington,
+      },
+      {
+        name: 'Culinary Adventure Co.',
+        offer: 'A three-hour Chinatown and Kensington route that includes a dim sum meal. Compare portion size and accommodation for dietary needs.',
+        channel: 'Direct online booking',
+        scope: 'Chinatown and Kensington Market, Toronto',
+        source: culinaryKensington,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Toronto day visitors may buy a Kensington Market walking lunch with a shorter route and a clear finish time.',
+      test: 'Offer a compact weekend route and a longer route at prices that cover their costs. Track paid bookings per qualified visit and contribution per hour for each.',
+    },
+  },
+  'mexico-city': {
+    focus: 'Taco walks in Roma and Condesa',
+    demand: {
+      title: 'Mexico City hotel guests by visitor origin',
+      unit: 'hotel guests',
+      period: 'January–September 2025',
+      scope: 'Hotels in Ciudad de México',
+      note: 'The city’s tourism secretariat estimates guests staying at hotels. Day trips and stays in other accommodation are outside this measure.',
+      points: [
+        { label: 'Domestic', value: 8_165_412 },
+        { label: 'International', value: 2_866_291 },
+      ],
+      sources: [{ title: 'Mexico City Tourism Secretariat, government report appendix, indicators table, p. 104', url: `${mexicoTourismAnnex}#page=104` }],
+    },
+    spending: {
+      title: 'Spending by Mexico City hotel visitors',
+      unit: 'MXN million',
+      period: 'January–September 2025',
+      scope: 'Visitors staying in hotels in Ciudad de México',
+      note: 'The city estimates total spending by tourists who stayed in hotels. The figures cover the whole city and do not isolate Roma or Condesa.',
+      points: [
+        { label: 'Domestic', value: 43_511 },
+        { label: 'International', value: 70_405 },
+      ],
+      sources: [{ title: 'Mexico City Tourism Secretariat, government report appendix, Table 1', url: `${mexicoTourismAnnex}#page=110` }],
+    },
+    competition: compareOffers(
+      'Advertised taco-tour prices',
+      'MXN per adult',
+      'Roma and Condesa, Mexico City',
+      'Eat Mexico lists its shared adult price and a two-person minimum. Taco Mensch quotes a starting price. Days, stops and what is included differ.',
+      [
+        { label: 'Eat Mexico', value: 2050, source: eatMexico },
+        { label: 'Taco Mensch (from)', value: 1460, source: tacoMensch },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Eat Mexico',
+        offer: 'Chilango Tacos 101 pairs a Roma market visit with seated tastings. Its booking page lists MXN and USD prices and shared or private groups.',
+        channel: 'Direct online booking',
+        scope: 'Roma and Condesa, Cuauhtémoc, Mexico City',
+        source: eatMexico,
+      },
+      {
+        name: 'Taco Mensch',
+        offer: 'A market-and-taco walking route with shared and private options. Compare the route, length and inclusions.',
+        channel: 'Direct online booking',
+        scope: 'Roma and Condesa, Cuauhtémoc, Mexico City',
+        source: tacoMensch,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Hotel visitors may prepay for a short Roma and Condesa taco route when the meeting point, language and MXN total are clear.',
+      test: 'Offer two small bilingual departures to one hotel’s guests with permission. Record paid seats per qualified referral, cancellations and contribution per departure.',
+    },
+  },
+  'sao-paulo': {
+    focus: 'Food tours in Liberdade',
+    demand: {
+      title: 'São Paulo visitors estimated from mobility data',
+      unit: 'million visitors',
+      period: '2024 and 2025',
+      scope: 'Municipality of São Paulo',
+      note: 'Both values are the city’s rounded mobility-based estimates in the same release. They do not measure attendance at a particular event or market.',
+      points: [
+        { label: '2024', value: 37.7 },
+        { label: '2025', value: 47.2 },
+      ],
+      sources: [{
+        title: 'São Paulo municipality and SPTuris, consolidated 2025 tourism figures',
+        url: 'https://prefeitura.sp.gov.br/web/se/w/cidade-de-s%C3%A3o-paulo-fecha-2025-com-recorde-hist%C3%B3rico-de-47-2-milh%C3%B5es-de-turistas',
+      }],
+    },
+    spending: {
+      title: 'Average attendee spending at The Town festival',
+      unit: 'BRL per attendee',
+      period: 'Five festival days in September 2023',
+      scope: 'The Town at Autódromo de Interlagos, São Paulo municipality',
+      note: 'Municipal tourism survey figures for spending related to the event. These are group averages specific to the festival, not daily budgets or an estimate for a city tour.',
+      points: [
+        { label: 'City residents', value: 830.44 },
+        { label: 'Out-of-town visitors', value: 962.24 },
+      ],
+      sources: [{
+        title: 'São Paulo municipality and SPTuris, The Town attendee survey',
+        url: 'https://prefeitura.sp.gov.br/w/noticia/the-town-90-5-do-publico-diz-que-volta-ao-festival-em-2025-1',
+      }],
+    },
+    competition: compareOffers(
+      'Advertised food-tour durations',
+      'minutes',
+      'São Paulo municipality',
+      'Around SP includes hotel pickup and drop-off. Concrete Jungles publishes two hours on its route page. Confirm the timing for the selected departure.',
+      [
+        { label: 'Around SP', value: 240, source: aroundSaoPaulo },
+        { label: 'Concrete Jungles route page', value: 120, source: concreteJungles },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Around SP',
+        offer: 'A four-hour private gastronomy tour centered on food markets. Compare transport, group pricing and what tastings are included.',
+        channel: 'Direct private booking',
+        scope: 'Food markets in São Paulo municipality',
+        source: aroundSaoPaulo,
+      },
+      {
+        name: 'Concrete Jungles Walking Tours',
+        offer: 'Its Liberdade tour focuses on Japanese-Brazilian street food. Compare walking format and the time needed for the route.',
+        channel: 'Direct online tour booking',
+        scope: 'Liberdade, São Paulo municipality',
+        source: concreteJungles,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Visitors in town for a major event may pay for a short Liberdade tasting route with a predictable finish before the main event.',
+      test: 'List one event-weekend departure and one comparable ordinary-weekend departure at the same price. Compare paid bookings per qualified visit, attendance and contribution.',
+    },
+  },
+  london: {
+    focus: 'Food walks around Borough Market',
+    demand: {
+      title: 'Overseas visits to Greater London',
+      unit: 'thousand visits',
+      period: 'Quarters of 2025',
+      scope: 'London region, overseas residents making staying visits',
+      note: 'International Passenger Survey estimates under the same design. Visits may span more than one region. The four quarters show seasonal context.',
+      points: [
+        { label: 'Q1 2025', value: 4_008 },
+        { label: 'Q2 2025', value: 4_888 },
+        { label: 'Q3 2025', value: 5_424 },
+        { label: 'Q4 2025', value: 4_973 },
+      ],
+      sources: [
+        { title: 'VisitBritain and ONS, 2025 regional inbound update (PDF), p. 11', url: `${londonQuarterlyReport}#page=11` },
+        londonRegionalData,
+      ],
+    },
+    spending: {
+      title: 'Overseas visitor spending in Greater London',
+      unit: 'GBP million',
+      period: 'Quarters of 2025',
+      scope: 'London region, overseas residents',
+      note: 'Direct visitor expenditure in current prices, drawn from official statistics in development. Quarter totals cover multiple activities and do not isolate Borough Market.',
+      points: [
+        { label: 'Q1 2025', value: 2_809 },
+        { label: 'Q2 2025', value: 4_018 },
+        { label: 'Q3 2025', value: 4_865 },
+        { label: 'Q4 2025', value: 4_132 },
+      ],
+      sources: [
+        { title: 'VisitBritain and ONS, 2025 regional inbound update (PDF), p. 12', url: `${londonQuarterlyReport}#page=12` },
+        londonRegionalData,
+      ],
+    },
+    competition: compareOffers(
+      'Advertised London Bridge food-tour prices',
+      'GBP per adult',
+      'Borough Market and London Bridge, Southwark',
+      'Eating Europe lists a starting adult price. Secret Food Tours lists a per-person price for its base route. Optional drinks upgrades and terms vary.',
+      [
+        { label: 'Eating Europe (from)', value: 76, source: eatingBorough },
+        { label: 'Secret Food Tours', value: 84.99, source: secretLondon },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Eating Europe',
+        offer: 'A Borough Market and London Bridge food walk. Compare market and restaurant stops, group arrangements and tasting inclusions.',
+        channel: 'Direct online booking',
+        scope: 'Borough Market and London Bridge, Southwark',
+        source: eatingBorough,
+      },
+      {
+        name: 'Secret Food Tours',
+        offer: 'A London Bridge culinary route that starts with Borough Market food. Compare the menu, meeting point and alternatives for dietary requests.',
+        channel: 'Direct online booking',
+        scope: 'Borough Market and London Bridge, Southwark',
+        source: secretLondon,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Borough Market visitors with a tight itinerary may choose a one-hour midweek tasting route that fits between other bookings.',
+      test: 'List two limited departures with one all-in GBP price. Track paid seats per qualified visit, timing overruns and margin after guide and vendor costs.',
+    },
+  },
+  paris: {
+    focus: 'Guided museum visits at the Louvre',
+    demand: {
+      title: 'Selected Louvre visitor origins',
+      unit: 'percent of Louvre visitors', scaleMax: 100,
+      period: '2025',
+      scope: 'Musée du Louvre, Paris 1st arrondissement',
+      note: 'The museum reports nine million visitors as its denominator. France and the United States are two published groups. Other origins account for the remainder.',
+      points: [
+        { label: 'France', value: 27 },
+        { label: 'United States', value: 11 },
+      ],
+      sources: [{ title: 'Musée du Louvre press office, museum figures', url: 'https://presse.louvre.fr/le-musee-du-louvre-en-bref/?lang=fr' }],
+    },
+    spending: {
+      title: 'Paris-region visitor spending by origin',
+      unit: 'EUR billion',
+      period: '2025',
+      scope: 'Île-de-France region, including Paris',
+      note: 'The publisher reports roughly €16bn international and €8bn domestic spending. The estimates span the region and multiple activities, including spending outside the city of Paris.',
+      points: [
+        { label: 'French visitors', value: 8 },
+        { label: 'International visitors', value: 16 },
+      ],
+      sources: [{
+        title: 'Choose Paris Region, 2025 tourism review',
+        url: 'https://pro.visitparisregion.com/presse/presse/communiques-de-presse/communique-de-presse-bilan-annuel-2025-frequentation-touristique-a-paris-ile-de-france',
+      }],
+    },
+    competition: compareOffers(
+      'Advertised Louvre guide durations',
+      'minutes',
+      'Musée du Louvre, Paris 1st arrondissement',
+      'The museum publishes an average duration and charges separately for admission. Paris Muse lists 2½ hours and includes a museum ticket.',
+      [
+        { label: 'Musée du Louvre', value: 90, source: louvre },
+        { label: 'Paris Muse', value: 150, source: parisMuse },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Musée du Louvre',
+        offer: 'Its own Welcome to the Louvre guided highlights session. Compare the scheduled languages and whether your ticket includes admission.',
+        channel: 'Museum website and official ticket office',
+        scope: 'Musée du Louvre, Paris 1st arrondissement',
+        source: louvre,
+      },
+      {
+        name: 'Paris Muse',
+        offer: 'The small-group Introduction to the Treasures of the Louvre includes a personalized ticket and offers an exclusive upgrade. Compare admissions and group terms.',
+        channel: 'Direct online booking',
+        scope: 'Musée du Louvre, Paris 1st arrondissement',
+        source: parisMuse,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'First-time visitors may pay for a short orientation that clearly explains reservations, entrances and what can fit in one museum visit.',
+      test: 'Offer a paid Louvre-area orientation for guests who arrange their own admission. Compare two meeting times on paid bookings per qualified visit and refund requests.',
+    },
+  },
+  berlin: {
+    focus: 'Food walks in Kreuzberg',
+    demand: {
+      title: 'Berlin overnight stays by guest origin',
+      unit: 'overnight stays',
+      period: '2025',
+      scope: 'Reporting accommodation in the Berlin city-state',
+      note: 'Official accommodation counts track nights. Multiple nights from the same guest are counted and day visitors are outside the survey.',
+      points: [
+        { label: 'Guests from Germany', value: 17_341_084 },
+        { label: 'Guests from abroad', value: 12_102_207 },
+      ],
+      sources: [{ title: 'Berlin-Brandenburg Statistics Office, Berlin tourism 2020–2025', url: 'https://www.statistik-berlin-brandenburg.de/tourismus-berlin/' }],
+    },
+    spending: {
+      title: 'Berlin private visitor spending by trip type',
+      unit: 'EUR million',
+      period: '2023',
+      scope: 'Berlin city-state tourism satellite account',
+      note: 'Estimates for private overnight and day trips. Business trips and other tourism consumption are outside the two categories.',
+      points: [
+        { label: 'Private overnight trips', value: 5_507.6 },
+        { label: 'Private day trips', value: 4_634.3 },
+      ],
+      sources: [{ title: 'visitBerlin tourism satellite account, Figure 3-9', url: 'https://about.visitberlin.de/sites/default/files/2025-05/tsa_berlin_2023.pdf#page=27' }],
+    },
+    competition: compareOffers(
+      'Advertised group sizes for Kreuzberg food tours',
+      'maximum guests per tour',
+      'Two public guided food walks in Kreuzberg, Berlin',
+      'These are the maximum group sizes published by the two operators. Actual attendance, departure times and tastings vary.',
+      [
+        { label: 'Fork & Walk Tours', value: 8, source: forkKreuzberg },
+        { label: 'Adventure World Tours', value: 21, source: adventureKreuzberg },
+      ],
+    ),
+    rivals: [
+      {
+        name: 'Fork & Walk Tours Berlin',
+        offer: 'A small-group Kreuzberg route mixing sit-down restaurants and market-hall tastings. Compare group size and what is included.',
+        channel: 'Direct online booking',
+        scope: 'Kreuzberg, Berlin',
+        source: forkKreuzberg,
+      },
+      {
+        name: 'Adventure World Tours',
+        offer: 'A public Kreuzberg walk with five food stops and neighborhood history. Compare the stated meeting point, group size and food stops.',
+        channel: 'Direct online booking',
+        scope: 'Kottbusser Tor to Gräfekiez, Kreuzberg, Berlin',
+        source: adventureKreuzberg,
+      },
+    ],
+    opportunity: {
+      hypothesis: 'Day visitors around the East Side Gallery may prefer a short Kreuzberg tasting walk with a fixed finish and clear transit directions.',
+      test: 'Run one short and one longer departure with the same guide and channels. Measure paid bookings per qualified visit, tasting costs and contribution per guide hour.',
+    },
+  },
+} satisfies Partial<Record<ReleasedCityId, MarketSignals>>;

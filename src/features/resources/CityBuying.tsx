@@ -1,4 +1,5 @@
 import { ArrowDownToLine, ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import { awardExample, buyerBriefDownloadPath, buyerBriefFilename, buyerTools, goodsBuyerExample, procurementReport, repeatPurchaseCheck } from './procurement';
 import { schoolFoodExample, schoolMealRequests } from '../nyc/schoolFoodPurchase';
 import { atlasPath, defaultAtlasSelection } from '../nyc/boroughAtlasRoute';
@@ -7,6 +8,24 @@ import './resources.css';
 
 export default function CityBuying({ standalone = false }: { standalone?: boolean }) {
   const { categories, note, source, total, volume } = procurementReport;
+  const [downloadMessage, setDownloadMessage] = useState('');
+  async function downloadWorkbook() {
+    try {
+      const { downloadSelectionWorkbook } = await import('../../lib/selectionWorkbook');
+      await downloadSelectionWorkbook('flow-nyc-city-buyers.xlsx', {
+        title: 'New York City procurement', subtitle: source.period,
+        sheets: [{
+          name: 'Procurement', columns: ['Category', 'Transactions', 'Awarded value (USD billions, rounded)', 'Share by value', 'Your notes'],
+          description: source.scope + '. ' + note, widths: [38, 25, 32, 20, 48], barColumn: 1, editableColumns: [4],
+          numberFormats: [undefined, '#,##0', '0.0', '0%'],
+          rows: categories.map(row => [row.name, row.count, Number(row.value.slice(1, -1)), Number.parseFloat(row.share) / 100, null]),
+        }, { name: 'Sources', columns: ['Publisher', 'Document'], widths: [34, 80],
+          rows: [source, ...procurementReport.references].map(ref => [source.publisher, { text: ref.title, hyperlink: ref.url }]),
+        }],
+      });
+      setDownloadMessage('Procurement workbook sent to downloads.');
+    } catch { setDownloadMessage('The workbook could not download. Try again.'); }
+  }
   const Container = standalone ? 'article' : 'section';
   const Heading = standalone ? 'h1' : 'h2';
   return <Container className={standalone ? 'fe-wrap fe-page fr-buyers fr-buyers-page' : 'fr-buyers'} aria-labelledby="fr-buying-heading">
@@ -17,9 +36,11 @@ export default function CityBuying({ standalone = false }: { standalone?: boolea
         <Heading id="fr-buying-heading">{standalone ? 'New York City buyers' : 'What did City agencies buy?'}</Heading>
         <p>NYC mayoral agencies recorded <strong>{volume}</strong> worth <strong>{total}</strong> in contract value. Compare six categories and see where to look for a buyer for your product.</p>
         <p className="fr-buyer-period">{source.period}</p>
-        <a className="fe-button fe-ink" href={buyerBriefDownloadPath} download={buyerBriefFilename}>
-          <ArrowDownToLine aria-hidden="true" size={16}/>Download city buyer notes
+        <a className="fe-button fe-ink" href={buyerBriefDownloadPath.replace(/\.txt$/, '.pdf')} download={buyerBriefFilename.replace(/\.txt$/, '.pdf')}>
+          <ArrowDownToLine aria-hidden="true" size={16}/>Download city buyer notes (PDF)
         </a>
+        <button className="fe-button" type="button" onClick={downloadWorkbook}>Download procurement data (.xlsx)</button>
+        <p role="status">{downloadMessage}</p>
       </div>
       <div className="fr-chart">
         <table className="tabular-nums">

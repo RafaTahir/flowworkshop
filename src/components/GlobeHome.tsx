@@ -87,9 +87,15 @@ export default function GlobeHome({ cityId, citySection, workspace, onAddMarket 
     {label:'Shortlist',session:shortlistSession,value:saved,setValue:setSaved,result:shortlistStatus,setResult:setShortlistStatus},
     {label:'City-guide checklist',session:checklistSession,value:steps,setValue:setSteps,result:checklistStatus,setResult:setChecklistStatus},
   ] as const).map(record=>record.result!=='saved'&&<section className="decision-storage-conflict" role="alert" key={record.label}><h2>{record.label}: {record.result==='conflict'?'changed in another tab':record.result==='unreadable'?'saved copy cannot be read':'session-only changes'}</h2><p>Your current changes remain in this tab across Flow routes, but will be lost if this tab closes. Saved data is not automatically merged or replaced.</p><div><button className="atlas-secondary" onClick={()=>downloadRecoveryCopy(record.label,'draft',JSON.stringify(record.value,null,2))}>Download current draft</button>{record.session.original()!==null&&<button className="atlas-secondary" onClick={()=>{const raw=record.session.original();if(raw!==null)downloadRecoveryCopy(record.label,'original',raw);}}>Download original saved text</button>}<button className="atlas-secondary" onClick={()=>{if(!window.confirm(`Replace this tab’s ${record.label.toLowerCase()} with the latest saved copy? Download your current draft first if needed.`))return;try{if(record.label==='Shortlist')setSaved(shortlistSession.reload(availableDecisionStorage()));else setSteps(checklistSession.reload(availableDecisionStorage()));}catch(error){setStatus(error instanceof Error?error.message:'Could not reload saved data.');}record.setResult(record.session.status());}}>Load latest saved copy</button><button className="atlas-secondary" onClick={()=>{if(record.result==='unreadable'&&!window.confirm(`Replace the unreadable ${record.label.toLowerCase()} with this tab’s version? Download the original first if needed.`))return;const storage=availableDecisionStorage();record.setResult(record.label==='Shortlist'?(record.result==='unreadable'?shortlistSession.replaceUnreadable(saved,storage):shortlistSession.save(saved,storage)):(record.result==='unreadable'?checklistSession.replaceUnreadable(steps,storage):checklistSession.save(steps,storage)));}}>{record.result==='unreadable'?'Replace unreadable saved copy':'Retry saving current draft'}</button></div></section>)}</div>;
-  const downloadBrief = (city: GlobeCity) => {
-    const text = cityResearchBrief(city,new Date().toISOString().slice(0,10),window.location.href);
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); const link = document.createElement('a'); link.href=url; link.download=`flow-${city.id}-business-brief.txt`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); setStatus(`${city.name} brief download requested. Check your browser’s downloads.`);
+  const downloadBrief = async (city: GlobeCity) => {
+    try {
+      const { downloadReportPdf } = await import('../lib/textReportPdf');
+      await downloadReportPdf('flow-' + city.id + '-business-brief.pdf', {
+        title: city.name + ' business brief', subtitle: 'City market research',
+        lines: cityResearchBrief(city,new Date().toISOString().slice(0,10),window.location.href),
+      });
+      setStatus(city.name + ' PDF sent to downloads.');
+    } catch { setStatus('The PDF could not download. Try again.'); }
   };
   const searchMatches = findCityGuides(GLOBE_CITIES, query);
   const matches = findCityGuides(GLOBE_CITIES, query, region);

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { reportPdfFilename } from '../../lib/textReportPdf';
+import { downloadPaidPilotPdf } from './pilotExports';
+import { downloadPaidPilotWorkbook } from './pilotWorkbooks';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute';
 import { boroughPlanTitle } from '../entry/planBookmarks';
@@ -87,6 +90,7 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
   const [message, setMessage] = useState('');
   const [editMessage, setEditMessage] = useState('');
   const [copy, setCopy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -233,14 +237,19 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
     const saved = record({ ...session.results, [arm]: next });
     setDetailProblem(''); setEditMessage(saved.storage === 'tab' ? 'Cohort details saved.' : 'Cohort details updated in memory.');
   }
-  function download() {
+  async function download(format: 'pdf' | 'xlsx' | 'text') {
     const results = saveMeasure(false);
     if (!results) return;
+    setExporting(true);
     try {
-      downloadText(route.resultFilename, formatPaidPilotResults(results, undefined, borough));
+      if (format === 'pdf') await downloadPaidPilotPdf(route.resultFilename, results, borough);
+      else if (format === 'xlsx') await downloadPaidPilotWorkbook(route.resultFilename, results, borough);
+      else downloadText(route.resultFilename, formatPaidPilotResults(results, undefined, borough));
       setCopy(false); setMessage('Comparison sent to downloads.');
     } catch {
       setCopy(true); setMessage('Copy the comparison below to keep your results.');
+    } finally {
+      setExporting(false);
     }
   }
   function clear() {
@@ -307,10 +316,19 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
         {reading.next && <button type="button" className="fe-small-link pp-view" onClick={enterNextObservation}>{reading.next.label}<ArrowRight size={16} aria-hidden="true"/></button>}
       </div>
       <div className="pp-actions">
-        <button className="fe-button fe-ink" type="button" disabled={!unsaved && !observed} onClick={download}>
-          <Download size={16} aria-hidden="true"/>Download results
+        <button className="fe-button fe-ink" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('pdf')}>
+          <Download size={16} aria-hidden="true"/>Download results PDF
         </button>
-        <a className="fe-button" href={route.worksheetPath} download={route.worksheetFilename}>Download blank worksheet</a>
+        <button className="fe-button" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('xlsx')}>
+          Download editable Excel
+        </button>
+        <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('text')}>
+          Download results<span aria-hidden="true"> (.txt)</span>
+        </button>
+        <a className="fe-button" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Download blank worksheet PDF</a>
+        <a className="fe-small-link fe-text-export" href={route.worksheetPath} download={route.worksheetFilename} title="Download plain text">
+          Download blank worksheet<span aria-hidden="true"> (.txt)</span>
+        </a>
       </div>
       {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results, undefined, borough)}/>}
       <p className="pp-feedback" role="status">{message}</p>

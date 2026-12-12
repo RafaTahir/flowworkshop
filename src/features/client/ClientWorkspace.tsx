@@ -48,15 +48,6 @@ function readAssignments(value: { role: string; flow_workspaces: unknown }[]): A
   });
 }
 
-function downloadWorkspace(workspace: Workspace) {
-  const url = URL.createObjectURL(new Blob([workspaceText(workspace)], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'flow-private-strategy.txt';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function DecisionEditor({ assignment, decision, client, onUpdate, onRecheck, onDirty, blockEdits }: {
   assignment: Assignment;
   decision: Decision;
@@ -183,6 +174,7 @@ function WorkspacePortal({ client, userId, signOut, signingOut, signOutError }: 
   const [syncing, setSyncing] = useState(false);
   const [syncIssue, setSyncIssue] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportIssue, setExportIssue] = useState('');
   const latest = useRef(0);
   const unsaved = useRef(new Set<string>());
 
@@ -244,10 +236,17 @@ function WorkspacePortal({ client, userId, signOut, signingOut, signOutError }: 
 
   async function exportSaved(id: string) {
     setExporting(true);
-    const checked = await refresh();
-    const authorized = checked?.find(item => item.workspace.id === id);
-    if (authorized) downloadWorkspace(authorized.workspace);
-    setExporting(false);
+    setExportIssue('');
+    try {
+      const checked = await refresh();
+      const authorized = checked?.find(item => item.workspace.id === id);
+      if (authorized) {
+        const { downloadReportPdf } = await import('../../lib/textReportPdf');
+        const { workspace } = authorized;
+        await downloadReportPdf('flow-private-strategy.pdf', { title: workspace.title, subtitle: 'Private strategy brief', lines: workspaceText(workspace) });
+      }
+    } catch { setExportIssue('The PDF could not download. Try again.'); }
+    finally { setExporting(false); }
   }
 
   const signOutButton = <button className="flow-client-button" type="button" onClick={leave} disabled={signingOut}><LogOut size={16} aria-hidden="true" /> {signingOut ? 'Signing out…' : 'Sign out'}</button>;
@@ -265,7 +264,8 @@ function WorkspacePortal({ client, userId, signOut, signingOut, signOutError }: 
           <h1>{assignment.workspace.title}</h1><p>{assignment.workspace.summary}</p></div>
         <div className="flow-client-actions">
           <button className="flow-client-button" type="button" disabled={syncing} onClick={() => void refresh(true)}><RefreshCw size={16} aria-hidden="true" /> {syncing ? 'Checking…' : 'Sync now'}</button>
-          <button className="flow-client-button" type="button" disabled={exporting || syncing || syncIssue} onClick={() => void exportSaved(assignment.workspace.id)}><ArrowDownToLine size={16} aria-hidden="true" /> {exporting ? 'Checking access…' : 'Export saved brief'}</button>
+          <button className="flow-client-button" type="button" disabled={exporting || syncing || syncIssue} onClick={() => void exportSaved(assignment.workspace.id)}><ArrowDownToLine size={16} aria-hidden="true" /> {exporting ? 'Preparing PDF…' : 'Download saved brief (PDF)'}</button>
+          {exportIssue && <p role="status">{exportIssue}</p>}
         </div>
       </div>
       {assignments && assignments.length > 1 && <fieldset className="flow-client-choices flow-client-switch"><legend>Workspace</legend>

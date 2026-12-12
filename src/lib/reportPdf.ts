@@ -1,0 +1,306 @@
+import { jsPDF } from 'jspdf';
+import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
+
+type SourceLink = { title: string; url: string };
+type ChartPoint = { label: string; value: number };
+type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number };
+type Ink = readonly [number, number, number];
+
+const paper = {
+  width: 210,
+  height: 297,
+  left: 19,
+  right: 191,
+  bodyWidth: 172,
+  top: 28,
+  bottom: 273,
+};
+
+const ink = {
+  navy: [19, 32, 48],
+  teal: [20, 112, 104],
+  mint: [199, 235, 221],
+  darkTeal: [13, 81, 76],
+  slate: [64, 82, 97],
+  muted: [86, 105, 119],
+  cream: [247, 248, 244],
+  rule: [216, 226, 224],
+  white: [255, 255, 255],
+} as const satisfies Record<string, Ink>;
+
+const figures = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+const alternateCurrencies: Record<string, string> = { '₹': 'INR', '₱': 'PHP', '₦': 'NGN' };
+
+export function createReportPdf({ title, subtitle, description }: {
+  title: string;
+  subtitle: string;
+  description?: string;
+}) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
+  doc.addFileToVFS('FlowPdf-Regular.ttf', regularReportFont);
+  doc.addFont('FlowPdf-Regular.ttf', 'Flow PDF Sans', 'normal');
+  doc.addFileToVFS('FlowPdf-Bold.ttf', boldReportFont);
+  doc.addFont('FlowPdf-Bold.ttf', 'Flow PDF Sans', 'bold');
+  doc.setProperties({
+    title,
+    subject: subtitle,
+    author: 'Flow',
+    creator: 'Flow',
+  });
+
+  let y = paper.top;
+  let activeSection = subtitle;
+
+  function font(size: number, color: Ink, bold = false) {
+    doc.setFont('Flow PDF Sans', bold ? 'bold' : 'normal');
+    doc.setTextColor(...color);
+    doc.setFontSize(size);
+  }
+
+  function fill(color: Ink, x: number, top: number, width: number, height: number) {
+    doc.setFillColor(...color);
+    doc.rect(x, top, width, height, 'F');
+  }
+
+  function rule(x1: number, y1: number, x2: number, y2: number, color: Ink = ink.rule, width = 0.23) {
+    doc.setDrawColor(...color);
+    doc.setLineWidth(width);
+    doc.line(x1, y1, x2, y2);
+  }
+
+  function wrapped(text: string, width: number): string[] {
+    const printable = text.normalize('NFC')
+      .replace(/[\u00a0\u202f]/g, ' ')
+      .replace(/[\u2010-\u2015]/g, '-')
+      .replace(/[₹₱₦]\s*/g, symbol => alternateCurrencies[symbol.trim()] + ' ');
+    return doc.splitTextToSize(printable, width);
+  }
+
+  function beginPage() {
+    doc.addPage();
+    font(10, ink.navy, true);
+    doc.text('flow.', paper.left, 15);
+    font(8, ink.slate);
+    doc.text(activeSection, paper.right, 15, { align: 'right' });
+    rule(paper.left, 20, paper.right, 20);
+    y = paper.top;
+  }
+
+  function requireSpace(height: number) {
+    if (y + height > paper.bottom) beginPage();
+  }
+
+  function writeLines(lines: readonly string[], leading: number, resetFont: () => void, gap = 0) {
+    for (const line of lines) {
+      requireSpace(leading);
+      resetFont();
+      if (line) doc.text(line, paper.left, y);
+      y += leading;
+    }
+    y += gap;
+  }
+
+  function paragraph(text: string) {
+    const set = () => font(10.5, ink.navy);
+    set();
+    writeLines(wrapped(text, paper.bodyWidth), 5.35, set, 2.5);
+  }
+
+  function caption(text: string) {
+    const set = () => font(9, ink.slate);
+    set();
+    writeLines(wrapped(text, paper.bodyWidth), 4.65, set, 2.3);
+  }
+
+  function headers() {
+    font(30, ink.white, true);
+    const titleLines = wrapped(title, paper.bodyWidth);
+    const titleBottom = 40 + (titleLines.length - 1) * 12;
+    font(10, ink.mint, true);
+    const subtitleLines = wrapped(subtitle, paper.bodyWidth);
+    const coverBottom = titleBottom + 25 + (subtitleLines.length - 1) * 4.7;
+    fill(ink.navy, 0, 0, paper.width, coverBottom);
+    fill(ink.mint, paper.left, titleBottom + 10, 31, 0.9);
+    font(16, ink.white, true);
+    doc.text('flow.', paper.left, 19);
+    font(30, ink.white, true);
+    titleLines.forEach((line, index) => doc.text(line, paper.left, 40 + index * 12));
+    font(10, ink.mint, true);
+    subtitleLines.forEach((line, index) => doc.text(line, paper.left, titleBottom + 18 + index * 4.7));
+    y = coverBottom + 11;
+    if (description) paragraph(description);
+  }
+
+  function section(heading: string, description?: string, keepWith = 0) {
+    activeSection = heading;
+    requireSpace(25 + keepWith);
+    y += 4;
+    rule(paper.left, y - 2, paper.right, y - 2);
+    fill(ink.teal, paper.left, y - 2.5, 14, 0.9);
+    y += 7.5;
+    const set = () => font(22, ink.navy, true);
+    set();
+    writeLines(wrapped(heading, paper.bodyWidth), 8.5, set, 2);
+    if (description) caption(description);
+  }
+
+  function heading(text: string) {
+    requireSpace(18);
+    const set = () => font(13, ink.darkTeal, true);
+    set();
+    writeLines(wrapped(text, paper.bodyWidth), 6.3, set, 1.5);
+  }
+
+  function links(sources: readonly SourceLink[], label: string | false = 'Sources') {
+    const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
+    if (!urls.length) return;
+    if (label) heading(label);
+    for (const { title: sourceTitle, url } of urls) {
+      font(9.3, ink.darkTeal, true);
+      const lines = wrapped(sourceTitle, paper.bodyWidth);
+      font(8.0, ink.slate);
+      const urlLines = wrapped(url, paper.bodyWidth);
+      requireSpace((lines.length + urlLines.length) * 4.35 + 2);
+      font(9.3, ink.darkTeal, true);
+      for (const line of lines) {
+        doc.textWithLink(line, paper.left, y, { url });
+        y += 4.35;
+      }
+      font(8.0, ink.slate);
+      for (const line of urlLines) {
+        doc.textWithLink(line, paper.left, y, { url });
+        y += 4.35;
+      }
+      y += 2;
+    }
+  }
+
+  function table(
+    headers: readonly string[],
+    rows: readonly (readonly (string | number)[])[],
+    widths = headers.map(() => 1 / headers.length) as readonly number[],
+  ) {
+    if (!headers.length || !rows.length) return;
+    const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    const columns = widths.map(width => paper.bodyWidth * width / totalWidth);
+    const rowLeading = 4.6;
+    const maxLines = 34;
+    function layout(values: readonly (string | number)[], isHeader = false) {
+      font(9, isHeader ? ink.white : ink.navy, isHeader);
+      return columns.map((width, index) => wrapped(String(values[index] ?? ''), width - 7));
+    }
+    function draw(lines: string[][], row: number, isHeader: boolean) {
+      const height = Math.max(1, ...lines.map(cell => cell.length)) * rowLeading + 3.8;
+      const top = y - 4;
+      fill(isHeader ? ink.navy : row % 2 ? ink.white : ink.cream,
+        paper.left, top, paper.bodyWidth, height);
+      font(9, isHeader ? ink.white : ink.navy, isHeader);
+      let x = paper.left;
+      lines.forEach((cell, index) => {
+        cell.forEach((line, i) => doc.text(line, x + 3.5, y + i * rowLeading));
+        x += columns[index];
+      });
+      y += height;
+      rule(paper.left, y - 4, paper.right, y - 4);
+    }
+    const labels = layout(headers, true);
+    const labelHeight = Math.max(...labels.map(c => c.length)) * rowLeading + 3.8;
+    requireSpace(labelHeight + 12);
+    draw(labels, 0, true);
+    rows.forEach((row, index) => {
+      const cells = layout(row);
+      const lineCount = Math.max(1, ...cells.map(cell => cell.length));
+      for (let start = 0; start < lineCount; start += maxLines) {
+        const portion = cells.map(cell => cell.slice(start, start + maxLines));
+        const height = Math.min(lineCount - start, maxLines) * rowLeading + 3.8;
+        if (y + height > paper.bottom) {
+          beginPage();
+          draw(labels, 0, true);
+        }
+        draw(portion, index, false);
+      }
+    });
+    y += 5;
+  }
+
+  function barChart({ title: chartTitle, unit, points, scaleMax }: Chart) {
+    if (!points.length) return;
+    const barRows = 14;
+    for (let i = 0; i < points.length; i += barRows) {
+      const slice = points.slice(i, i + barRows);
+      const labels = slice.map(({ label }) => {
+        font(9, ink.navy);
+        return wrapped(label, 51);
+      });
+      const rowHeights = labels.map(label => Math.max(9, label.length * 4.1 + 2.6));
+      requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23);
+      heading(i ? chartTitle + ' (continued)' : chartTitle);
+      caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax));
+      const baseline = Math.min(0, ...points.map(({ value }) => value));
+      const peak = Math.max(0, scaleMax ?? 0, ...points.map(({ value }) => value));
+      const plotLeft = paper.left + 55;
+      const plotWidth = 79;
+      const multiplier = plotWidth / (peak - baseline || 1);
+      const zero = plotLeft - baseline * multiplier;
+      slice.forEach(({ value }, index) => {
+        const height = rowHeights[index];
+        fill(ink.cream, plotLeft, y - 3.7, plotWidth, 4.5);
+        rule(zero, y - 4.2, zero, y + 1.2, ink.muted, 0.17);
+        if (value) fill(ink.teal, Math.min(zero, zero + value * multiplier), y - 3.7,
+          Math.abs(value * multiplier), 4.5);
+        font(9, ink.navy, true);
+        doc.text(figures.format(value), paper.right, y, { align: 'right' });
+        font(9, ink.navy);
+        labels[index].forEach((line, lineIndex) => doc.text(line, paper.left, y + lineIndex * 4.1));
+        y += height;
+      });
+      y += 2;
+    }
+  }
+
+  function lineChart({ title: chartTitle, unit, points, projectionFrom }: Chart & { projectionFrom?: number }) {
+    if (points.length < 2) return;
+    requireSpace(69);
+    heading(chartTitle);
+    caption(unit);
+    const graph = { x: paper.left + 25, y: y + 1, height: 34, width: paper.bodyWidth - 30 };
+    const min = Math.min(...points.map(point => point.value));
+    const max = Math.max(...points.map(point => point.value));
+    const scale = max - min || 1;
+    const xs = points.map((_, i) => graph.x + graph.width * i / (points.length - 1));
+    const ys = points.map(point => graph.y + graph.height * (1 - (point.value - min) / scale));
+    for (const amount of new Set([min, max])) {
+      const row = graph.y + graph.height * (1 - (amount - min) / scale);
+      rule(graph.x, row, graph.x + graph.width, row);
+      font(8, ink.slate);
+      doc.text(figures.format(amount), graph.x - 2.5, row + 1, { align: 'right' });
+    }
+    for (let i = 1; i < points.length; i++) {
+      const forecast = projectionFrom !== undefined && i >= projectionFrom;
+      doc.setLineDashPattern(forecast ? [1.5, 1.15] : [], 0);
+      rule(xs[i - 1], ys[i - 1], xs[i], ys[i], forecast ? ink.muted : ink.teal, 0.65);
+    }
+    doc.setLineDashPattern([], 0);
+    y = graph.y + graph.height + 5;
+    const indices = new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]);
+    font(8, ink.slate);
+    for (const i of indices) doc.text(points[i].label, xs[i], y, { align: 'center' });
+    y += 7;
+    if (projectionFrom !== undefined) caption('The solid line shows estimates. The dashed line shows projections.');
+  }
+
+  function finish() {
+    const total = doc.getNumberOfPages();
+    for (let page = 1; page <= total; page++) {
+      doc.setPage(page);
+      rule(paper.left, 281, paper.right, 281);
+      font(8, ink.slate);
+      doc.text(title, paper.left, 287);
+      doc.text(String(page) + ' / ' + String(total), paper.right, 287, { align: 'right' });
+    }
+    return new Uint8Array(doc.output('arraybuffer'));
+  }
+
+  headers();
+  return { section, heading, paragraph, caption, links, table, barChart, lineChart, finish };
+}

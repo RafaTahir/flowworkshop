@@ -1,0 +1,63 @@
+import { downloadReportPdf, reportPdfFilename } from '../../lib/textReportPdf.ts';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { collectionLocation } from './screeningPilotRoute.ts';
+import { formatPaidPilotResults, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
+import { metricText, pilotExport, pilotMetrics, type PilotValues } from './pilotMath.ts';
+import { screeningFieldCardFor } from './screeningFieldCards.ts';
+import { screeningOptions, screeningTallyText, type ScreeningTally } from './screeningTally.ts';
+
+export function downloadScreeningPdf(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
+  const languageCards = (['bn', 'ar'] as const).flatMap(language => {
+    if (!tally.languageCounts?.[language]) return [];
+    const card = screeningFieldCardFor(borough, language);
+    const languageName = language === 'ar' ? 'Arabic' : 'Bengali';
+    return [languageName + ' interview wording · https://flowworkshop.vercel.app' + reportPdfFilename(card.path)];
+  });
+  const lines = screeningTallyText(tally, borough, { inlineTranslations: false }).split('\n').slice(2);
+  return downloadReportPdf(filename, {
+    title: 'NYC stock screening preference test',
+    subtitle: collectionLocation(borough),
+    lines: [...lines, ...languageCards],
+    headings: ['English reference wording', 'Optional example available', 'Earlier version', 'Interview language', 'Next paid test'],
+    chart: {
+      title: 'What volunteers chose',
+      unit: 'answers',
+      points: screeningOptions.map(({ id, label }) => ({ label, value: tally.counts[id] })),
+    },
+  });
+}
+
+export function downloadPaidPilotPdf(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {
+  const cohortB = paidPilotMetrics(results.B);
+  return downloadReportPdf(filename, {
+    title: 'NYC paid pilot cohort comparison',
+    subtitle: collectionLocation(borough),
+    lines: formatPaidPilotResults(results, undefined, borough).split('\n').slice(2),
+    headings: ['Reading so far', 'Cohort A', 'Cohort B', 'Calculation methods'],
+    table: {
+      title: 'Cohort comparison',
+      columns: ['Measure', 'Cohort A', 'Cohort B'],
+      rows: paidPilotMetrics(results.A).map((metric, index) => [metric.name, metric.value, cohortB[index].value]),
+      widths: [0.44, 0.28, 0.28],
+    },
+  });
+}
+
+export function downloadPrivatePilotPdf(filename: string, pilots: readonly PilotValues[]) {
+  return downloadReportPdf(filename, {
+    title: 'Private subscription pilot comparison',
+    subtitle: 'Latest saved workspace observations',
+    lines: pilotExport(pilots).split('\n').slice(1),
+    headings: [/^Pilot [AB] · /],
+    table: {
+      title: 'Recorded cohort metrics',
+      columns: ['Measure', 'Pilot A', 'Pilot B'],
+      rows: pilotMetrics(pilots[0]).map((metric, index) => [
+        metric.name,
+        metricText(metric.actual, metric.unit),
+        metricText(pilotMetrics(pilots[1])[index].actual, metric.unit),
+      ]),
+      widths: [0.44, 0.28, 0.28],
+    },
+  });
+}

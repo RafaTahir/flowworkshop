@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { releasedCities, cityHubPath, cityHubBriefPath } from '../src/data/cityReleases.ts';
+import { marketNumber, marketSignals, marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
+import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
+const browser = await chromium.launch({ channel: process.env.FLOW_BROWSER_CHANNEL, headless: true });
+try {
+  const native = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 }, reducedMotion: 'reduce' });
+  const page = await native.newPage();
+  let observations = 0;
+  let rivals = 0;
+  let charts = 0;
+  for (const { id } of releasedCities) {
+    const research = marketSignals[id];
+    await page.goto(origin + cityHubPath(id) + '#city-local-market', { waitUntil: 'domcontentloaded' });
+    const market = page.getByRole('region', { name: 'The local market', exact: true });
+    const seriesList = [research.demand, research.spending];
+    if (research.competition) seriesList.push(research.competition);
+    if (id === 'new-york') {
+      await market.locator('.mb-specialty summary').click();
+      seriesList.push(screeningBenchmark);
+    }
+    for (const series of seriesList) {
+      const table = market.getByRole('table', { name: series.title, exact: true });
+      assert.deepEqual(await table.locator('tbody th').allTextContents(), series.points.map(p => p.label), id);
+      assert.deepEqual(await table.locator('tbody td').allTextContents(), series.points.map(p => marketNumber.format(p.value)), id);
+      assert.ok(await table.isVisible());
+      for (const source of series.sources) assert.equal(await market.getByRole('link', { name: source.title, exact: true }).first().getAttribute('href'), source.url);
+      observations += series.points.length;
+      charts++;
+    }
+    for (const rival of research.rivals) {
+      const link = market.getByRole('link', { name: rival.name, exact: true });
+      assert.ok(await link.isVisible(), id);
+      assert.equal(await link.getAttribute('href'), rival.source.url);
+      rivals++;
+    }
+    assert.ok(await market.getByText(research.opportunity.test, { exact: true }).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' mobile width');
+    const file = await native.request.get(origin + cityHubBriefPath(id));
+    assert.equal(file.status(), 200);
+    assert.ok((await file.text()).replaceAll('\r\n','\n').includes(marketSignalsText(id).join('\n')), id + ' download');
+  }
+  await native.close();
+  const client = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  await client.goto(origin + '/cities/new-york#market-spending');
+  await client.waitForFunction(() => document.activeElement?.id === 'market-spending');
+  const jump = client.getByRole('navigation', { name: 'Jump within local market research' });
+  await jump.getByRole('link', { name: 'Competition' }).click();
+  await client.waitForFunction(() => document.activeElement?.id === 'market-competition');
+  await client.goBack();
+  await client.waitForFunction(() => document.activeElement?.id === 'market-spending');
+  await client.emulateMedia({ media:'print' });
+  const paper = client.locator('.market-briefing');
+  assert.ok(await paper.locator('.mb-hypothesis').isVisible());
+  assert.ok(await paper.locator('tbody tr').evaluateAll(rows => rows.length > 0 && rows.every(r => r.checkVisibility())));
+  console.log(JSON.stringify({ cities:releasedCities.length, charts, observations, rivalOffers:rivals, downloadableGuides:releasedCities.length, hydratedLinksAndPrint:true }));
+} finally {
+  await browser.close();
+}

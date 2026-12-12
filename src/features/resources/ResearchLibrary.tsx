@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BookOpen } from 'lucide-react';
-import { downloadText } from '../../lib/downloadText';
+import { downloadReportPdf } from '../../lib/textReportPdf';
 import CityBuying from './CityBuying';
 import { bankAccessReport, isResearchTopic, researchSources, researchTopics, resourceNotes, type ResearchTopic } from './researchSources';
 import './resources.css';
@@ -43,8 +43,8 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
   const topic = isResearchTopic(selected) ? selected : undefined;
   const rows = researchSources.filter(row => !topic || row.topic === topic);
   const [feedback, setFeedback] = useState<{ topic?: ResearchTopic; message: string } | null>(null);
-  function download() {
-    try { downloadText('flow-nyc-sources-' + (topic ?? 'all') + '.txt', resourceNotes(topic)); setFeedback({ topic, message: 'Source notes sent to downloads.' }); }
+  async function download() {
+    try { await downloadReportPdf('flow-nyc-sources-' + (topic ?? 'all') + '.pdf', { title: topic ? researchTopics[topic] : 'New York research sources', subtitle: 'Source notes for New York City', lines: resourceNotes(topic) }); setFeedback({ topic, message: 'Source notes sent to downloads.' }); }
     catch { setFeedback({ topic, message: 'The download could not start. The source links are available below.' }); }
   }
   return <article className="fe-wrap fe-page fr-library">
@@ -52,7 +52,7 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
     <div className="fe-intro"><div><p className="fe-overline"><BookOpen size={16}/> New York research</p>
       <h1>Find the right source</h1>
       <p className="fe-lede">Choose the question you’re working on. See what the publisher measured, when it was measured, and where the evidence stops.</p></div>
-      <button className="fe-button" onClick={download}><ArrowDownToLine size={17}/>Download source notes</button></div>
+      <button className="fe-button" onClick={download}><ArrowDownToLine size={17}/>Download source notes (PDF)</button></div>
     <nav className="fr-topics" aria-label="Research topics">
       <a href="#/nyc/sources" aria-current={!topic ? 'page' : undefined}>All topics</a>
       {(Object.entries(researchTopics) as [ResearchTopic, string][]).map(([key, label]) => <a key={key} href={'#/nyc/sources?topic=' + key} aria-current={topic === key ? 'page' : undefined}>{label}</a>)}

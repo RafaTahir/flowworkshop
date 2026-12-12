@@ -39,7 +39,7 @@ export default function Home() {
           </a>
         </div>
         <div className="fe-home-plan-links">
-          <a className="fe-hero-secondary" href={nycStarterChecklist.path} download={nycStarterChecklist.filename}>{nycStarterChecklist.label}</a>
+          <a className="fe-hero-secondary" href={nycStarterChecklist.path.replace(/\.txt$/, '.pdf')} download={nycStarterChecklist.filename.replace(/\.txt$/, '.pdf')}>{nycStarterChecklist.label} (PDF)</a>
           <a className="fe-hero-secondary" href="#/markets">Explore another market</a>
         </div>
       </div>

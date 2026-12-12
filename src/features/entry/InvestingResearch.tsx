@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Download, Landmark } from 'lucide-react';
-import { downloadText } from '../../lib/downloadText';
+import { downloadReportPdf } from '../../lib/textReportPdf';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
@@ -44,8 +44,8 @@ function CashSettings() {
       <dt>{record.label}</dt>
       <dd><strong>{record.amount}</strong><span>{record.detail}</span></dd>
     </div>)}</dl>
-    <a className="fe-button" href={cashSettings.downloadPath} download={cashSettings.filename}>
-      <Download size={16} aria-hidden="true"/>{cashSettings.downloadLabel}
+    <a className="fe-button" href={cashSettings.downloadPath.replace(/\.txt$/, '.pdf')} download={cashSettings.filename.replace(/\.txt$/, '.pdf')}>
+      <Download size={16} aria-hidden="true"/>{cashSettings.downloadLabel} (PDF)
     </a>
     <ul className="fi-evidence-list" role="list">{cashSettings.checks.map(check => <li className="fi-evidence" key={check.title}>
       <h3>{check.title}</h3><p>{check.text}</p><Sources sources={check.sources}/>
@@ -64,16 +64,16 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
     }
   }, [result]);
 
-  function download() {
+  async function download() {
     const text = filter ? investingComparisonText(filter, balance) : investingResearchText(balance);
     const filename = filter ? 'flow-us-investing-comparison.txt' : investingResearchFilename;
-    try { downloadText(filename, text); setResult({}); }
+    try { await downloadReportPdf(filename, { title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York', subtitle: 'U.S. services and local market evidence', lines: text }); setResult({}); }
     catch { setResult({ text }); }
   }
 
   return <div className="fi-export">
     <button type="button" className={'fe-button' + (filter ? '' : ' fe-ink')} onClick={download}>
-      <Download size={16} aria-hidden="true"/> Download {title.toLowerCase()}
+      <Download size={16} aria-hidden="true"/> Download {title.toLowerCase()} (PDF)
     </button>
     <p className="fi-export-status" role="status">{result && (result.text ? 'The download could not start. Copy the text below.' : title + ' sent to downloads.')}</p>
     {result?.text && <textarea className="fi-export-text" readOnly ref={output}

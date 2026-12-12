@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, 
 import { MARKETS } from '../data/marketCatalog';
 import { MARKET_PLANS_KEY, MAX_NEXT_STEP_LENGTH, buildMarketPlanExport, createMarketPlans, parseMarketPlans, updateMarketNextStep, type MarketPlansState } from '../services/marketPlans';
 import MarketScene from './visual/MarketScene';
+import WorkbookDownload from './WorkbookDownload';
 import './MarketPlanHub.css';
 
 interface MarketPlanHubProps {
@@ -59,7 +60,8 @@ export default function MarketPlanHub({ selectedCountries }: MarketPlanHubProps)
     <a className="mph-back" href="#/research"><ArrowLeft size={16} aria-hidden="true" />Explore markets</a>
     <header className="mph-heading">
       <div><span className="mph-eyebrow">YOUR SHORTLIST · YOUR NEXT MOVE</span><h1>Your market plan.</h1><p>Keep the markets you chose, follow their sources and decide your next step.</p></div>
-      <button className="mph-export" onClick={exportPlan}><ArrowDownToLine size={17} aria-hidden="true" />Export market plan</button>
+      <WorkbookDownload className="mph-export" filename="flow-market-plan.xlsx" disabled={!markets.length} makeReport={async () => (await import('../services/seaWorkbooks')).marketPlanWorkbook(plans, selectedCountries)}/>
+      <button className="mph-export" onClick={exportPlan} aria-label="Export market plan"><ArrowDownToLine size={17} aria-hidden="true" />Export market plan (.json)</button>
     </header>
     <div className="mph-plan-status">
       <span><Globe2 size={16} aria-hidden="true" />{markets.length} {markets.length === 1 ? 'market' : 'markets'} in your shortlist</span>

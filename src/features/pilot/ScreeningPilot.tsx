@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
+import { reportPdfFilename } from '../../lib/textReportPdf';
+import { downloadScreeningPdf } from './pilotExports';
+import { downloadScreeningWorkbook } from './pilotWorkbooks';
 import { boroughPlanTitle } from '../entry/planBookmarks';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
@@ -84,6 +87,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
   const [message, setMessage] = useState('');
   const [clearing, setClearing] = useState(false);
   const [copy, setCopy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
@@ -128,9 +132,19 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     setSession(saveTally(countAnswer(tally, choice, language), borough));
     show('counted');
   }
-  function download() {
-    try { downloadText(screeningTallyFilename(borough), screeningTallyText(tally, borough)); setCopy(false); setMessage('Tally sent to downloads.'); }
-    catch { setCopy(true); setMessage('Copy your tally below to keep it.'); }
+  async function download(format: 'pdf' | 'xlsx' | 'text') {
+    const filename = screeningTallyFilename(borough);
+    setExporting(true);
+    try {
+      if (format === 'pdf') await downloadScreeningPdf(filename, tally, borough);
+      else if (format === 'xlsx') await downloadScreeningWorkbook(filename, tally, borough);
+      else downloadText(filename, screeningTallyText(tally, borough));
+      setCopy(false); setMessage('Tally sent to downloads.');
+    } catch {
+      setCopy(true); setMessage('Copy your tally below to keep it.');
+    } finally {
+      setExporting(false);
+    }
   }
   function selectSpoken(text: string) {
     const resolve = { en: spokenScreeningChoice, bn: spokenBengaliChoice, ar: spokenArabicChoice };
@@ -221,7 +235,13 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
         <dl>{screeningOptions.map(option => <div key={option.id}><dt>{option.label}</dt><dd>{tally.counts[option.id]}</dd></div>)}</dl>
         {total > 0 && <><p>{screeningMethodNote(tally)}</p><p>{screeningScope} <a href={screeningReportingSource.url} target="_blank" rel="noreferrer">{screeningReportingSource.title}</a></p></>}
         <div className="fs-actions">
-          <button type="button" className="fe-button" disabled={!total} onClick={download}><Download size={16} aria-hidden="true"/>Download tally</button>
+          <button type="button" className="fe-button fe-ink" disabled={!total || exporting} onClick={() => void download('pdf')}>
+            <Download size={16} aria-hidden="true"/>Download tally PDF
+          </button>
+          <button type="button" className="fe-button" disabled={!total || exporting} onClick={() => void download('xlsx')}>Download editable Excel</button>
+          <button type="button" className="fe-small-link fe-text-export" title="Download plain text" disabled={!total || exporting} onClick={() => void download('text')}>
+            Download tally<span aria-hidden="true"> (.txt)</span>
+          </button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
         </div>
         {full && <div className="fs-next-test"><h3>Next paid test</h3><p>{screeningPaidTest}</p>
@@ -251,6 +271,9 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       <p>Once this pilot is open, you can keep counting taps in this tab if the connection drops. For a visit without internet, save the field card first. Volunteers can point or answer aloud. A printed copy includes a facilitator tally.</p>
       <p>For a practice run, ask a reader of the interview language to explain the terms in their own words before counting volunteers.</p>
       <div className="fs-actions">
+        <a className="fe-button fe-ink" href={reportPdfFilename(fieldCard.path)} download={reportPdfFilename(fieldCard.filename)}>Download field card PDF</a>
+        <a className="fe-button fe-ink" lang="bn" href={reportPdfFilename(bengaliCard.path)} download={reportPdfFilename(bengaliCard.filename)}>বাংলা কার্ডের PDF ডাউনলোড করুন</a>
+        <a className="fe-button fe-ink" lang="ar" dir="rtl" href={reportPdfFilename(arabicCard.path)} download={reportPdfFilename(arabicCard.filename)}>نزّل البطاقة العربية بصيغة PDF</a>
         <a className="fe-button" href={fieldCard.path} target="_blank" rel="noopener noreferrer">Open the field card</a>
         <a className="fe-button" href={fieldCard.path} download={fieldCard.filename}>Save for offline use</a>
         <a className="fe-button" lang="bn" href={bengaliCard.path} target="_blank" rel="noopener noreferrer">{screeningBengali.card.openLabel}</a>

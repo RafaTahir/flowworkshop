@@ -118,6 +118,23 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
 
 function Comparison({ pair }: { pair: Pair }) {
   const [topic, setTopic] = useState<typeof marketTopics[number]['key']>('demand');
+  const [pdfStatus, setPdfStatus] = useState('');
+  async function downloadComparison() {
+    const topicName = marketTopics.find(item => item.key === topic)!.label;
+    const names = [cities.get(pair.first)!.name, cities.get(pair.second)!.name];
+    try {
+      const { downloadReportPdf } = await import('../../lib/textReportPdf');
+      const lines = [pair.first, pair.second].flatMap((id, i) => {
+        const finding = cityMarketEvidence[id][topic][0];
+        return [names[i], finding.title, finding.detail, finding.scope + ' · ' + finding.period,
+          ...finding.sources.map(src => src.title + ' — ' + src.url), ''];
+      });
+      await downloadReportPdf('flow-' + pair.first + '-' + pair.second + '-' + topic + '.pdf', {
+        title: names.join(' and '), subtitle: topicName + ' comparison', lines, headings: names,
+      });
+      setPdfStatus('Comparison PDF sent to downloads.');
+    } catch { setPdfStatus('The PDF could not download. Try again.'); }
+  }
   return <section className="comparison" aria-labelledby="preview-title">
     <div className="section-head"><h2 id="preview-title">Compare the evidence</h2>
       <p>One finding per city, taken from its guide.</p></div>
@@ -129,6 +146,8 @@ function Comparison({ pair }: { pair: Pair }) {
         <ul>{finding.sources.map(source => <li key={source.url}><a href={source.url}>{source.title} <ExternalLink size={12} /></a></li>)}</ul>
       </article>;
     })}</div>
+    <button className="button outline" type="button" onClick={downloadComparison}><ArrowDownToLine size={16} />Download this comparison (PDF)</button>
+    <span className="small" role="status">{pdfStatus}</span>
   </section>;
 }
 

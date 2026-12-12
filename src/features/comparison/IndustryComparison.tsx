@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { ChevronDown, Download } from 'lucide-react';
-import { downloadText } from '../../lib/downloadText';
+import { downloadReportPdf } from '../../lib/textReportPdf';
 import { NYC_CHECKED_ON, NYC_SECTORS, NYC_SOURCES } from '../nyc';
 import { NYC_SECTOR_NAMES, type NYCSectorCode } from '../nyc/sectorNames';
 import SpeakAnswer from '../voice/SpeakAnswer';
@@ -102,18 +102,42 @@ function CompleteIndustryComparison({ route, heading }: { route: string; heading
     closeChooser(); setFeedback(''); window.location.hash = comparisonHref({ ...pair, measure: value });
   }
 
-  function download() {
+  async function download() {
     try {
-      downloadText('flow-nyc-' + pair.left + '-vs-' + pair.right + '-' + measure + '.txt', comparisonDownload(data, window.location.href));
+      await downloadReportPdf('flow-nyc-' + pair.left + '-vs-' + pair.right + '-' + measure + '.pdf', {
+        title: left.brief.title + ' and ' + right.brief.title, subtitle: measures[measure].period, lines: comparisonDownload(data, window.location.href),
+        table: { title: measures[measure].unit, columns: ['Borough', left.brief.title, right.brief.title], rows: left.brief.rows.map((row,i) => [row.borough.name, boroughValue(row,measure), boroughValue(right.brief.rows[i],measure)]) },
+      });
       setFeedback('The comparison is ready to download.');
     } catch { setFeedback('The download could not start. Try again.'); }
+  }
+
+  async function downloadExcel() {
+    try {
+      const { downloadSelectionWorkbook } = await import('../../lib/selectionWorkbook');
+      await downloadSelectionWorkbook('flow-nyc-' + pair.left + '-vs-' + pair.right + '-' + measure + '.xlsx', {
+        title: left.brief.title + ' and ' + right.brief.title,
+        subtitle: measures[measure].period,
+        sheets: [{
+          name: 'Borough comparison', description: measures[measure].unit + '. ' + coverage, widths: [24, 34, 34, 38, 38, 44],
+          columns: ['Borough', left.brief.title, right.brief.title, 'First industry source', 'Second industry source', 'Your notes'],
+          editableColumns: [5], rows: left.brief.rows.map((row, i) => {
+            const other = right.brief.rows[i];
+            return [row.borough.name, row[measure] ?? boroughValue(row, measure), other[measure] ?? boroughValue(other, measure),
+              { text: row.borough.name + ' source', hyperlink: row.url }, { text: other.borough.name + ' source', hyperlink: other.url }, null];
+          }),
+        }],
+      });
+      setFeedback('Your Excel comparison is ready.');
+    } catch { setFeedback('The workbook could not download. Try again.'); }
   }
 
   return <article className="fe-wrap fe-page flow-comparison">
     <a className="fe-back" href="/nyc/industries">‹ New York industries</a>
     <div className="fe-intro"><div><h1 ref={heading} tabIndex={-1}>Compare NYC industries</h1>
       <p className="fe-lede">Compare payroll activity across the five boroughs, then choose a question to test with buyers.</p></div>
-      <button className="fe-button fe-ink" type="button" onClick={download}><Download size={17} aria-hidden="true"/>Download comparison</button>
+      <button className="fe-button fe-ink" type="button" onClick={download}><Download size={17} aria-hidden="true"/>Download comparison (PDF)</button>
+      <button className="fe-button" type="button" onClick={downloadExcel}>Download data (.xlsx)</button>
     </div>
     <p role="status" className="fe-feedback">{feedback}</p>
     <div className="flow-compare-selectors">
