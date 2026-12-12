@@ -1,0 +1,100 @@
+// Run against a preview containing the generated /cities/:id/guide.pdf files.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import ExcelJS from 'exceljs';
+import { cityReportPdfFilename, cityReportPdfPath, cityReportSections } from '../src/features/cities/cityReportSections.ts';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const base = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
+const city = 'sydney';
+const url = base + '/cities/' + city;
+const fullName = cityReportPdfFilename(city);
+const timeout = Number(process.env.FLOW_BROWSER_TIMEOUT || 30_000);
+
+async function fileFrom(page, action, filename) {
+  const [file] = await Promise.all([page.waitForEvent('download'), action()]);
+  assert.equal(file.suggestedFilename(), filename);
+  assert.equal(await file.failure(), null);
+  return readFile(await file.path());
+}
+
+function checkPdf(bytes) {
+  assert.match(bytes.subarray(0, 8).toString(), /^%PDF-/);
+  assert.match(bytes.subarray(-100).toString(), /%%EOF/);
+  return (bytes.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+}
+
+try {
+  const native = await browser.newContext({ javaScriptEnabled: false, acceptDownloads: true, viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+  native.setDefaultTimeout(timeout);
+  const phone = await native.newPage();
+  await phone.goto(url, { waitUntil: 'domcontentloaded' });
+  const direct = phone.getByRole('link', { name: 'Download PDF', exact: true });
+  assert.equal(await direct.getAttribute('href'), cityReportPdfPath(city));
+  assert.equal(await phone.getByRole('button', { name: 'Customize PDF or Excel' }).count(), 0);
+  const full = await fileFrom(phone, () => direct.tap(), fullName);
+  const pages = checkPdf(full);
+  assert.ok(pages > 1);
+  await native.close();
+
+  const touch = await browser.newContext({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', acceptDownloads: true });
+  touch.setDefaultTimeout(timeout);
+  const page = await touch.newPage();
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const open = page.getByRole('button', { name: 'Customize PDF or Excel' });
+  await open.tap();
+  const dialog = page.getByRole('dialog', { name: 'Customize PDF or Excel' });
+  const tiles = dialog.getByRole('group', { name: 'Report sections' });
+  const pdf = dialog.getByRole('button', { name: 'Download PDF' });
+  const xlsx = dialog.getByRole('button', { name: 'Download Excel' });
+  assert.equal(await tiles.getByRole('button', { pressed: true }).count(), cityReportSections.length);
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
+  await dialog.getByRole('button', { name: 'Clear', exact: true }).tap();
+  assert.ok(await pdf.isDisabled() && await xlsx.isDisabled());
+  await tiles.getByRole('button', { name: '90-day plan' }).tap();
+  assert.ok(await pdf.isEnabled() && await xlsx.isDisabled());
+  await tiles.getByRole('button', { name: 'Spending' }).tap();
+  const partName = fullName.replace('.pdf', '-selected.pdf');
+  const partial = await fileFrom(page, () => pdf.tap(), partName);
+  const selectedPages = checkPdf(partial);
+  assert.ok(selectedPages > 0 && selectedPages < pages);
+  const directSave = dialog.getByRole('link', { name: 'Save selected PDF again' });
+  assert.deepEqual(await fileFrom(page, () => directSave.tap(), partName), partial);
+  const data = await fileFrom(page, () => xlsx.tap(), 'flow-sydney-market-data.xlsx');
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(data);
+  assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Spending', 'Sources']);
+  await dialog.getByRole('button', { name: 'Select all' }).tap();
+  assert.equal(await directSave.count(), 0);
+  assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
+  await dialog.getByRole('button', { name: 'Close download options' }).tap();
+  assert.ok(await open.evaluate(el => document.activeElement === el));
+  await touch.close();
+
+  const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  desktop.setDefaultTimeout(timeout);
+  const keyboard = await desktop.newPage();
+  await keyboard.goto(base + '/cities/new-york', { waitUntil: 'domcontentloaded' });
+  const trigger = keyboard.getByRole('button', { name: 'Customize PDF or Excel' });
+  await trigger.focus();
+  await keyboard.keyboard.press('Enter');
+  const keyboardDialog = keyboard.getByRole('dialog');
+  for (let index = 0; index < 14; index++) {
+    await keyboard.keyboard.press('Tab');
+    // Chromium may transiently cycle focus to its own chrome between the last and first controls.
+    assert.ok(await keyboard.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest('dialog')));
+  }
+  const demand = keyboardDialog.getByRole('button', { name: 'Demand', exact: true });
+  await demand.focus();
+  await keyboard.keyboard.press('Space');
+  assert.equal(await demand.getAttribute('aria-pressed'), 'false');
+  await keyboard.keyboard.press('Escape');
+  assert.ok(await trigger.evaluate(el => document.activeElement === el));
+  await desktop.close();
+  console.log(`City report exports passed at 320px and 1280px; full ${pages} pages, selected ${selectedPages} pages, selected workbook and sources verified.`);
+} finally {
+  await browser.close();
+}

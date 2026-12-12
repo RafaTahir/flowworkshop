@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Code, Download } from 'lucide-react';
 import { supabase, isSupabaseConfigured, SUPABASE_UNAVAILABLE_MESSAGE } from '../services/supabaseClient';
+import WorkbookDownload from './WorkbookDownload';
 
 interface QueryResult {
   data: Record<string, unknown>[];
@@ -193,6 +194,8 @@ LIMIT 15;`
                 </div>
               </div>
               <div className="flex items-center space-x-2">
+                <WorkbookDownload className="flex items-center space-x-1 px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white text-sm rounded" filename="flow-query-results.xlsx" disabled={!result.columns.length}
+                  makeReport={async () => (await import('../services/seaWorkbooks')).queryResultsWorkbook(result.columns, result.data)}/>
                 <button
                   onClick={() => exportResults('json')}
                   className="flex items-center space-x-1 px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white text-sm rounded transition-colors"

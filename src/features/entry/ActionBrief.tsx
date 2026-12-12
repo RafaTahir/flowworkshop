@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
+import { downloadPlanPdf } from './actionPlanPdf';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
@@ -45,6 +46,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
   const [planDownload, setPlanDownload] = useState<PlanDownload | null>(null);
   const copyText = useRef<HTMLTextAreaElement>(null);
   const [showLink, setShowLink] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const publicLink = 'https://flowworkshop.vercel.app' + (borough ? boroughInvestingPlanPath(borough) : '/' + entryHref(city.id, chosen));
   const progressKey = completed.join(',');
 
@@ -66,14 +68,23 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
       : 'Saved on this device.');
   }
 
-  function download(location: DownloadLocation) {
-    const text = formatActionPlan(plan, completed);
+  async function download(location: DownloadLocation, format: 'pdf' | 'text') {
+    const filename = borough ? boroughInvestingFilename(borough) : actionPlanFilename(city.id, chosen);
     setMessage('');
+    setPlanDownload(null);
+    setExporting(true);
     try {
-      downloadText(borough ? boroughInvestingFilename(borough) : actionPlanFilename(city.id, chosen), text);
+      if (format === 'pdf') {
+        const title = borough ? boroughPlanTitle(borough) : city.name + ' 90-day launch plan';
+        await downloadPlanPdf(filename, plan, completed, title);
+      } else {
+        downloadText(filename, formatActionPlan(plan, completed));
+      }
       setPlanDownload({ location });
     } catch {
-      setPlanDownload({ location, copyText: text });
+      setPlanDownload({ location, copyText: formatActionPlan(plan, completed) });
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -125,7 +136,12 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     </header>
     {!borough && nextTask}
     <div className="fe-actions">
-      <button className="fe-button fe-ink" onClick={() => download('header')}><Download size={17} aria-hidden="true"/>Download plan</button>
+      <button className="fe-button fe-ink" type="button" disabled={exporting} onClick={() => void download('header', 'pdf')}>
+        <Download size={17} aria-hidden="true"/>Download plan PDF
+      </button>
+      <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting} onClick={() => void download('header', 'text')}>
+        Download plan<span aria-hidden="true"> (.txt)</span>
+      </button>
       <button className="fe-button" aria-pressed={saved} onClick={toggleSaved}>
         {saved ? <Check size={16} aria-hidden="true"/> : <Bookmark size={16} aria-hidden="true"/>}{saved ? 'Saved' : 'Save plan'}
       </button>
@@ -183,8 +199,11 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
         </li>)}
       </ol>
       {!next && <div className="fe-completed-export">
-        <button type="button" className="fe-button fe-ink" onClick={() => download('checklist')}>
-          <Download size={17} aria-hidden="true"/>Download completed checklist
+        <button type="button" className="fe-button fe-ink" disabled={exporting} onClick={() => void download('checklist', 'pdf')}>
+          <Download size={17} aria-hidden="true"/>Download completed checklist PDF
+        </button>
+        <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting} onClick={() => void download('checklist', 'text')}>
+          Download completed checklist<span aria-hidden="true"> (.txt)</span>
         </button>
         <p>Includes your checked tasks, market evidence and source links.</p>
         {downloadFeedback('checklist')}

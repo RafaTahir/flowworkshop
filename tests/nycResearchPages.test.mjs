@@ -355,6 +355,13 @@ test('static paid pilots link to every collection location without obscuring the
   assert.doesNotMatch(render('/nyc/investing/pilot/queens'), /Change collection location/);
 });
 
+function pdfAndTextLinks(path, filename, title) {
+  return [
+    [path.replace(/\.txt$/, '.pdf'), filename.replace(/\.txt$/, '.pdf'), `${title} (PDF)`],
+    [path, filename, title],
+  ];
+}
+
 test('the static atlas offers a citywide brief and all 35 field notes through native download links', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const atlas = renderNycResearchPage(template, nycResearchPages.find(page => page.path === '/nyc/muslim-markets'));
@@ -371,11 +378,11 @@ test('the static atlas offers a citywide brief and all 35 field notes through na
   const boroughGroups = [...notes.matchAll(/<details><summary>([^<]+)<\/summary><ul>([\s\S]*?)<\/ul><\/details>/g)];
   assert.deepEqual(boroughGroups.map(group => group[1]), boroughGeography.map(({ name }) => name));
   assert.equal(boroughNotes.length, 35);
-  assert.equal((notes.match(/ download="/g) || []).length, 35);
+  assert.equal((notes.match(/ download="/g) || []).length, 70);
   for (const [, borough, group] of boroughGroups) {
     const links = [...group.matchAll(/<a href="([^"]+)" download="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
     assert.deepEqual(links, boroughNotes.filter(note => note.borough === borough)
-      .map(({ path, filename, layer }) => [path, filename, atlasLayerLabels[layer]]));
+      .flatMap(({ path, filename, layer }) => pdfAndTextLinks(path, filename, atlasLayerLabels[layer])));
   }
 });
 
@@ -386,7 +393,7 @@ test('the static atlas offers exactly five unfilled borough launch plans in a na
   const downloadPanel = atlas.match(/<details class="flow-borough-plans" id="borough-investing-plans">\s*<summary>Download borough investing launch plans<\/summary>([\s\S]*?)<\/details>/)?.[1];
   assert.ok(downloadPanel);
   const links = [...downloadPanel.matchAll(/<a href="([^"]+)" download="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
-  assert.deepEqual(links, boroughPlans.map(({ name, path, filename }) => [path, filename, 'Download ' + name + ' plan']));
+  assert.deepEqual(links, boroughPlans.flatMap(({ name, path, filename }) => pdfAndTextLinks(path, filename, 'Download ' + name + ' plan')));
   assert.equal(new Set(boroughPlans.map(({ content }) => content)).size, 5);
   for (const { name, content } of boroughPlans) {
     assert.ok(content.includes(name));
@@ -779,7 +786,8 @@ test('all industry pages link their full brief before the June counts, compariso
     const downloadLink = `<a href="${path}" download="${filename}">Download brief</a>`;
     assert.ok(html.indexOf(downloadLink) > html.indexOf('</h1>'));
     assert.ok(html.indexOf(downloadLink) < html.indexOf('<details class="flow-jobs-trend">'));
-    assert.deepEqual([...html.matchAll(/download="(flow-nyc-industry-[^"]+)"/g)].map(match => match[1]), [filename]);
+    const downloads = [...html.matchAll(/<a href="([^"]+)" download="(flow-nyc-industry-[^"]+)">([^<]+)<\/a>/g)];
+    assert.deepEqual(downloads.map(match => match.slice(1)), pdfAndTextLinks(path, filename, 'Download brief'));
     const brief = formatNYCSectorBrief(page.jobsTrend.sector);
     const reading = jobsTrendReading(page.jobsTrend);
     assert.ok(panel?.startsWith('<summary>Change in payroll jobs</summary>'));

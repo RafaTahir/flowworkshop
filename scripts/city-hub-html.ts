@@ -9,10 +9,13 @@ import type { CityHubEvidence, CityHubSource } from '../src/features/cities/city
 import { marketTopics } from '../src/features/cities/evidence/index.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
 import { atlasGuideText } from '../src/features/cities/cityAtlasModel.ts';
+import { marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
 
 export const cityHubStyles = [
   readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/features/cities/cityAtlas.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/features/cities/marketBriefing.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/features/cities/cityReportExport.css', import.meta.url), 'utf8'),
 ].join('\n');
 const origin = 'https://flowworkshop.vercel.app';
 
@@ -41,8 +44,8 @@ export function cityHubDownload(cityId: string) {
   const links = [plan, ...(investing ? [investing] : []), ...(starter ? [{ title: starter.label, url: starter.path }] : []), ...related];
   return [
     guide.heading, new URL(cityHubPath(cityId), origin).href, '', guide.description, '',
-    ...atlasGuideText(guide.id),
     market.title.toUpperCase(), '',
+    ...marketSignalsText(guide.id),
     ...marketTopics.flatMap(({ key, label }) => [
       label.toUpperCase(), '',
       ...page.market[key].flatMap(finding => [
@@ -50,6 +53,7 @@ export function cityHubDownload(cityId: string) {
         ...finding.sources.map(source => `${source.title} — ${source.url}`), '',
       ]),
     ]),
+    ...atlasGuideText(guide.id),
     priorities.title.toUpperCase(), '',
     ...(guide.research ? [
       guide.research.pilot.title, guide.research.pilot.action, guide.research.pilot.measure, '',

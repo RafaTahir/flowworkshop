@@ -86,6 +86,8 @@
 .nyc-sector-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .fe-shell .nyc-heading h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; }
 .fe-back,.fe-small-link { font-size: .92rem; font-weight: 600; }
+.fe-text-export { min-height: 44px; padding-inline: 8px; gap: .25em; text-decoration: underline; }
+.fe-text-export:disabled { opacity: .55; }
 .fe-back { display: inline-block; margin-bottom: 24px; }
 .fe-page h1 { font-size: clamp(2.6rem,5.2vw,5.15rem); letter-spacing: -.055em; line-height: 1.06; margin: 8px 0 12px; color: var(--fe-ink); }
 .fe-lede { max-width: 640px; font-size: 1.09rem; color: var(--fe-muted); margin-bottom: 21px; }

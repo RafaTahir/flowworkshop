@@ -70,8 +70,8 @@ function AtlasDownload({ file, content, label, textLabel, topic }: {
 }) {
   const [reading, setReading] = useState(false);
   return <div className="nyc-download">
-    {topic && <p className="nyc-subtle">{topic} · Text file with sources</p>}
-    <a className="nyc-button" href={file.path} download={file.filename}><ArrowDownToLine size={17} aria-hidden="true" /> {label}</a>
+    {topic && <p className="nyc-subtle">{topic} · PDF with sources</p>}
+    <a className="nyc-button" href={file.path.replace(/\.txt$/, '.pdf')} download={file.filename.replace(/\.txt$/, '.pdf')}><ArrowDownToLine size={17} aria-hidden="true" /> {label} (PDF)</a>
     <details className="nyc-read-brief" onToggle={event => setReading(event.currentTarget.open)}>
       <summary>Read or copy text<span className="sr-only"> · {textLabel}</span></summary>
       {reading && <textarea className="nyc-brief-text" aria-label={textLabel} readOnly rows={8} value={content()}
@@ -356,8 +356,8 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
   return <>
     <header className="nyc-heading">
       <div><h1>NYC industries</h1><p>Compare the five boroughs across all 20 NAICS sectors. Use local evidence to test a business model and build your entry plan.</p></div>
-      <a className="nyc-button" href={industryBriefDownloadPath(brief.code)} download={industryBriefFilename(brief.code)}>
-        <ArrowDownToLine size={17} aria-hidden="true"/> Download brief
+      <a className="nyc-button" href={industryBriefDownloadPath(brief.code).replace(/\.txt$/, '.pdf')} download={industryBriefFilename(brief.code).replace(/\.txt$/, '.pdf')}>
+        <ArrowDownToLine size={17} aria-hidden="true"/> Download brief (PDF)
       </a>
     </header>
     <div className="nyc-sector-picker">

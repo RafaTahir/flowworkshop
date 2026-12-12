@@ -1,0 +1,108 @@
+import type { FillPattern } from 'exceljs';
+import { downloadFile } from './downloadText.ts';
+
+export type WorkbookValue = string | number | null | { formula: string; result?: number | string } | { text: string; hyperlink: string };
+export type SelectionSheet = {
+  name: string;
+  title?: string;
+  description?: string;
+  columns: string[];
+  rows: WorkbookValue[][];
+  barColumn?: number;
+  barMax?: number;
+  editableColumns?: number[];
+  widths?: number[];
+  numberFormats?: (string | undefined)[];
+};
+export type SelectionWorkbook = { title: string; subtitle: string; sheets: SelectionSheet[] };
+export const selectionFirstDataRow = 6;
+
+const colors = { ink: 'FF17382E', gold: 'FFB29250', pale: 'FFF6F2E8', mint: 'FFE3F0E5', paper: 'FFFFFDF7', input: 'FFFFF1CC', link: 'FF21624F' };
+const fill = (argb: string): FillPattern => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+
+function displayed(value: WorkbookValue | undefined) {
+  if (value == null) return '';
+  if (typeof value !== 'object') return String(value);
+  return 'text' in value ? value.text : String(value.result ?? '');
+}
+
+export async function buildSelectionWorkbook(report: SelectionWorkbook) {
+  const { default: ExcelJS } = await import('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Flow';
+  workbook.title = report.title;
+  workbook.subject = report.subtitle;
+  workbook.calcProperties.fullCalcOnLoad = true;
+
+  for (const data of report.sheets) {
+    const sheet = workbook.addWorksheet(data.name, {
+      properties: { tabColor: { argb: data.barColumn === undefined ? colors.gold : colors.ink } },
+      views: [{ state: 'frozen', ySplit: selectionFirstDataRow - 1, showGridLines: false }],
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '5:5' },
+    });
+    const widths = data.columns.map((label, index) => data.widths?.[index] ??
+      Math.max(16, Math.min(54, Math.max(label.length, ...data.rows.slice(0, 300).map(row => displayed(row[index]).length)) + 4)));
+    widths.forEach((width, i) => { sheet.getColumn(i + 1).width = width; });
+    const totalWidth = widths.reduce((a, b) => a + b, 0);
+    const bands = [report.title, data.title || data.name, data.description || report.subtitle];
+    bands.forEach((line, index) => {
+      const row = sheet.getRow(index + 1);
+      if (widths.length > 1) sheet.mergeCells(row.number, 1, row.number, widths.length);
+      const cell = row.getCell(1);
+      cell.value = line;
+      cell.fill = fill(index === 0 ? colors.ink : colors.pale);
+      cell.font = { name: 'Aptos', size: index === 1 ? 17 : 11, bold: index < 2, color: { argb: index === 0 ? 'FFFFFFFF' : colors.ink } };
+      cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+      row.height = Math.max(index === 1 ? 33 : 26, Math.ceil(line.length / Math.max(8, totalWidth * .8)) * 17 + 10);
+    });
+    sheet.getRow(4).height = 6;
+    const header = sheet.getRow(5);
+    header.values = data.columns;
+    header.height = 32;
+    header.eachCell(cell => {
+      cell.font = { name: 'Aptos', size: 10, color: { argb: 'FFFFFFFF' }, bold: true };
+      cell.fill = fill(colors.ink);
+      cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+      cell.border = { bottom: { style: 'medium', color: { argb: colors.gold } } };
+    });
+    data.rows.forEach((values, index) => {
+      const row = sheet.getRow(selectionFirstDataRow + index);
+      let lines = 1;
+      data.columns.forEach((_, column) => {
+        const cell = row.getCell(column + 1);
+        const value = values[column] ?? null;
+        const url = typeof value === 'string' && /^https?:\/\/\S+$/.test(value);
+        cell.value = url ? { text: value as string, hyperlink: value as string } : value;
+        const link = cell.type === ExcelJS.ValueType.Hyperlink;
+        const editable = data.editableColumns?.includes(column) && !(value && typeof value === 'object');
+        cell.font = { name: 'Aptos', size: 11, bold: column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
+        cell.fill = fill(editable ? colors.input : index % 2 ? colors.pale : colors.paper);
+        cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+        cell.border = { bottom: { style: 'hair', color: { argb: 'FFD4DCCE' } } };
+        if (data.numberFormats?.[column]) cell.numFmt = data.numberFormats[column]!;
+        lines = Math.max(lines, ...displayed(value).split('\n').map(s => Math.max(1, Math.ceil(s.length / Math.max(8, widths[column] * .82 - 2)))));
+      });
+      row.height = Math.min(409, Math.max(26, lines * 15 + 9));
+    });
+    const last = selectionFirstDataRow + data.rows.length - 1;
+    if (last >= selectionFirstDataRow) {
+      sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: widths.length } };
+      if (data.barColumn !== undefined) {
+        const col = sheet.getColumn(data.barColumn + 1).letter;
+        const numbers = data.rows.map(r => r[data.barColumn!]).filter((x): x is number => typeof x === 'number');
+        const rule = {
+          type: 'dataBar' as const, priority: 1, color: { argb: 'FF82BEA1' }, gradient: true,
+          cfvo: [numbers.some(n => n < 0) ? { type: 'min' as const } : { type: 'num' as const, value: 0 },
+            data.barMax !== undefined ? { type: 'num' as const, value: data.barMax } : { type: 'max' as const }],
+        };
+        sheet.addConditionalFormatting({ ref: col + selectionFirstDataRow + ':' + col + last, rules: [rule] });
+      }
+    }
+  }
+  return new Uint8Array(await workbook.xlsx.writeBuffer());
+}
+
+export async function downloadSelectionWorkbook(filename: string, report: SelectionWorkbook) {
+  const bytes = await buildSelectionWorkbook(report);
+  downloadFile(filename, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}

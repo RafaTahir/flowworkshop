@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Ch
 import { CITIES, FACTORS, METHODOLOGY, createPlannerState, evaluateCity, getProfileContext, parsePlannerState, type CityId, type Evidence, type FactorId, type PlannerState, type Profile } from '../services/entryPlanner';
 import { CityEvidenceMap } from './visual/CityEvidenceMap';
 import { EvidenceComparison } from './visual/EvidenceComparison';
+import WorkbookDownload from './WorkbookDownload';
 import './EntryPlanner.css';
 
 const STORAGE_KEY = 'flow-entry-planner-v1';
@@ -100,8 +101,11 @@ export default function EntryPlanner() {
   function updateProfile<K extends keyof Profile>(key: K, value: Profile[K]) {
     setState(previous => ({ ...previous, profile: { ...previous.profile, [key]: value } }));
   }
+  function confirmSavedExport() {
+    return !dirty || window.confirm('Export the last saved research? Your unsaved evidence changes will not be included.');
+  }
   function exportWorkspace() {
-    if (dirty && !window.confirm('Export the last saved research? Your unsaved evidence changes will not be included.')) return;
+    if (!confirmSavedExport()) return;
     const payload = {
       methodologyVersion: 'entry-preparation-v1', methodology: METHODOLOGY, factors: FACTORS,
       assessmentDate: today, geography: { jakarta: 'Jakarta province, excluding Greater Jakarta', manila: 'City of Manila, excluding the rest of Metro Manila' },
@@ -130,7 +134,7 @@ export default function EntryPlanner() {
     <div className="workspace-content">
       <div className="workspace-titlebar">
         <div><div className="workspace-breadcrumb"><span>SOUTHEAST ASIA</span><ChevronRight size={12} /> CITY RESEARCH</div><h1>{view === 'overview' ? 'Market workspace' : view === 'compare' ? 'Compare cities' : 'Evidence ledger'}</h1></div>
-        <div className="workspace-title-actions"><button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button><button className="workspace-export" aria-label="Export research" onClick={exportWorkspace}><ArrowDownToLine size={15} /><span>Export research</span></button></div>
+        <div className="workspace-title-actions"><button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button><WorkbookDownload className="workspace-export" filename="flow-entry-research.xlsx" beforeExport={confirmSavedExport} makeReport={async () => (await import('../services/seaWorkbooks')).entryPlannerWorkbook(state, today)}/><button className="workspace-export" aria-label="Export research" onClick={exportWorkspace}><ArrowDownToLine size={15} /><span>Export research (.json)</span></button></div>
       </div>
 
       <div className="workspace-context">

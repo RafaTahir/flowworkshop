@@ -6,10 +6,12 @@ import {
 } from './cityHubPresentation.ts';
 import { marketTopics } from './evidence/index.ts';
 import { CityAtlas } from './CityAtlas.ts';
+import { MarketBriefing } from './MarketBriefing.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
 import { CityLocalTime } from './CityLocalTime.ts';
+import { cityReportPdfFilename, cityReportPdfPath } from './cityReportSections.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
   media: ReturnType<typeof cityFlyoverMedia>;
@@ -67,9 +69,10 @@ function section(section: typeof cityHubSections[number], ...body: ReactNode[]) 
   );
 }
 
-export function CityHubView({ page, liveMedia, onMarketClick }: {
+export function CityHubView({ page, liveMedia, reportOptions, onMarketClick }: {
   page: NonNullable<ReturnType<typeof cityHubGuide>>;
   liveMedia?: ReactNode;
+  reportOptions?: ReactNode;
   onMarketClick?: MouseEventHandler<HTMLDivElement>;
 }) {
   return el('div', { className: 'city-hub-shell' },
@@ -83,11 +86,11 @@ export function CityHubView({ page, liveMedia, onMarketClick }: {
         ),
       ),
     ),
-    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia, onMarketClick)),
+    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia, reportOptions, onMarketClick)),
   );
 }
 
-function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
+function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, reportOptions?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
   const { guide, media, plan, download, investing, starter, related } = page;
   const [market, priorities, launch, overview, industries, sources] = cityHubSections;
   return el('article', { className: 'city-hub' },
@@ -105,18 +108,20 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
         el('p', null, guide.description),
         el(CityLocalTime, { cityId: guide.id }),
         el('div', { className: 'city-hub-hero-actions' },
-          el('a', { className: 'city-hub-button city-hub-primary', href: plan.url }, plan.title, el(ArrowRight, { size: 17, 'aria-hidden': true })),
-          el('a', { className: 'city-hub-button city-hub-secondary', href: download.url, download: download.filename }, el(Download, { size: 16, 'aria-hidden': true }), download.title),
+          el('a', { className: 'city-hub-button city-hub-primary', href: cityReportPdfPath(guide.id), download: cityReportPdfFilename(guide.id) }, el(Download, { size: 16, 'aria-hidden': true }), 'Download PDF'),
+          el('a', { className: 'city-hub-button city-hub-secondary', href: plan.url }, plan.title, el(ArrowRight, { size: 17, 'aria-hidden': true })),
         ),
-        investing && el('a', { className: 'city-hub-hero-link', href: investing.url }, investing.title),
+        (reportOptions || investing) && el('div', { className: 'city-report-tools' }, reportOptions,
+          investing && el('a', { className: 'city-hub-hero-link', href: investing.url }, investing.title),
+        ),
       ),
     ),
     el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
-      [cityAtlasSection, ...cityHubSections].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
+      [market, cityAtlasSection, ...cityHubSections.slice(1)].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
     ),
     el('div', { className: 'city-hub-body' },
+      el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { market: page.market, onClick: onMarketClick }) }),
       el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),
-      section(market, el(MarketTopics, { market: page.market, onClick: onMarketClick })),
       section(priorities, el('div', { className: 'city-hub-disclosures' },
         guide.research && el('div', { className: 'city-hub-evidence' },
           el('h3', null, guide.research.pilot.title),
@@ -183,6 +188,9 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       )),
       el('nav', { className: 'city-hub-related', 'aria-label': 'More from Flow' },
         related.map(link => el('a', { key: link.url, href: link.url }, link.title)),
+        el('span', { className: 'city-report-text' },
+          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download market data (.xlsx)'),
+          ' · ', el('a', { href: download.url, download: download.filename }, download.title), ' (.txt)'),
       ),
     ),
   );

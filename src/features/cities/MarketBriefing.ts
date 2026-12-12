@@ -1,0 +1,86 @@
+import { createElement as el, type CSSProperties, type ReactNode } from 'react';
+import { ArrowRight, ArrowUpRight, ShoppingBag, Store, TrendingUp } from 'lucide-react';
+import type { ReleasedCityId } from '../../data/cityReleases.ts';
+import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
+import type { MetricSeries, Rival } from './marketSignals/types.ts';
+import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+
+const metricLabels = {
+  demand: { label: 'Local demand', icon: TrendingUp },
+  spending: { label: 'Customer spending', icon: ShoppingBag },
+  benchmark: { label: 'Competitive benchmark', icon: Store },
+  screening: { label: 'Shariah-compliant investing', icon: Store },
+};
+
+function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof typeof metricLabels }) {
+  const id = 'market-' + kind;
+  const { label, icon } = metricLabels[kind];
+  const min = Math.min(0, ...series.points.map(p => p.value));
+  const max = Math.max(series.scaleMax ?? 0, ...series.points.map(p => p.value));
+  const span = max - min || 1;
+  const zero = -min * 100 / span;
+  const digits = Math.max(4, ...series.points.map(point => marketNumber.format(point.value).length));
+
+  return el('article', { className: 'mb-metric mb-' + kind, 'aria-labelledby': id },
+    el('div', { className: 'mb-kicker' },
+      el(icon, { size: 17, strokeWidth: 1.6, 'aria-hidden': true }), label),
+    el('h3', { id, tabIndex: -1 }, series.title),
+    el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
+    el('table', { className: 'mb-chart', 'aria-labelledby': id, style: { '--mb-number-width': digits + 'ch' } as CSSProperties },
+      el('thead', null, el('tr', null, el('th', { scope: 'col' }, 'Observation'), el('th', { scope: 'col' }, series.unit))),
+      el('tbody', null, series.points.map(({ label, value }) => {
+        const edge = (value - min) * 100 / span;
+        return el('tr', { key: label }, el('th', { scope: 'row' }, label),
+          el('td', null, el('div', { className: 'mb-measure' },
+            el('span', { className: 'mb-track', 'aria-hidden': true },
+              el('i', { className: 'mb-ink', style: { left: Math.min(zero, edge) + '%', width: Math.abs(edge - zero) + '%' } }),
+              el('i', { className: 'mb-zero', style: { left: zero + '%' } })),
+            el('span', { className: 'mb-value' }, marketNumber.format(value)))));
+      }))),
+    el('p', { className: 'mb-note' }, series.note),
+    el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
+      series.sources.map(source => el('li', { key: source.url },
+        el('a', { href: source.url }, source.title, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true }))))),
+  );
+}
+
+function Competitors({ rivals, benchmark }: { rivals: readonly Rival[]; benchmark?: MetricSeries }) {
+  return el('article', { className: 'mb-rivals', 'aria-labelledby': 'market-competition' },
+    el('h3', { id: 'market-competition', tabIndex: -1 }, 'Competition'),
+    el('p', { className: 'mb-geography' }, 'A sample of competing offers and where customers can buy them.'),
+    el('table', { className: 'mb-comparison', role: 'table', 'aria-labelledby': 'market-competition' },
+      el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
+        el('th', { scope: 'col', role: 'columnheader' }, 'Business'), el('th', { scope: 'col', role: 'columnheader' }, 'Offer'), el('th', { scope: 'col', role: 'columnheader' }, 'Sales channel'))),
+      el('tbody', { role: 'rowgroup' }, rivals.map(rival => el('tr', { key: rival.name, role: 'row' },
+        el('th', { scope: 'row', role: 'rowheader' },
+          el('a', { href: rival.source.url, title: rival.source.title }, rival.name, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true })),
+          el('small', null, rival.scope)),
+        el('td', { role: 'cell' }, rival.offer), el('td', { role: 'cell' }, rival.channel))))),
+    benchmark && el(MarketMetric, { series: benchmark, kind: 'benchmark' }));
+}
+
+export function MarketBriefing({ city, children }: { city: ReleasedCityId; children: ReactNode }) {
+  const data = marketSignals[city];
+  return el('section', { className: 'market-briefing', 'aria-labelledby': 'city-local-market' },
+    el('header', { className: 'mb-heading' },
+      el('div', null, el('h2', { id: 'city-local-market', tabIndex: -1 }, 'The local market'),
+        el('p', { className: 'mb-focus' }, 'Featured market · ', data.focus)),
+      el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.map(item =>
+        el('a', { key: item.id, href: '#' + item.id }, item.label)))),
+    el('div', { className: 'mb-metrics' },
+      el(MarketMetric, { series: data.demand, kind: 'demand' }), el(MarketMetric, { series: data.spending, kind: 'spending' })),
+    el('div', { className: 'mb-decision' },
+      el(Competitors, { rivals: data.rivals, benchmark: data.competition }),
+      el('aside', { className: 'mb-opportunity', 'aria-labelledby': 'market-opportunity' },
+        el('h3', { id: 'market-opportunity', tabIndex: -1 }, 'Opportunity to test'),
+        el('p', { className: 'mb-hypothesis' }, data.opportunity.hypothesis),
+        el('h4', null, 'Pilot'), el('p', null, data.opportunity.test),
+        el('a', { href: '#city-launch-checklist' }, 'See the 90-day plan', el(ArrowRight, { size: 16, 'aria-hidden': true })))),
+    city === 'new-york' && el('details', { className: 'mb-specialty' },
+      el('summary', null, 'Shariah-compliant investing in New York'),
+      el(MarketMetric, { series: screeningBenchmark, kind: 'screening' }),
+      el('a', { href: '/nyc/investing' }, 'Explore the New York investing research', el(ArrowRight, { size: 16, 'aria-hidden': true }))),
+    el('h3', { className: 'mb-evidence-heading' }, 'Supporting market research'),
+    children,
+  );
+}

@@ -2,6 +2,8 @@ import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities,
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
+import { marketSignals } from './marketSignals/index.ts';
+import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import type { CityHubContent, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
 
@@ -72,7 +74,11 @@ export function cityHubPriorityEvidence(priority: CityHubPriority) {
 
 export function cityHubSources(guide: CityHubContent) {
   const market = cityMarketEvidence[guide.id];
+  const { demand, spending, competition, rivals } = marketSignals[guide.id];
   const sources = [
+    ...[...demand.sources, ...spending.sources, ...competition.sources, ...(guide.id === 'new-york' ? screeningBenchmark.sources : []), ...rivals.map(rival => rival.source)].map(source => ({
+      ...source, publisher: new URL(source.url).hostname.replace(/^www\./, ''),
+    })),
     ...marketTopics.flatMap(({ key }) => market[key].flatMap(item =>
       item.sources.map(source => ({ ...source, publisher: new URL(source.url).hostname.replace(/^www\./, '') })),
     )),

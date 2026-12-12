@@ -1,0 +1,187 @@
+import { isReleasedCity, type ReleasedCityId } from '../../data/cityReleases.ts';
+import { createReportPdf } from '../../lib/reportPdf.ts';
+import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClimate.ts';
+import { atlasPopulationByCity, atlasPopulationSource, populationYears } from './atlasPopulation.ts';
+import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
+import { cityHubContent } from './cityHubContent.ts';
+import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
+import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
+import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
+import { marketSignals } from './marketSignals/index.ts';
+import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import type { MetricSeries } from './marketSignals/types.ts';
+
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+const publicOrigin = 'https://flowworkshop.vercel.app';
+
+type PdfWriter = ReturnType<typeof createReportPdf>;
+
+function metric(pdf: PdfWriter, series: MetricSeries) {
+  pdf.caption(series.period + ' · ' + series.scope);
+  pdf.barChart(series);
+  pdf.table(['Observation', 'Value (' + series.unit + ')'],
+    series.points.map(({ label, value }) => [label, number.format(value)]), [0.58, 0.42]);
+  pdf.paragraph(series.note);
+  pdf.links(series.sources);
+}
+
+function atlas(pdf: PdfWriter, city: ReleasedCityId) {
+  const population = atlasPopulationByCity[city];
+  const climate = atlasClimate[city];
+  const projectionFrom = populationYears.findIndex(year => year > atlasPopulationSource.estimateThrough);
+  for (const { key, label } of atlasMeasures) {
+    const table = atlasTable(city, key);
+    const source = atlasSources(city, key);
+    if (key === 'climate') {
+      pdf.lineChart({
+        title: 'Typical rainfall',
+        unit: 'Mean precipitation (mm per day)',
+        points: atlasClimateMonths.map((label, i) => ({ label, value: climate.precipitationMmPerDay[i] })),
+      });
+      pdf.lineChart({
+        title: 'Typical air temperature',
+        unit: 'Mean air temperature (°C)',
+        points: atlasClimateMonths.map((label, i) => ({ label, value: climate.temperatureC[i] })),
+      });
+      pdf.caption(atlasClimateInfo.scope);
+    } else {
+      pdf.lineChart({
+        title: label,
+        unit: key === 'population' ? 'Residents' : 'People per km² of land',
+        points: populationYears.map((year, i) => ({ label: String(year), value: population[key][i] })),
+        projectionFrom,
+      });
+      pdf.caption(atlasPopulationSource.boundary);
+    }
+    pdf.caption(table.caption);
+    pdf.table(table.headers, table.rows);
+    pdf.caption(source.credit);
+    pdf.links(source.links.map(({ label, url }) => ({ title: label, url })));
+  }
+}
+
+function evidence(pdf: PdfWriter, city: ReleasedCityId) {
+  const market = cityMarketEvidence[city];
+  const guide = cityHubContent[city];
+  pdf.paragraph(guide.boundary);
+  for (const { label, key } of marketTopics) {
+    pdf.heading(label);
+    for (const finding of market[key]) {
+      pdf.heading(finding.title);
+      pdf.paragraph(finding.detail);
+      pdf.caption(finding.period + ' · ' + finding.scope);
+      pdf.links(finding.sources);
+    }
+  }
+
+  if (guide.overview.length) {
+    pdf.heading('City guide evidence');
+    for (const item of guide.overview) {
+      pdf.heading(item.title);
+      pdf.paragraph(item.reading);
+      pdf.caption(item.period + ' · ' + item.scope);
+      pdf.caption(item.limit);
+      pdf.links(item.sources);
+    }
+  }
+
+  if (guide.priorities.length) {
+    pdf.heading('Industry priorities');
+    for (const priority of guide.priorities) {
+      pdf.heading(priority.title);
+      pdf.caption(priority.scope);
+      for (const { label, evidence } of cityHubPriorityEvidence(priority)) {
+        pdf.heading(label + ' · ' + evidence.title);
+        pdf.paragraph(evidence.reading);
+        pdf.caption(evidence.period + ' · ' + evidence.scope);
+        pdf.caption(evidence.limit);
+        pdf.links(evidence.sources);
+      }
+      pdf.paragraph(priority.test);
+    }
+  }
+
+  const { industries } = guide;
+  if (industries.categories.length) {
+    pdf.heading(industries.heading);
+    pdf.caption(industries.classification);
+    pdf.paragraph(industries.scope);
+    pdf.table(['Code', 'Industry'], industries.categories.map(({ code, name }) => [code ?? '', name]), [0.18, 0.82]);
+    pdf.links([industries.source, industries.directory].filter(link => link !== undefined).map(link => ({
+      title: link.title,
+      url: new URL(link.url, publicOrigin).href,
+    })));
+  }
+}
+
+export async function buildCityReportPdf(
+  city: ReleasedCityId,
+  sections: readonly CityReportSection[] = cityReportSections.map(({ id }) => id),
+): Promise<Uint8Array> {
+  if (!isReleasedCity(city)) throw new RangeError('Unknown city guide.');
+  const requested = [...new Set(sections)];
+  if (!requested.length || requested.some(id => !cityReportSections.some(section => section.id === id))) {
+    throw new RangeError('Choose at least one valid report section.');
+  }
+
+  const guide = cityHubContent[city];
+  const signals = marketSignals[city];
+  const pdf = createReportPdf({
+    title: guide.name,
+    subtitle: 'Market-entry guide',
+    description: signals.focus + '. ' + guide.description,
+  });
+
+  const renderers: Record<CityReportSection, () => void> = {
+    demand: () => metric(pdf, signals.demand),
+    spending: () => metric(pdf, signals.spending),
+    competition: () => {
+      if (signals.competition) metric(pdf, signals.competition);
+      pdf.heading('Named local businesses');
+      for (const rival of signals.rivals) {
+        pdf.heading(rival.name);
+        pdf.paragraph(rival.offer);
+        pdf.caption(rival.channel + ' · ' + rival.scope);
+        pdf.links([rival.source]);
+      }
+      if (city === 'new-york') {
+        pdf.heading('Shariah-compliant investing in New York');
+        metric(pdf, screeningBenchmark);
+      }
+    },
+    opportunity: () => {
+      pdf.heading('Hypothesis');
+      pdf.paragraph(signals.opportunity.hypothesis);
+      pdf.heading('First test');
+      pdf.paragraph(signals.opportunity.test);
+      const sources = [...signals.demand.sources, ...signals.spending.sources, ...signals.rivals.map(rival => rival.source)];
+      pdf.links([...new Map(sources.map(source => [source.url, source])).values()], 'Evidence behind the test');
+    },
+    atlas: () => atlas(pdf, city),
+    evidence: () => evidence(pdf, city),
+    plan: () => {
+      pdf.table(['When', 'Milestone', 'Action and outcome'], guide.phases.map(phase => [
+        'Day ' + phase.day,
+        phase.title,
+        phase.action + '\n' + phase.outcome,
+      ]), [0.14, 0.24, 0.62]);
+      if (guide.research) {
+        pdf.heading(guide.research.pilot.title);
+        pdf.paragraph(guide.research.pilot.introduction);
+        pdf.paragraph(guide.research.pilot.action);
+        pdf.caption(guide.research.pilot.measure);
+        pdf.links(guide.research.sources);
+      }
+      pdf.links([{ title: 'Open the interactive 90-day plan', url: new URL(cityHubPlanPath(city), publicOrigin).href }], 'Plan link');
+    },
+  };
+
+  for (const id of requested) {
+    const section = cityReportSections.find(section => section.id === id)!;
+    const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
+    const keepWith = series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : 23;
+    pdf.section(section.label, undefined, keepWith);
+    renderers[id]();
+  }
+  return pdf.finish();
+}
