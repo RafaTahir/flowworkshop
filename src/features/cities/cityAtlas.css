@@ -1,0 +1,116 @@
+.city-atlas {
+  --ca-forest: #142f29;
+  --ca-gold: #8d6e38;
+  --ca-axis: #526357;
+  --ca-stroke: #246550;
+  padding-block: clamp(26px, 3.8vw, 56px) clamp(22px, 3vw, 42px);
+  border-bottom: 1px solid var(--city-line);
+  color: var(--city-ink);
+}
+.ca-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; }
+.city-atlas .ca-heading h2, .ca-graphic h3, .ca-reading .ca-number { font-family: var(--city-display); font-weight: 400; }
+.city-atlas .ca-heading h2 { margin: 0; font-size: clamp(2.1rem, 4.2vw, 4.5rem); line-height: 1.08; letter-spacing: -.045em; }
+.ca-heading p { margin: 0; color: var(--city-muted); font-size: 1rem; }
+.ca-control { display: flex; width: fit-content; max-width: 100%; min-width: 0; margin: 18px 0 14px; border: 1px solid var(--city-line); border-radius: 100px; padding: 3px; background: var(--city-surface); }
+.ca-control label { position: relative; cursor: pointer; }
+.ca-control input, .ca-sr { clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; white-space: nowrap; position: absolute; }
+.ca-control label span { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding-inline: clamp(11px, 1.65vw, 25px); border-radius: 100px; color: var(--city-muted); font-size: .9rem; font-weight: 650; }
+.ca-control label:hover span { background: #e9eade; }
+.ca-control input:checked + span { background: var(--ca-forest); color: #fffbee; }
+.ca-control input:focus-visible + span, .city-atlas :is(a, summary, h2):focus-visible { outline: 3px solid #a36517; outline-offset: 2px; }
+.ca-panel { border: 1px solid var(--city-line); background: var(--city-surface); border-radius: 12px; overflow: clip; }
+@supports selector(:has(*)) {
+  .city-atlas:has(input:checked) .ca-panel { display: none; }
+  .city-atlas:has(input[value="population"]:checked) .ca-population,
+  .city-atlas:has(input[value="density"]:checked) .ca-density,
+  .city-atlas:has(input[value="climate"]:checked) .ca-climate { display: block; }
+}
+@supports not selector(:has(*)) { .ca-control { display: none; } .ca-panel + .ca-panel { margin-top: 16px; } }
+.ca-spread { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+.ca-reading { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(23px, 3.5vw, 52px); color: #f7f1dc; background: linear-gradient(128deg, #112a24, #23463c); border-left: 4px solid #b69a60; }
+.ca-reading p { margin: 0; }
+.ca-reading .ca-overline { color: #ebd49d; font: 700 .75rem/1.4 var(--ca-sans, system-ui); letter-spacing: .105em; text-transform: uppercase; }
+.ca-reading .ca-number { margin-top: 14px; font-variant-numeric: lining-nums tabular-nums; font-size: clamp(3rem, 6vw, 6.7rem); line-height: 1.02; letter-spacing: -.052em; }
+.ca-climate .ca-number { font-size: clamp(2.4rem, 4.8vw, 5.2rem); overflow-wrap: anywhere; }
+.ca-reading .ca-unit { color: #e9e9d8; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+.ca-reading .ca-detail { border-top: 1px solid #6c8576; padding-top: 12px; margin-top: 22px; font-size: .95rem; max-width: 32ch; }
+.ca-reading .ca-scope { color: #d5ddcd; margin-top: auto; padding-top: 22px; font-size: .77rem; line-height: 1.4; }
+.ca-graphic { padding: clamp(20px, 2.8vw, 42px); min-width: 0; }
+.ca-graphic h3 { font-size: clamp(1.55rem, 2.4vw, 2.6rem); letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+.ca-figure { display: block; margin: 16px 0 0; }
+.ca-figure figcaption { color: var(--ca-axis); font-size: .8rem; line-height: 1.4; }
+.ca-plot { height: clamp(115px, 13vw, 185px); margin: 13px 17px 29px 33px; position: relative; font-variant-numeric: tabular-nums; }
+.ca-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ca-line { fill: none; stroke: var(--ca-stroke); stroke-width: 2.7px; stroke-linejoin: round; stroke-linecap: round; }
+.ca-dashed { stroke: var(--ca-gold); stroke-dasharray: 5 5; }
+.ca-line-area { fill: #56856b; opacity: .13; }
+.ca-point { position: absolute; transform: translate(-50%, 50%); width: 5px; height: 5px; border-radius: 50%; background: var(--ca-stroke); }
+.ca-point.ca-projected { background: var(--city-surface); box-shadow: 0 0 0 1.5px var(--ca-gold); }
+.ca-rule { position: absolute; left: 0; right: 0; height: 1px; background: #d7ded2; }
+.ca-rule span, .ca-xlabel { font: 500 .74rem/1 system-ui; color: var(--ca-axis); white-space: nowrap; }
+.ca-rule span { position: absolute; right: calc(100% + 6px); top: 0; transform: translateY(-50%); }
+.ca-xlabel { position: absolute; top: calc(100% + 8px); transform: translateX(-50%); }
+.ca-bar { position: absolute; bottom: 0; transform: translateX(-50%); background: #38715b; border-radius: 2px 2px 0 0; }
+.ca-bar.ca-projected { background: repeating-linear-gradient(135deg, #b89659 0 2px, #ecdfc4 2px 5px); border: 1px solid #987e49; box-sizing: border-box; }
+.ca-climate .ca-plot { height: clamp(80px, 8vw, 120px); }
+.ca-observation { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; background: #eff2e8; padding: 8px clamp(16px, 2.8vw, 40px); font-size: .87rem; color: var(--ca-axis); }
+.ca-observation .ca-station-label { font-weight: 650; color: var(--city-ink); }
+.ca-observation strong { color: var(--city-ink); font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+.ca-observation a { color: var(--city-link); display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .19em; }
+.ca-observation time { white-space: normal; }
+.ca-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ca-legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--ca-axis); font-size: .8rem; }
+.ca-legend span::before { content: ''; display: inline-block; width: 18px; border-top: 2px solid var(--ca-stroke); }
+.ca-legend span + span::before { border-top: 2px dashed var(--ca-gold); }
+.ca-notes { padding: 0 clamp(15px, 2.8vw, 40px); border-top: 1px solid var(--city-line); }
+.city-atlas details { border: 0; background: transparent; margin: 0; padding: 0; border-radius: 0; }
+.city-atlas details + details { border-top: 1px solid var(--city-line); }
+.city-atlas summary { min-height: 46px; display: flex; align-items: center; gap: 9px; cursor: pointer; color: var(--city-ink); font-size: .92rem; font-weight: 650; list-style: none; }
+.city-atlas summary::-webkit-details-marker { display: none; }
+.city-atlas summary small { font-weight: 500; color: var(--ca-axis); font-size: .8rem; }
+.city-atlas summary::after { content: '+'; margin-left: auto; font: 400 1.35rem/1 Georgia, serif; }
+.city-atlas details[open] > summary::after { content: '−'; }
+.city-atlas summary:hover, .ca-market-link:hover strong { text-decoration: underline; text-underline-offset: .19em; }
+.ca-rows table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: .92rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ca-rows caption, .ca-source p { text-align: left; margin: 4px 0 10px; color: var(--city-muted); font-size: .87rem; max-width: 84ch; }
+.ca-rows :is(th,td) { border-bottom: 1px solid #dde1d4; padding: 8px 6px; text-align: right; }
+.ca-rows th:first-child { text-align: left; }
+.ca-rows thead { background: #edf0e4; }
+.ca-source ul { display: flex; gap: 0 18px; flex-wrap: wrap; padding: 0; margin: 0 0 8px; list-style: none; }
+.ca-source a { color: var(--city-link); font-size: .86rem; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+.ca-market-link { display: flex; align-items: center; gap: 8px 16px; padding: 14px 0 0; color: var(--city-ink); text-decoration: none; }
+.ca-market-link span { font-size: .78rem; color: var(--city-muted); flex-shrink: 0; }
+.ca-market-link strong { font-size: .95rem; font-weight: 600; }
+.ca-market-link svg { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .ca-spread { grid-template-columns: 1fr; }
+  .ca-reading { padding: 20px; }
+  .ca-reading .ca-number { margin-top: 6px; }
+  .ca-reading .ca-detail { margin-top: 9px; padding: 0; border: 0; }
+  .ca-reading .ca-scope { padding-top: 7px; }
+  .ca-graphic { padding: 19px 15px 15px; }
+  .ca-market-link { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .ca-market-link span { grid-column: 1 / -1; }
+}
+@media (max-width: 410px) {
+  .ca-control { width: 100%; box-sizing: border-box; }
+  .ca-control label { flex: 1; }
+  .ca-control label span { font-size: .83rem; padding-inline: 4px; gap: 4px; }
+  .ca-rows :is(th,td) { padding: 7px 4px; font-size: .82rem; }
+}
+@media print {
+  .city-atlas { padding: 10pt 0; }
+  .city-atlas .ca-panel { display: block !important; overflow: visible; border: 0; margin: 10pt 0; }
+  .city-atlas .ca-control, .ca-market-link, .ca-observation { display: none; }
+  .ca-spread { display: block; }
+  .ca-reading { color: #111; background: transparent; padding: 0; border: 0; }
+  .ca-reading :is(.ca-overline,.ca-unit,.ca-detail,.ca-scope) { color: #222; }
+  .ca-reading .ca-number { font-size: 24pt; }
+  .ca-reading .ca-detail, .ca-reading .ca-scope { margin: 0; padding: 0; border: 0; }
+  .ca-graphic { display: none; }
+  .ca-notes { padding: 0; }
+  .city-atlas summary { display: none !important; }
+  .city-atlas .ca-source ul { margin: 0; }
+  .ca-rows tr { break-inside: avoid; }
+  .ca-source a { min-height: 0; }
+}

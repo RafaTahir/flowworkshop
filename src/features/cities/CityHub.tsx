@@ -3,8 +3,10 @@ import CityFlyover from './CityFlyover';
 import { cityHubGuide, cityHubMainId, cityHubSections } from './cityHubPresentation';
 import { CityHubView } from './CityHubView';
 import './cityHub.css';
+import './cityAtlas.css';
+import { cityAtlasSection } from './cityAtlasModel';
 
-const cityHubAnchors = new Set<string>([cityHubMainId, ...cityHubSections.map(section => section.id)]);
+const cityHubAnchors = new Set<string>([cityHubMainId, cityAtlasSection.id, ...cityHubSections.map(section => section.id)]);
 
 function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;

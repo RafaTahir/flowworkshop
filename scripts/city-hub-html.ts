@@ -8,8 +8,12 @@ import {
 import type { CityHubEvidence, CityHubSource } from '../src/features/cities/cityHubTypes.ts';
 import { marketTopics } from '../src/features/cities/evidence/index.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
+import { atlasGuideText } from '../src/features/cities/cityAtlasModel.ts';
 
-export const cityHubStyles = readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8');
+export const cityHubStyles = [
+  readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/features/cities/cityAtlas.css', import.meta.url), 'utf8'),
+].join('\n');
 const origin = 'https://flowworkshop.vercel.app';
 
 export function cityHubMarkup(cityId: string) {
@@ -37,6 +41,7 @@ export function cityHubDownload(cityId: string) {
   const links = [plan, ...(investing ? [investing] : []), ...(starter ? [{ title: starter.label, url: starter.path }] : []), ...related];
   return [
     guide.heading, new URL(cityHubPath(cityId), origin).href, '', guide.description, '',
+    ...atlasGuideText(guide.id),
     market.title.toUpperCase(), '',
     ...marketTopics.flatMap(({ key, label }) => [
       label.toUpperCase(), '',

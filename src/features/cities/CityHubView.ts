@@ -5,8 +5,11 @@ import {
   type cityFlyoverMedia, type cityHubGuide,
 } from './cityHubPresentation.ts';
 import { marketTopics } from './evidence/index.ts';
+import { CityAtlas } from './CityAtlas.ts';
+import { cityAtlasSection } from './cityAtlasModel.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
+import { CityLocalTime } from './CityLocalTime.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
   media: ReturnType<typeof cityFlyoverMedia>;
@@ -100,6 +103,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
           el('span', null, guide.name),
         ),
         el('p', null, guide.description),
+        el(CityLocalTime, { cityId: guide.id }),
         el('div', { className: 'city-hub-hero-actions' },
           el('a', { className: 'city-hub-button city-hub-primary', href: plan.url }, plan.title, el(ArrowRight, { size: 17, 'aria-hidden': true })),
           el('a', { className: 'city-hub-button city-hub-secondary', href: download.url, download: download.filename }, el(Download, { size: 16, 'aria-hidden': true }), download.title),
@@ -108,9 +112,10 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       ),
     ),
     el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
-      cityHubSections.map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
+      [cityAtlasSection, ...cityHubSections].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
     ),
     el('div', { className: 'city-hub-body' },
+      el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),
       section(market, el(MarketTopics, { market: page.market, onClick: onMarketClick })),
       section(priorities, el('div', { className: 'city-hub-disclosures' },
         guide.research && el('div', { className: 'city-hub-evidence' },
