@@ -62,8 +62,8 @@ async function checkPanel(page, id, measure, download) {
   await panel.locator('summary').filter({ hasText: 'Sources and method' }).click();
   const source = measure === 'population' ? atlasPopulationSource : atlasDensitySource;
   const namedLinks = measure === 'climate'
-    ? [['City grid data', atlasClimate[id].sourceUrl], ['Method', atlasClimateInfo.methodologyUrl]]
-    : [['Source workbook', source.dataUrl], ['UN data tables', source.url], ['Method', source.methodologyUrl]];
+    ? [['City grid data', atlasClimate[id].sourceUrl], ['Method', atlasClimateInfo.methodologyUrl], ['CC BY 4.0', atlasClimateInfo.licenseUrl]]
+    : [['Source workbook', source.dataUrl], ['UN data tables', source.url], ['Method', source.methodologyUrl], [source.license, source.licenseUrl]];
   for (const [name, url] of namedLinks) {
     assert.equal(await panel.getByRole('link', { name, exact: true }).getAttribute('href'), url);
     assert.ok(download.includes(url), 'Download credits ' + url);
@@ -118,6 +118,10 @@ async function checkHydratedKeyboard() {
     assert.equal(await focusedChoice(), 'climate');
     const panel = page.locator('#ca-panel-climate');
     await page.keyboard.press('Tab');
+    if (await panel.locator('.ca-observation a:focus').count()) {
+      assert.match(await page.locator(':focus').getAttribute('href'), /^https:\/\/aviationweather\.gov\//);
+      await page.keyboard.press('Tab');
+    }
     assert.match(await page.locator(':focus').innerText(), /Data table/);
     await page.keyboard.press('Enter');
     assert.equal(await panel.getByRole('table').isVisible(), true);

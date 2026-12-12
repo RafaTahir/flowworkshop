@@ -312,8 +312,8 @@
   .city-hub-header-inner { min-height: 53px; }
   .city-hub-header nav { gap: 11px; }
   .city-hub-header nav a { gap: 4px; font-size: .84rem; }
-  .city-hub-tabs { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.04fr) minmax(0, .9fr); gap: 0 5px; padding-block: 4px; }
-  .city-hub-tabs a { min-height: 44px; padding-inline: .32rem; font-size: .85rem; }
+  .city-hub-tabs { gap: 0 5px; padding-block: 4px; }
+  .city-hub-tabs a { min-height: 44px; padding-inline: .32rem; font-size: .85rem; white-space: nowrap; }
   .city-hub-hero-actions { align-items: start; }
   .city-hub a.city-hub-button { padding-inline: 10px; }
   .city-hub-workbook { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; }
