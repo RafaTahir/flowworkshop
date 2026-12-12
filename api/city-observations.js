@@ -1,5 +1,7 @@
-import stations from '../src/features/cities/cityStations.json' with { type: 'json' };
+import { createRequire } from 'node:module';
 
+const require = createRequire(import.meta.url);
+const stations = require('../src/features/cities/cityStations.json');
 const noaa = 'https://aviationweather.gov';
 const stationEntries = Object.entries(stations);
 const stationIds = new Set(stationEntries.map(([, station]) => station.stationId));

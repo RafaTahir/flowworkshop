@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import cityObservations from '../api/city-observations.js';
-import stations from '../src/features/cities/cityStations.json' with { type: 'json' };
 import { releasedCities } from '../src/data/cityReleases.ts';
 
+const stations = JSON.parse(await readFile(new URL('../src/features/cities/cityStations.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-12T05:00:00Z');
 const seconds = now / 1_000;
 const metar = (icaoId, temp, ago = 600) => ({ icaoId, obsTime: seconds - ago, temp });

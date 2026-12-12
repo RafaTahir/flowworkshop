@@ -84,7 +84,7 @@ async function checkNativeCities() {
   try {
     const page = await context.newPage();
     for (const { id } of releasedCities) {
-      const response = await page.goto(origin + '/cities/' + id, { waitUntil: 'domcontentloaded' });
+      const response = await page.goto(origin + '/cities/' + id, { waitUntil: 'commit' });
       assert.ok(response.ok(), id);
       const guide = await downloadGuide(page, id);
       await page.getByRole('link', { name: 'City data', exact: true }).click();
@@ -175,9 +175,15 @@ async function checkPhonePrint() {
 }
 
 try {
-  await checkNativeCities();
-  console.log('All ' + releasedCities.length + ' city guides passed without JavaScript at 320 px: controls, chart text, source links, source values and native download parity.');
-  await checkHydratedKeyboard();
-  await checkPhonePrint();
-  console.log('Hydrated fragment, keyboard selection, 390 px touch, demand handoff/Back and print passed.');
+  const mode = process.argv[2];
+  assert.ok(!mode || ['--native', '--interactive'].includes(mode), 'Expected --native, --interactive or no flag');
+  if (mode !== '--interactive') {
+    await checkNativeCities();
+    console.log('All ' + releasedCities.length + ' city guides passed without JavaScript at 320 px: controls, chart text, source links, source values and native download parity.');
+  }
+  if (mode !== '--native') {
+    await checkHydratedKeyboard();
+    await checkPhonePrint();
+    console.log('Hydrated fragment, keyboard selection, 390 px touch, demand handoff/Back and print passed.');
+  }
 } finally { await browser.close(); }

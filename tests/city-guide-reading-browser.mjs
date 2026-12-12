@@ -17,7 +17,7 @@ async function checkLocalTime() {
     const page = await context.newPage();
     await page.clock.install({ time: new Date('2026-01-14T12:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-14T12:55:58Z'));
-    await page.goto(origin + '/cities/mumbai');
+    await page.goto(origin + '/cities/mumbai', { waitUntil: 'commit' });
     const clock = page.locator('.city-hub-local-time');
     const instant = clock.locator('time');
     await instant.waitFor();

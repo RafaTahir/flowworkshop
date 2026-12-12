@@ -5,7 +5,6 @@ import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClima
 export const cityAtlasSection = { id: 'city-data', title: 'City in numbers', nav: 'City data' } as const;
 export const numericText = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const compactText = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const unLicense = 'https://creativecommons.org/licenses/by/3.0/igo/';
 const unCredit = 'United Nations, Department of Economic and Social Affairs, Population Division (2025). World Urbanization Prospects 2025, Online Data.';
 
 export type AtlasMeasure = 'population' | 'density' | 'climate';
@@ -21,7 +20,7 @@ export function atlasTable(cityId: ReleasedCityId, measure: AtlasMeasure): Atlas
     const series = atlasClimate[cityId];
     return {
       caption: 'Average conditions by month · ' + atlasClimateInfo.period,
-      headers: ['Month', 'Rain (mm/day)', 'Air temp. (°C)'],
+      headers: ['Month', 'Precip. (mm/day)', 'Air temp. (°C)'],
       rows: atlasClimateMonths.map((month, index) => [
         month, numericText.format(series.precipitationMmPerDay[index]), numericText.format(series.temperatureC[index]),
       ]),
@@ -41,13 +40,13 @@ export function atlasSources(cityId: ReleasedCityId, measure: AtlasMeasure) {
     return { credit: atlasClimateInfo.credit, links: [
       { label: 'City grid data', url: atlasClimate[cityId].sourceUrl },
       { label: 'Method', url: atlasClimateInfo.methodologyUrl },
-      { label: 'Data policy', url: atlasClimateInfo.licenseUrl },
+      { label: 'CC BY 4.0', url: atlasClimateInfo.licenseUrl },
     ] };
   }
   const source = measure === 'population' ? atlasPopulationSource : atlasDensitySource;
-  return { credit: unCredit + ' Flow selected years and calculated changes.', links: [
+  return { credit: unCredit + ' ' + source.adaptation + ' Flow calculated changes.', links: [
     { label: 'UN data tables', url: source.url }, { label: 'Source workbook', url: source.dataUrl },
-    { label: 'Method', url: source.methodologyUrl }, { label: 'CC BY 3.0 IGO', url: unLicense },
+    { label: 'Method', url: source.methodologyUrl }, { label: source.license, url: source.licenseUrl },
   ] };
 }
 

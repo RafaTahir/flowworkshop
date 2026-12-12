@@ -80,7 +80,7 @@ function ClimatePanel({ cityId }: { cityId: ReleasedCityId }) {
   const description = wetMonths.join(' and ') + ' averaged ' + numericText.format(wettest) + ' mm of precipitation per day.';
   return el('div', { className: 'ca-panel ca-climate', id: 'ca-panel-climate' },
     el('div', { className: 'ca-spread' },
-      reading('Wettest ' + (wetMonths.length > 1 ? 'months' : 'month'), wetMonths.join(' / '), numericText.format(wettest) + ' mm of rain per day',
+      reading('Wettest ' + (wetMonths.length > 1 ? 'months' : 'month'), wetMonths.join(' / '), numericText.format(wettest) + ' mm of precipitation per day',
         'Use the monthly pattern to time site visits and outdoor pilots.', 'NASA POWER · ' + atlasClimateInfo.period + ' averages'),
       el('div', { className: 'ca-graphic' }, el('h3', null, 'Seasonal conditions'),
         el(AtlasChart, { values: rain, labels, bars: true, unit: 'Mean daily precipitation (mm/day)', description }),
