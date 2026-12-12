@@ -27,6 +27,12 @@ async function checkLocalTime() {
     await page.clock.runFor(2_000);
     await page.waitForFunction(() => document.querySelector('.city-hub-local-time time')?.dateTime === '2026-01-14T12:56:00.000Z');
     assert.match(await instant.innerText(), /6:26\s*PM/);
+    const links = page.getByRole('navigation', { name: 'In this city guide' }).getByRole('link');
+    assert.ok(await links.evaluateAll(anchors => anchors.length > 0 && anchors.every(anchor => {
+      const text = document.createRange();
+      text.selectNodeContents(anchor);
+      return text.getClientRects().length === 1 && anchor.getBoundingClientRect().height >= 44;
+    })), '320px guide navigation keeps each full label on one line in a 44px touch target');
     await page.emulateMedia({ media: 'print' });
     assert.equal(await clock.isVisible(), false);
   } finally {
