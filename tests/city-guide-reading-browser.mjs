@@ -11,6 +11,29 @@ const browser = await chromium.launch({
   ...(process.env.FLOW_BROWSER_CHANNEL ? { channel: process.env.FLOW_BROWSER_CHANNEL } : {}),
 });
 
+async function checkLocalTime() {
+  const context = await browser.newContext({ ...phone, timezoneId: 'UTC' });
+  try {
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date('2026-01-14T12:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-14T12:55:58Z'));
+    await page.goto(origin + '/cities/mumbai');
+    const clock = page.locator('.city-hub-local-time');
+    const instant = clock.locator('time');
+    await instant.waitFor();
+    assert.match(await instant.innerText(), /Wed, Jan 14.*6:25\s*PM/);
+    assert.equal(await instant.getAttribute('datetime'), '2026-01-14T12:55:00.000Z');
+    assert.equal(await clock.getAttribute('aria-live'), null);
+    await page.clock.runFor(2_000);
+    await page.waitForFunction(() => document.querySelector('.city-hub-local-time time')?.dateTime === '2026-01-14T12:56:00.000Z');
+    assert.match(await instant.innerText(), /6:26\s*PM/);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await clock.isVisible(), false);
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkSharedTopic() {
   const context = await browser.newContext(phone);
   try {
@@ -112,6 +135,8 @@ async function checkPrint() {
 }
 
 try {
+  await checkLocalTime();
+  console.log('Passed Mumbai local-time zone, minute refresh and print visibility.');
   await checkPrint();
   console.log('Passed closed and partially open guide print checks.');
   await checkSharedTopic();

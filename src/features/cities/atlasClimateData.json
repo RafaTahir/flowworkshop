@@ -1,0 +1,170 @@
+{
+  "new-york": {
+    "latitude": 40.7128,
+    "longitude": -74.006,
+    "temperatureC": [1.13, 1.33, 4.06, 8.84, 14.12, 19.72, 23.51, 23.35, 20.25, 14.58, 8.95, 4.27],
+    "precipitationMmPerDay": [3.29, 3.11, 3.72, 3.38, 3.15, 3.45, 3.55, 3.58, 3.39, 3.5, 3.22, 3.9],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=40.7128&longitude=-74.006&start=1991&end=2020&format=JSON"
+  },
+  "san-francisco": {
+    "latitude": 37.7749,
+    "longitude": -122.4194,
+    "temperatureC": [9.45, 10.39, 11.36, 12.25, 13.99, 15.93, 16.84, 17.43, 17.54, 15.77, 12.24, 9.53],
+    "precipitationMmPerDay": [3.86, 4.15, 2.8, 1.34, 0.72, 0.24, 0.04, 0.06, 0.13, 0.97, 2.17, 4.06],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=37.7749&longitude=-122.4194&start=1991&end=2020&format=JSON"
+  },
+  "toronto": {
+    "latitude": 43.6532,
+    "longitude": -79.3832,
+    "temperatureC": [-3.09, -2.9, 0.49, 5.33, 11.12, 17.18, 20.75, 20.63, 17.2, 10.75, 4.81, 0.12],
+    "precipitationMmPerDay": [1.55, 1.41, 1.47, 2.17, 2.19, 2.37, 2.3, 1.89, 2.15, 2.13, 2.01, 1.69],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=43.6532&longitude=-79.3832&start=1991&end=2020&format=JSON"
+  },
+  "mexico-city": {
+    "latitude": 19.4326,
+    "longitude": -99.1332,
+    "temperatureC": [10.26, 12.05, 14.05, 16.15, 17, 16.06, 14.87, 14.62, 13.97, 12.9, 11.57, 10.75],
+    "precipitationMmPerDay": [0.35, 0.35, 0.42, 0.71, 1.74, 4.45, 4.76, 4.8, 4.77, 2.13, 0.65, 0.21],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=19.4326&longitude=-99.1332&start=1991&end=2020&format=JSON"
+  },
+  "sao-paulo": {
+    "latitude": -23.5505,
+    "longitude": -46.6333,
+    "temperatureC": [22.25, 22.29, 21.37, 19.74, 17, 15.99, 15.64, 16.9, 18.66, 20.34, 20.73, 21.94],
+    "precipitationMmPerDay": [7.73, 7.01, 5.36, 2.74, 2.22, 1.94, 1.74, 1.22, 3.96, 3.72, 4.7, 5.93],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-23.5505&longitude=-46.6333&start=1991&end=2020&format=JSON"
+  },
+  "london": {
+    "latitude": 51.5074,
+    "longitude": -0.1278,
+    "temperatureC": [4.06, 4.22, 6.23, 8.79, 12.12, 15.23, 17.5, 17.3, 14.52, 10.89, 7.11, 4.62],
+    "precipitationMmPerDay": [2.07, 1.78, 1.5, 1.6, 1.71, 1.92, 1.78, 2.02, 1.83, 2.42, 2.47, 2.34],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=51.5074&longitude=-0.1278&start=1991&end=2020&format=JSON"
+  },
+  "paris": {
+    "latitude": 48.8566,
+    "longitude": 2.3522,
+    "temperatureC": [2.98, 3.62, 6.84, 10.02, 13.8, 17.06, 19.26, 19.07, 15.5, 11.29, 6.61, 3.5],
+    "precipitationMmPerDay": [1.74, 1.7, 1.52, 1.49, 2, 1.92, 1.7, 1.75, 1.67, 1.93, 2.02, 2.33],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=48.8566&longitude=2.3522&start=1991&end=2020&format=JSON"
+  },
+  "berlin": {
+    "latitude": 52.52,
+    "longitude": 13.405,
+    "temperatureC": [-0.66, 0.45, 3.74, 8.9, 13.89, 17.9, 20.25, 19.81, 15.04, 9.39, 4, 0.45],
+    "precipitationMmPerDay": [1.64, 1.36, 1.43, 1.04, 1.68, 1.88, 2.41, 1.81, 1.56, 1.47, 1.55, 1.61],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=52.52&longitude=13.405&start=1991&end=2020&format=JSON"
+  },
+  "lagos": {
+    "latitude": 6.5244,
+    "longitude": 3.3792,
+    "temperatureC": [26.3, 27.27, 27.61, 27.44, 27.06, 26.04, 25.01, 24.67, 25.22, 25.93, 26.79, 26.64],
+    "precipitationMmPerDay": [0.72, 1.04, 2.46, 4.3, 5.87, 8.06, 6.61, 3.68, 7.06, 5.97, 1.96, 0.71],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=6.5244&longitude=3.3792&start=1991&end=2020&format=JSON"
+  },
+  "nairobi": {
+    "latitude": -1.2921,
+    "longitude": 36.8219,
+    "temperatureC": [20.27, 21.27, 21.47, 20.47, 19.21, 18.6, 18.49, 19.06, 20.16, 20.65, 19.95, 19.72],
+    "precipitationMmPerDay": [1.42, 1.05, 2.03, 3.6, 2.54, 0.82, 0.55, 0.67, 0.61, 1.65, 2.97, 2.06],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-1.2921&longitude=36.8219&start=1991&end=2020&format=JSON"
+  },
+  "cape-town": {
+    "latitude": -33.9249,
+    "longitude": 18.4241,
+    "temperatureC": [20.03, 20.3, 19.37, 17.73, 16.48, 15.06, 14.34, 14.27, 14.94, 16.17, 17.43, 19.09],
+    "precipitationMmPerDay": [0.39, 0.35, 0.52, 1.24, 1.57, 2.77, 2.43, 2.12, 1.3, 0.98, 0.89, 0.42],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-33.9249&longitude=18.4241&start=1991&end=2020&format=JSON"
+  },
+  "dubai": {
+    "latitude": 25.2048,
+    "longitude": 55.2708,
+    "temperatureC": [20.1, 20.7, 22.9, 26.6, 30.36, 32.92, 34.81, 35.35, 33.33, 30.47, 26.42, 22.44],
+    "precipitationMmPerDay": [0.76, 0.39, 0.59, 0.24, 0.09, 0.08, 0.04, 0.04, 0.06, 0.04, 0.22, 0.45],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=25.2048&longitude=55.2708&start=1991&end=2020&format=JSON"
+  },
+  "mumbai": {
+    "latitude": 19.076,
+    "longitude": 72.8777,
+    "temperatureC": [23.11, 25.45, 28.62, 30.55, 31.03, 28.64, 26.6, 26, 26.05, 26.13, 24.52, 23.1],
+    "precipitationMmPerDay": [0.04, 0.06, 0.1, 0.08, 0.87, 16.56, 25.57, 17.11, 11.76, 3.63, 0.53, 0.17],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=19.076&longitude=72.8777&start=1991&end=2020&format=JSON"
+  },
+  "bangkok": {
+    "latitude": 13.7563,
+    "longitude": 100.5018,
+    "temperatureC": [26.45, 28.76, 30.31, 30.68, 29.45, 28.37, 27.8, 27.52, 27.16, 26.79, 25.62, 24.82],
+    "precipitationMmPerDay": [0.42, 0.45, 1.37, 2.59, 5.33, 5.21, 5.19, 5.95, 9.19, 6.44, 1.18, 0.26],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=13.7563&longitude=100.5018&start=1991&end=2020&format=JSON"
+  },
+  "kuala-lumpur": {
+    "latitude": 3.139,
+    "longitude": 101.6869,
+    "temperatureC": [24.64, 25.04, 25.7, 26.2, 26.22, 25.7, 25.26, 25.28, 25.37, 25.41, 25.25, 24.77],
+    "precipitationMmPerDay": [6.17, 5.31, 6.44, 7.76, 6.19, 5, 5.31, 6.05, 6.41, 7.93, 10.24, 8.39],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=3.139&longitude=101.6869&start=1991&end=2020&format=JSON"
+  },
+  "singapore": {
+    "latitude": 1.3521,
+    "longitude": 103.8198,
+    "temperatureC": [25.88, 26.15, 26.96, 27.76, 27.96, 27.51, 27.06, 26.99, 27.06, 27.2, 26.82, 26.19],
+    "precipitationMmPerDay": [6.73, 3.63, 5.26, 6.35, 5.97, 5.23, 5.5, 5.45, 5.19, 6.31, 9.22, 9.77],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=1.3521&longitude=103.8198&start=1991&end=2020&format=JSON"
+  },
+  "jakarta": {
+    "latitude": -6.2088,
+    "longitude": 106.8456,
+    "temperatureC": [26.77, 26.65, 27.12, 27.51, 27.66, 27.21, 26.74, 26.76, 27.47, 27.96, 27.82, 27.24],
+    "precipitationMmPerDay": [11.02, 12.05, 7.51, 6.43, 4.51, 3.03, 2.54, 1.72, 2.17, 4.3, 6.52, 7.47],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-6.2088&longitude=106.8456&start=1991&end=2020&format=JSON"
+  },
+  "manila": {
+    "latitude": 14.5995,
+    "longitude": 120.9842,
+    "temperatureC": [23.47, 23.94, 25.3, 27.17, 27.78, 27.11, 26.26, 26.07, 26.03, 25.76, 25.1, 24.18],
+    "precipitationMmPerDay": [4.51, 4.59, 3.42, 3.28, 5.06, 7.51, 9.43, 8.67, 9.32, 10.23, 10.73, 12.43],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=14.5995&longitude=120.9842&start=1991&end=2020&format=JSON"
+  },
+  "ho-chi-minh-city": {
+    "latitude": 10.8231,
+    "longitude": 106.6297,
+    "temperatureC": [26.1, 27.91, 29.71, 30.52, 29.17, 27.32, 26.6, 26.51, 26.42, 26.35, 26.11, 25.45],
+    "precipitationMmPerDay": [0.32, 0.23, 0.45, 1.61, 5.36, 7.51, 7.3, 6.71, 6.84, 7.19, 3.38, 1.09],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=10.8231&longitude=106.6297&start=1991&end=2020&format=JSON"
+  },
+  "shanghai": {
+    "latitude": 31.2304,
+    "longitude": 121.4737,
+    "temperatureC": [4.53, 6.05, 9.79, 15.2, 20.64, 24.42, 28.27, 28.39, 24.56, 19.26, 13.55, 7.04],
+    "precipitationMmPerDay": [2.08, 2.33, 3.06, 2.84, 3.16, 6.5, 4.43, 5.19, 3.89, 2.24, 2.02, 1.43],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=31.2304&longitude=121.4737&start=1991&end=2020&format=JSON"
+  },
+  "seoul": {
+    "latitude": 37.5665,
+    "longitude": 126.978,
+    "temperatureC": [-3.21, -1.01, 3.62, 9.74, 15.6, 20.6, 23.97, 24.76, 20.21, 13.72, 6.4, -0.68],
+    "precipitationMmPerDay": [0.67, 1.08, 1.31, 2.32, 2.98, 4.16, 10.73, 8.99, 4.61, 1.79, 1.62, 0.79],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=37.5665&longitude=126.978&start=1991&end=2020&format=JSON"
+  },
+  "tokyo": {
+    "latitude": 35.6762,
+    "longitude": 139.6503,
+    "temperatureC": [2.33, 3.21, 6.75, 12.01, 16.93, 20.66, 24.57, 25.64, 22, 16.07, 10.41, 4.9],
+    "precipitationMmPerDay": [2.02, 2.19, 3.83, 4.26, 4.45, 6.01, 5.89, 4.73, 7.15, 6.51, 3.07, 1.87],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=35.6762&longitude=139.6503&start=1991&end=2020&format=JSON"
+  },
+  "sydney": {
+    "latitude": -33.8688,
+    "longitude": 151.2093,
+    "temperatureC": [22.69, 22.65, 21.6, 19.55, 17.05, 14.86, 13.83, 14.36, 16.26, 18.1, 19.57, 21.22],
+    "precipitationMmPerDay": [2.79, 4.36, 3.13, 2.28, 2.04, 2.97, 1.6, 1.75, 1.68, 2.04, 2.75, 2.43],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-33.8688&longitude=151.2093&start=1991&end=2020&format=JSON"
+  },
+  "auckland": {
+    "latitude": -36.8509,
+    "longitude": 174.7645,
+    "temperatureC": [19.73, 20.34, 18.92, 16.83, 14.61, 12.49, 11.43, 11.61, 12.77, 14.17, 15.87, 18.13],
+    "precipitationMmPerDay": [1.82, 2.13, 2.24, 2.94, 3.26, 3.27, 3.73, 3.31, 2.8, 2.48, 1.94, 2.42],
+    "sourceUrl": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M%2CPRECTOTCORR&community=AG&latitude=-36.8509&longitude=174.7645&start=1991&end=2020&format=JSON"
+  }
+}
