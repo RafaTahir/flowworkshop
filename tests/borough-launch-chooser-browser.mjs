@@ -1,14 +1,16 @@
-/** Follow home, finance and reviewed voice choices into a borough's downloadable investing plan. */
+/** Follow the globe, New York guide, finance and reviewed voice choices into a borough's downloadable investing plan. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const timeout = Number(process.env.FLOW_BROWSER_TIMEOUT) || 30_000;
+const newYorkGuide = '/cities/new-york';
 const finance = '/#/entry/new-york?industry=52';
 const picker = '/#/markets/new-york';
 const chooser = '/nyc/investing/launch-plans';
-const homeLaunchLabel = 'Get a halal investing launch plan';
+const guideLaunchLabel = 'Get a halal investing launch plan';
 const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island'];
 const paths = Object.fromEntries(boroughs.map(name => [name, chooser + '/' + name.toLowerCase().replace(' ', '-')]));
 const browser = await chromium.launch({
@@ -74,9 +76,27 @@ async function downloadQueens(page, trigger, activate) {
 }
 
 async function fromHome(page, { mobile, hydrated }) {
+  const activate = async control => {
+    if (mobile) return control.tap();
+    await tabTo(page, control);
+    await page.keyboard.press('Enter');
+  };
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  if (hydrated) await page.locator('#fe-home-title').waitFor();
-  const launch = page.getByRole('link', { name: homeLaunchLabel, exact: true });
+  const home = page.getByRole('heading', { name: 'Choose a city', exact: true });
+  await home.waitFor();
+  if (hydrated) {
+    await page.locator('#gl-world .canvas-globe').waitFor();
+    await activate(page.locator('#gl-cities > summary').filter({ hasText: 'Browse cities' }));
+  }
+  // With JavaScript disabled the full directory is already visible under the globe poster.
+  const directory = page.getByRole('navigation', { name: hydrated ? 'City guides' : 'Browse cities', exact: true });
+  const newYork = directory.getByRole('link', { name: 'New York City', exact: true });
+  await newYork.waitFor();
+  assert.equal(await newYork.getAttribute('href'), newYorkGuide);
+  await activate(newYork);
+  await page.waitForURL(origin + newYorkGuide);
+  if (hydrated) await page.locator('.city-report-opener').waitFor();
+  const launch = page.getByRole('link', { name: guideLaunchLabel, exact: true });
   await launch.waitFor();
   assert.equal(await launch.getAttribute('href'), chooser);
   if (mobile) {
@@ -86,13 +106,8 @@ async function fromHome(page, { mobile, hydrated }) {
       return { left, right, top, bottom, hittable: link.contains(hit) };
     });
     assert.ok(bounds.left >= 0 && bounds.right <= 320 && bounds.top >= 0 && bounds.bottom <= 844 && bounds.hittable,
-      'The first-screen link must be fully visible and tappable at 320×844: ' + JSON.stringify(bounds));
+      'The New York guide launch link must be visible and tappable at 320×844: ' + JSON.stringify(bounds));
   }
-  const activate = async control => {
-    if (mobile) return control.tap();
-    await tabTo(page, control);
-    await page.keyboard.press('Enter');
-  };
   await activate(launch);
   await page.waitForURL(origin + chooser);
   const nav = page.getByRole('navigation', { name: hydrated ? 'Borough launch plans' : 'Borough plans', exact: true });
@@ -105,10 +120,16 @@ async function fromHome(page, { mobile, hydrated }) {
   const download = hydrated ? button(page, 'Download plan') : page.getByRole('link', { name: 'Download the unfilled Queens plan', exact: true });
   await downloadQueens(page, download, activate);
   await page.goBack();
+  await page.waitForURL(origin + chooser);
   await queens.waitFor();
   await page.goBack();
-  await page.waitForURL(origin + '/');
+  await page.waitForURL(origin + newYorkGuide);
   await launch.waitFor();
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+  await home.waitFor();
+  await newYork.waitFor();
+  if (hydrated) await page.waitForFunction(() => document.activeElement?.matches('nav a[data-city="new-york"]'));
 }
 
 async function pickerVoice(page, activate) {
@@ -162,7 +183,12 @@ async function exercise(width) {
   });
   try {
     await context.addInitScript(() => {
-      // This fixture supplies only a local recognizer and a synthetic transcript.
+      // Exercise the site's canvas fallback without depending on a WebGL driver.
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type.includes('webgl') ? null : getContext.call(this, type, ...args);
+      };
+      // Supply only a local recognizer and a synthetic transcript for voice review.
       window.SpeechRecognition = class {
         processLocally = false;
         static async available({ processLocally }) {
@@ -177,7 +203,7 @@ async function exercise(width) {
       };
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(30_000);
+    page.setDefaultTimeout(timeout);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const activate = control => mobile ? control.tap() : control.press('Enter');
@@ -229,7 +255,7 @@ async function exercise(width) {
       await expectPlan(page, 'Queens');
     }
     assert.deepEqual(errors, []);
-    console.log(width + 'px ' + (mobile ? 'touch' : 'keyboard') + ' passed Home → Queens → six-task download, finance handoff, borough links, Back and reviewed voice.');
+    console.log(width + 'px ' + (mobile ? 'touch' : 'keyboard') + ' passed globe → New York → Queens → six-task download, finance handoff, borough links, Back and reviewed voice.');
   } finally {
     await context.close();
   }
@@ -241,8 +267,9 @@ try {
   const native = await browser.newContext({ javaScriptEnabled: false, isMobile: true, hasTouch: true,
     viewport: { width: 320, height: 844 }, serviceWorkers: 'block', acceptDownloads: true });
   try {
+    native.setDefaultTimeout(timeout);
     await fromHome(await native.newPage(), { mobile: true, hydrated: false });
-    console.log('320px JavaScript-disabled Home → Queens → native plan file and Back passed.');
+    console.log('320px JavaScript-disabled globe → New York → Queens → native plan file and Back passed.');
   } finally {
     await native.close();
   }
