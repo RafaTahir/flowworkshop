@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, FileSpreadsheet, FileText, Link2 } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, FileSpreadsheet, FileText, Link2 } from 'lucide-react';
 import { cityHubPath } from '../../data/cityReleases';
 import { downloadFile } from '../../lib/downloadText';
 import { MarketChart, SpendingReading } from '../cities/MarketBriefing';
@@ -9,14 +9,15 @@ import {
   type ComparisonCity, type ComparisonTopic, type ResearchComparison,
 } from './comparisonResearch';
 import { marketWorkbookPricingPath, type MarketWorkbookPair } from './offer';
+import { guideFromComparison } from './comparisonLinks';
 
-function CityFindings({ city }: { city: ComparisonCity }) {
+function CityFindings({ city, topic }: { city: ComparisonCity; topic: ComparisonTopic }) {
   const { id, name, focus, series, finding, rivals, pilot, sources } = city;
   const titleId = 'comparison-' + id;
-  return <article aria-label={name} className="comparison-city">
+  return <article aria-label={name} className="comparison-city" id={'findings-' + id} tabIndex={-1}>
     <div className="comparison-name">
       <h3>{name}</h3>
-      <a href={cityHubPath(id)} aria-label={'Open ' + name + ' guide'}>Guide <ArrowUpRight size={15} /></a>
+      <a href={guideFromComparison(id, topic)} aria-label={'Open ' + name + ' guide'}>Guide <ArrowUpRight size={15} /></a>
     </div>
     {focus && <p className="comparison-focus">{focus}</p>}
     {series && <>
@@ -133,14 +134,21 @@ interface ComparisonProps {
 export default function ResearchComparisonView({ pair, topic, onTopic }: ComparisonProps) {
   const comparison = comparisonResearch(pair, topic);
   return <section className="comparison" id="comparison" aria-labelledby="preview-title">
-    <div className="section-head"><h2 id="preview-title">Compare the evidence</h2></div>
+    <div className="section-head">
+      <h2 id="preview-title" tabIndex={-1} aria-label={'Compare ' + comparison.cities.map(city => city.name).join(' and ')}>
+        {comparison.cities.map(({ id, name }) =>
+          <a key={id} href={'#findings-' + id}>{name}<ArrowDown size={17} aria-hidden="true"/></a>
+        )}
+      </h2>
+      <a className="city-link" href="#city-pair">Change cities</a>
+    </div>
     <div className="topics" role="group" aria-label="Comparison topic">
       {comparisonTopics.map(({ key, label }) => <button type="button" key={key}
         aria-pressed={topic === key} onClick={() => onTopic(key)}>{label}</button>)}
     </div>
     <p className="small comparison-context" aria-live="polite">{comparison.note}</p>
     <div className="evidence-pair">
-      {comparison.cities.map(city => <CityFindings key={city.id + topic} city={city} />)}
+      {comparison.cities.map(city => <CityFindings key={city.id + topic} city={city} topic={topic} />)}
     </div>
     <ComparisonActions key={pair.first + '/' + pair.second + '/' + topic} pair={pair} comparison={comparison} />
   </section>;

@@ -7,7 +7,9 @@ import {
 import { marketTopics } from './evidence/index.ts';
 import { CityAtlas } from './CityAtlas.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
-import { MarketBriefing } from './MarketBriefing.ts';
+import { CompareTopic, MarketBriefing } from './MarketBriefing.ts';
+import type { ReleasedCityId } from '../../data/cityReleases.ts';
+import { marketWorkbookOffer } from '../commerce/offer.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
@@ -42,7 +44,7 @@ function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: stri
   );
 }
 
-function MarketTopics({ market, onClick }: { market: CityMarketEvidence; onClick?: MouseEventHandler<HTMLDivElement> }) {
+function MarketTopics({ city, market, onClick }: { city: ReleasedCityId; market: CityMarketEvidence; onClick?: MouseEventHandler<HTMLDivElement> }) {
   const icons = { demand: TrendingUp, competitors: Store, regulations: Landmark, demographics: UsersRound };
   return el('div', { className: 'city-market-topics', onClick },
     marketTopics.map(({ key, label }) => el('details', { key, className: 'city-market-topic', 'data-topic': key },
@@ -59,6 +61,7 @@ function MarketTopics({ market, onClick }: { market: CityMarketEvidence; onClick
           sourceLinks(finding.sources),
         ),
       )),
+      (key === 'regulations' || key === 'demographics') && el(CompareTopic, { city, topic: key }),
     )),
   );
 }
@@ -121,7 +124,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       [market, cityAtlasSection, ...cityHubSections.slice(1)].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
     ),
     el('div', { className: 'city-hub-body' },
-      el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { market: page.market, onClick: onMarketClick }) }),
+      el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { city: guide.id, market: page.market, onClick: onMarketClick }) }),
       el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),
       section(priorities, el('div', { className: 'city-hub-disclosures' },
         guide.research && el('div', { className: 'city-hub-evidence' },
@@ -156,10 +159,10 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
         ),
         starter && el('a', { className: 'city-hub-inline-link', href: starter.path, download: starter.filename }, starter.label),
         el(CitySectionExport, { section: 'plan', label: 'Export 90-day plan' }),
-        el('a', { className: 'city-hub-workbook', href: '/pricing?city=' + guide.id },
+        el('a', { className: 'city-hub-workbook', href: marketWorkbookOffer.path + '?city=' + guide.id + '#plans' },
           el(BookOpen, { size: 18, 'aria-hidden': true }),
-          el('span', null, 'Compare two cities in the Market Decision Workbook'),
-          el('small', null, 'US$39 once'),
+          el('span', null, 'Preview the ' + marketWorkbookOffer.name),
+          el('small', null, marketWorkbookOffer.priceLabel + ' once per city pair'),
         ),
       ),
       section(overview,

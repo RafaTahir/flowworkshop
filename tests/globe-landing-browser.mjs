@@ -37,7 +37,10 @@ try {
     // The static header is replaced during startup. Measure the interactive header after that swap.
     await page.locator('a.gl-pricing').waitFor();
     const pricing = link(page, 'Pricing');
-    assert.equal(await pricing.getAttribute('href'), '/pricing');
+    assert.equal(await pricing.getAttribute('href'), '/pricing#plans');
+    const compare = link(page, 'Compare cities');
+    assert.equal(await compare.getAttribute('href'), '/pricing');
+    assert.ok(await compare.evaluate(el => el.offsetHeight >= 44 && el.getBoundingClientRect().right <= innerWidth));
     assert.equal(await pricing.evaluate(anchor => {
       const { x, y, width, height } = anchor.getBoundingClientRect();
       return x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && height >= 44
@@ -153,10 +156,12 @@ try {
     await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
     const cities = page.getByRole('navigation', { name: 'Browse cities', exact: true }).getByRole('link');
     assert.ok(await link(page, 'Pricing').evaluate(el => el.offsetHeight >= 44));
+    assert.equal(await link(page, 'Compare cities').getAttribute('href'), '/pricing');
     assert.deepEqual(await cities.evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await link(page, 'Pricing').press('Enter');
-    await page.waitForURL(base + '/pricing');
+    await page.waitForURL(base + '/pricing#plans');
+    await page.locator('#plans').waitFor();
     console.log('Native phone directory lists all city guides and its Pricing link works with JavaScript disabled.');
   } finally { await native.close(); }
 } finally { await browser.close(); }

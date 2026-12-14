@@ -20,6 +20,14 @@ function pairFromAddress(): Pair {
   return readMarketWorkbookPair(first, params.get('compare')) ?? { first, second: first === 'london' ? 'new-york' : 'london' };
 }
 
+type Picker = keyof Pair | 'fromGuide' | null;
+
+function initialPicker(): Picker {
+  const query = new URLSearchParams(location.search);
+  if (location.hash !== '#choose-city' || query.has('compare') || query.has('session_id') || query.has('checkout')) return null;
+  return isReleasedCity(query.get('city') ?? '') ? 'fromGuide' : null;
+}
+
 function CityCard({ id, onChoose }: { id: ReleasedCityId; onChoose: () => void }) {
   const city = cities.get(id)!;
   return <button className="city-photo" type="button" onClick={onChoose} aria-label={`Change ${city.name}`} aria-haspopup="dialog">
@@ -30,7 +38,7 @@ function CityCard({ id, onChoose }: { id: ReleasedCityId; onChoose: () => void }
 }
 
 function CityPicker({ id, excluded, topic, onChoose, onClose }: {
-  id: ReleasedCityId; excluded: ReleasedCityId; topic: ComparisonTopic;
+  id: ReleasedCityId | null; excluded: ReleasedCityId; topic: ComparisonTopic;
   onChoose: (id: ReleasedCityId) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -182,7 +190,7 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
 
 export default function Pricing() {
   const [pair, setPair] = useState(pairFromAddress);
-  const [picker, setPicker] = useState<keyof Pair | null>(null);
+  const [picker, setPicker] = useState<Picker>(initialPicker);
   const [params, setParams] = useState(() => new URLSearchParams(location.search));
   const session = params.get('session_id');
   const cancelled = params.get('checkout') === 'cancelled';
@@ -197,6 +205,7 @@ export default function Pricing() {
   }, []);
   function selectTopic(key: ComparisonTopic) {
     const url = new URL(location.href);
+    url.hash = '';
     url.searchParams.set('topic', key);
     history.replaceState(null, '', url);
     setParams(url.searchParams);
@@ -204,20 +213,28 @@ export default function Pricing() {
   const returnRef = useRef<HTMLElement>(null);
   useEffect(() => {
     // The receipt opens where the file can be collected, also on a narrow screen.
-    if (session || cancelled) {
-      returnRef.current?.scrollIntoView({block: 'start'});
-      returnRef.current?.focus({preventScroll:true});
-    }
+    const target = session || cancelled ? returnRef.current : location.hash === '#plans' ? document.getElementById('plans') : null;
+    target?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: true });
   }, [cancelled, session]);
   useEffect(() => {
-    function restore() { setPair(pairFromAddress()); setParams(new URLSearchParams(location.search)); setPicker(null); }
+    function restore() { setPair(pairFromAddress()); setParams(new URLSearchParams(location.search)); setPicker(initialPicker()); }
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, []);
-  function choose(id: ReleasedCityId) {
+  function finishPicker(id?: ReleasedCityId) {
     if (!picker) return;
-    const next = { ...pair, [picker]: id };
-    selectPair(next); setPicker(null);
+    if (id) selectPair({ ...pair, [picker === 'fromGuide' ? 'second' : picker]: id });
+    setPicker(null);
+    if (picker === 'fromGuide') {
+      // The guide opened a fresh page, so there is no local trigger to restore.
+      if (!id) history.replaceState(null, '', location.pathname + location.search);
+      requestAnimationFrame(() => {
+        const target = document.querySelector<HTMLElement>(id ? '#preview-title' : '.photo-pair button:last-child');
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: id ? 'start' : 'nearest' });
+      });
+    }
   }
   return <div className="studio">
     <a className="skip" href="#plans">Skip to pricing</a>
@@ -226,15 +243,15 @@ export default function Pricing() {
       <section className="intro" aria-labelledby="pricing-title">
         <div className="intro-copy"><p className="eyebrow">City comparison</p>
           <h1 id="pricing-title">Choose your<br /><em>next market.</em></h1>
-          <p>Pick two cities and a topic. Take the research with you as a PDF or an editable Excel file.</p>
+          <p>Compare any two cities for free. Choose a topic, then download the research as a PDF or an editable Excel file.</p>
           <a href="#plans" className="intro-link">See pricing <ArrowRight size={16} /></a>
         </div>
-        <div className="pair-picker"><div className="pair-heading"><h2>Your city pair</h2><span>Tap a city to change it</span></div>
+        <div className="pair-picker" id="city-pair" tabIndex={-1}><div className="pair-heading"><h2>Your city pair</h2><span>Tap a city to change it</span></div>
           <div className="photo-pair"><CityCard id={pair.first} onChoose={() => setPicker('first')} /><CityCard id={pair.second} onChoose={() => setPicker('second')} /></div>
         </div>
       </section>
       <ResearchComparisonView pair={pair} topic={topic} onTopic={selectTopic} />
-      <section className="plans" id="plans" aria-labelledby="plans-heading">
+      <section className="plans" id="plans" tabIndex={-1} aria-labelledby="plans-heading">
         <div className="section-head"><h2 id="plans-heading">Pricing</h2></div>
         <div className="plan-grid">
           <article className="plan free"><h3>City explorer</h3><p className="price">Free</p><p>Explore all 24 markets at your own pace.</p>
@@ -249,6 +266,6 @@ export default function Pricing() {
       </section>
       <footer><a href={samplePath} download><ArrowDownToLine size={15} />Sample evidence sheet · New York City and London</a><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
     </main>
-    {picker && <CityPicker id={pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={choose} onClose={() => setPicker(null)} />}
+    {picker && <CityPicker id={picker === 'fromGuide' ? null : pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={finishPicker} onClose={() => finishPicker()} />}
   </div>;
 }
