@@ -78,10 +78,12 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       const view = city ? { lat: city.lat, lng: city.lng, altitude: .68 } : globeRegionView(activeRegion);
       globe.current?.pointOfView(view, duration());
     };
-    Promise.all([import('globe.gl'), fetch('/globe/countries.json', { signal: abort.signal }).then(response => {
-      if (!response.ok) throw new Error('Geography unavailable');
-      return response.json();
-    })]).then(([{ default: Globe }, countries]) => {
+    // Borders are optional. A slow map request must not block the Earth or its city links.
+    const borders = fetch('/globe/countries.json', { signal: abort.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => Array.isArray(data?.features) ? data.features : [])
+      .catch(() => []);
+    import('globe.gl').then(({ default: Globe }) => {
       if (disposed) return;
       const world = new Globe(element, { animateIn: !reducedMotion.current, rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' } });
       const guide = latest.current.navigation;
@@ -91,7 +93,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
         : GLOBE_CITIES;
       world.width(element.clientWidth).height(element.clientHeight)
         .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
-        .polygonsData(countries.features).polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
+        .polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
         .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => !guide && seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
         .htmlElementsData([...cities]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
         .htmlTransitionDuration(0).htmlElement(data => {
@@ -132,6 +134,11 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
         // The library otherwise keeps writing its flight tween over a user's drag.
         world.pointOfView(world.pointOfView(), 0);
         latest.current.onInteract();
+      });
+      // On the landing page the interactive markers are HTML links, outside WebGL.
+      if (guide) world.enablePointerInteraction(false);
+      void borders.then(features => {
+        if (features.length && !disposed && globe.current === world) world.polygonsData(features);
       });
       world.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
       if (guide) markerLabels = globeMarkerLabels(element, () => 2.1 / world.pointOfView().altitude);

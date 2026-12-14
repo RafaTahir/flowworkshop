@@ -34,6 +34,8 @@ try {
   try {
     const page = await mobile.newPage(); page.setDefaultTimeout(45_000);
     await page.goto(base, { waitUntil: 'commit' }); await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
+    // The static header is replaced during startup. Measure the interactive header after that swap.
+    await page.locator('a.gl-pricing').waitFor();
     const pricing = link(page, 'Pricing');
     assert.equal(await pricing.getAttribute('href'), '/pricing');
     assert.equal(await pricing.evaluate(anchor => {
@@ -150,6 +152,7 @@ try {
     await page.goto(base);
     await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
     const cities = page.getByRole('navigation', { name: 'Browse cities', exact: true }).getByRole('link');
+    assert.ok(await link(page, 'Pricing').evaluate(el => el.offsetHeight >= 44));
     assert.deepEqual(await cities.evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await link(page, 'Pricing').press('Enter');
