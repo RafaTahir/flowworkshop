@@ -1041,11 +1041,13 @@ export function nycResearchHtml(): Plugin {
     if (path.endsWith('.txt') && !path.startsWith('/cities/')) companionPdfs.set(path.replace(/\.txt$/, '.pdf'), file.source);
   }
   const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
+  const industryPdfs = new Map<string, NYCSectorBrief>();
   const investingFiles = new Map<string, { contentType: string; render: () => Promise<Uint8Array> }>();
   for (const page of nycResearchPages) {
     if (!page.industrySheets || !page.jobsTrend) continue;
     const brief = getNYCSectorBrief(page.jobsTrend.sector);
     if (!brief) throw new Error('Missing industry workbook data for ' + page.path);
+    industryPdfs.set(industryPdfFile(brief.code).url, brief);
     for (const { url, measure } of page.industrySheets) {
       investingFiles.set(url, {
         contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1145,6 +1147,11 @@ export function nycResearchHtml(): Plugin {
   const fieldNotes = new Map(boroughGeography.flatMap(({ id }) => atlasLayers.map(layer =>
     [boroughNoteDownload(id, layer).path.replace(/\.txt$/, '.pdf'), { id, layer }] as const)));
   async function renderResearchPdf(path: string, source: string) {
+    const industry = industryPdfs.get(path);
+    if (industry) {
+      const { industryBriefPdf } = await import('../src/features/nyc/industryBriefPdf.ts');
+      return industryBriefPdf(industry);
+    }
     if (path === atlasDownload.path.replace(/\.txt$/, '.pdf')) {
       const { atlasMarketPdf } = await import('../src/features/nyc/atlasMarketPdf.ts');
       return atlasMarketPdf();

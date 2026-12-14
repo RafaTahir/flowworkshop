@@ -1050,6 +1050,20 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const workbooks = new Map(output.filter(file => file.fileName.startsWith('nyc/industries/') && file.fileName.endsWith('.xlsx'))
       .map(file => ['/' + file.fileName, file.source]));
     assert.equal(workbooks.size, 77);
+    for (const { path, content } of sectorBriefs) {
+      const filename = path.slice(1).replace(/\.txt$/, '.pdf');
+      const pdf = Buffer.from(output.find(file => file.fileName === filename).source).toString('latin1');
+      const pages = [...pdf.matchAll(/(\d+) 0 obj\s*<<\s*\/Type \/Page\b([\s\S]+?)endobj/g)];
+      const destinations = [...pages[0][2].matchAll(/\/Dest \[(\d+) 0 R \/XYZ /g)];
+      const chapters = filename.includes('/92/') ? 6 : filename.includes('/55/') ? 7 : 8;
+      assert.equal(destinations.length, chapters, filename);
+      // Each chapter before the source directory fits on one page, including the longest NAICS name.
+      assert.deepEqual(destinations.map(d => d[1]), pages.slice(0, chapters).map(p => p[1]), filename);
+      for (const url of new Set(content.match(/https?:\/\/\S+/g))) {
+        const escaped = url.replace(/[()\\]/g, char => '\\' + char);
+        assert.ok(pdf.includes('/URI (' + escaped + ')'), filename + ' missing ' + url);
+      }
+    }
     for (const page of nycResearchPages) for (const file of page.industrySheets ?? []) {
       assert.equal(Buffer.from(workbooks.get(file.url)).subarray(0, 2).toString(), 'PK');
       assert.ok(documents.get(page.path.slice(1) + '/index.html').includes(`href="${file.url}" download="${file.download}"`));
