@@ -92,6 +92,8 @@ try {
   await fullBook.xlsx.load(await fileFrom(page, () => xlsx.tap(), xlsxName));
   for (const name of ['Opportunity', 'Local evidence', 'Industries', '90-day plan']) assert.ok(fullBook.getWorksheet(name));
   assert.ok(fullBook.getWorksheet('Opportunity').getCell('E6').formula.includes('D6/C6'));
+  assert.equal(fullBook.getWorksheet('Opportunity').getCell('F5').text, 'Occupied nights');
+  assert.match(fullBook.getWorksheet('Opportunity').getCell('E14').formula, /D14\/C14/);
   assert.equal(await directSave.count(), 0);
   assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
   await dialog.getByRole('button', { name: 'Close download options' }).tap();

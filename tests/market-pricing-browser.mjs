@@ -45,6 +45,19 @@ try {
     await workbook.xlsx.load(await readFile(await excel.path()));
     assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Comparison', 'Nairobi', 'Tokyo', 'Sources']);
     assert.equal(workbook.getWorksheet('Tokyo').getCell('B6').value, marketSignals.tokyo.spending.points[0].value);
+    await page.getByRole('button', { name: 'Pilot ideas', exact: true }).click();
+    await page.getByText(/Excel includes a results tab for each city/).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const [pilot] = await Promise.all([
+      page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel' }).click(),
+    ]);
+    assert.equal(pilot.suggestedFilename(), 'flow-nairobi-tokyo-opportunity.xlsx');
+    const pilotBook = new ExcelJS.Workbook();
+    await pilotBook.xlsx.load(await readFile(await pilot.path()));
+    assert.deepEqual(pilotBook.worksheets.map(sheet => sheet.name), ['Pilot ideas', 'Nairobi', 'Tokyo', 'Sources']);
+    assert.match(pilotBook.getWorksheet('Nairobi').getCell('A2').value, /KES$/);
+    assert.match(pilotBook.getWorksheet('Tokyo').getCell('A2').value, /JPY$/);
+    assert.match(pilotBook.getWorksheet('Tokyo').getCell('E15').formula, /D15\/C15/);
     await page.getByRole('button', { name: 'Demographics', exact: true }).click();
     const [pdf] = await Promise.all([
       page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click(),

@@ -1,4 +1,4 @@
-import type { FillPattern } from 'exceljs';
+import type { FillPattern, Worksheet } from 'exceljs';
 import { downloadFile } from './downloadText.ts';
 
 export type WorkbookValue = string | number | null | { formula: string; result?: number | string } | { text: string; hyperlink: string };
@@ -15,6 +15,9 @@ export type SelectionSheet = {
   editableColumns?: number[];
   choices?: Record<number, readonly string[]>;
   widths?: number[];
+  headerHeight?: number;
+  /** A read-only summary below the filter, using the same columns, rate bar and number formats. */
+  summary?: { title: string; description: string; columns: string[]; rows: WorkbookValue[][] };
   numberFormats?: (string | undefined)[];
   /** Format a row of comparable measures after the leftmost label. */
   measureFormats?: (string | undefined)[];
@@ -23,6 +26,7 @@ export type SelectionSheet = {
 };
 export type SelectionWorkbook = { title: string; subtitle: string; sheets: SelectionSheet[] };
 export const selectionFirstDataRow = 6;
+export const summaryFirstDataRow = (inputRows: number) => selectionFirstDataRow + inputRows + 4;
 
 const colors = { ink: 'FF17382E', gold: 'FFB29250', pale: 'FFF6F2E8', mint: 'FFE3F0E5', paper: 'FFFFFDF7', input: 'FFFFF1CC', link: 'FF21624F' };
 const fill = (argb: string): FillPattern => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
@@ -31,6 +35,53 @@ function displayed(value: WorkbookValue | undefined) {
   if (value == null) return '';
   if (typeof value !== 'object') return String(value);
   return 'text' in value ? value.text : String(value.result ?? '');
+}
+
+function rateBar(priority: number, argb: string) {
+  return {
+    type: 'dataBar' as const, priority, gradient: false, minLength: 0, maxLength: 100,
+    color: { argb }, cfvo: [{ type: 'num' as const, value: 0 }, { type: 'num' as const, value: 1 }],
+  };
+}
+
+function renderSummary(sheet: Worksheet, data: SelectionSheet, headerHeight: number) {
+  if (!data.summary) return;
+  const { columns, title, description, rows } = data.summary;
+  const start = summaryFirstDataRow(data.rows.length);
+  for (const [i, line] of [title, description].entries()) {
+    const row = sheet.getRow(start - 3 + i);
+    sheet.mergeCells(row.number, 1, row.number, columns.length);
+    const cell = row.getCell(1);
+    cell.value = line;
+    cell.fill = fill(i ? colors.pale : colors.ink);
+    cell.font = { name: 'Aptos', size: i ? 11 : 15, bold: !i, color: { argb: i ? colors.ink : 'FFFFFFFF' } };
+    cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+    row.height = i ? 42 : 34;
+  }
+  const heading = sheet.getRow(start - 1);
+  heading.height = headerHeight;
+  heading.values = columns;
+  heading.eachCell((cell, index) => { cell.style = sheet.getCell(5, index).style; });
+  rows.forEach((values, i) => {
+    const row = sheet.getRow(start + i);
+    row.height = 42;
+    row.values = values;
+    row.eachCell((cell, column) => {
+      const isRate = column - 1 === data.barColumn;
+      cell.font = { name: 'Aptos', size: isRate ? 13 : 11, bold: column < 3 || isRate, color: { argb: colors.ink } };
+      cell.fill = fill(i % 2 ? colors.pale : colors.mint);
+      cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+      const format = data.numberFormats?.[column - 1];
+      if (format) cell.numFmt = format;
+    });
+  });
+  if (data.barColumn !== undefined) {
+    const col = sheet.getColumn(data.barColumn + 1).letter;
+    sheet.addConditionalFormatting({
+      ref: col + start + ':' + col + (start + rows.length - 1),
+      rules: [rateBar(2, 'FF88C8AD')],
+    });
+  }
 }
 
 export async function buildSelectionWorkbook(report: SelectionWorkbook) {
@@ -65,7 +116,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
     sheet.getRow(4).height = 6;
     const header = sheet.getRow(5);
     header.values = data.columns;
-    header.height = 32;
+    header.height = data.headerHeight ?? 32;
     header.eachCell(cell => {
       cell.font = { name: 'Aptos', size: 10, color: { argb: 'FFFFFFFF' }, bold: true };
       cell.fill = fill(colors.ink);
@@ -108,13 +159,9 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         // Keep rate bars on their specific measures. Dollar costs have no percentage scale.
         for (const [index, rateRow] of data.rateRows.entries()) {
           const row = selectionFirstDataRow + rateRow;
-          const rule = {
-            type: 'dataBar' as const, priority: index + 1, gradient: false, minLength: 0, maxLength: 100,
-            color: { argb: 'FFA9D8BF' }, cfvo: [{ type: 'num' as const, value: 0 }, { type: 'num' as const, value: 1 }],
-          };
           sheet.addConditionalFormatting({
             ref: 'B' + row + ':' + sheet.getColumn(widths.length).letter + row,
-            rules: [rule],
+            rules: [rateBar(index + 1, 'FFA9D8BF')],
           });
         }
       } else {
@@ -132,6 +179,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         sheet.addConditionalFormatting({ ref: col + selectionFirstDataRow + ':' + col + last, rules: [rule] });
       }
     }
+    if (data.summary) renderSummary(sheet, data, header.height);
   }
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }

@@ -173,7 +173,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
             <FileSpreadsheet size={17} aria-hidden="true" /> Download Excel
           </button>
         </div>
-        <p className="city-report-help">Share a PDF or edit the gold cells in Excel.{selected.includes('opportunity') && ' Opportunity calculates conversion.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
+        <p className="city-report-help">Share a PDF or edit the gold cells in Excel.{selected.includes('opportunity') && ' Opportunity compares sales and costs for two offers.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
         <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
           {retry && <a href={retry.url} download={names[retry.format]}>Save selected {retry.format === 'pdf' ? 'PDF' : 'Excel file'} again</a>}

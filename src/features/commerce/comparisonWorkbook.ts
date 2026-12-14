@@ -1,5 +1,6 @@
 import type { SelectionSheet, SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { addSpendingCalculation } from '../cities/spendingWorkbook.ts';
+import { pilotResultSheet } from '../cities/pilotResultSheet.ts';
 import type { ResearchComparison } from './comparisonResearch.ts';
 
 export function comparisonWorkbook({ topic, cities, label, note }: ResearchComparison): SelectionWorkbook {
@@ -9,11 +10,13 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
     sheets.push({
       name: 'Pilot ideas',
       title: 'What to test',
+      description: 'Open each city tab to record results. Compare offers within a city. Each tab uses local units and currency.',
       columns: ['City', 'Featured market', 'Hypothesis', 'First test', 'Your results'],
       widths: [21, 27, 41, 52, 30],
       editableColumns: [4],
       rows: cities.map(({ name, focus, pilot }) => [name, focus!, pilot!.hypothesis, pilot!.test, null]),
     });
+    for (const city of cities) sheets.push(pilotResultSheet(city.id, city.name));
   } else if (topic === 'demographics') {
     const population = cities[0].series!;
     sheets.push({
