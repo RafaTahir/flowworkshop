@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BookOpen } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import CityBuying from './CityBuying';
-import { bankAccessReport, isResearchTopic, researchSources, researchTopics, resourceNotes, type ResearchTopic } from './researchSources';
+import { bankAccessReport, isResearchTopic, researchChecked, researchSources, researchTopics, resourceNotes, type ResearchTopic } from './researchSources';
 import './resources.css';
 
 function BankAccess() {
@@ -57,7 +57,7 @@ export default function ResearchLibrary({ selected }: { selected: string | null 
       <a href="#/nyc/sources" aria-current={!topic ? 'page' : undefined}>All topics</a>
       {(Object.entries(researchTopics) as [ResearchTopic, string][]).map(([key, label]) => <a key={key} href={'#/nyc/sources?topic=' + key} aria-current={topic === key ? 'page' : undefined}>{label}</a>)}
     </nav>
-    <p className="fr-count" role="status">{selected && !topic && 'Unknown topic. Showing all sources. '}{rows.length} sources · Checked December 3, 2026{feedback && feedback.topic === topic && ' · ' + feedback.message}</p>
+    <p className="fr-count" role="status">{selected && !topic && 'Unknown topic. Showing all sources. '}{rows.length} sources · Checked {researchChecked}{feedback && feedback.topic === topic && ' · ' + feedback.message}</p>
     {topic === 'households' && <BankAccess/>}
     {topic === 'buyers' && <CityBuying/>}
     <ul className="fr-list">{rows.map(row => <li key={row.url}>

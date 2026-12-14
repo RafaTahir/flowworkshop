@@ -1,5 +1,5 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
-import { bankAccessNotes, bankAccessReport } from '../nyc/bankAccess.ts';
+import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
@@ -39,6 +39,16 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       return [name, percent2021 / 100, percent / 100, change, households, null];
     }),
   };
+  const bankSurvey: SelectionSheet = {
+    name: 'US bank survey',
+    title: bankingExperience.title,
+    description: [bankingExperience.period + '.', bankingExperience.method, bankingExperience.limit].join(' '),
+    columns: ['US survey group', 'Weighted share', 'Adults in sample', 'Your notes'],
+    widths: [30, 30, 25, 48],
+    barColumn: 1, barMax: 1, editableColumns: [3],
+    numberFormats: [undefined, '0%', '#,##0'],
+    rows: bankingExperience.points.map(({ label, share, sample }) => [label, share / 100, sample, null]),
+  };
   const attribution = `Data released July 2, 2026. ${preferenceStudy.credit}`;
   const topics: SelectionSheet = {
     name: 'NY topics',
@@ -77,6 +87,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     rows: [
       ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
       ['Bank access · NYC DCWP, pp. 1–2', { text: bankAccessReport.title, hyperlink: bankAccessReport.url }],
+      ...bankingExperience.sources.map(source => [bankSurvey.name, { text: source.title, hyperlink: source.url }]),
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
       ...preferenceSources.map(source => ['NY topics and Product preferences', { text: source.title, hyperlink: source.url }]),
@@ -138,6 +149,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

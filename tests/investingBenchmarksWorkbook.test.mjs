@@ -7,7 +7,7 @@ import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBr
 import { investingBenchmarksWorkbook } from '../src/features/entry/investingBenchmarksWorkbook.ts';
 import { halalInvestingInterest, preferenceSources, productPreferences } from '../src/features/nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
-import { bankAccessReport, bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
+import { bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
 test('boroughs link to local plans and dated evidence, with household shares and margins in distinct units', async () => {
@@ -142,11 +142,29 @@ test('bank access uses percentage points and preserves the separately reported c
   }
 });
 
+test('national bank experiences retain weighted survey percentages, overlapping sample sizes and methodology', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
+  const survey = book.getWorksheet('US bank survey');
+  assert.match(survey.getCell('A3').text, /2022.*weighted.*Seven adults.*both samples.*NYC/);
+  assert.equal(survey.conditionalFormattings[0].ref, 'B6:B7');
+  assert.deepEqual(survey.getRow(6).values.slice(1), ['Muslim adults', .27, 814]);
+  assert.deepEqual(survey.getRow(7).values.slice(1), ['General public', .12, 1001]);
+  assert.equal(survey.getCell('B6').numFmt, '0%');
+  const text = benchmarkText().join('\n');
+  assert.match(text, /Muslim adults · 27% · Sample of 814 adults/);
+  assert.match(text, /General public · 12% · Sample of 1,001 adults/);
+  for (const source of [...bankingExperience.sources, bankAccessReport]) {
+    assert.ok(book.getWorksheet('Sources').getColumn(2).values.some(link => link?.hyperlink === source.url));
+    assert.ok(text.includes(source.url));
+  }
+});
+
 test('investing benchmark tabs keep event counts and company revenue separate with sourced annual changes', async () => {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
-    ['NYC boroughs', 'Bank access', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
+    ['NYC boroughs', 'Bank access', 'US bank survey', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
       'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {

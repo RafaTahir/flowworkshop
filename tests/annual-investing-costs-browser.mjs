@@ -218,6 +218,10 @@ async function checkPreferences(page, selector, workbook) {
   assert.equal(await table.getByRole('row').count(), 7);
   assert.equal(await banks.getByRole('link', { name: /Where Are the Unbanked/ }).count(), 1);
   const access = workbook.getWorksheet('Bank access');
+  const survey = banks.getByRole('table', { name: /Ever had difficulty/ });
+  assert.deepEqual(await survey.getByRole('rowheader').allTextContents(), ['Muslim adults', 'General public']);
+  assert.deepEqual(await survey.getByRole('cell').allTextContents(), ['27%', '814', '12%', '1,001']);
+  assert.equal(workbook.getWorksheet('US bank survey').getCell('C7').value, 1001);
   for (const [area, share, households, index] of [['Bronx', '13.5%', 72500, 6], ['Queens', '4.9%', 42600, 9], ['NYC', '7.0%', 238900, 12]]) {
     const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: area === 'NYC' ? /NYC|New York City/ : area }) });
     assert.deepEqual(await row.getByRole('cell').allTextContents(), [share, households.toLocaleString('en-US')]);

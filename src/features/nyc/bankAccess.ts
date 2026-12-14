@@ -30,3 +30,35 @@ export function bankAccessSummary(borough?: AtlasBoroughId) {
   const name = borough === 'bronx' ? 'the Bronx' : bankAccessReport.boroughs.find(area => area.id === borough)?.name ?? 'NYC';
   return 'In ' + name + ', an estimated ' + row.households.toLocaleString('en-US') + ' households (' + row.percent.toFixed(1) + '%) had no bank account in 2023, down from ' + row.percent2021.toFixed(1) + '% in 2021.';
 }
+
+// SSRS, pp. 3–4. Seven people in the general sample also enter the final Muslim sample.
+// The poll's weighted percentages cannot be converted into raw counts or NYC estimates.
+export const bankingExperience = {
+  title: 'Ever had difficulty with a U.S. financial institution',
+  scope: 'United States · Adults',
+  period: 'February 22–March 21, 2022',
+  points: [
+    { label: 'Muslim adults', share: 27, sample: 814 },
+    { label: 'General public', share: 12, sample: 1001 },
+  ],
+  examples: 'Examples include a denied account or a payment under investigation.',
+  method: 'SSRS weighted phone and web responses. Seven adults appear in both samples.',
+  limit: 'The survey measures reported experiences. It cannot establish why they happened, how common they are in NYC or who would pay for an app.',
+  sources: [
+    { title: 'ISPU · Banking While Muslim', url: 'https://ispu.org/research-areas/banking-while-muslim/' },
+    { title: 'SSRS · Poll methods, pp. 3–4', url: 'https://ispu.org/wp-content/uploads/2022/08/Appendix-I.-American-Muslim-Poll-2022-Methodology-Report.pdf#page=4' },
+  ],
+} as const;
+
+export function bankAccessReading() {
+  const study = bankingExperience;
+  return [
+    bankAccessNotes.title, bankAccessSummary(), bankAccessNotes.scope, bankAccessNotes.rounding,
+    ...bankAccessReport.boroughs.map(({ id }) => bankAccessSummary(id)),
+    bankAccessReport.title + ' · ' + bankAccessReport.url, '',
+    study.title, study.scope + ' · ' + study.period,
+    ...study.points.map(row => row.label + ' · ' + row.share + '% · Sample of ' + row.sample.toLocaleString('en-US') + ' adults'),
+    study.examples, study.method, study.limit, bankAccessNotes.test,
+    ...study.sources.map(source => source.title + ' · ' + source.url),
+  ];
+}

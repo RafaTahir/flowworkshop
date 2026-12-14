@@ -306,7 +306,8 @@
 .fi-benchmark-pair table + p { color: var(--fi-muted); margin-block: .6rem; font-size: .93rem; }
 .fi-bank-access .fi-revenue { grid-template-columns: minmax(0, 1fr) 5.5ch; }
 .fi-bank-access .fi-revenue > span { background: var(--fi-tint); }
-.fi-bank-access .fi-benchmark-pair td:first-of-type { width: 46%; }
+.fi-bank-access .fi-benchmark-pair section:first-child td:first-of-type { width: 45%; }
+.fi-bank-access .fi-benchmark-pair :is(td,th):last-child { padding-left: .42rem; }
 .fi-bank-access .fi-benchmark-pair :is(th, td) { padding-inline: .15rem; font-size: clamp(.82rem, 2.2vw, .93rem); }
 .fi-bank-access .fi-selected-area { background: var(--fi-tint); }
 .fi-bank-access tfoot { color: var(--fi-link); border-top: 2px solid currentColor; }

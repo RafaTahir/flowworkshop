@@ -21,7 +21,7 @@ import { investingDocument } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
-import { bankAccessNotes, bankAccessReport, bankAccessSummary } from '../nyc/bankAccess';
+import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../nyc/bankAccess';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
@@ -137,15 +137,24 @@ function BankAccessStudy({ borough }: { borough?: AtlasBoroughId }) {
             <td>{bankAccessReport.city.households.toLocaleString('en-US')}</td></tr></tfoot>
         </table>
         <p>Bars run from 0 to 15%. {bankAccessNotes.rounding}</p>
-      </section>
-      <section>
-        <p className="fi-label">What to test</p>
-        <h3>Try it before sign-up</h3>
-        <p>{bankAccessNotes.test}</p>
         <p>{bankAccessNotes.scope}</p>
         <Sources sources={[bankAccessReport]}/>
       </section>
+      <section>
+        <p className="fi-label">{bankingExperience.scope} · 2022</p>
+        <table>
+          <caption>{bankingExperience.title}</caption>
+          <thead><tr><th scope="col">Group</th><th scope="col">Share</th><th scope="col">Sample</th></tr></thead>
+          <tbody>{bankingExperience.points.map(row => <tr key={row.label}>
+            <th scope="row">{row.label}</th><td>{row.share}%</td><td>{row.sample.toLocaleString('en-US')}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>{bankingExperience.examples} {bankingExperience.method}</p>
+        <p>{bankingExperience.limit}</p>
+        <Sources sources={bankingExperience.sources}/>
+      </section>
     </div>
+    <div className="fi-preference-notes"><p><strong>Try it before sign-up</strong>{bankAccessNotes.test}</p></div>
   </details>;
 }
 

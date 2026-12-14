@@ -1,5 +1,5 @@
 import { NYC_SOURCES } from '../nyc/sources';
-import { bankAccessReport } from '../nyc/bankAccess';
+import { bankAccessReport, bankingExperience } from '../nyc/bankAccess';
 import { baruchEquitiesManual, baruchScreeningPractice } from '../nyc/baruchScreeningPractice';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
@@ -29,6 +29,7 @@ export type Resource = {
 };
 
 export { bankAccessReport };
+export const researchChecked = 'December 3–14, 2026';
 
 export const researchSources: Resource[] = [
   { topic: 'customers', ...baruchEquitiesManual, publisher: 'Baruch Islamic Investment Research Group',
@@ -76,6 +77,11 @@ export const researchSources: Resource[] = [
     question: 'How did researchers estimate NYC Muslim household spending in 2016?', limit: [householdSpending.finding, householdSpending.method, householdSpending.limit].join(' ') },
   { topic: 'households', ...bankAccessReport, scope: 'City and five boroughs',
     question: 'How common is living in a household without a bank account?', limit: 'The unit is a household. The report supplies no religious affiliation, investment intent or subscription take-up.' },
+  { topic: 'households', ...bankingExperience.sources[0], publisher: 'Institute for Social Policy and Understanding',
+    scope: bankingExperience.scope, period: bankingExperience.period,
+    question: 'How often did U.S. adults say they had ever faced a banking problem?',
+    limit: [bankingExperience.points.map(row => row.label + ' ' + row.share + '%').join(' · ') + '.',
+      bankingExperience.method, bankingExperience.limit].join(' '), references: [bankingExperience.sources[1]] },
   { topic: 'households', ...NYC_SOURCES.population, scope: 'NYC boroughs', period: 'July 1, 2025 estimates',
     question: 'How many residents are in each borough?', limit: 'This is a count of residents of all ages. Define eligibility before estimating a serviceable market.' },
   { topic: 'households', ...NYC_SOURCES.prri, scope: 'City and five counties', period: '2023 model',
@@ -107,7 +113,7 @@ export function isResearchTopic(value: string | null): value is ResearchTopic {
 
 export function resourceNotes(topic?: ResearchTopic) {
   const rows = researchSources.filter(row => !topic || row.topic === topic);
-  const lines = ['FLOW / NYC RESEARCH SOURCES', topic ? researchTopics[topic] : 'All topics', 'References checked 3 December 2026.', ''];
+  const lines = ['FLOW / NYC RESEARCH SOURCES', topic ? researchTopics[topic] : 'All topics', 'References checked ' + researchChecked + '.', ''];
   for (const row of rows) {
     lines.push(row.title, row.publisher + ' · ' + row.scope + ' · ' + row.period, row.question, row.limit, row.url);
     for (const reference of row.references ?? []) lines.push(reference.title, reference.url);

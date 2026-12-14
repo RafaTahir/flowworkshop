@@ -1,5 +1,6 @@
 import type { MetricSeries } from '../cities/marketSignals/types.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { bankAccessReading } from '../nyc/bankAccess.ts';
 import { preferenceReading } from '../nyc/halalInvestingInterest.ts';
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 
@@ -127,6 +128,7 @@ export const subscriptionRevenue = investingBenchmarks[3];
 export function benchmarkText() {
   return [
     ...preferenceReading(), '',
+    ...bankAccessReading(), '',
     ownershipBenchmark.title, ownershipBenchmark.scope, ownershipBenchmark.period,
     ...ownershipBenchmark.points.map(p => p.label + ' · ' + p.value + '%'),
     ownershipBenchmark.note,

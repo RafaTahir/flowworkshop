@@ -8,7 +8,7 @@ import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestin
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
-import { bankAccessNotes, bankAccessReport, bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
+import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
@@ -782,7 +782,12 @@ function bankAccessMarkup() {
     <table><caption>Households without a bank account · 2023</caption>
       <thead><tr><th scope="col">Area</th><th scope="col">Share</th><th scope="col">Count</th></tr></thead>
       <tbody>${rows}</tbody></table>
-    ${paragraphs([bankAccessNotes.rounding, bankAccessNotes.test])}${linkMarkup(bankAccessReport)}</details>`;
+    ${paragraphs([bankAccessNotes.rounding])}${linkMarkup(bankAccessReport)}
+    <table><caption>${escapeHtml(bankingExperience.title)} · U.S. adults · 2022</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Share</th><th scope="col">Sample</th></tr></thead>
+      <tbody>${bankingExperience.points.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${row.share}%</td><td>${row.sample.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
+    ${paragraphs([bankingExperience.examples, bankingExperience.method, bankingExperience.limit])}
+    ${linkList(bankingExperience.sources)}${paragraphs([bankAccessNotes.test])}</details>`;
 }
 
 function demandEvidenceMarkup() {
