@@ -53,6 +53,25 @@ test('Auckland keeps each Queen Street lunch count separate from purchases and r
   assert.doesNotMatch(cityHubDownload('auckland'), /airport passenger|central hostel/i);
 });
 
+test('Manila separates museum visits, family spending and advertised weekend tour prices', () => {
+  const { demand, spending, competition, rivals } = marketSignals.manila;
+  assert.equal(demand.points.reduce((sum, p) => sum + p.value, 0), 84358 + 45565 + 5557);
+  assert.deepEqual(spending.points.map(p => p.value), [368.68, 321.59, 385.05, 460.5]);
+  assert.match(spending.scope, /National Capital Region/);
+  assert.match(spending.period, /2025 preliminary/);
+  assert.equal(spending.insight.display, '+19.6%');
+  assert.equal(competition.unit, 'PHP per person');
+  assert.deepEqual(competition.points.map(p => [p.label, p.value]), [
+    ['Tour Guide Manila', 1100], ['Old Manila Walks', 1950],
+  ]);
+  assert.deepEqual(competition.sources.map(s => s.url),
+    competition.points.map(p => rivals.find(r => r.name === p.label).source.url));
+  const brief = cityHubDownload('manila');
+  for (const item of ['PHP 75', 'PHP 50', 'USD 29', 'PHP 390,200', 'Intramuros Administration', 'Tourism Act']) {
+    assert.ok(brief.includes(item), item);
+  }
+});
+
 test('each city publishes distinct demand and spending charts with the same observations in its downloadable guide', () => {
   assert.deepEqual(Object.keys(marketSignals).sort(), releasedCities.map(c => c.id).sort());
   for (const { id } of releasedCities) {

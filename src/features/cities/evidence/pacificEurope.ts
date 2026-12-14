@@ -1,4 +1,5 @@
 import type { CityMarketEvidence } from './types.ts'
+import { manilaTours } from '../marketSignals/manilaTours.ts'
 
 export const pacificEuropeEvidence = {
   singapore: {
@@ -252,6 +253,22 @@ export const pacificEuropeEvidence = {
   manila: {
     demand: [
       {
+        title: 'Budget separately for admission and a guide',
+        detail: 'Casa Manila lists PHP 75 for regular entry and PHP 50 with valid proof of eligibility. Children under 18 and students qualify for the discount. Check which admissions the tour includes before adding any ticket fees.',
+        scope: 'Casa Manila Museum, Intramuros',
+        period: 'Posted admission fees checked 14 December 2026',
+        sources: [manilaTours.museum],
+      },
+      {
+        title: 'City families spent PHP 390,200 on average in 2023',
+        detail: 'For the same survey year, Metro Manila averaged PHP 385,050 per family. Both figures cover the full family budget. Use the city figure for resident households and test tour prices with visitors separately.',
+        scope: 'City of Manila and the wider National Capital Region',
+        period: '2023 Family Income and Expenditure Survey',
+        sources: [
+          { title: 'PSA OpenSTAT · Table 1, average expenditure, City of Manila and NCR', url: 'https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__1E__IE/0011E3ANIE0.px/' },
+        ],
+      },
+      {
         title: 'Metro Manila food and lodging businesses earned ₱392.58 billion',
         detail: 'The Philippine Statistics Authority estimates ₱392.58 billion in formal accommodation and food-service revenue across the National Capital Region. The City of Manila is one part of that region.',
         scope: 'National Capital Region, formal sector, current pesos',
@@ -273,6 +290,13 @@ export const pacificEuropeEvidence = {
     ],
     competitors: [
       {
+        title: 'Compare two weekend walks in Intramuros',
+        detail: 'Tour Guide Manila lists a shared four-hour walk at PHP 1,100 per person. Old Manila Walks lists PHP 1,950 per person for a weekend walk lasting 2 to 2.5 hours. Compare stops and entry fees before testing a shorter route.',
+        scope: 'Intramuros, daytime walking tours',
+        period: 'Operator rates checked 14 December 2026',
+        sources: [manilaTours.shared, manilaTours.weekend],
+      },
+      {
         title: 'Bayview Park Hotel Manila',
         detail: 'This Ermita hotel lists 15 function rooms. It seats up to 300 for meetings in its largest room, the Manila Bay Ballroom.',
         scope: 'Hotel meeting venues in the City of Manila',
@@ -292,6 +316,18 @@ export const pacificEuropeEvidence = {
       },
     ],
     regulations: [
+      {
+        title: 'Check tour accreditation and local clearance',
+        detail: 'The Tourism Act requires periodic accreditation for travel and tour services. Confirm the operator’s status with the Department of Tourism. Ask the Intramuros Administration which permits apply before selling or running a walk.',
+        scope: 'Philippine tour operators and commercial activity in Intramuros',
+        period: 'Tourism Act of 2009 and local guidance checked December 2026',
+        sources: [
+          { title: 'Tourism Act, sections 4(q) and 39', url: 'https://lawphil.net/statutes/repacts/ra2009/ra_9593_2009.html' },
+          { title: 'Department of Tourism · Accreditation portal', url: 'https://accreditation.tourism.gov.ph/' },
+          { title: 'Intramuros Administration · Business permits and clearances', url: 'https://intramuros.gov.ph/faq/' },
+          { title: 'Intramuros Administration · Accredited guide directory', url: 'https://intramuros.gov.ph/guides/' },
+        ],
+      },
       {
         title: 'Foreign retailers face a paid-up capital minimum',
         detail: 'Republic Act 11595 requires a qualifying foreign retailer to maintain at least ₱25 million in paid-up capital. Reciprocity and other conditions also apply.',

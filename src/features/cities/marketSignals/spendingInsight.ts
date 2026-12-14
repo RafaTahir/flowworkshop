@@ -21,7 +21,7 @@ const readings: Record<ReleasedCityId, Reading> = {
   singapore: change('Mar 2026', 'Mar 2025', 'Year to March 2026 vs prior year'),
   'kuala-lumpur': change('2025', '2024'),
   bangkok: change('2025', '2024'),
-  manila: change('2023', '2021', '2023 vs 2021, two years apart'),
+  manila: change('2025', '2023', 'Preliminary 2025 vs 2023, before inflation'),
   jakarta: change('Mar 2026', 'Mar 2025'),
   'ho-chi-minh-city': { kind: 'ratio', numerator: 'Food service', denominator: 'Accommodation', label: 'Food service vs accommodation' },
   sydney: change('2026', '2025', 'Year to June 2026 vs prior year'),

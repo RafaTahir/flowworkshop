@@ -1,6 +1,7 @@
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import type { MarketSignals } from './types.ts';
 import { aucklandLunch } from './aucklandLunch.ts';
+import { manilaTours } from './manilaTours.ts';
 
 const singaporeTourism = {
   title: 'Singapore Department of Statistics · Tourism indicators',
@@ -119,31 +120,35 @@ export const pacificSignals = {
     demand: {
       title: 'Quarterly admissions to Casa Manila', unit: 'museum entries', period: 'Calendar year 2025',
       scope: 'Casa Manila Museum, Intramuros, City of Manila',
-      note: 'The museum recorded 135,480 entries across the year, including 5,557 complimentary entries. People can visit more than once.',
+      note: 'Casa Manila recorded 135,480 entries, including 5,557 free visits. The museum classified 84,358 entries as domestic and 45,565 as foreign. Visitors can return.',
       points: [{ label: 'Jan–Mar', value: 43596 }, { label: 'Apr–Jun', value: 30832 }, { label: 'Jul–Sep', value: 28138 }, { label: 'Oct–Dec', value: 32914 }],
       sources: [{ title: 'Intramuros Administration · 2025 tourist arrivals, Casa Manila totals on page 1', url: 'https://drive.google.com/file/d/17G0--VXd4iUQx4ekzXsQ4r6mQemjSdKE/view' }, { title: 'Administration’s annual visitor statistics', url: 'https://intramuros.gov.ph/statistics/' }],
     },
     spending: {
-      title: 'Average annual family expenditure', unit: 'PHP thousand per family', period: 'Survey years 2018, 2021 and 2023',
+      title: 'Annual family spending in Metro Manila', unit: 'PHP thousand per family', period: '2018–2025 surveys, 2025 preliminary',
       scope: 'Families in the National Capital Region, which includes the City of Manila',
-      note: 'The Family Income and Expenditure Survey includes personal consumption in cash and in kind at each year’s prices. Museum visitors can also come from outside the region.',
-      points: [{ label: '2018', value: 368.68 }, { label: '2021', value: 321.59 }, { label: '2023', value: 385.05 }],
-      sources: [{ title: 'Philippine Statistics Authority · Family expenditure by region, table 2 (2023 preliminary)', url: 'https://psa.gov.ph/statistics/income-expenditure/fies/node/1684064928' }],
+      note: 'Families spent an estimated PHP 460,500 on average in 2025. The survey counts consumption in cash and in kind at each year’s prices. It does not isolate tours or visitor spending.',
+      points: [{ label: '2018', value: 368.68 }, { label: '2021', value: 321.59 }, { label: '2023', value: 385.05 }, { label: '2025', value: 460.5 }],
+      sources: [
+        { title: 'Philippine Statistics Authority · Family expenditure, 2018–2023, table 2', url: 'https://psa.gov.ph/statistics/income-expenditure/fies/node/1684064928' },
+        { title: 'Philippine Statistics Authority · 2025 survey, release 2026-275, table 1', url: 'https://psa.gov.ph/statistics/income-expenditure/fies' },
+      ],
     },
     competition: {
-      title: 'Time needed for a guided heritage walk', unit: 'scheduled hours', period: 'Tour descriptions checked December 2026',
-      scope: 'Two guided walking tours in Intramuros, City of Manila',
-      note: 'Bambike includes food on its three-hour walk. Tour Guide Manila describes its shared Past & Present walk as approximately four hours. Transfers are excluded.',
-      points: [{ label: 'Bambike heritage food walk', value: 3 }, { label: 'Past & Present shared walk', value: 4 }],
-      sources: [{ title: 'Bambike · Heritage Walking Food Tour itinerary', url: 'https://www.bambike.com/service-page/experience-intramuros-walk-food-tour' }, { title: 'Tour Guide Manila · Past & Present shared walk', url: 'https://tourguidemanila.com/intramuros-past-present-walking-tour' }],
+      title: 'Weekend walking tour prices', unit: 'PHP per person', period: 'Rates checked 14 December 2026',
+      scope: 'Daytime tours in Intramuros, City of Manila',
+      note: 'Tour Guide Manila’s shared walk lasts about four hours. Old Manila Walks lists 2 to 2.5 hours. The routes and inclusions differ. Posted prices cannot tell us how many tickets sold.',
+      points: [{ label: 'Tour Guide Manila', value: 1100 }, { label: 'Old Manila Walks', value: 1950 }],
+      sources: [manilaTours.shared, manilaTours.weekend],
     },
     rivals: [
-      { name: 'Bambike', offer: 'An Intramuros walking tour with history, snacks and refreshments.', channel: 'Online tour booking', scope: 'Intramuros, Manila', source: { title: 'Bambike · Heritage Walking Food Tour', url: 'https://www.bambike.com/service-page/experience-intramuros-walk-food-tour' } },
-      { name: 'Tour Guide Manila', offer: 'Guided heritage walks including Intramuros Past & Present.', channel: 'Direct tour packages and inquiries', scope: 'Intramuros, Manila', source: { title: 'Tour Guide Manila · Intramuros tours', url: 'https://tourguidemanila.com/' } },
+      { name: 'Tour Guide Manila', offer: 'Shared weekend walk with Fort Santiago entry. Casa Manila is included when open and on the confirmed route. Transfers cost extra.', channel: 'Online registration', scope: 'Intramuros, Manila', source: manilaTours.shared },
+      { name: 'Old Manila Walks', offer: 'Insta Intramuros lasts 2 to 2.5 hours. A carriage ride and a meal after the tour cost extra.', channel: 'Advance reservation', scope: 'Intramuros, Manila', source: manilaTours.weekend },
+      { name: 'Bambike', offer: 'The three-hour food walk lists USD 29 with snacks and entry to Fort Santiago and Casa Manila.', channel: 'Online tour booking', scope: 'Intramuros, Manila', source: manilaTours.food },
     ],
     opportunity: {
       hypothesis: 'Families visiting Casa Manila may pay for a short heritage walk that fits after their museum visit.',
-      test: 'Offer the same family walk in two weekend time slots near the museum. Count invitations, paying groups and attendees, recording local and visiting groups separately.',
+      test: 'With a local guide, offer the same 60-minute walk at one price in two weekend time slots after a museum visit. Compare paying groups per 100 groups invited. Count attendees and guide costs separately.',
     },
   },
   jakarta: {
