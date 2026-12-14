@@ -401,11 +401,12 @@ export const pacificEuropeEvidence = {
       },
       {
         title: 'Hotel Indonesia Kempinski Jakarta',
-        detail: 'Kempinski lists rooms and suites sleeping two to six. Its Executive Grand Deluxe Balcony room overlooks the Bundaran HI roundabout.',
+        detail: 'Kempinski lists 289 rooms and suites. Its Executive Grand Deluxe Balcony room overlooks the Bundaran HI roundabout.',
         scope: 'Upscale hotel rooms around Bundaran HI in central Jakarta',
         period: 'Provider offer checked December 10, 2026',
         sources: [
           { title: 'Hotel Indonesia Kempinski · Rooms and suites', url: 'https://www.kempinski.com/en/hotel-indonesia/rooms-suites' },
+          { title: 'Kempinski · 2026 meetings directory, Jakarta row', url: 'https://www.kempinski.com/ar/content/download/13025/file/MICE_FactSheet_2026-02%20update_Screen%26Download.pdf?inline=1&version=18#page=4' },
         ],
       },
     ],

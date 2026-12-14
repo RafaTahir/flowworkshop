@@ -1,6 +1,7 @@
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import type { MarketSignals } from './types.ts';
 import { aucklandLunch } from './aucklandLunch.ts';
+import { jakartaHotels } from './jakartaHotels.ts';
 import { manilaTours } from './manilaTours.ts';
 
 const singaporeTourism = {
@@ -151,38 +152,7 @@ export const pacificSignals = {
       test: 'With a local guide, offer the same 60-minute walk at one price in two weekend time slots after a museum visit. Compare paying groups per 100 groups invited. Count attendees and guide costs separately.',
     },
   },
-  jakarta: {
-    focus: 'Central Jakarta hotel stays',
-    demand: {
-      title: 'Hotel room occupancy by class', unit: '% of available room nights', scaleMax: 100, period: 'November 2025',
-      scope: 'Classified and non-classified hotels in DKI Jakarta province',
-      note: 'BPS measures how much available room capacity each group sold during the month. The survey covers domestic and visiting guests.',
-      points: [{ label: 'Classified hotels', value: 62.03 }, { label: 'Non-classified hotels', value: 44.9 }],
-      sources: [{ title: 'BPS Jakarta · November 2025 tourism and hotel occupancy', url: 'https://jakarta.bps.go.id/en/pressrelease/2026/01/05/1255/growth-of-tourism-in-dki-jakarta-province-november-2025.html' }],
-    },
-    spending: {
-      title: 'Monthly consumption per resident', unit: 'IDR million per person', period: 'March 2025 and March 2026',
-      scope: 'Residents of DKI Jakarta, national socioeconomic survey (Susenas)',
-      note: 'The average combines food and non-food consumption at current prices. It does not give a hotel budget or measure spending by non-resident guests.',
-      points: [{ label: 'Mar 2025', value: 2.96 }, { label: 'Mar 2026', value: 3.08 }],
-      sources: [{ title: 'BPS · March consumption survey, table 2.6, province totals', url: 'https://barat.jakarta.go.id/kelurahan/storage/files/images/foto/publikasi-statistik-file/5fd80ff6c397aacb66f4e2235bf5fe96.pdf#page=46' }],
-    },
-    competition: {
-      title: 'Rooms and suites at two central hotels', unit: 'guest rooms including suites', period: 'Hotel inventories checked December 2026',
-      scope: 'Two named Central Jakarta hotel properties',
-      note: 'Kempinski includes its suites in the room total. Actual bookable rooms depend on dates and inventory released for sale.',
-      points: [{ label: 'Grand Hyatt Jakarta', value: 415 }, { label: 'Hotel Indonesia Kempinski', value: 289 }],
-      sources: [{ title: 'Grand Hyatt Jakarta · Room inventory', url: 'https://www.hyatt.com/grand-hyatt/en-US/jakgh-grand-hyatt-jakarta/rooms' }, { title: 'Kempinski · 2026 hotel meetings directory, Jakarta row', url: 'https://www.kempinski.com/ar/content/download/13025/file/MICE_FactSheet_2026-02%20update_Screen%26Download.pdf?inline=1&version=18#page=4' }],
-    },
-    rivals: [
-      { name: 'Grand Hyatt Jakarta', offer: 'Rooms and suites, with club access on selected room categories.', channel: 'Hotel website and room reservations', scope: 'Central Jakarta', source: { title: 'Grand Hyatt Jakarta · Rooms', url: 'https://www.hyatt.com/grand-hyatt/en-US/jakgh-grand-hyatt-jakarta/rooms' } },
-      { name: 'Hotel Indonesia Kempinski', offer: 'Central Jakarta rooms and suites, including rooms overlooking Bundaran HI.', channel: 'Hotel website and room reservations', scope: 'Central Jakarta', source: { title: 'Hotel Indonesia Kempinski · Rooms and suites', url: 'https://www.kempinski.com/en/hotel-indonesia/rooms-suites' } },
-    ],
-    opportunity: {
-      hypothesis: 'A short local stay package may attract a different audience from the business and leisure guests already using central hotels.',
-      test: 'Offer one weekend package through a partner property. Count local and out-of-town inquiries, paid room nights and net room revenue separately.',
-    },
-  },
+  jakarta: jakartaHotels,
   'ho-chi-minh-city': {
     focus: 'Hotel meeting venues in central Ho Chi Minh City',
     demand: {

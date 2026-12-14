@@ -22,7 +22,7 @@ const readings: Record<ReleasedCityId, Reading> = {
   'kuala-lumpur': change('2025', '2024'),
   bangkok: change('2025', '2024'),
   manila: change('2025', '2023', 'Preliminary 2025 vs 2023, before inflation'),
-  jakarta: change('Mar 2026', 'Mar 2025'),
+  jakarta: change('Q3 2026', 'Q3 2025', 'Q3 2026 vs Q3 2025 · Median room rate'),
   'ho-chi-minh-city': { kind: 'ratio', numerator: 'Food service', denominator: 'Accommodation', label: 'Food service vs accommodation' },
   sydney: change('2026', '2025', 'Year to June 2026 vs prior year'),
   auckland: change('Jun 2026', 'Jun 2025', 'Year to June 2026 vs prior year'),

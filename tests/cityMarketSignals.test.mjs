@@ -38,6 +38,25 @@ test('Paris and Singapore use operator receipts and Auckland reports two separat
   }
 });
 
+test('Jakarta pairs the same hotel quarters and keeps hotel credits separate from rates', () => {
+  const { demand, spending, competition, rivals, opportunity } = marketSignals.jakarta;
+  assert.deepEqual(demand.points.map(point => point.label), ['Q3 2025', 'Q2 2026', 'Q3 2026']);
+  assert.deepEqual(spending.points.map(point => point.label), demand.points.map(point => point.label));
+  assert.deepEqual(demand.points.map(point => point.value), [61.6, 59.8, 62.9]);
+  assert.deepEqual(spending.points.map(point => point.value), [795000, 755240, 756370]);
+  assert.equal(spending.insight.display, '-4.9%');
+  assert.deepEqual(competition.points.map(point => point.value), [478225, 980592, 2643688]);
+  for (const metric of [demand, spending, competition]) {
+    assert.equal(metric.sources[0].url, 'https://pdf.savills.asia/asia-pacific-research/indonesia-research/id-ppty-market-spotlight-q3-2026.pdf#page=12');
+  }
+  assert.match(demand.scope, /all days/);
+  assert.match(spending.note, /room revenue only/);
+  assert.match(rivals.find(r => r.name.includes('Mandarin Oriental')).offer, /350,000 in hotel credit/);
+  assert.match(rivals.find(r => r.name.includes('Kempinski')).offer, /December 30, 2026/);
+  assert.match(opportunity.test, /breakfast in direct costs.*contribution per inquiry/);
+  assert.doesNotMatch(cityHubDownload('jakarta'), /Monthly consumption per resident|November 2025 tourism/);
+});
+
 test('Auckland keeps each Queen Street lunch count separate from purchases and regional sales', () => {
   const { demand, opportunity } = marketSignals.auckland;
   assert.deepEqual(demand.points.map(p => [p.label, p.value]), [
