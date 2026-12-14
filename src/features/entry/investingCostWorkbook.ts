@@ -1,5 +1,6 @@
 import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { annualCostsCheckedOn } from './investingAnnualCosts.ts';
+import { pennyPro } from '../nyc/pennyPro.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading } from './investingResearchData.ts';
 
@@ -28,7 +29,7 @@ export function investingCostWorkbook(filter: InvestingFilter, balance: AnnualBa
       rows: costs.map((cost, index) => {
         const row = selectionFirstDataRow + index;
         return [
-          cost.name, cost.proposed ? 'Proposed' : 'Published', cost.amount,
+          cost.name, cost.proposed ? 'Proposed' : cost.secondFeeKind === 'listings' ? 'Apple / web' : 'Published', cost.amount,
           cost.feeUsd, feeShare('D' + row, cost.feeUsd, balance),
           cost.secondFeeUsd ?? null, feeShare('F' + row, cost.secondFeeUsd, balance), null,
         ];
@@ -40,7 +41,7 @@ export function investingCostWorkbook(filter: InvestingFilter, balance: AnnualBa
       rows: costs.map(cost => [cost.name, investingFilters[cost.kind], cost.amount, cost.basis]),
     }, {
       name: 'Sources',
-      description: 'Sources checked ' + annualCostsCheckedOn + '. Select a source to open it.',
+      description: 'Sources checked ' + annualCostsCheckedOn + (costs.some(row => row.name === pennyPro.name) ? '. Penny Pro checked ' + pennyPro.checkedOn : '') + '. Select a source to open it.',
       columns: ['Product', 'Source'],
       widths: [38, 86],
       rows: costs.flatMap(cost => [cost.source, ...(cost.references ?? [])].map(source => [

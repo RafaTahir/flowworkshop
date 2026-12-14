@@ -5,6 +5,8 @@ import { annualBalances as routeBalances } from '../src/features/entry/investing
 import { annualComparisonFor, investingFilters, investingProducts } from '../src/features/entry/investingResearchData.ts';
 import { investingCostWorkbook } from '../src/features/entry/investingCostWorkbook.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
+import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
+import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import ExcelJS from 'exceljs';
 
 test('fee shares distinguish a pricing range, two options, no monthly fee and an unmet minimum', () => {
@@ -21,13 +23,29 @@ test('annual fee exports keep the selection, assumptions and linked sources for 
       const costs = annualComparisonFor(filter, balance);
       const [fees, assumptions, sources] = investingCostWorkbook(filter, balance).sheets;
       assert.deepEqual(fees.rows.map(row => row.slice(0, 3)), costs.map(cost => [
-        cost.name, cost.proposed ? 'Proposed' : 'Published', cost.amount,
+        cost.name, cost.proposed ? 'Proposed' : cost.name === 'Penny Pro' ? 'Apple / web' : 'Published', cost.amount,
       ]));
       assert.deepEqual(assumptions.rows.map(row => row[3]), costs.map(cost => cost.basis));
       assert.deepEqual(sources.rows.map(row => row[1].hyperlink),
         costs.flatMap(cost => [cost.source, ...(cost.references ?? [])].map(source => source.url)));
     }
   }
+});
+
+test('Penny’s two published quotes retain their source and billing interval in the city and investing guides', () => {
+  assert.deepEqual(screeningBenchmark.points.filter(row => row.label.startsWith('Penny')), [
+    { label: 'Penny · US App Store list', value: 4.99 }, { label: 'Penny · website', value: 6.99 },
+  ]);
+  assert.match(screeningBenchmark.note, /appears twice/);
+  const { table, chart } = investingCostVisuals('screening', 10000);
+  assert.deepEqual(table.rows.find(row => row[0] === 'Penny Pro'),
+    ['Penny Pro', '$19.99 or $29.99 yearly', '0.2% or 0.3%', 'App Store or website']);
+  assert.deepEqual(chart.points.filter(point => point.label.startsWith('Penny')), [
+    { label: 'Penny Pro · App Store list', value: 19.99 }, { label: 'Penny Pro · website', value: 29.99 },
+  ]);
+  const penny = investingProducts.find(product => product.name === 'Penny Pro');
+  assert.ok(penny.cost.includes('$4.99/month or $19.99/year') && penny.cost.includes('$6.99/month or $29.99/year'));
+  assert.ok(penny.sources.some(({ url }) => url === 'https://www.getpenny.org/methodology'));
 });
 
 test('annual fee Excel cells distinguish alternatives, ranges, zero fees and unavailable accounts', async () => {
@@ -42,6 +60,7 @@ test('annual fee Excel cells distinguish alternatives, ranges, zero fees and una
   assert.deepEqual(prices.get('Musaffa Managed'), [null, null]);
   assert.deepEqual(prices.get('Zoya Pro'), [59.99, 119.99]);
   assert.deepEqual(prices.get('Musaffa Premium'), [200, 240]);
+  assert.deepEqual(prices.get('Penny Pro'), [19.99, 29.99]);
   assert.deepEqual(prices.get('Wahed Invest'), [60, 60.49]);
   assert.equal(fees.getCell('E6').result, 0.6);
   assert.match(fees.getCell('E6').formula, /D6\/100/);
@@ -93,6 +112,13 @@ test('named fee examples follow the legal tiers and only price the relevant fee'
   assert.deepEqual(amounts('HLAL'), ['$0.50', '$5', '$50', '$125']);
   assert.deepEqual(amounts('Zoya Pro'), annualBalances.map(() => '$59.99–$119.99 yearly'));
   assert.deepEqual(amounts('Musaffa Premium'), annualBalances.map(() => '$200 or $240'));
+  assert.deepEqual(amounts('Penny Pro'), annualBalances.map(() => '$19.99 or $29.99 yearly'));
+  for (const row of examples('Penny Pro')) {
+    assert.equal(row.secondFeeKind, 'listings');
+    assert.ok(row.basis.includes('$59.88 or $83.88'));
+    assert.ok(row.source.url.startsWith('https://apps.apple.com/us/'));
+    assert.ok(row.references.some(item => item.url === 'https://www.getpenny.org/'));
+  }
   assert.deepEqual(amounts('Robinhood self-directed cash account'), annualBalances.map(() => '$0'));
   assert.deepEqual(amounts('Robinhood Gold'), annualBalances.map(() => '$50 or $60'));
   assert.match(examples('Musaffa Self-Directed')[0].basis, /\$100.*\$15.*cash for fees/);

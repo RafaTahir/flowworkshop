@@ -1,4 +1,5 @@
 import { annualBalances, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
+import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 
 export { annualBalances, type AnnualBalance } from './investingFilters.ts';
 
@@ -12,7 +13,7 @@ export type AnnualCostRow = {
   amount: string;
   feeUsd: number | null;
   secondFeeUsd?: number;
-  secondFeeKind?: 'upper' | 'alternative';
+  secondFeeKind?: 'upper' | 'alternative' | 'listings';
   basis: string;
   source: FeeSource;
   references?: readonly FeeSource[];
@@ -130,6 +131,15 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
       basis: `U.S. brochure price for the research subscription. One ${dollars(musaffaPremium.prepaidAnnual)} prepaid year or twelve ${dollars(musaffaPremium.monthly)} monthly payments. Advisory accounts use separate fee schedules. ${musaffaPremium.storePrices}`,
       source: musaffaPremium.feeSource,
       references: [musaffaPremium.featureSource, musaffaPremium.storeSource],
+    },
+    {
+      name: pennyPro.name, kind: 'screening',
+      ...feePair(pennyPro.purchases.yearly, pennyPro.advertised.yearly, ' or ', ' yearly'),
+      secondFeeKind: 'listings',
+      basis: pennyPriceNote + ' Twelve monthly payments would total ' + dollars(pennyPro.purchases.monthly * 12)
+        + ' or ' + dollars(pennyPro.advertised.monthly * 12) + '. The two yearly figures are separate published quotes.',
+      source: pennyPro.apple,
+      references: [pennyPro.website, pennyPro.method],
     },
     {
       name: 'Musaffa Self-Directed', kind: 'selfDirected',

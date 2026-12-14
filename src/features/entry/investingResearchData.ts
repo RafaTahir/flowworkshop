@@ -1,6 +1,7 @@
 import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { spokenNumber } from '../voice/spokenValues.ts';
 import { benchmarkText } from './investingBenchmarks.ts';
+import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
@@ -29,7 +30,7 @@ export interface InvestingSource {
   url: string;
 }
 
-export const investingReview = { date: '2026-12-03', label: 'December 3, 2026' };
+export const investingReview = { date: pennyPro.checkedOn, label: 'December 3–14, 2026' };
 export const investingResearchFilename = 'flow-nyc-halal-investing-research.txt';
 export const investingResearchDownloadPath = '/nyc/investing/' + investingResearchFilename;
 export const nycInvestingTakeaway = 'Baruch students practice Shariah stock screening in a simulated portfolio. Test whether NYC investors would pay $5 a month for reports and alerts.';
@@ -129,6 +130,18 @@ export const investingProducts: InvestingProduct[] = [
       source('Musaffa U.S. brochure · One-year prepaid fees (p. 15)', 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=15'),
       source('Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'),
       source('Musaffa adviser record (SEC IAPD)', 'https://adviserinfo.sec.gov/firm/summary/338525')],
+  },
+  {
+    name: pennyPro.name, kind: 'screening',
+    price: `$${pennyPro.purchases.monthly} or $${pennyPro.advertised.monthly} for one month`,
+    period: 'US iPhone and web listings · December 14, 2026',
+    summary: 'Penny offers a free portfolio check on the web. Its iPhone subscription adds stock screening explanations and alerts when a status changes.',
+    service: 'Penny describes its rules as inspired by AAOIFI. It shows the figures behind each check and flags holdings for review. Its methodology explains why the result is educational and does not certify a holding.',
+    cost: pennyPriceNote,
+    renewal: 'Penny describes automatic renewal. Check the billing date in Apple Subscriptions and cancel at least 24 hours before the period ends.',
+    question: 'At $5 a month, what would make a new screener worth choosing over Penny’s free web check or its yearly plan?',
+    sources: [pennyPro.apple, pennyPro.website, pennyPro.method,
+      source('Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428')],
   },
   {
     name: 'Musaffa Self-Directed', kind: 'selfDirected', price: '$5/month below $24,000 advised', period: 'Direct account pricing',

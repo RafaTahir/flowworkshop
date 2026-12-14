@@ -160,8 +160,8 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     if (description) caption(description);
   }
 
-  function heading(text: string) {
-    requireSpace(18);
+  function heading(text: string, keepWith = 0) {
+    requireSpace(18 + keepWith);
     const set = () => font(13, ink.darkTeal, true);
     set();
     writeLines(wrapped(text, paper.bodyWidth), 6.3, set, 1.5);

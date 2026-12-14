@@ -25,8 +25,15 @@ const funds = {
     prospectus: 'https://www.sec.gov/Archives/edgar/data/1683471/000089418926029110/hlalsummary.htm',
   },
 };
+const pennyName = 'Penny Pro';
+const pennyCost = '$19.99 or $29.99 yearly';
+const pennySources = [
+  'https://apps.apple.com/us/app/penny-halal-portfolio-tracker/id6758650986',
+  'https://www.getpenny.org/',
+  'https://www.getpenny.org/methodology',
+];
 const providers = {
-  screening: ['Zoya Pro', 'Musaffa Premium'],
+  screening: ['Zoya Pro', 'Musaffa Premium', pennyName],
   selfDirected: ['Musaffa Self-Directed', 'Manzil Trading', 'Robinhood self-directed cash account'],
   managed: ['Wahed Invest', 'Musaffa Managed'],
   fund: Object.keys(funds),
@@ -87,6 +94,13 @@ async function expectCategory(page, category) {
   assert.equal(await cards(page).count(), expected.length);
   assert.equal(await rows(page).count(), expected.length + 1);
   if (category === 'fund') assert.deepEqual(await cards(page).getByRole('heading').allTextContents(), expected);
+  if (category === 'all' || category === 'screening') {
+    const headings = await cards(page).getByRole('heading').allTextContents();
+    const feeNames = await rows(page).locator('.fi-annual-head > strong:first-child').allTextContents();
+    assert.deepEqual(headings.slice(0, 3), providers.screening);
+    assert.deepEqual(feeNames.slice(0, 4), [proposal, ...providers.screening]);
+    await feeRow(page, pennyName).getByText(pennyCost, { exact: true }).waitFor();
+  }
   await holdings(page).waitFor({ state: ['all', 'fund'].includes(category) ? 'visible' : 'detached' });
 }
 
@@ -190,6 +204,41 @@ async function checkFundWorkbook(page, balance) {
     assert.equal(costs.getCell('E' + row).result, Number(fund.amounts[balance]) / balance);
     assert.equal(book.getWorksheet('Sources').getCell('B' + row).hyperlink, fund.prospectus);
   }
+}
+
+async function checkPennyComparison(page) {
+  await speakService(page, 'Penny');
+  await expectCategory(page, 'screening');
+  await expectBalance(page, 25000);
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, pennyName);
+  assert.equal(new URL(page.url()).search, '?filter=screening&balance=25000');
+  const row = feeRow(page, pennyName);
+  await row.getByText('0.08% or 0.12%', { exact: true }).waitFor();
+  await row.locator('summary').tap();
+  await row.getByText(/Twelve monthly payments would total \$59\.88 or \$83\.88/).waitFor();
+  for (const url of pennySources) await row.locator(`a[href="${url}"]`).waitFor();
+  await expectWidth(page, 320);
+
+  const pdf = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
+  assert.ok(pdf.includes(pennyName + ' · ' + pennyCost));
+  assert.ok(pdf.includes('Penny Pro · App Store list') && pdf.includes('Penny Pro · website'));
+  assert.doesNotMatch(pdf, /Manzil Trading|Wahed Invest|Robinhood Gold/);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await download(page, 'Download costs (Excel)', 'flow-nyc-investing-screening-25000-annual-costs.xlsx'));
+  const fees = book.getWorksheet('Annual costs');
+  assert.equal(fees.rowCount, 9);
+  assert.equal(fees.getCell('A9').value, pennyName);
+  assert.equal(fees.getCell('C9').value, pennyCost);
+  for (const [amount, share, price] of [['D9', 'E9', 19.99], ['F9', 'G9', 29.99]]) {
+    assert.equal(fees.getCell(amount).value, price);
+    assert.equal(fees.getCell(share).result, price / 25000);
+    assert.ok(fees.getCell(share).formula.includes(amount + '/25000'));
+  }
+  const links = [];
+  book.getWorksheet('Sources').eachRow(row => {
+    if (row.getCell(1).value === pennyName) links.push(row.getCell(2).hyperlink);
+  });
+  assert.deepEqual(links, pennySources);
 }
 
 function speakWithFixture(page) {
@@ -411,7 +460,8 @@ try {
       checkFundExport(text, 25000);
       checkHoldingsExport(text);
     }
-    assert.doesNotMatch(comparison, /Wahed Invest|Musaffa Managed|Robinhood Gold/);
+    assert.doesNotMatch(comparison, /Penny Pro|Wahed Invest|Musaffa Managed|Robinhood Gold/);
+    assert.ok(research.includes(pennyName + ' · ' + pennyCost));
     assert.match(research, /Wahed Invest/);
     const shared = page.url();
     assert.equal(new URL(shared).search, '?filter=fund&balance=25000');
@@ -421,6 +471,7 @@ try {
     await expectCategory(page, 'fund');
     await expectFundCosts(page, 25000);
 
+    await checkPennyComparison(page);
     await speakService(page, 'pick my own stocks');
     await expectCategory(page, 'selfDirected');
     await expectBalance(page, 25000);
@@ -429,7 +480,7 @@ try {
     const direct = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
     assert.ok(direct.includes('Manzil Trading · $148'));
     assert.ok(direct.includes('Alpaca Securities LLC') && direct.includes('https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf'));
-    assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
+    assert.doesNotMatch(direct, /Penny Pro|Musaffa Managed|Robinhood Gold/);
     assert.ok(!direct.includes(holdingsHeading));
 
     await checkVoiceRecovery(page, {
@@ -477,8 +528,13 @@ try {
     for (const balance of balances) {
       const example = panel(page).locator('summary').filter({ hasText: `Annual fees at ${money.format(balance)}` });
       await example.tap();
+      const nativeRows = example.locator('..').locator('.flow-annual-rows > li');
+      assert.equal(await nativeRows.count(), 12);
+      const penny = nativeRows.nth(3);
+      await penny.getByText(pennyName + ' · ' + pennyCost, { exact: true }).waitFor();
+      for (const url of pennySources) await penny.locator(`a[href="${url}"]`).waitFor();
       for (const [name, { amounts, ratio, prospectus }] of Object.entries(funds)) {
-        const row = example.locator('..').locator('.flow-annual-rows > li').filter({
+        const row = nativeRows.filter({
           has: page.getByText(`${name} · $${amounts[balance]}`, { exact: true }),
         });
         expectFundScope(await row.innerText(), name, ratio);
@@ -496,6 +552,7 @@ try {
     assert.equal(nativeBook.getWorksheet('Household investing').getCell('B6').value, 0.38);
     const nativeResearch = await downloadPdf(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.pdf', 'link');
     checkFundExport(nativeResearch, 10000);
+    assert.ok(nativeResearch.includes(pennyName + ' · ' + pennyCost));
     checkHoldingsExport(nativeResearch);
 
     await summary(page).tap();
