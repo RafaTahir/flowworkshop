@@ -9,6 +9,12 @@ test('Back restores only sectors available in the original city directory', () =
   const opener = { source: 'directory', city: 'new-york' };
   const saved = { directory: true, sector: 'finance', opener };
   assert.equal(readGlobeLanding(saved, ids).sector, 'finance');
+  const shortcut = (key, sector = 'finance') => readGlobeLanding({
+    ...saved, sector, opener: { ...opener, shortcut: key },
+  }, ids).opener.shortcut;
+  assert.equal(shortcut('prices'), 'prices');
+  assert.equal(shortcut('prices', 'retail'), undefined);
+  assert.equal(shortcut('unknown'), undefined);
   for (const invalid of [
     { ...saved, sector: 'digital-services' }, { ...saved, sector: 'all' }, { ...saved, directory: false },
     { ...saved, opener: { ...opener, city: 'london' } }, { ...saved, opener: { ...opener, source: 'marker' } },

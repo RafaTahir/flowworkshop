@@ -132,15 +132,49 @@
 .gl-sectors button[aria-pressed=true] { border-color: var(--gl-accent); background: #2b483b; }
 .gl-city-list nav[data-sector] [data-region] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gl-city-list nav[data-sector=finance] [data-region] { grid-template-columns: 1fr; }
-.gl-city-list nav[data-sector] a { padding-block: 11px; gap: 5px; }
+.gl-city-list nav[data-sector] a {
+  display: grid; grid-template-columns: 54px 1fr; grid-template-rows: auto 1fr; gap: 4px 10px;
+  padding: 9px; align-content: start;
+}
+.gl-city-list nav[data-sector] a img {
+  grid-row: 1 / 3; object-fit: cover; width: 100%; height: 100%; min-height: 58px; border-radius: 6px;
+}
+.gl-city-list nav[data-sector] a:has(img[hidden]) { grid-template-columns: 1fr; }
 .gl-city-list nav[data-sector] a small { font-size: .83rem; line-height: 1.36; }
+.gl-city-list nav[data-sector=finance] a {
+  position: relative; isolation: isolate; grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: end;
+  min-height: clamp(115px, 16svh, 164px); padding: 14px; overflow: hidden;
+}
+.gl-city-list nav[data-sector=finance] a img {
+  position: absolute; inset: 0; grid-area: auto; z-index: -2; object-position: 50% 41%;
+}
+.gl-city-list nav[data-sector=finance] a::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg, #061710f7 0%, #061710ba 45%, #0617100a 100%);
+}
+.gl-city-list nav[data-sector=finance] a span { font: 500 1.6rem/1.1 Georgia, serif; }
+.gl-city-list nav[data-sector=finance] a small { color: var(--gl-text); }
+.gl-finance-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 3px; }
+.gl-finance-links a, .gl-sector-clear {
+  display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px;
+  padding: 6px; color: var(--gl-text); text-decoration: none; border: 1px solid var(--gl-line);
+  border-radius: 9px; background: #192f28; font-size: .88rem; font-weight: 580; line-height: 1.25; text-align: center;
+}
+.gl-finance-links svg { color: var(--gl-accent); flex-shrink: 0; }
+.gl-sector-clear {
+  width: 100%; border: 0; color: var(--gl-accent); background: transparent; min-height: 44px; cursor: pointer;
+}
+.gl-sector-clear:hover { background: var(--gl-hover); }
+@media (max-width: 380px) {
+  .gl-finance-links a { flex-direction: column; gap: 4px; font-size: .81rem; padding: 9px 4px; }
+}
 @media (max-width: 470px) {
   .gl-sector-toggle { padding: 4px 7px; gap: 4px; font-size: .86rem; max-width: 46%; }
   .gl-sectors button { padding-inline: 9px; gap: 6px; }
   .gl-city-list nav[data-sector] [data-region] { grid-template-columns: 1fr; }
 }
 @media (max-width: 360px) {
-  .gl-sectors button[aria-pressed=true] svg:first-child { display: none; }
+  .gl-sectors button:not(:first-child)[aria-pressed=true] svg:first-child { display: none; }
 }
 .gl-report-toggle {
   display: flex; align-items: center; gap: 7px; width: 100%; min-height: 44px; padding: 6px 3px; border: 0;

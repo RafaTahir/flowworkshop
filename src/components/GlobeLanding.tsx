@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 import { RegionDownloads } from './RegionDownloads';
-import { GlobeSectors, CityTiles } from './GlobeSectors';
+import { GlobeSectors, CityTiles, NewYorkFinanceLinks } from './GlobeSectors';
+import { financeShortcuts } from '../lib/globeFinance';
 import { businessLabel, cityBusinesses, type Business } from '../features/cities/businessCatalog';
 import './regionDownloads.css';
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
@@ -118,7 +119,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       if (opener.source === 'directory' || unavailable || directoryFallback) {
         if (!details.current) return false;
         details.current.open = true;
-        const link = details.current.querySelector<HTMLElement>(`a[data-city="${opener.city}"]`);
+        const link = details.current.querySelector<HTMLElement>(opener.shortcut
+          ? `a[data-shortcut="${opener.shortcut}"]` : `a[data-city="${opener.city}"]`);
         if (!link) return false;
         link.focus();
         return true;
@@ -150,7 +152,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     setChoosing(false);
     const destination = spokenDestination(text);
     if (destination) {
-      remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice' });
+      const shortcut = sector === 'finance' ? financeShortcuts.find(item => item.href === destination.href)?.key : undefined;
+      remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice', shortcut });
       window.location.assign(destination.href);
     } else {
       const business = businessDestination(text);
@@ -223,7 +226,10 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
     const city = link?.dataset.city;
-    if (link && city && isReleasedCity(city)) remember({ city, source: link.classList.contains('globe-pin') ? 'marker' : 'directory' });
+    if (link && city && isReleasedCity(city)) remember({
+      city, source: link.classList.contains('globe-pin') ? 'marker' : 'directory',
+      shortcut: financeShortcuts.find(item => item.key === link.dataset.shortcut)?.key,
+    });
   }}>
     <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
     <header className="gl-header">
@@ -298,7 +304,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
               </ErrorBoundary>
             </div>}
             {choosing ? <GlobeSectors selected={sector} choose={chooseSector}/> : <>
-            <div className="gl-file-actions">
+            {(!sector || downloads) && <div className="gl-file-actions">
             <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={Boolean(downloads)}
               onClick={event => {
                 if (downloads) { backToCities(); return; }
@@ -311,12 +317,16 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {!downloads && <a href="/pricing#by-business" className="gl-by-business" onClick={event => {
               if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) remember({ source: 'business' });
             }}>Find cities by business<ChevronRight size={15} aria-hidden="true"/></a>}
-            </div>
+            </div>}
             {downloads ? <RegionDownloads selected={typeof downloads === 'string' ? downloads : undefined}/> : <>
             {feedback && <p role="status">{feedback}</p>}
             {unavailable && <p role="status">Choose a city to open its guide.</p>}
             <CityTiles key={sector ?? 'all'} sector={sector} shortlist={shortlist}/>
-            {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
+            {sector === 'finance' && <NewYorkFinanceLinks/>}
+            {sector && <button className="gl-sector-clear" type="button" onClick={() => chooseSector(undefined)}>
+              <ChevronLeft size={16} aria-hidden="true"/>All city guides
+            </button>}
+            {!sector && ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
               <span id="gl-regions-heading">Show on globe</span>
               {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
                 onClick={() => chooseRegion(name)}>{name}</button>)}
