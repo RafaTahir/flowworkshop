@@ -240,12 +240,12 @@ export const globalSignals = {
       ],
     },
     spending: {
-      title: 'Dubai Duty Free annual retail sales',
-      unit: 'AED billion',
+      title: 'Dubai Duty Free sales to arriving passengers',
+      unit: 'AED million',
       period: 'Calendar years 2024 and 2025, current prices',
-      scope: 'Dubai Duty Free operations across DXB and Dubai World Central (DWC)',
-      note: 'This retailer’s turnover covers both airports and its product mix. It is a proxy for airport retail receipts with narrower scope than Dubai visitor spending.',
-      points: [{ label: '2024', value: 7.901 }, { label: '2025', value: 8.68 }],
+      scope: 'Arrivals stores across Dubai Duty Free operations, all product categories',
+      note: 'Arrivals contributed 6.8% of AED 7.901 billion in 2024 and 6.35% of AED 8.680 billion in 2025. These figures cover the retailer across airports. Sales of arrival bundles at DXB alone are unknown.',
+      points: [{ label: '2024', value: 537 }, { label: '2025', value: 550.859 }],
       sources: [
         { title: 'Emirates News Agency · Dubai Duty Free 2024 turnover', url: 'https://www.wam.ae/en/article/bhgynz3-dubai-duty-free-posts-all-time-annual-sales-high' },
         { title: 'Dubai Media Office · Dubai Duty Free 2025 annual sales', url: 'https://mediaoffice.ae/en/news/2026/january/01-01/dubai-duty-free-annual-sales' },

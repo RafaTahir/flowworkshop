@@ -147,6 +147,20 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   }
 });
 
+test('Dubai tracks arrivals sales and São Paulo keeps USD ticket listings separate from BRL receipts', () => {
+  const { dubai, 'sao-paulo': sp } = marketSignals;
+  assert.deepEqual(dubai.spending.points.map(p => p.value), [537, 550.859]);
+  assert.equal(dubai.spending.unit, 'AED million');
+  assert.match(dubai.spending.note, /6\.8%.*6\.35%/);
+  assert.equal(dubai.spending.insight.display, '+2.6%');
+  assert.match(dubai.spending.insight.label, /Arrivals/);
+  assert.deepEqual(sp.competition.points.map(p => p.value), [89, 99.99]);
+  assert.match(sp.competition.unit, /USD/);
+  assert.match(sp.competition.note, /booking and collection fees/);
+  assert.equal(cityPilotMeasures['sao-paulo'].currency, 'BRL');
+  assert.match(sp.rivals.find(r => r.name === 'Concrete Jungles').offer, /BRL 200/);
+});
+
 test('Paris and Singapore state party size, residency and ticket inclusions alongside the rates', () => {
   const { paris, singapore } = marketSignals;
   assert.deepEqual(paris.competition.points.map(p => p.value), [169, 210]);

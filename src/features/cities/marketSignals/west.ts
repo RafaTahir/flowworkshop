@@ -80,6 +80,15 @@ const concreteJungles = {
   url: 'https://www.concretejunglestour.com/liberdade-and-bixiga-street-food-to',
 };
 
+const chefsSaoPaulo = {
+  title: 'A Chef’s Tour · São Paulo lunch walk',
+  url: 'https://achefstour.com/tour/sao-paulo-food-tour-lunch',
+};
+const secretSaoPaulo = {
+  title: 'Secret Food Tours · São Paulo, Sé to Liberdade',
+  url: 'https://www.secretfoodtours.com/sao-paulo/food-tours-sao-paulo/',
+};
+
 const eatingBorough = {
   title: 'Eating Europe Borough Market tour',
   url: 'https://www.eatingeurope.com/london/tours/borough-market/',
@@ -405,30 +414,50 @@ export const westSignals = {
         url: 'https://prefeitura.sp.gov.br/web/turismo/w/pesquisa-aponta-aumento-no-n%C3%BAmero-de-turistas-no-carnaval-no-samb%C3%B3dromo-em-2026-segundo-observat%C3%B3rio-de-turismo-e-eventos',
       }],
     },
-    competition: compareOffers(
-      'Advertised food-tour durations',
-      'minutes',
-      'São Paulo municipality',
-      'Around SP includes hotel pickup and drop-off. Concrete Jungles publishes two hours on its route page. Confirm the timing for the selected departure.',
-      [
-        { label: 'Around SP', value: 240, source: aroundSaoPaulo },
-        { label: 'Concrete Jungles route page', value: 120, source: concreteJungles },
+    competition: {
+      title: 'Shared lunch tours through Liberdade',
+      unit: 'USD per person',
+      period: 'Tour listings checked December 14, 2026',
+      scope: 'English-language walks with tastings in São Paulo',
+      note: 'A Chef’s Tour lists a starting rate. Secret Food Tours excludes booking and collection fees. Check the final charge for your date. The pilot records sales in Brazilian reais.',
+      points: [
+        { label: 'A Chef’s Tour · from', value: 89 },
+        { label: 'Secret Food Tours', value: 99.99 },
       ],
-    ),
+      sources: [
+        chefsSaoPaulo, secretSaoPaulo,
+        { title: 'Secret Food Tours · Fees, section 4.1', url: 'https://www.secretfoodtours.com/terms-and-conditions/' },
+        { title: 'A Chef’s Tour · Currency and booking terms', url: 'https://achefstour.com/terms' },
+      ],
+    },
     rivals: [
       {
-        name: 'Around SP',
-        offer: 'A four-hour private gastronomy tour centered on food markets. Compare transport, group pricing and what tastings are included.',
-        channel: 'Direct private booking',
-        scope: 'Food markets in São Paulo municipality',
-        source: aroundSaoPaulo,
+        name: 'A Chef’s Tour',
+        offer: '12+ tastings, 10 am to 2 pm. Up to eight guests.',
+        channel: 'Direct booking',
+        scope: 'Centro, Liberdade and República',
+        source: chefsSaoPaulo,
       },
       {
-        name: 'Concrete Jungles Walking Tours',
-        offer: 'Its Liberdade tour focuses on Japanese-Brazilian street food. Compare walking format and the time needed for the route.',
-        channel: 'Direct online tour booking',
-        scope: 'Liberdade, São Paulo municipality',
+        name: 'Secret Food Tours',
+        offer: 'Seven stops in three hours. Up to 12 guests.',
+        channel: 'Direct booking',
+        scope: 'Sé to Liberdade',
+        source: secretSaoPaulo,
+      },
+      {
+        name: 'Concrete Jungles',
+        offer: 'BRL 200 per person with food. Up to ten guests.',
+        channel: 'Direct booking',
+        scope: 'Liberdade Square',
         source: concreteJungles,
+      },
+      {
+        name: 'Around SP',
+        offer: 'Four-hour private tour with central hotel pickup.',
+        channel: 'Private booking',
+        scope: 'São Paulo markets',
+        source: aroundSaoPaulo,
       },
     ],
     opportunity: {

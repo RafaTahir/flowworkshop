@@ -30,7 +30,7 @@ const readings: Record<ReleasedCityId, Reading> = {
   nairobi: change('2022', '2021'),
   'cape-town': change('Mar 2026', 'Mar 2025', 'March 2026 vs March 2025 · Room rate'),
   mumbai: change('FY 2025–26', 'FY 2024–25'),
-  dubai: change('2025', '2024'),
+  dubai: change('2025', '2024', '2025 vs 2024 · Arrivals sales'),
   shanghai: change('2025', '2024'),
   seoul: change('Jan–Sep 2026', 'Jan–Sep 2025'),
   tokyo: change('2025', '2024'),
