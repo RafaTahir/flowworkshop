@@ -118,6 +118,15 @@ function topicSheets({ activity, financeEvents, religion }: NYCAtlasBrief, layer
 export function boroughComparisonWorkbook(layer: AtlasLayer): SelectionWorkbook {
   if (!atlasLayers.includes(layer)) throw new RangeError('Choose a map topic.');
   const atlas = getNYCAtlasBrief();
+  const evidence: SelectionSheet = {
+    name: 'Local evidence', title: 'What local sources report',
+    description: (layer === 'finance'
+      ? 'Program counts come from the Programs sheet. An invitation alone cannot confirm an event took place or show paid demand. '
+      : 'The language survey describes its participants. It cannot establish borough-wide affiliation or willingness to pay. ') +
+      'Open a title for the original source. See Sources for supporting links. Record only anonymous group findings in gold.',
+    columns: ['Borough', 'Open source', 'Timeframe', 'Finding and limits', 'Optional follow-up', 'Group notes'],
+    widths: [17, 23, 19, 55, 30, 20], headerHeight: 38, editableColumns: [5], rows: [],
+  };
   const checks: SelectionSheet = {
     name: 'Local checks', title: 'What to verify in each borough',
     description: 'Select a borough to reopen this map topic. Record only aggregate findings in the gold cells. Leave out personal details.',
@@ -134,15 +143,20 @@ export function boroughComparisonWorkbook(layer: AtlasLayer): SelectionWorkbook 
     const note = boroughLayerNote(row, layer, atlas);
     const link = origin + atlasPath({ borough: row.borough.id, layer });
     checks.rows.push([{ text: row.borough.name, hyperlink: link }, row.borough.fips, note.question, note.limit, null, null]);
-    for (const source of [...note.sources, ...note.localEvidence.flatMap(item => item.sources)]) {
-      sources.set(source.url, source);
+    for (const source of note.sources) sources.set(source.url, source);
+    for (const item of note.localEvidence) {
+      evidence.rows.push([
+        row.borough.name, { text: item.title, hyperlink: item.sources[0].url },
+        item.period, item.finding, item.question || null, null,
+      ]);
+      for (const source of item.sources) sources.set(source.url, source);
     }
   }
   for (const source of extraSources[layer]) sources.set(source.url, source);
   return {
     title: 'New York City · ' + atlasLayerLabels[layer],
     subtitle: 'Compare the five boroughs and record local checks',
-    sheets: [...topicSheets(atlas, layer), checks, {
+    sheets: [...topicSheets(atlas, layer), ...(evidence.rows.length ? [evidence] : []), checks, {
       name: 'Sources', description: 'Select a source to check its dates, scope and definitions.',
       columns: ['Original source', 'Your notes'], widths: [85, 49], editableColumns: [1],
       rows: [...sources.values()].map(s => [{ text: s.title, hyperlink: s.url }, null]),
