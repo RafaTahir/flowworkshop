@@ -4,6 +4,7 @@ import { cityHubPath, releasedCities, type ReleasedCityId } from '../../data/cit
 import { useGuideShortlist } from '../../hooks/useGuideShortlist';
 import { compareSavedCities } from '../commerce/comparisonLinks';
 import { marketWorkbookPricingPath } from '../commerce/offer';
+import SavedCityDownloads from './SavedCityDownloads';
 import './savedCities.css';
 
 const directory = new Map(releasedCities.map(city => [city.id, city]));
@@ -30,6 +31,7 @@ export default function SavedCities() {
   return <section className="fe-saved-cities" aria-labelledby="saved-city-title">
     <div className="fe-saved-heading">
       <h2 id="saved-city-title">Saved cities</h2>
+      {!!ids.length && <SavedCityDownloads ids={ids}/>}
       {destination && <a className="fe-button fe-ink" href={destination}>
         <Columns2 size={17} aria-hidden="true"/>{ids.length === 2 ? 'Compare both cities' : 'Compare with another city'}
       </a>}

@@ -119,7 +119,7 @@ export const globalSignals = {
     ],
     opportunity: {
       hypothesis: 'People leaving work around Oniru may pre-order an evening meal kit with vegetables and plantain for a single pickup.',
-      test: 'Record current shelf prices at both stores. With one licensed seller, offer a kit and the same ingredients individually across four matched evening windows. Track paid orders per offer, pickups and margin after packaging.',
+      test: 'Check shelf prices at Prince Ebeano and Feebees in Oniru. With one licensed seller, offer a kit and the same ingredients separately across four matched evenings. Track paid orders per offer, pickups and margin after packaging.',
     },
   },
   nairobi: {

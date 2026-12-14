@@ -26,6 +26,41 @@
 .fe-saved-actions button:hover, .fe-saved-status button, .fe-saved-cities .fe-saved-browse { text-decoration: underline; text-underline-offset: .22em; }
 .fe-saved-actions .fe-saved-remove { margin-left: auto; font-weight: 500; color: var(--fe-muted); }
 .fe-saved-cities .fe-saved-browse { margin-top: .55rem; }
+.fe-saved-heading .fe-files-open { margin-left: auto; font-size: .88rem; gap: .4rem; padding-inline: .8rem; }
+.fe-files {
+  width: min(33rem, calc(100% - 1.5rem)); max-width: none; max-height: calc(100dvh - 2rem);
+  margin: auto; padding: clamp(1rem, 4vw, 1.55rem); overflow: auto; overscroll-behavior: contain;
+  color: var(--fe-ink); background: #f9faf6; border: none; border-radius: 1.25rem; box-shadow: 0 25px 90px #112c264d;
+}
+.fe-files::backdrop { background: #0a211ddd; }
+.fe-files header, .fe-files-select { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.fe-files header h2 { margin: 0; font-size: clamp(1.85rem, 5vw, 2.25rem); }
+.fe-files p { margin: .55rem 0 .75rem; color: var(--fe-muted); font-size: .96rem; }
+.fe-files :is(header,.fe-files-select,.fe-files-choices,.fe-files-formats) button {
+  display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; justify-content: center;
+  gap: .35rem; color: inherit; font: inherit; font-size: .88rem; font-weight: 600; border: none; background: transparent;
+}
+.fe-files :is(header,.fe-files-choices,.fe-files-formats) button { background: white; border: 1px solid var(--fe-line); border-radius: .7rem; }
+.fe-files svg { flex: none; }
+.fe-files-select button { text-decoration: underline; text-underline-offset: .2em; }
+.fe-files-choices { display: flex; flex-wrap: wrap; gap: .45rem; margin: .1rem -.4rem .4rem; padding: .4rem; max-height: clamp(7.1rem, 26dvh, 14rem); overflow: auto; overscroll-behavior: contain; }
+.fe-files .fe-files-choices button { padding-inline: .72rem; border-radius: 3rem; }
+.fe-files .fe-files-choices button[aria-pressed=true] { background: #dcefdc; border-color: #83a991; color: #153e31; }
+.fe-files .flow-voice button { font-size: .9rem; }
+.fe-files-formats { display: grid; gap: .45rem; margin-top: .9rem; }
+.fe-files .fe-files-formats button { justify-content: start; gap: .7rem; padding: .8rem; min-height: 55px; font-size: .98rem; }
+.fe-files-formats b { margin-left: auto; color: #335e48; font-size: .78rem; letter-spacing: .04em; }
+.fe-files .fe-files-formats button:last-child { background: #143f34; color: white; border-color: #143f34; }
+.fe-files .fe-files-formats button:last-child b { color: #d6ecae; }
+.fe-files :is(header,.fe-files-choices,.fe-files-formats) button:enabled:hover { border-color: #3d6b54; box-shadow: 0 1px 6px #112c2626; }
+.fe-files button:disabled { opacity: .6; cursor: default; }
+.fe-files > [role=status]:not(:empty) { margin-top: .7rem; color: var(--fe-muted); font-size: .94rem; }
+.fe-files > [role=status] a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+@media (max-width: 480px) {
+  .fe-saved-heading { gap: .6rem; }
+  .fe-saved-heading .fe-ink { width: 100%; }
+  .fe-files .fe-files-formats button { padding-inline: .65rem; font-size: .9rem; gap: .45rem; }
+}
 @media print {
   .fe-saved-actions, .fe-saved-status, .fe-saved-heading .fe-button, .fe-saved-hint, .fe-saved-cities .fe-saved-browse { display: none; }
   .fe-saved-gallery li { break-inside: avoid; print-color-adjust: exact; }

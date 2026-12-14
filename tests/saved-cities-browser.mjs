@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
 import { CITY_SHORTLIST_KEY } from '../src/lib/citySessions.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
 
@@ -15,6 +17,15 @@ try {
     const mobile = width === 320;
     const context = await browser.newContext({ viewport: { width, height: 840 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
     context.setDefaultTimeout(25000);
+    await context.addInitScript(() => {
+      window.SpeechRecognition = class {
+        processLocally = false;
+        static async available() { return 'available'; }
+        start() {}
+        stop() { this.onresult({ results: [[{ transcript: 'Tokyo and Nairobi' }]] }); this.onend(); }
+        abort() {}
+      };
+    });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -64,6 +75,41 @@ try {
     await page.waitForFunction(() => document.activeElement?.dataset.savedCity === 'tokyo');
     assert.deepEqual(JSON.parse(await state(page)), ['nairobi', 'tokyo', 'mexico-city']);
     await fits(page);
+    const opener = button(list, 'Download');
+    await activate(opener);
+    const modal = page.getByRole('dialog', { name: 'Your shortlist' });
+    const both = button(modal, 'Download Both files as ZIP');
+    const pdf = button(modal, 'Download Market brief as PDF');
+    const excel = button(modal, 'Download Editable tracker as Excel');
+    const download = async (trigger, file) => {
+      const [item] = await Promise.all([page.waitForEvent('download'), activate(trigger)]);
+      assert.equal(item.suggestedFilename(), 'flow-shortlist-' + file);
+      return readFile(await item.path());
+    };
+    await activate(button(modal, 'Clear selection'));
+    assert.ok(await both.isDisabled());
+    await activate(button(modal, 'Tokyo'));
+    const single = await download(pdf, 'tokyo.pdf');
+    assert.equal(single.subarray(0, 5).toString(), '%PDF-');
+    assert.deepEqual(await download(link(modal, 'Save again'), 'tokyo.pdf'), single);
+    await activate(button(modal, 'Say city names'));
+    await activate(button(modal, 'Finish speaking'));
+    assert.ok(await excel.isDisabled());
+    await activate(button(modal, 'Use this answer'));
+    await modal.getByText('2 of 3 cities').waitFor();
+    assert.equal(await button(modal, 'Mexico City').getAttribute('aria-pressed'), 'false');
+    assert.equal(await link(modal, 'Save again').count(), 0);
+    const file = await download(both, 'nairobi-tokyo.zip');
+    const files = unzipSync(file);
+    assert.deepEqual(Object.keys(files), ['flow-shortlist-nairobi-tokyo.pdf', 'flow-shortlist-nairobi-tokyo.xlsx']);
+    assert.equal(Buffer.from(Object.values(files)[0].subarray(0, 5)).toString(), '%PDF-');
+    const strings = Buffer.from(unzipSync(Object.values(files)[1])['xl/sharedStrings.xml']).toString();
+    assert.ok(strings.includes('Nairobi') && strings.includes('Tokyo') && !strings.includes('Mexico City'));
+    await activate(button(modal, 'Select all'));
+    assert.ok(unzipSync(await download(excel, 'nairobi-tokyo-mexico-city.xlsx'))['xl/worksheets/sheet5.xml']);
+    await activate(button(modal, 'Close downloads'));
+    await modal.waitFor({ state: 'hidden' });
+    assert.deepEqual(JSON.parse(await state(page)), ['nairobi', 'tokyo', 'mexico-city']);
     const workspace = link(page, 'Shortlisted cities & decisions');
     assert.equal(await workspace.getAttribute('href'), '#/decide');
     if (!mobile) {
@@ -77,6 +123,11 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await list.waitFor();
     assert.equal(await list.getByRole('listitem').count(), 24);
+    await activate(opener);
+    await modal.getByText('24 of 24 cities').waitFor();
+    assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'hidden' });
     await fits(page);
     for (const { id, name } of releasedCities) assert.equal(await link(list, 'Open ' + name + ' guide').getAttribute('href'), '/cities/' + id);
     await page.evaluate(key => localStorage.setItem(key, '{invalid'), CITY_SHORTLIST_KEY);
@@ -87,6 +138,6 @@ try {
     await fits(page);
     assert.deepEqual(errors, []);
     await context.close();
-    console.log(width + 'px, save and remove, storage events, undo, two and three cities, saved navigation, all 24 guides and malformed data passed.');
+    console.log(width + 'px, save, undo, comparison, tap and voice selection, PDF, Excel, ZIP, all guides and malformed data passed.');
   }
 } finally { await browser.close(); }
