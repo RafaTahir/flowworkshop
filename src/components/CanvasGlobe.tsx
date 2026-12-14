@@ -6,7 +6,7 @@ import { GLOBE_CITIES } from '../data/globeCities';
 import type { GlobeSceneProps } from './GlobeScene';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { dragGlobeView, pinchGlobeView, interruptGlobeFlight, wheelPixelDelta, globeDisplayView, isCurrentGlobeFrame, type GlobeFramePose } from '../lib/globeGesture';
-import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
+import { canvasTextureSize, EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { globeHomeView, globeMarkerMatchesRegion, readGlobeView } from '../lib/globeLandingState';
 import { globeMarkerLabels } from './globeMarkerLabels';
 
@@ -67,7 +67,10 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
         if (requested.has(layer)) return;
         requested.add(layer);
         fetch(EARTH_TEXTURES[layer], { signal: abort.signal }).then(r => { if (!r.ok) throw new Error('Texture unavailable'); return r.blob(); })
-          .then(createImageBitmap).then(image => { if (disposed || !textureWorker) { image.close(); return; } textureWorker.postMessage({ type: 'texture', layer, bitmap: image }, [image]); })
+          .then(blob => createImageBitmap(blob, {
+            resizeWidth: canvasTextureSize.width, resizeHeight: canvasTextureSize.height, resizeQuality: 'high',
+          }).catch(() => createImageBitmap(blob)))
+          .then(image => { if (disposed || !textureWorker) { image.close(); return; } textureWorker.postMessage({ type: 'texture', layer, bitmap: image }, [image]); })
           .catch(() => { if (!disposed) setTextureState(old => ({ ...old, [layer]: 'failed' })); });
       };
       loadLayer.current(latest.current.layer ?? 'day');

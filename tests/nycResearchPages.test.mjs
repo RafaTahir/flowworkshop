@@ -143,6 +143,18 @@ const missingBriefPaths = [
   '/nyc/investing/paid-pilots/flow-nyc-queens-paid-pilot-worksheet.txt',
 ];
 
+test('Vercel preserves the investing workbook and all six market brief filenames', async () => {
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  for (const file of [marketEvidenceFile, marketBriefFile(), ...boroughGeography.map(row => marketBriefFile(row.id))]) {
+    const rule = config.headers.find(item => item.source === file.url) ??
+      config.headers.find(item => item.source === '/nyc/investing/market-brief-:borough([a-z-]+).pdf');
+    const borough = file.url.match(/market-brief-([a-z-]+)\.pdf$/)?.[1];
+    assert.equal(rule.source.replace(':borough([a-z-]+)', borough), file.url);
+    const header = rule.headers.find(item => item.key === 'Content-Disposition');
+    assert.equal(header.value.replace(':borough', borough), `attachment; filename="${file.download}"`);
+  }
+});
+
 test('Vercel serves all eighteen field cards inline with their exact offline filenames', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.deepEqual(screeningFieldCardFor(), screeningFieldCard);

@@ -34,6 +34,8 @@ try {
   try {
     const page = await mobile.newPage(); page.setDefaultTimeout(45_000);
     await page.goto(base, { waitUntil: 'commit' }); await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
+    // The static header is replaced during startup. Measure the interactive header after that swap.
+    await page.locator('a.gl-pricing').waitFor();
     const pricing = link(page, 'Pricing');
     assert.equal(await pricing.getAttribute('href'), '/pricing');
     assert.equal(await pricing.evaluate(anchor => {
@@ -44,7 +46,20 @@ try {
     const marker = link(page, 'Explore New York City, United States');
     await page.locator('.canvas-globe a.globe-pin[data-show-label]').first().waitFor();
     const browse = page.locator('#gl-cities > summary');
+    const beforeOpening = await browse.boundingBox();
     await browse.tap(); const regions = page.getByRole('group', { name: 'Show on globe' });
+    const speak = button(page, 'Speak a city');
+    await speak.waitFor();
+    assert.equal((await browse.boundingBox()).y, beforeOpening.y, 'Browsing must not push the controls down');
+    assert.equal(await speak.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && r.height >= 44 &&
+        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), true, 'Voice is available without a scroll');
+    const panel = page.locator('.gl-city-list');
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.deepEqual(await panel.locator('nav h2').allTextContents(), [...new Set(releasedCities.map(c => c.region))]);
+    assert.ok(await cityLinks(page).evaluateAll(tiles => tiles.every(tile => tile.offsetHeight >= 44)));
     const region = name => regions.getByRole('button', { name, exact: true });
     const chooseRegion = async name => {
       await region(name).tap();
@@ -61,6 +76,10 @@ try {
     assert.equal(globeInView, true);
     await browse.tap();
     assert.equal(await region('Asia').getAttribute('aria-pressed'), 'true');
+    await page.waitForFunction(() => {
+      const group = document.querySelector('.gl-city-list [data-region="Asia"]');
+      return group && Math.abs(group.getBoundingClientRect().top - group.parentElement.getBoundingClientRect().top) < 3;
+    });
     assert.equal(await cityLinks(page).count(), releasedCities.length);
     assert.equal(new URL(page.url()).pathname, '/');
     await chooseRegion('Americas'); await marker.waitFor();
@@ -133,6 +152,7 @@ try {
     await page.goto(base);
     await page.getByRole('heading', { name: 'Choose a city', exact: true }).waitFor();
     const cities = page.getByRole('navigation', { name: 'Browse cities', exact: true }).getByRole('link');
+    assert.ok(await link(page, 'Pricing').evaluate(el => el.offsetHeight >= 44));
     assert.deepEqual(await cities.evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await link(page, 'Pricing').press('Enter');

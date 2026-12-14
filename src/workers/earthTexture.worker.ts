@@ -1,4 +1,5 @@
 import { sampleEarthSphere } from '../lib/earthTexture';
+import { canvasTextureSize } from '../lib/globeProjection';
 import type { GlobeFramePose } from '../lib/globeGesture';
 // Software sphere renderer. Expensive texture sampling stays off the UI thread.
 // NASA source imagery dates are exposed in the UI; this is not a live satellite feed.
@@ -9,12 +10,13 @@ let context: OffscreenCanvasRenderingContext2D | null = null;
 self.onmessage = (event: MessageEvent<RenderInput | { type: 'texture'; bitmap: ImageBitmap; layer: string }>) => {
   const input = event.data;
   if (input.type === 'texture') {
-    const source = new OffscreenCanvas(2048, 1024);
+    const { width, height } = canvasTextureSize;
+    const source = new OffscreenCanvas(width, height);
     const ctx = source.getContext('2d', { willReadFrequently: true });
     if (!ctx) { input.bitmap.close(); self.postMessage({ type: 'failed', layer: input.layer }); return; }
-    ctx.drawImage(input.bitmap, 0, 0, 2048, 1024);
+    ctx.drawImage(input.bitmap, 0, 0, width, height);
     input.bitmap.close();
-    textures[input.layer] = ctx.getImageData(0, 0, 2048, 1024);
+    textures[input.layer] = ctx.getImageData(0, 0, width, height);
     self.postMessage({ type: 'loaded', layer: input.layer });
     return;
   }

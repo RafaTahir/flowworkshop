@@ -59,16 +59,40 @@ try {
     });
     try {
       if (compatibility) await context.addInitScript(() => {
+        const decode = window.createImageBitmap.bind(window);
+        window.createImageBitmap = async (...args) => {
+          const image = await decode(...args);
+          if (args[0] instanceof Blob) window.decodedTextureSize = [image.width, image.height];
+          return image;
+        };
         const native = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, ...args) {
           return type.includes('webgl') ? null : native.call(this, type, ...args);
         };
       });
       const page = await context.newPage();
-      page.setDefaultTimeout(20_000);
+      page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 20_000));
+      // Country outlines are supplementary. City links must work while they load or if they fail.
+      let releaseBorders;
+      if (!compatibility) {
+        const holdBorders = new Promise(resolve => { releaseBorders = resolve; });
+        await page.route('**/globe/countries.json', async route => {
+          if (mobile) return route.abort('failed');
+          await holdBorders;
+          return route.continue();
+        }, { times: 1 });
+      }
       await page.goto(base, { waitUntil: 'commit' });
       const globe = page.locator(compatibility ? '.canvas-globe' : '.globe-canvas');
       await globe.locator('a.globe-pin[data-show-label]').first().waitFor();
+      if (compatibility) {
+        await page.waitForFunction(() => window.decodedTextureSize);
+        assert.deepEqual(await page.evaluate(() => window.decodedTextureSize), [2048, 1024]);
+      } else if (!mobile) {
+        const response = page.waitForResponse('**/globe/countries.json');
+        releaseBorders();
+        assert.equal((await response).ok(), true);
+      }
       const world = await inspect(page);
       assertClear(world, `${mode} world`);
       if (screenshotDirectory) await page.screenshot({ path: join(screenshotDirectory, `${mode}-world.png`) });

@@ -15,3 +15,4 @@ export const EARTH_TEXTURES = {
   night: '/globe/nasa-black-marble-2016-3600.jpg',
 } as const;
 export type EarthLayer = keyof typeof EARTH_TEXTURES;
+export const canvasTextureSize = { width: 2048, height: 1024 } as const;
