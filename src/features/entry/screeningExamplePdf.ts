@@ -1,7 +1,26 @@
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import {
-  getScreeningExample, screeningCharts, screeningExamplePlan, type ScreeningExampleView,
+  comparisonCards, getScreeningExample, screeningCharts, screeningExamplePlan, volunteerComparison, type ScreeningExampleView,
 } from './screeningExample.ts';
+
+export function comparisonCardPdf(calculationFirst = false) {
+  const card = volunteerComparison;
+  const pdf = createReportPdf({
+    title: card.title, subtitle: 'Flow  /  Volunteer comparison', compactHeader: true,
+  });
+  pdf.paragraph(card.intro);
+  comparisonCards(calculationFirst).forEach((body, i) => {
+    pdf.section(i ? 'Version B' : 'Version A');
+    pdf.heading(card.outcome);
+    pdf.paragraph(body);
+    pdf.caption(card.review);
+  });
+  pdf.section('Your preference');
+  pdf.paragraph(card.prompt);
+  pdf.caption(card.scope);
+  pdf.links(card.sources, 'Rule and change history', 'title');
+  return pdf.finish();
+}
 
 export function screeningExamplePdf(view: ScreeningExampleView) {
   const sample = getScreeningExample(view);
