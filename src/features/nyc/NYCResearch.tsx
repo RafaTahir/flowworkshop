@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChartNoAxesColumn, ExternalLink, FileSpreadsheet, Landmark, Map as MapIcon, MapPin } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, ExternalLink, FileSpreadsheet, Landmark, Map as MapIcon, MapPin } from 'lucide-react';
 import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
 import { comparisonStartHref } from '../comparison/comparisonRoute';
 import { atlasDownload, atlasLayerLabels, atlasWorkbookFile, boroughNoteDownload } from './atlasDownloads';
@@ -590,7 +590,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <MapPin aria-hidden="true" size={17}/>{station.borough.name}
       </button>
       <button type="button" aria-label="Compare boroughs" onClick={() => revealAtlasItem(comparisonHeading.current)}>
-        <ChartNoAxesColumn aria-hidden="true" size={17}/>Compare
+        <BarChart3 aria-hidden="true" size={17}/>Compare
       </button>
       <button type="button" aria-label="Files for your selection" onClick={() => revealAtlasItem(filesHeading.current)}>
         <ArrowDownToLine aria-hidden="true" size={17}/>Files
