@@ -8,6 +8,7 @@ import { atlasDownload, atlasWorkbookFile } from '../nyc/atlasDownloads.ts';
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { screeningCardLanguages, screeningFieldCardFor } from '../pilot/screeningFieldCards.ts';
 import { screeningTallyFile } from '../pilot/screeningPilotRoute.ts';
+import { paidPilotExcel, paidPilotSheetPdf } from '../pilot/paidPilotGuide.ts';
 
 const cardTitles = { en: 'English', ar: 'Arabic', bn: 'Bengali' };
 export const annualCostsPath = '/nyc/investing/flow-nyc-investing-all-' + defaultAnnualBalance + '-annual-costs.xlsx';
@@ -37,6 +38,8 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
     { name: 'Explanation comparison/01 Summary first.pdf', path: comparisonCardFile(false).url },
     { name: 'Explanation comparison/02 Calculation first.pdf', path: comparisonCardFile(true).url },
     { name: 'Explanation comparison/03 Tally explanations.xlsx', path: explanationTallyFile(borough).url },
+    { name: 'Paid pilot/01 Compare two groups.pdf', path: paidPilotSheetPdf(borough).url },
+    { name: 'Paid pilot/02 Compare paid results.xlsx', path: paidPilotExcel(borough).url },
   ];
 }
 

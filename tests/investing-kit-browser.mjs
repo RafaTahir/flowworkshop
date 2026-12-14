@@ -65,8 +65,21 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 16 : custom ? 25 : 24);
-  assert.ok(kit['01 Start here - ' + (queens ? 'Queens' : 'New York City') + '.pdf']);
+  assert.equal(names.length, queens ? 18 : custom ? 27 : 26);
+  const start = kit['01 Start here - ' + (queens ? 'Queens' : 'New York City') + '.pdf'];
+  const paidPath = '/nyc/investing/paid-pilots' + (queens ? '/queens' : '');
+  assert.ok(Buffer.from(start).includes('/URI (https://flowworkshop.vercel.app' + paidPath + ')'));
+  const paper = pdfText(kit['Paid pilot/01 Compare two groups.pdf']);
+  const location = 'Collection location · ' + (queens ? 'Queens' : 'Borough unspecified');
+  assert.ok(paper.includes(location));
+  assert.match(paper, /Cohort A.*Cohort B.*Paid conversion.*Month-two renewal.*Before taking payment in New York/);
+  const paid = new ExcelJS.Workbook();
+  await paid.xlsx.load(Buffer.from(kit['Paid pilot/02 Compare paid results.xlsx']));
+  assert.ok(paid.getWorksheet('Cohort inputs').getCell('A3').text.includes(location));
+  for (const column of ['B', 'C']) {
+    for (let i = 6; i <= 13; i++) assert.equal(paid.getWorksheet('Cohort inputs').getCell(column + i).value, null);
+    for (let i = 6; i <= 8; i++) assert.equal(paid.getWorksheet('Calculated measures').getCell(column + i).result, 'Unknown');
+  }
   for (const name of [research, costs]) assert.ok(kit[name], name);
   for (const name of names) {
     const bytes = Buffer.from(kit[name]);

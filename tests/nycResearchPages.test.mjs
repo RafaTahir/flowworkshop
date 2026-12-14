@@ -1086,6 +1086,11 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       const brief = Buffer.from(entry.source).toString('latin1');
       assert.equal((brief.match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
       assert.ok(brief.includes('https://flowworkshop.vercel.app/nyc/investing/pilot' + (id ? '/' + id : '') + ')'));
+      assert.ok(brief.includes('https://flowworkshop.vercel.app' + paidPilotRoute(id).path + ')'));
+      const worksheet = Buffer.from(members['Paid pilot/01 Compare two groups.pdf']).toString('latin1');
+      assert.equal((worksheet.match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
+      assert.ok(worksheet.includes('/URI (' + paidPilotPaymentSource.url + ')'));
+      assert.ok(worksheet.includes('https://flowworkshop.vercel.app' + paidPilotRoute(id).path + ')'));
     }
     const downloads = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt')).map(file => ['/' + file.fileName, file.source]));
     assert.deepEqual([...downloads.keys()].sort(), [

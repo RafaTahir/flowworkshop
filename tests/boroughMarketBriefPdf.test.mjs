@@ -7,6 +7,7 @@ import {
 import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
+import { paidPilotRoute } from '../src/features/pilot/paidPilotGuide.ts';
 
 const sharedSources = [ownershipBenchmark, forumBenchmarks[0], subscriptionRevenue, payingCustomers]
   .flatMap(series => series.sources.map(source => source.url));
@@ -22,7 +23,7 @@ for (const { id, name } of [{ id: undefined, name: 'NYC' }, ...boroughGeography]
     if (id) assert.ok(local, 'Missing evidence for ' + name);
     const expected = local ? [local.source.url, cellularSource.url, ...sharedSources] : sharedSources;
     const links = [...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(match => match[1]);
-    assert.equal(links.pop(), 'https://flowworkshop.vercel.app' + path);
+    assert.deepEqual(links.splice(-2), [path, paidPilotRoute(id).path].map(route => 'https://flowworkshop.vercel.app' + route));
     assert.deepEqual(links.sort(), [...expected].sort());
   });
 }

@@ -8,6 +8,9 @@ import { explanationTallyFile, investingKitFile, marketBriefFile, preferencesFil
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { screeningCardLanguages, screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts';
+import { paidPilotExcel, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf } from '../src/features/pilot/paidPilotGuide.ts';
+import { paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
+import { paidPilotWorksheetPdf } from '../src/features/pilot/paidPilotWorksheetPdf.ts';
 
 const boroughs = boroughGeography.map(({ id }) => id);
 const scopes = [undefined, ...boroughs];
@@ -23,12 +26,25 @@ test('citywide and borough kits have distinct URLs and include only the requeste
     const paths = investingKitEntries(scope).map(entry => entry.path);
     assert.equal(new Set(paths).size, paths.length);
     assert.ok(paths.includes(annualCosts), file.download);
-    for (const resource of [marketBriefFile, preferencesFile, explanationTallyFile, screeningTallyFile]) {
+    for (const resource of [marketBriefFile, preferencesFile, explanationTallyFile, screeningTallyFile, paidPilotExcel, paidPilotSheetPdf]) {
       const variants = scopes.map(id => resource(id).url);
       assert.deepEqual(paths.filter(path => variants.includes(path)), [resource(scope).url]);
     }
   }
   assert.equal(urls.size, 6);
+});
+
+test('paid worksheets keep both groups together and put renewal guidance on the second page', () => {
+  for (const scope of scopes) {
+    const members = investingKitEntries(scope).filter(file => file.name.startsWith('Paid pilot/'));
+    assert.deepEqual(members.map(file => file.path), [paidPilotSheetPdf(scope).url, paidPilotExcel(scope).url]);
+    const pdf = Buffer.from(paidPilotWorksheetPdf(scope)).toString('latin1');
+    const pages = [...pdf.matchAll(/\/Type \/Page\b([\s\S]+?)endobj/g)].map(match => match[1]);
+    assert.equal(pages.length, 2);
+    assert.ok(pages[0].includes('/URI (' + paidPilotPaymentSource.url + ')'));
+    assert.ok(pages[0].includes('/URI (https://flowworkshop.vercel.app' + paidPilotRoute(scope).path + ')'));
+    for (const { url } of paidPilotTerms.sources) assert.ok(pages[1].includes('/URI (' + url + ')'));
+  }
 });
 
 test('each launch plan has a matching editable tracker in the same ZIP folder', () => {

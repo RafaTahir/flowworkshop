@@ -1,5 +1,6 @@
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import { screeningOptions } from '../pilot/screeningTally.ts';
+import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { readPilotBorough } from '../pilot/screeningPilotRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import {
@@ -44,7 +45,7 @@ export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
   pdf.caption('The venue changed. Attendance, completed introductions and retail app demand remain unknown.');
   pdf.links(forum.sources, false, 'title');
 
-  pdf.section('Musaffa worldwide', undefined, 80);
+  pdf.section('Competition and a local test', undefined, 80);
   pdf.paragraph('Musaffa reports worldwide totals. Its filings give no breakdown for New York City.');
   pdf.barChart({
     ...subscriptionRevenue,
@@ -62,13 +63,16 @@ export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
   pdf.caption(payingCustomers.note);
   pdf.links(payingCustomers.sources, false, 'title');
 
-  pdf.section('Test the offer in ' + location);
+  pdf.heading('Test the offer in ' + location, 56);
   pdf.paragraph((local?.check ?? 'Ask volunteers to pick one option.') + ' Track preferences separately from actual purchases.');
   pdf.table(['Choice', 'Description shown to volunteers'],
     screeningOptions.map(option => [option.label, option.detail]), [1, 3]);
   pdf.links([{
     title: 'Open the stock screening test in ' + location,
     url: new URL(pilotPath, 'https://flowworkshop.vercel.app').href,
+  }, {
+    title: 'Compare payments and renewals in ' + location + ' · See the Paid pilot folder in the kit',
+    url: 'https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
   }], false, 'title');
   return pdf.finish();
 }

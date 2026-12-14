@@ -358,7 +358,7 @@ function InvestingKit({ borough, name, filter, balance }: {
     {custom
       ? <button type="button" {...props} disabled={status === 'busy'} onClick={save}>{label}</button>
       : <a {...props} href={kit.url} download={kit.download}>{label}</a>}
-    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, Excel trackers and two volunteer tests. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example</strong></p>
+    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, two volunteer tests and Excel trackers for payments, costs and renewals. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example</strong></p>
     {custom && <div className="fi-kit-status" role="status">
       {status === 'busy' && 'Preparing your PDFs and workbooks…'}
       {status === 'sent' && 'Your selected kit was sent to downloads.'}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
-import { reportPdfFilename } from '../../lib/textReportPdf';
 import { downloadPaidPilotPdf } from './pilotExports';
 import { downloadPaidPilotWorkbook } from './pilotWorkbooks';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
@@ -10,7 +9,7 @@ import { boroughPlanTitle } from '../entry/planBookmarks';
 import { collectionLocation, screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
-import { paidPilotCollectionNote, paidPilotExcel, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
+import { paidPilotCollectionNote, paidPilotExcel, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf } from './paidPilotGuide';
 import { PaidPilotTerms } from './PaidPilotTerms';
 import { PilotLocationPicker } from './PilotLocationPicker';
 import { openPaidPilotSession, savePaidPilotSession } from './paidPilotSession';
@@ -84,6 +83,7 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
 export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId }) {
   const route = paidPilotRoute(borough);
   const template = paidPilotExcel(borough);
+  const templatePdf = paidPilotSheetPdf(borough);
   const [session, setSession] = useState(() => openPaidPilotSession(borough));
   const [arm, setArm] = useState<PaidPilotArm>('A');
   const [measureIndex, setMeasureIndex] = useState(0);
@@ -329,11 +329,11 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
           </button>
         </> : <>
           <a className="fe-button fe-ink" href={template.url} download={template.download}>{template.title}</a>
-          <a className="fe-button" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Download blank worksheet PDF</a>
+          <a className="fe-button" href={templatePdf.url} download={templatePdf.download}>{templatePdf.title}</a>
         </>}
         <div className="pp-alternates">
           {(observed || unsaved) && <>
-            <a className="fe-small-link" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Blank PDF</a>
+            <a className="fe-small-link" href={templatePdf.url} download={templatePdf.download}>Blank PDF</a>
             <button className="fe-small-link fe-text-export" type="button" aria-label="Download results" title="Download plain text" disabled={exporting} onClick={() => void download('text')}>Results (.txt)</button>
           </>}
           <a className="fe-small-link fe-text-export" href={route.worksheetPath} download={route.worksheetFilename} title="Download plain text" aria-label="Download blank worksheet">Blank (.txt)</a>

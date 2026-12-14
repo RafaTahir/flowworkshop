@@ -1,5 +1,6 @@
-/** Use synthetic observations to verify borough-specific paid pilots in a single phone tab. */
+/** Verify borough-specific paid pilots in a phone tab. Use pdftotext or FLOW_PDF_PYTHON with pypdf. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import ExcelJS from 'exceljs';
@@ -13,10 +14,11 @@ const legacyKey = 'flow-nyc-paid-pilot-results-v1';
 const slug = scope => scope.toLowerCase().replaceAll(' ', '-');
 const scoped = (path, scope) => scope === unspecified ? path : path + '/' + slug(scope);
 const locationLabel = scope => 'Collection location · ' + scope;
-const filename = (scope, kind) => (scope === unspecified ? 'flow-' : 'flow-nyc-' + slug(scope) + '-') + 'paid-pilot-' + kind + '.txt';
+const filename = (scope, kind, extension) => (scope === unspecified ? 'flow-' : 'flow-nyc-' + slug(scope) + '-') + 'paid-pilot-' + kind + '.' + extension;
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) => page.getByRole('link', { name, exact: typeof name === 'string' });
 const back = page => link(page, /Back to the screening test/i);
+const blankPdf = page => link(page, /^(?:Blank PDF|Download blank worksheet (?:PDF|\(PDF\)))$/);
 const browser = await chromium.launch({
   headless: true, ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
 });
@@ -60,7 +62,9 @@ async function expectPilot(page, scope, value) {
   await row.getByRole('cell').nth(0).getByText(value, { exact: true }).waitFor();
   await row.getByRole('cell').nth(1).getByText('Unknown', { exact: true }).waitFor();
   assert.equal(await back(page).getAttribute('href'), scoped(screening, scope));
-  assert.equal(await link(page, 'Download blank worksheet').getAttribute('href'), scoped(paid, scope) + '/' + filename(scope, 'worksheet'));
+  const name = filename(scope, 'worksheet', 'pdf');
+  assert.equal(await blankPdf(page).getAttribute('href'), scoped(paid, scope) + '/' + name);
+  assert.equal(await blankPdf(page).getAttribute('download'), name);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
@@ -95,36 +99,78 @@ async function changeScope(page, scope) {
   await location.tap();
 }
 
-async function checkExcel(page, scope, entered = false) {
-  const control = entered ? button(page, 'Download editable Excel') : link(page, 'Download blank Excel workbook');
-  const name = filename(scope, entered ? 'comparison' : 'worksheet').replace(/\.txt$/, '.xlsx');
-  if (!entered) assert.equal(await control.getAttribute('href'), scoped(paid, scope) + '/' + name);
+async function download(page, control, name) {
   const [file] = await Promise.all([page.waitForEvent('download'), control.tap()]);
   assert.equal(file.suggestedFilename(), name);
   assert.equal(await file.failure(), null);
+  return readFile(await file.path());
+}
+
+async function checkExcel(page, scope, people = null, payers = null) {
+  const entered = people !== null;
+  const control = entered ? button(page, 'Download editable Excel') : link(page, 'Download blank Excel workbook');
+  const name = filename(scope, entered ? 'comparison' : 'worksheet', 'xlsx');
+  if (!entered) assert.equal(await control.getAttribute('href'), scoped(paid, scope) + '/' + name);
   const book = new ExcelJS.Workbook();
-  await book.xlsx.load(await readFile(await file.path()));
+  await book.xlsx.load(await download(page, control, name));
   assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Cohort inputs', 'Calculated measures']);
   const [inputs, results] = book.worksheets;
   assert.ok(inputs.getCell('A3').value.includes(locationLabel(scope)));
-  assert.equal(inputs.getCell('B7').value, entered ? 20 : null);
-  assert.equal(inputs.getCell('B8').value, entered ? 4 : null);
-  assert.equal(results.getCell('B6').result, entered ? 0.2 : 'Unknown');
+  assert.equal(inputs.getCell('B7').value, people);
+  assert.equal(inputs.getCell('B8').value, payers);
+  assert.equal(results.getCell('B6').result, entered ? payers / people : 'Unknown');
   assert.equal(results.getCell('C6').result, 'Unknown');
   assert.equal(results.getCell('B6').numFmt, '0.0%');
+  assert.match(results.getCell('B6').formula, /MATCH\("Qualified people offered this price"/);
   assert.match(results.getCell('B7').formula, /MATCH\("Acquisition spend/);
 }
 
-async function download(page, control, scope, kind) {
-  const [file] = await Promise.all([page.waitForEvent('download'), control.press('Enter')]);
-  assert.equal(file.suggestedFilename(), filename(scope, kind));
-  assert.equal(await file.failure(), null);
-  const text = await readFile(await file.path(), 'utf8');
-  const lines = text.split(/\r?\n/);
+function pdfPages(bytes) {
+  const extract = 'import io,sys; from pypdf import PdfReader; ' +
+    'sys.stdout.buffer.write("\\f".join(p.extract_text() for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages).encode("utf-8"))';
+  const result = process.env.FLOW_PDF_PYTHON
+    ? spawnSync(process.env.FLOW_PDF_PYTHON, ['-c', extract], { input: bytes })
+    : spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  return result.stdout.toString().replace(/\f\s*$/, '').split('\f').map(text => text.replace(/\s+/g, ' '));
+}
+
+async function checkPdf(page, scope, kind) {
+  const blank = kind === 'worksheet';
+  const control = blank ? blankPdf(page) : button(page, 'Download results PDF');
+  const name = filename(scope, kind, 'pdf');
+  if (blank) assert.equal(await control.getAttribute('href'), scoped(paid, scope) + '/' + name);
+  const bytes = await download(page, control, name);
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.includes('%%EOF'));
+  const urls = ['https://docs.stripe.com/invoicing/overview#paid-invoices'];
+  if (blank) urls.push('https://www.nysenate.gov/legislation/laws/GBS/527-A',
+    'https://www.nysenate.gov/legislation/laws/GBS/527', 'https://flowworkshop.vercel.app' + scoped(paid, scope));
+  for (const url of urls) assert.ok(bytes.includes('/URI (' + url + ')'), url);
+  const pages = pdfPages(bytes);
+  const index = pages[0].indexOf(locationLabel(scope));
+  assert.ok(index >= 0 && index < pages[0].indexOf('Cohort A') && index < pages[0].indexOf('Cohort B'));
+  assert.equal(pages.join(' ').split('Collection location ·').length - 1, 1);
+  if (blank) {
+    assert.equal(pages.length, 2);
+    assert.match(pages[0], /Use totals only/);
+    assert.match(pages[0], /Qualified people offered this price/);
+    assert.match(pages[0], /Month-two renewal/);
+    assert.match(pages[1], /Before taking payment in New York/);
+    assert.match(pages[1], /No payment or pilot result is recorded/);
+  }
+  return pages.join(' ');
+}
+
+async function checkCompanion(page, scope) {
+  const response = await page.request.get(origin + scoped(paid, scope) + '/' + filename(scope, 'worksheet', 'txt'));
+  assert.equal(response.status(), 200);
+  const lines = (await response.text()).split(/\r?\n/);
   const index = lines.indexOf(locationLabel(scope));
   assert.ok(index >= 0 && index < lines.indexOf('Cohort A'), 'Keep the collection label above both cohorts');
   assert.equal(lines.filter(line => line.startsWith('Collection location ·')).length, 1);
-  return text;
+  assert.equal(lines.filter(line => line === 'Qualified people offered this price · ________').length, 2);
 }
 
 try {
@@ -141,10 +187,11 @@ try {
     await planLink.tap();
     await expectPilot(page, 'Queens', 'Unknown');
     await checkExcel(page, 'Queens');
+    await checkPdf(page, 'Queens', 'worksheet');
     await enterPaid(page, 20, 4);
     await expectPilot(page, 'Queens', '20%');
-    await checkExcel(page, 'Queens', true);
-    const queensReport = await download(page, button(page, 'Download results'), 'Queens', 'comparison');
+    await checkExcel(page, 'Queens', 20, 4);
+    const queensReport = await checkPdf(page, 'Queens', 'comparison');
     assert.ok(queensReport.includes('4 first-month paying subscribers ÷ 20 qualified offers'));
 
     const shared = await context.newPage();
@@ -169,7 +216,8 @@ try {
     await expectPilot(page, 'Bronx', 'Unknown');
     await enterPaid(page, 8, 2);
     await expectPilot(page, 'Bronx', '25%');
-    const bronxReport = await download(page, button(page, 'Download results'), 'Bronx', 'comparison');
+    await checkExcel(page, 'Bronx', 8, 2);
+    const bronxReport = await checkPdf(page, 'Bronx', 'comparison');
     assert.ok(bronxReport.includes('2 first-month paying subscribers ÷ 8 qualified offers'));
     assert.ok(!bronxReport.includes('20 qualified offers'));
     const offered = page.getByRole('group', { name: 'Qualified people offered this price', exact: true });
@@ -192,7 +240,8 @@ try {
     assert.equal(page.url(), origin + scoped(paid, 'Bronx'));
     await button(change, 'Use this answer').tap();
     await expectPilot(page, unspecified, '70%');
-    const genericReport = await download(page, button(page, 'Download results'), unspecified, 'comparison');
+    await checkExcel(page, unspecified, 10, 7);
+    const genericReport = await checkPdf(page, unspecified, 'comparison');
     assert.ok(genericReport.includes('7 first-month paying subscribers ÷ 10 qualified offers'));
 
     await changeScope(page, 'Queens');
@@ -236,10 +285,8 @@ try {
         assert.equal(await back(page).getAttribute('href'), scoped(screening, scope));
         assert.equal(await button(page, 'Save measure').count(), 0);
         await checkExcel(page, scope);
-        const worksheet = link(page, 'Download blank worksheet');
-        assert.equal(await worksheet.getAttribute('href'), scoped(paid, scope) + '/' + filename(scope, 'worksheet'));
-        const notes = await download(page, worksheet, scope, 'worksheet');
-        assert.equal(notes.split('Qualified people offered this price · ________').length - 1, 2);
+        await checkPdf(page, scope, 'worksheet');
+        await checkCompanion(page, scope);
       }
     }, { javaScriptEnabled: false });
     console.log('All five borough documents, generic document, scoped return links and six genuine worksheets passed without JavaScript.');

@@ -31,7 +31,7 @@ import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/scr
 import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { collectionLocation, screeningPilotPath, screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts';
-import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotExcel, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
+import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotExcel, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { freshTally, screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
@@ -1146,7 +1146,12 @@ export function nycResearchHtml(): Plugin {
   });
   const fieldNotes = new Map(boroughGeography.flatMap(({ id }) => atlasLayers.map(layer =>
     [boroughNoteDownload(id, layer).path.replace(/\.txt$/, '.pdf'), { id, layer }] as const)));
+  const paidWorksheets = new Map(pilotLocations.map(borough => [paidPilotSheetPdf(borough).url, borough]));
   async function renderResearchPdf(path: string, source: string) {
+    if (paidWorksheets.has(path)) {
+      const { paidPilotWorksheetPdf } = await import('../src/features/pilot/paidPilotWorksheetPdf.ts');
+      return paidPilotWorksheetPdf(paidWorksheets.get(path));
+    }
     const industry = industryPdfs.get(path);
     if (industry) {
       const { industryBriefPdf } = await import('../src/features/nyc/industryBriefPdf.ts');
