@@ -5,6 +5,7 @@ import ResearchComparisonView from './ResearchComparisonView';
 import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
 import { relatedMarkets } from './relatedMarkets';
 import { spokenGlobeCity } from '../../lib/globeLandingState';
+import { downloadFile } from '../../lib/downloadText';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { marketWorkbookOffer as offer, marketWorkbookPricingPath, readMarketWorkbookPair, type MarketWorkbookPair as Pair, type MarketWorkbookStatus } from './offer';
@@ -143,6 +144,38 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   </dialog>;
 }
 
+function EvidenceSample({ pair, footer = false }: { pair: Pair; footer?: boolean }) {
+  const [state, setState] = useState<'idle' | 'working' | 'sent' | 'failed'>('idle');
+  const button = useRef<HTMLButtonElement>(null);
+  const pairName = cities.get(pair.first)!.name + ' and ' + cities.get(pair.second)!.name;
+  async function save() {
+    if (state === 'working') return;
+    setState('working');
+    try {
+      const { buildWorkbookSample } = await import('./workbookEvidence');
+      if (!button.current) return;
+      const bytes = await buildWorkbookSample(pair.first, pair.second);
+      if (!button.current) return;
+      const filename = ['flow', pair.first, pair.second, 'evidence-sample.xlsx'].join('-');
+      downloadFile(filename, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      setState('sent');
+    } catch {
+      if (button.current) setState('failed');
+    }
+  }
+  return <div className="evidence-sample">
+    <button type="button" ref={button} className={footer ? 'sample-link' : 'button solid'} onClick={save} disabled={state === 'working'}>
+      <ArrowDownToLine size={footer ? 15 : 17} aria-hidden="true" />
+      {state === 'working' ? 'Preparing Excel…' : footer ? 'Sample evidence sheet · ' + pairName : 'Download free sample'}
+    </button>
+    <div className="small" role="status">
+      {state === 'failed' ? <>Try again or <a href={samplePath} download>download the New York and London example</a>.</>
+        : state === 'sent' ? pairName + ' sample sent to downloads.'
+        : !footer && 'Demand and competitors for ' + pairName + ' · Excel (.xlsx)'}
+    </div>
+  </div>;
+}
+
 function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: Pair; session: string | null; cancelled: boolean; recoverAny: boolean; selectPair: (pair: Pair) => void }) {
   const [status, setStatus] = useState<MarketWorkbookStatus | null>(null);
   const [failure, setFailure] = useState('');
@@ -207,11 +240,12 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
     </div>
     {order?.state === 'paid' && download ? <a className="button solid" href={download} download><ArrowDownToLine size={17} />Download your workbook</a>
       : order?.state === 'open' && order.resumeUrl ? <a className="button solid" href={order.resumeUrl}>Resume checkout <ArrowRight size={17} /></a>
-      : order?.state === 'pending' || (!status && failure) ? <button className="button solid" onClick={() => setAttempt(n => n + 1)}>Check again</button>
+      : order?.state === 'pending' || (!status && failure && session) ? <button className="button solid" onClick={() => setAttempt(n => n + 1)}>Check again</button>
       : session && status && !order ? <a className="button solid" href={marketWorkbookPricingPath(pair)}>Return to comparison <ArrowRight size={17} /></a>
       : status?.available ? <button className="button solid" disabled={busy} onClick={checkout}>{busy ? 'Opening checkout…' : status.mode === 'test' ? 'Try test checkout' : 'Buy workbook · ' + offer.priceLabel}<ArrowRight size={17} /></button>
-      : <a className="button solid" href={samplePath} download><ArrowDownToLine size={17} />Download free sample</a>}
-    <p className="small">{order?.state === 'paid' ? 'Keep the file. You can download it again in this browser for 90 days.' : status?.available ? (status.mode === 'test' ? 'Test mode. Use Stripe test payment details.' : 'One payment through Stripe. Applicable tax is shown at checkout. Download in this browser for 90 days.') : 'Sample workbook · New York City and London · Excel (.xlsx)'}</p>
+      : <EvidenceSample pair={pair} />}
+    {!status && failure && !session && <button className="sample-link" type="button" onClick={() => setAttempt(n => n + 1)}>Check again</button>}
+    {(order?.state === 'paid' || status?.available) && <p className="small">{order?.state === 'paid' ? 'Keep the file. You can download it again in this browser for 90 days.' : status?.mode === 'test' ? 'Test mode. Use Stripe test payment details.' : 'One payment through Stripe. Applicable tax is shown at checkout. Download in this browser for 90 days.'}</p>}
   </div>;
 }
 
@@ -291,7 +325,7 @@ export default function Pricing() {
           </article>
         </div>
       </section>
-      <footer><a href={samplePath} download><ArrowDownToLine size={15} />Sample evidence sheet · New York City and London</a><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
+      <footer><EvidenceSample key={marketWorkbookPricingPath(pair)} pair={pair} footer /><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
     </main>
     {picker && <CityPicker id={picker === 'fromGuide' ? null : pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={finishPicker} onClose={() => finishPicker()} />}
   </div>;

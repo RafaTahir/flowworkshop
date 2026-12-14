@@ -4,6 +4,8 @@ import test from 'node:test';
 import ExcelJS from 'exceljs';
 import * as XLSX from 'xlsx';
 import { buildMarketWorkbook, buildWorkbookSample } from '../server/market-workbook.ts';
+import { buildWorkbookSample as browserSample } from '../src/features/commerce/workbookEvidence.ts';
+import { releasedCities } from '../src/data/cityReleases.ts';
 import { cityMarketEvidence } from '../src/features/cities/evidence/index.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 
@@ -30,7 +32,9 @@ test('a purchased pair receives a usable scorecard, evidence, budget and local p
 });
 
 test('the public sample contains the two advertised cities and actual evidence only', async () => {
-  const current = XLSX.read(await buildWorkbookSample(), {type:'buffer'});
+  const bytes = await buildWorkbookSample();
+  assert.ok(Buffer.isBuffer(bytes));
+  const current = XLSX.read(bytes, {type:'buffer'});
   const released = XLSX.read(await readFile(new URL('../public/pricing/flow-workbook-sample.xlsx', import.meta.url)), {type:'buffer'});
   for (const book of [current,released]) assert.deepEqual(book.SheetNames,['Sample evidence']);
   const sheet = released.Sheets['Sample evidence'];
@@ -38,6 +42,46 @@ test('the public sample contains the two advertised cities and actual evidence o
   assert.equal(sheet.A5.v, 'New York City');
   assert.ok(XLSX.utils.sheet_to_csv(sheet).includes('London'));
   assert.match(sheet.G5.l.Target,/^https:\/\//);
+});
+
+test('browser samples follow the selected city order and include only the first demand and competitor findings', async () => {
+  // Cover every city using pairs in reverse directory order, including multi-source findings.
+  const ids = releasedCities.map(city => city.id).reverse();
+  for (let i = 0; i < ids.length; i += 2) {
+    const pair = ids.slice(i, i + 2);
+    const bytes = await browserSample(...pair);
+    assert.ok(bytes instanceof Uint8Array && !Buffer.isBuffer(bytes));
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await new Blob([bytes]).arrayBuffer());
+    assert.deepEqual(book.worksheets.map(page => page.name), ['Sample evidence']);
+    const page = book.worksheets[0];
+    assert.equal(page.views[0].ySplit, 4);
+    let row = 5;
+    for (const id of pair) {
+      for (const [topic, label] of [['demand', 'Local demand'], ['competitors', 'Competitors']]) {
+        const item = cityMarketEvidence[id][topic][0];
+        assert.ok(item.sources.length);
+        for (const source of item.sources) {
+          const actual = page.getRow(row++);
+          assert.deepEqual(actual.values.slice(1), [
+            cityHubContent[id].name, label, item.title, item.detail, item.scope, item.period,
+            { text: source.title, hyperlink: source.url },
+          ], id);
+          assert.ok(actual.getCell(7).font.underline);
+        }
+      }
+    }
+    assert.equal(page.rowCount, row - 1);
+    assert.equal(page.autoFilter, 'A4:G' + page.rowCount);
+  }
+});
+
+test('sample creation rejects duplicates and unreleased IDs on both entry points', async () => {
+  for (const sample of [browserSample, buildWorkbookSample]) {
+    for (const pair of [['sydney', 'sydney'], ['unknown', 'london'], ['new-york', '__proto__'], [null, 'sydney']]) {
+      await assert.rejects(sample(...pair), /Choose two different cities/);
+    }
+  }
 });
 
 test('scorecard and budget result cues are native Excel rules tied to live outputs', async () => {

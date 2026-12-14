@@ -11,8 +11,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .site-head, .studio main, .pricing-fallback { width: min(1160px, calc(100% - clamp(32px,8vw,112px))); margin-inline: auto; }
 .pricing-fallback { padding-block: 40px; line-height: 1.6; }
 .site-head { display:flex; align-items:center; justify-content:space-between; min-height:76px; border-bottom:1px solid var(--line); }
-.site-head a, .intro-link, .city-link, footer a { display:inline-flex; align-items:center; gap:8px; min-height:44px; text-decoration:none; font-size:.92rem; font-weight:600; }
-.site-head a:hover, footer a:hover, .intro-link:hover, .city-link:hover { text-decoration:underline; }
+.site-head a, .intro-link, .city-link, footer > a, .sample-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; text-decoration:none; font-size:.92rem; font-weight:600; }
+.site-head a:hover, footer > a:hover, .sample-link:hover, .intro-link:hover, .city-link:hover { text-decoration:underline; }
+.sample-link { padding:0; color:inherit; background:none; text-align:left; border:0; }
+.evidence-sample svg { flex:none; }
 .site-head .wordmark { font-size:2rem; font-family:Georgia,serif; font-weight:bold; letter-spacing:-.09em; text-decoration:none; }
 .wordmark span { color:#63946c; }
 .skip { position:fixed; z-index:5; left:12px; top:-90px; background:white; padding:12px; }

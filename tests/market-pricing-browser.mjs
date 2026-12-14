@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import ExcelJS from 'exceljs';
+import {cityMarketEvidence} from '../src/features/cities/evidence/index.ts';
+import {releasedCities} from '../src/data/cityReleases.ts';
 import {marketSignals} from '../src/features/cities/marketSignals/index.ts';
 
 const {chromium} = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
@@ -11,6 +13,27 @@ const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({channel:process.env.FLOW_BROWSER_CHANNEL || 'chrome'});
 const endpoint = '**/api/market-workbook?**';
 const json = (route, value) => route.fulfill({contentType:'application/json',body:JSON.stringify(value)});
+async function checkSample(page, trigger, ids) {
+  const [file] = await Promise.all([page.waitForEvent('download'), trigger.click()]);
+  assert.equal(file.suggestedFilename(), ['flow',...ids,'evidence-sample.xlsx'].join('-'));
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await readFile(await file.path()));
+  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Sample evidence']);
+  const sheet = book.worksheets[0];
+  let row = 5;
+  for (const id of ids) {
+    for (const key of ['demand','competitors']) {
+      const finding = cityMarketEvidence[id][key][0];
+      for (const source of finding.sources) {
+        assert.equal(sheet.getCell('A' + row).value, releasedCities.find(city => city.id === id).name);
+        assert.equal(sheet.getCell('C' + row).value, finding.title);
+        assert.equal(sheet.getCell('G' + row).hyperlink, source.url);
+        row++;
+      }
+    }
+  }
+  assert.equal(sheet.rowCount, row - 1);
+}
 try {
   for (const width of [320,1280]) {
     const context = await browser.newContext({viewport:{width,height:850}, isMobile: width === 320, hasTouch: width === 320, acceptDownloads:true});
@@ -65,20 +88,41 @@ try {
     assert.equal(pdf.suggestedFilename(), 'flow-nairobi-tokyo-demographics.pdf');
     assert.equal((await readFile(await pdf.path())).subarray(0, 5).toString(), '%PDF-');
     assert.equal(await page.getByRole('table', { name: 'Urban population' }).count(), 2);
+    await checkSample(page,page.getByRole('button',{name:'Sample evidence sheet · Nairobi and Tokyo'}),['nairobi','tokyo']);
+    await page.getByText('Nairobi and Tokyo sample sent to downloads.').waitFor();
     await page.getByRole('button', { name: 'Change Nairobi' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'London', exact: true }).click();
     await page.getByRole('button', { name: 'Demographics', pressed: true }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('topic'), 'demographics');
     assert.equal(await page.getByText(/PDF sent to downloads/).count(), 0);
-    const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download free sample',exact:true}).click()]);
-    assert.equal(download.suggestedFilename(),'flow-workbook-sample.xlsx');
-    assert.equal((await readFile(await download.path())).subarray(0,2).toString(),'PK');
+    assert.equal(await page.getByText('Nairobi and Tokyo sample sent to downloads.').count(),0);
+    await page.getByText('Demand and competitors for London and Tokyo · Excel (.xlsx)').waitFor();
+    await checkSample(page,page.getByRole('button',{name:'Download free sample',exact:true}),['london','tokyo']);
+    await page.getByText('London and Tokyo sample sent to downloads.').waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:join(tmpdir(),'flow-market-studio-pricing-'+width+'.png')});
     await context.close();
   }
   const page = await browser.newPage();
+  await page.route(endpoint,route=>route.fulfill({status:503,body:'{}'}));
+  await page.goto(origin + '/pricing');
+  await page.getByText(/Purchase availability could not be checked/).waitFor();
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (...args) => {
+      URL.createObjectURL = create;
+      if (args[0] instanceof Blob) throw new Error('Simulated download error');
+      return create(...args);
+    };
+  });
+  const sample = page.getByRole('button',{name:'Download free sample',exact:true});
+  await sample.click();
+  const fallback = page.getByRole('link',{name:'download the New York and London example'});
+  assert.equal(await fallback.getAttribute('href'),'/pricing/flow-workbook-sample.xlsx');
+  await checkSample(page,sample,['new-york','london']);
+  assert.equal(await fallback.count(),0);
+  await page.unroute(endpoint);
   let chargeAttempts = 0;
   await page.route(endpoint,route=>{
     if(route.request().method()==='POST'){
