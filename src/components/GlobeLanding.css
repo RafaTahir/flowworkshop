@@ -22,6 +22,13 @@
 .gl-header nav { display: flex; flex-wrap: wrap; justify-content: end; column-gap: clamp(15px, 3vw, 32px); }
 .gl-header nav a { font-size: .9rem; font-weight: 600; color: var(--gl-accent); text-decoration: none; }
 .gl-header nav .gl-pricing { color: var(--gl-muted); }
+.gl-header nav .gl-saved { gap: 5px; min-width: 44px; font-variant-numeric: tabular-nums; }
+.gl-city-list nav a span svg { display: inline; margin-left: 4px; color: var(--gl-accent); }
+@media (max-width: 450px) {
+  .gl-header nav .gl-saved span { display: none; }
+  .gl-header nav:has(.gl-saved) { column-gap: 10px; }
+  .gl-header nav:has(.gl-saved) a { font-size: .82rem; }
+}
 .gl-header nav a:hover { color: var(--gl-text); text-decoration: underline; text-underline-offset: .24em; }
 .gl-intro { pointer-events: none; padding: clamp(21px, 3.6vw, 52px) var(--gl-gutter) 0; }
 .gl-intro h1 { margin: 0; font: 500 clamp(2.8rem, 5.8vw, 5.7rem)/.99 Georgia, 'Times New Roman', serif; letter-spacing: -.065em; text-wrap: balance; }

@@ -5,8 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { cityHubGuide } from '../src/features/cities/cityHubPresentation.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
-import { compareFromGuide, guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
+import { compareFromGuide, compareSavedCities, guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
 import { comparisonTopics } from '../src/features/commerce/comparisonResearch.ts';
+
+test('saved pairs retain both choices and a single saved city opens the city picker', () => {
+  assert.equal(compareSavedCities([]), null);
+  assert.equal(compareSavedCities(['nairobi']), '/pricing?city=nairobi&topic=demand#choose-city');
+  assert.equal(compareSavedCities(['tokyo', 'nairobi']), '/pricing?city=tokyo&compare=nairobi');
+  assert.equal(compareSavedCities(['berlin', 'dubai', 'london']), null);
+});
 
 test('each city guide connects all six comparison topics to a real heading or disclosure', () => {
   for (const { id } of releasedCities) {

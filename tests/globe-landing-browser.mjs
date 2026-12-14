@@ -111,9 +111,21 @@ try {
     await browse.tap();
     await paris.locator('.globe-pin-dot').tap();
     await page.waitForURL(base + cityHubPath('paris'));
+    await button(page, 'Save Paris to Saved work').tap();
+    await page.locator('.city-save [aria-pressed=true]').waitFor();
     await page.goBack();
     await page.waitForFunction(() => document.activeElement?.matches('a.globe-pin[data-city="paris"]'));
+    assert.equal(await link(page, 'Saved cities (1)').getAttribute('href'), '/#/saved');
+    assert.equal(await compare.getAttribute('href'), '/pricing?city=paris&topic=demand#choose-city');
+    assert.ok(await page.locator('.gl-header nav a').evaluateAll(links => {
+      const rects = links.map(a => a.getBoundingClientRect());
+      return rects.length === 3 && rects.every(({ x, y, width, height, right }, i) =>
+        x >= (rects[i - 1]?.right ?? 0) && right <= innerWidth && height >= 44 &&
+        links[i].contains(document.elementFromPoint(x + width / 2, y + height / 2)));
+    }));
     await browse.tap();
+    await page.locator('.gl-city-list a[data-city="paris"] span svg').waitFor();
+    assert.equal(await page.locator('.gl-city-list a span svg').count(), 1);
     assert.equal(await region('Europe').getAttribute('aria-pressed'), 'true');
     const newYork = cityLinks(page).filter({ hasText: 'New York City' });
     assert.equal(await newYork.getAttribute('aria-describedby'), 'gl-country-new-york');
@@ -121,7 +133,16 @@ try {
     await newYork.press('Escape');
     await page.waitForFunction(() => !document.querySelector('#gl-cities').open && document.activeElement?.matches('#gl-cities > summary'));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log('320px Canvas, regional filtering, directory details and Escape, direct hubs, Back focus, imagery and quiet pricing link passed.');
+    const other = await mobile.newPage();
+    await other.goto(base + cityHubPath('tokyo'));
+    await button(other, 'Save Tokyo to Saved work').tap();
+    await link(page, 'Saved cities (2)').waitFor();
+    await other.close();
+    assert.equal(await compare.getAttribute('href'), '/pricing?city=paris&compare=tokyo');
+    await link(page, 'Saved cities (2)').tap();
+    await link(page, 'Open Paris guide').waitFor();
+    await link(page, 'Open Tokyo guide').waitFor();
+    console.log('320px Canvas, regional filtering, directory, Back focus, imagery, pricing and saved-city shortcuts passed.');
   } finally { await mobile.close(); }
 
   const desktop = await contextFor(false, true);

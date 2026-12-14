@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookmarkMinus, Columns2 } from 'lucide-react';
 import { cityHubPath, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
 import { useGuideShortlist } from '../../hooks/useGuideShortlist';
-import { compareFromGuide } from '../commerce/comparisonLinks';
+import { compareSavedCities } from '../commerce/comparisonLinks';
 import { marketWorkbookPricingPath } from '../commerce/offer';
 import './savedCities.css';
 
@@ -25,9 +25,7 @@ export default function SavedCities() {
     }
   }, [removed, ids]);
   const first = pairStart && ids.includes(pairStart) && ids.length > 2 ? directory.get(pairStart) : null;
-  const destination = ids.length === 2
-    ? marketWorkbookPricingPath({ first: ids[0], second: ids[1] })
-    : ids.length === 1 ? compareFromGuide(ids[0], 'demand') : null;
+  const destination = compareSavedCities(ids);
 
   return <section className="fe-saved-cities" aria-labelledby="saved-city-title">
     <div className="fe-saved-heading">

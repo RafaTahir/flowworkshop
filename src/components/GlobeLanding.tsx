@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { useGuideShortlist } from '../hooks/useGuideShortlist';
+import { compareSavedCities } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
 import type { GlobeHandle } from './GlobeScene';
@@ -21,6 +23,7 @@ function GraphicsUnavailable({ onFailure }: { onFailure: () => void }) {
 
 export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?: boolean }) {
   const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds, regions));
+  const { ids: shortlist } = useGuideShortlist();
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
@@ -129,7 +132,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     <header className="gl-header">
       <a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a>
       <nav aria-label="Compare and plan">
-        <a href="/pricing">Compare cities</a>
+        {!!shortlist.length && <a className="gl-saved" href="/#/saved"
+          aria-label={'Saved cities (' + shortlist.length + ')'} title="Saved cities">
+          <Bookmark size={16} fill="currentColor" aria-hidden="true"/><span>Saved</span>{shortlist.length}
+        </a>}
+        <a href={compareSavedCities(shortlist) ?? '/pricing'}>Compare cities</a>
         <a className="gl-pricing" href="/pricing#plans">Pricing</a>
       </nav>
     </header>
@@ -175,7 +182,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {group.cities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}
               aria-labelledby={`gl-city-${city.id}`}
               aria-describedby={city.name === city.country ? undefined : `gl-country-${city.id}`}>
-              <span id={`gl-city-${city.id}`}>{city.name}</span>
+              <span id={`gl-city-${city.id}`}>{city.name}{shortlist.includes(city.id) && <Bookmark size={12} fill="currentColor" aria-hidden="true"/>}</span>
               {city.name !== city.country && <small id={`gl-country-${city.id}`}>{city.country}</small>}
             </a>)}
           </div>)}</nav>
