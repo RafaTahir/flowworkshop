@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, X } from 'lucide-react';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
 import ResearchComparisonView from './ResearchComparisonView';
-import { comparisonTopics, type ComparisonTopic } from './comparisonResearch';
+import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
+import { spokenGlobeCity } from '../../lib/globeLandingState';
+import SpeakAnswer from '../voice/SpeakAnswer';
+import '../voice/answers.css';
 import { marketWorkbookOffer as offer, marketWorkbookPricingPath, readMarketWorkbookPair, type MarketWorkbookPair as Pair, type MarketWorkbookStatus } from './offer';
 
 const samplePath = '/pricing/flow-workbook-sample.xlsx';
@@ -26,21 +29,81 @@ function CityCard({ id, onChoose }: { id: ReleasedCityId; onChoose: () => void }
   </button>;
 }
 
-function CityPicker({ id, excluded, onChoose, onClose }: { id: ReleasedCityId; excluded: ReleasedCityId; onChoose: (id: ReleasedCityId) => void; onClose: () => void }) {
+function CityPicker({ id, excluded, topic, onChoose, onClose }: {
+  id: ReleasedCityId; excluded: ReleasedCityId; topic: ComparisonTopic;
+  onChoose: (id: ReleasedCityId) => void; onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [feedback, setFeedback] = useState('');
+  const [speaking, setSpeaking] = useState(false);
+  const [showRegions, setShowRegions] = useState(false);
+  const other = cities.get(excluded)!.name;
+  const subject = comparisonTopics.find(item => item.key === topic)!.label;
+  const updateVoice = useCallback((active: boolean) => {
+    setSpeaking(active);
+    if (active) { setShowRegions(false); setFeedback(''); }
+  }, []);
+  function jumpTo(index: number) {
+    setShowRegions(false);
+    requestAnimationFrame(() => {
+      const target = dialog.current?.querySelectorAll('h3')[index];
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'start' });
+    });
+  }
+  function suggestion(text: string) {
+    const match = spokenGlobeCity(text, releasedCities);
+    return match && match !== excluded && isReleasedCity(match) ? cities.get(match)!.name : null;
+  }
+  function chooseByVoice(text: string) {
+    const match = spokenGlobeCity(text, releasedCities);
+    if (match && match !== excluded && isReleasedCity(match)) {
+      onChoose(match);
+      return;
+    }
+    setFeedback(match === excluded ? other + ' is already in the comparison. Choose another city.' : 'Say one city name or tap a city below.');
+    requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>('.flow-voice button')?.focus());
+  }
   useEffect(() => {
     const node = dialog.current!;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     node.showModal();
-    node.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    const selected = node.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: 'start' });
     return () => { node.close(); trigger?.focus({ preventScroll: true }); };
   }, []);
   return <dialog ref={dialog} className="picker" aria-labelledby="choose-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) onClose(); }}>
     <div className="picker-inner">
-      <header><h2 id="choose-title">Choose a city</h2><button type="button" className="close" aria-label="Close city picker" onClick={onClose}><X size={20} /></button></header>
-      {regions.map(region => <section key={region}><h3>{region}</h3><div className="city-choices">{releasedCities.filter(city => city.region === region).map(city =>
-        <button key={city.id} type="button" disabled={city.id === excluded} aria-pressed={id === city.id} onClick={() => onChoose(city.id)}>{city.name}{id === city.id && <Check size={15} aria-hidden="true" />}</button>
-      )}</div></section>)}
+      <header>
+        <h2 id="choose-title">Choose a city</h2>
+        <button type="button" className="close" aria-label="Close city picker" onClick={onClose}><X size={20} /></button>
+        <p>{subject} · Compare with {other}</p>
+        <div className="picker-voice" data-active={speaking}>
+          {!speaking && <button type="button" className="picker-jump" aria-expanded={showRegions}
+            aria-controls="picker-regions" onClick={() => { setShowRegions(!showRegions); setFeedback(''); }}>
+            Regions <ChevronDown size={16} aria-hidden="true"/>
+          </button>}
+          <SpeakAnswer localOnly label="Speak a city" maxLength={100} suggestAnswer={suggestion}
+            onActivityChange={updateVoice} onAnswer={chooseByVoice}/>
+        </div>
+        <div id="picker-regions" role="group" aria-label="Jump to region" hidden={!showRegions}>
+          {regions.map((region, index) => <button key={region} type="button" onClick={() => jumpTo(index)}>{region}</button>)}
+        </div>
+        {!speaking && feedback && <p role="status">{feedback}</p>}
+      </header>
+      <div className="picker-cities">
+        {regions.map((region, index) => <section key={region} aria-labelledby={'picker-region-' + index}>
+          <h3 tabIndex={-1} id={'picker-region-' + index}>{region}</h3><div className="city-choices">{releasedCities.filter(city => city.region === region).map(city => {
+          const preview = cityComparisonPreview(city.id, topic);
+          const key = 'picker-' + city.id;
+          return <button key={city.id} type="button" disabled={city.id === excluded} aria-pressed={id === city.id}
+            aria-labelledby={key} aria-describedby={key + '-evidence'} onClick={() => onChoose(city.id)}>
+            <strong id={key}>{city.name}{id === city.id && <Check size={16} aria-hidden="true" />}</strong>
+            <span id={key + '-evidence'}>{preview.title}{preview.context && <small>{preview.context}</small>}</span>
+          </button>;
+        })}</div></section>)}
+      </div>
     </div>
   </dialog>;
 }
@@ -186,6 +249,6 @@ export default function Pricing() {
       </section>
       <footer><a href={samplePath} download><ArrowDownToLine size={15} />Sample evidence sheet · New York City and London</a><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
     </main>
-    {picker && <CityPicker id={pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} onChoose={choose} onClose={() => setPicker(null)} />}
+    {picker && <CityPicker id={pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={choose} onClose={() => setPicker(null)} />}
   </div>;
 }

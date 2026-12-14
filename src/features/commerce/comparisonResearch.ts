@@ -54,6 +54,23 @@ function urbanPopulation(id: ReleasedCityId): MetricSeries {
   };
 }
 
+/** Show what a visitor will actually compare before they change a city. */
+export function cityComparisonPreview(id: ReleasedCityId, topic: ComparisonTopic) {
+  const signals = marketSignals[id];
+  if (topic === 'opportunity') return { title: signals.focus, context: '' };
+  if (topic === 'regulations') {
+    const { title, period } = cityMarketEvidence[id].regulations[0];
+    return { title, context: period };
+  }
+  if (topic === 'demographics') {
+    const population = urbanPopulation(id);
+    const latest = population.points[population.points.length - 1];
+    return { title: Number(latest.value).toLocaleString('en-US') + ' residents', context: 'UN urban centre estimate · ' + latest.label };
+  }
+  const { title, period, unit } = signals[topic === 'competitors' ? 'competition' : topic];
+  return { title, context: topic === 'spending' ? unit + ' · ' + period : period };
+}
+
 function cityResearch(id: ReleasedCityId, topic: ComparisonTopic): ComparisonCity {
   const signals = marketSignals[id];
   const name = releasedCities.find(city => city.id === id)!.name;
