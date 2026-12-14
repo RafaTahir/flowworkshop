@@ -6,6 +6,7 @@ import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionP
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
+import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
 import { marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
@@ -474,6 +475,8 @@ function industryDirectoryMarkup() {
 }
 
 function boroughPlanChooserMarkup() {
+  const access = boroughMarketEvidence.map(row => `<tr><th scope="row">${escapeHtml(row.name)}</th>
+    <td>${row.share.toFixed(1)}%</td><td>±${row.margin.toFixed(1)}</td></tr>`).join('');
   const boroughs = boroughPlanDownloads.map(({ id, name, path }) => {
     const labelId = 'flow-borough-choice-' + id;
     const evidenceId = labelId + '-evidence';
@@ -485,13 +488,23 @@ function boroughPlanChooserMarkup() {
     <nav class="flow-guide-nav" aria-label="Compare investing options">
       ${linkMarkup({ title: 'Compare investing products', url: '/nyc/investing#fi-products' })}
       ${linkMarkup({ title: 'Compare boroughs on the atlas', url: atlasBasePath })}
-    </nav>`;
+    </nav>
+    <section class="flow-fund-holdings">
+      <h2>Testing on mobile data</h2>
+      <p>Try the demo with Wi-Fi off. Can a volunteer read a stock report and resume after a dropped connection?</p>
+      <table><caption>Households with only a cellular internet subscription · 2025</caption>
+        <thead><tr><th scope="col">Borough</th><th scope="col">Share</th><th scope="col">Margin</th></tr></thead>
+        <tbody>${access}</tbody>
+      </table>
+      <p>Approximate 90% margins of error in percentage points. These estimates cover all households. They cannot tell us who invests or who would pay. ${linkMarkup(cellularSource)}</p>
+      ${linkMarkup({ ...marketEvidenceFile, title: 'Compare all five (Excel)' })}
+    </section>`;
 }
 
 function boroughPlanDownloadsMarkup() {
   return `<details class="flow-borough-plans" id="${boroughInvestingPlansFragment}">
     <summary>Download borough investing launch plans</summary>
-    <p>Each text file includes an unfilled launch checklist and sources for the selected borough.</p>
+    <p>Each plan includes an unfilled launch checklist and sources for the selected borough.</p>
     ${linkList(boroughPlanDownloads)}</details>`;
 }
 
@@ -526,6 +539,16 @@ function summerHalalMealsMarkup() {
     ${linkList(sources)}
     <p>${linkMarkup(cityBuyersLink)}</p>
   </details>`;
+}
+
+function boroughSnapshotMarkup(path: string) {
+  const row = boroughMarketEvidence.find(item => boroughInvestingPlanPath(item.id) === path);
+  if (!row) return '';
+  return `<section>
+    <h2>${escapeHtml(row.check)}</h2>
+    <p>${escapeHtml(row.period)} · ${escapeHtml(row.finding)} ${linkMarkup(row.source)}</p>
+    ${linkList([{ ...marketBriefFile(row.id), title: row.name + ' brief (PDF)' }, { ...marketEvidenceFile, title: 'Compare all five (Excel)' }])}
+  </section>`;
 }
 
 function boroughPlanMarkup(plan: ReturnType<typeof buildBoroughInvestingPlan>) {
@@ -916,7 +939,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.nonemployer ? nonemployerMarkup(page.nonemployer) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
-    ${page.boroughPlan ? boroughPlanMarkup(page.boroughPlan) : ''}
+    ${page.boroughPlan ? boroughSnapshotMarkup(page.path) + boroughPlanMarkup(page.boroughPlan) : ''}
     ${page.path === boroughInvestingPlansPath ? boroughPlanChooserMarkup() : ''}
     ${page.sources.length ? '<h2>Primary sources</h2>\n' + linkList(page.sources) : ''}
     ${page.disclosure ? `<details><summary>${escapeHtml(page.disclosure.title)}</summary>

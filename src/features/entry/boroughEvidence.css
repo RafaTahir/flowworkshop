@@ -1,0 +1,61 @@
+.fe-borough-snapshot, .fe-borough-chart {
+  display: grid;
+  align-items: center;
+  gap: 22px clamp(20px, 4vw, 70px);
+  margin-top: 26px;
+  padding: clamp(16px, 2.5vw, 34px);
+  border-radius: 16px;
+  border: 1px solid var(--fe-line);
+  background: white;
+  line-height: 1.45;
+}
+.fe-borough-snapshot { grid-template-columns: 1fr auto; }
+.fe-borough-chart {
+  grid-template-columns: 4fr 5fr;
+  background: linear-gradient(110deg, #122f2a, #123d32);
+  color: #f0f6eb;
+}
+.fe-borough-snapshot .fe-overline { color: #347155; }
+.fe-page .fe-borough-snapshot h2 { margin: 7px 0 9px; font-size: clamp(1.6rem, 2.3vw, 2.1rem); max-width: 45ch; }
+.fe-page .fe-borough-chart h2 { color: #fff; margin: 9px 0 14px; }
+.fe-borough-snapshot p:last-child { max-width: 72ch; color: var(--fe-muted); }
+.fe-borough-chart p + p { margin-top: 10px; }
+.fe-borough-chart .fe-overline, .fe-page .fe-borough-chart p a { color: #d4ee9c; }
+.fe-borough-files { display: grid; gap: 8px; }
+.fe-shell .fe-borough-files a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  min-height: 46px;
+  background: #edf4ee;
+  border-radius: 9px;
+  color: var(--fe-ink);
+  font-size: .93rem;
+  font-weight: 620;
+}
+.fe-shell .fe-borough-files a:first-child { background: #d7efa8; }
+.fe-borough-files svg { flex-shrink: 0; }
+.fe-borough-chart .fe-borough-files { margin-top: 18px; justify-items: start; }
+.fe-borough-chart table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fe-borough-chart caption { text-align: left; font-weight: 650; margin-bottom: 10px; }
+.fe-borough-chart :is(td, th) { text-align: right; padding: 9px 0; border-bottom: 1px solid #ffffff30; }
+.fe-borough-chart th:first-child { text-align: left; font-weight: 500; }
+.fe-borough-chart :is(thead, table + p) { color: #c2d6cc; font-size: .85rem; }
+.fe-borough-chart table + p { margin-top: 14px; }
+.fe-borough-chart td:first-of-type { width: 49%; }
+.fe-borough-chart td span { display: grid; grid-template-columns: 1fr 6ch; align-items: center; }
+.fe-borough-chart td span::before, .fe-borough-chart td i { content: ''; grid-area: 1/1; border-radius: 4px; height: 8px; background: #ffffff25; }
+.fe-borough-chart td i { background: #d4ee9c; }
+@media(max-width: 810px) {
+  .fe-borough-chart, .fe-borough-snapshot { grid-template-columns: 1fr; }
+  .fe-borough-files { grid-template-columns: repeat(auto-fit,minmax(min(225px,100%),1fr)); }
+}
+@media(max-width: 440px) {
+  .fe-borough-chart table { font-size: .865rem; }
+  .fe-borough-chart td:first-of-type { width: 43%; }
+}
+@media print {
+  .fe-borough-files { display: none; }
+  .fe-borough-chart { print-color-adjust: exact; }
+}

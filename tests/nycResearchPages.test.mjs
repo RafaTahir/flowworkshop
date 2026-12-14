@@ -9,6 +9,7 @@ import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
+import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { cityHubBriefPath, cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
@@ -468,6 +469,25 @@ test('the borough chooser serves five native plan links in geographic order and 
   assert.ok(html.includes(`<meta property="og:title" content="${title}" />`));
   assert.ok(html.includes(`<meta property="og:url" content="${origin}${boroughPlanDirectory}" />`));
   assert.ok(html.includes(`<meta property="og:description" content="${boroughChooserDescription}" />`));
+});
+
+test('each borough page offers its own two-page brief and the five-borough workbook without scripts', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(item => item.path === path));
+  const chooser = render(boroughPlanDirectory);
+  const workbook = `href="${marketEvidenceFile.url}" download="${marketEvidenceFile.download}"`;
+  assert.ok(chooser.includes(workbook));
+  assert.ok(chooser.includes(cellularSource.url));
+  for (const row of boroughMarketEvidence) {
+    assert.ok(chooser.includes(`<td>${row.share.toFixed(1)}%</td><td>±${row.margin.toFixed(1)}</td>`));
+    const html = render(boroughInvestingPlanPath(row.id));
+    const file = marketBriefFile(row.id);
+    assert.ok(html.includes(`href="${file.url}" download="${file.download}"`));
+    assert.ok(html.includes(workbook));
+    assert.ok(html.includes(row.check) && html.includes(row.finding));
+    assert.ok(html.includes(row.source.url));
+    assert.equal((html.match(/href="\/nyc\/investing\/market-brief[^"]*\.pdf"/g) || []).length, 1);
+  }
 });
 
 test('each borough document shows all six tasks, local evidence and native next actions', async () => {
