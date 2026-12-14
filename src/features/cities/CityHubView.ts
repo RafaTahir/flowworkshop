@@ -1,5 +1,5 @@
 import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
-import { ArrowRight, BookOpen, Bookmark, Compass, Download, Landmark, Store, TrendingUp, UsersRound } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Bookmark, Compass, Download, Landmark, Store, TrendingUp, UsersRound } from 'lucide-react';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
@@ -121,11 +121,20 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
         el('p', null, guide.description),
         el(CityLocalTime, { cityId: guide.id }),
         el('div', { className: 'city-hub-hero-actions' },
-          el('a', { className: 'city-hub-button city-hub-primary', href: cityReportPdfPath(guide.id), download: cityReportPdfFilename(guide.id) }, el(Download, { size: 16, 'aria-hidden': true }), 'Download PDF'),
-          el('a', { className: 'city-hub-button city-hub-secondary', href: plan.url }, plan.title, el(ArrowRight, { size: 17, 'aria-hidden': true })),
+          el('a', { className: 'city-hub-button city-hub-primary', href: '#' + cityHubSections[0].id },
+            'View research', el(ArrowDown, { size: 16, 'aria-hidden': true })),
+          el('a', { className: 'city-hub-button city-hub-secondary', href: plan.url, 'aria-label': '90-day plan for ' + guide.name, title: plan.title },
+            '90-day plan', el(ArrowRight, { size: 16, 'aria-hidden': true })),
         ),
-        (reportOptions || investing) && el('div', { className: 'city-report-tools' }, reportOptions,
-          investing && el('a', { className: 'city-hub-hero-link', href: investing.url }, investing.title),
+        el('div', { className: 'city-report-tools' },
+          el('a', { className: 'city-hub-hero-link', href: cityReportPdfPath(guide.id), download: cityReportPdfFilename(guide.id) },
+            el(Download, { size: 15, 'aria-hidden': true }), 'Download PDF'),
+          reportOptions,
+        ),
+        investing && el('nav', { className: 'city-hub-investing', 'aria-label': 'Halal investing' },
+          el('strong', null, 'Halal investing'),
+          el('a', { href: '/nyc/investing', 'aria-label': 'Open the halal investing research guide' }, 'Research'),
+          el('a', { href: investing.url, 'aria-label': investing.title }, 'Launch plan'),
         ),
       ),
     ),
