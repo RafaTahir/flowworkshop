@@ -28,8 +28,7 @@ async function checkPreview(dialog, key) {
     });
     assert.ok(preview.visible && preview.fits, name + ' needs a visible description that fits the tile');
     const series = marketSignals[id][key];
-    const values = [series.title, series.period];
-    if (key === 'spending') values.push(series.unit);
+    const values = [series.title, series.period, series.unit];
     for (const value of values) {
       assert.ok(normalize(preview.text).includes(normalize(value)), name + ' ' + key + ' preview missing ' + value);
     }

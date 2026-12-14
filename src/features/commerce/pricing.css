@@ -147,6 +147,10 @@ footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20
 .picker-jump[aria-expanded=true], #picker-regions button:hover { background:#e6f1e7; }
 #picker-regions:not([hidden]) { display:grid; grid-column:1 / -1; grid-template-columns:repeat(auto-fit,minmax(min(100%,102px),1fr)); gap:6px; margin-top:6px; }
 #picker-regions button { padding-inline:4px; }
+.picker-related { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: center; justify-content: space-between; margin-bottom: -6px; }
+.picker-related button { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 4px 0; font-size: .92rem; font-weight: 650; color: #235b44; background: none; border: 0; text-align: left; }
+.picker-related button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.picker header .picker-related span { color: #466050; font-size: .85rem; }
 .picker-voice[data-active="true"] { grid-column:1 / -1; grid-row:auto; margin-top:8px; font-size:.92rem; line-height:1.45; }
 .picker-voice textarea { font-size:1rem; min-width:0; }
 .picker-voice textarea + button { color:white; background:#22563f; }

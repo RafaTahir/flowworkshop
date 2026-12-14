@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, ListFilter, X } from 'lucide-react';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
 import ResearchComparisonView from './ResearchComparisonView';
 import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
+import { relatedMarkets } from './relatedMarkets';
 import { spokenGlobeCity } from '../../lib/globeLandingState';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
@@ -45,6 +46,12 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   const [feedback, setFeedback] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [showRegions, setShowRegions] = useState(false);
+  const [similarOnly, setSimilarOnly] = useState(false);
+  const related = relatedMarkets(excluded, topic);
+  const shortlist = similarOnly && related ? related : null;
+  const groups = shortlist
+    ? [{ title: shortlist.label, options: shortlist.options }]
+    : regions.map(region => ({ title: region, options: releasedCities.filter(city => city.region === region) }));
   const other = cities.get(excluded)!.name;
   const subject = comparisonTopics.find(item => item.key === topic)!.label;
   const updateVoice = useCallback((active: boolean) => {
@@ -53,30 +60,43 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   }, []);
   function jumpTo(index: number) {
     setShowRegions(false);
+    setSimilarOnly(false);
     requestAnimationFrame(() => {
       const target = dialog.current?.querySelectorAll('h3')[index];
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: 'start' });
     });
   }
+  function toggleRelated() {
+    setSimilarOnly(!similarOnly);
+    setFeedback('');
+    setShowRegions(false);
+    dialog.current?.querySelector('.picker-cities')?.scrollTo(0, 0);
+  }
+  function availableCity(match: string | null | undefined): match is ReleasedCityId {
+    return !!match && match !== excluded && isReleasedCity(match)
+      && (!shortlist || shortlist.options.some(city => city.id === match));
+  }
   function suggestion(text: string) {
     const match = spokenGlobeCity(text, releasedCities);
-    return match && match !== excluded && isReleasedCity(match) ? cities.get(match)!.name : null;
+    return availableCity(match) ? cities.get(match)!.name : null;
   }
   function chooseByVoice(text: string) {
     const match = spokenGlobeCity(text, releasedCities);
-    if (match && match !== excluded && isReleasedCity(match)) {
+    if (availableCity(match)) {
       onChoose(match);
       return;
     }
-    setFeedback(match === excluded ? other + ' is already in the comparison. Choose another city.' : 'Say one city name or tap a city below.');
+    if (match === excluded) setFeedback(other + ' is already in the comparison. Choose another city.');
+    else if (shortlist && match && isReleasedCity(match)) setFeedback('Choose All cities to include ' + cities.get(match)!.name + '.');
+    else setFeedback('Say one city name or tap a city below.');
     requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>('.flow-voice button')?.focus());
   }
   useEffect(() => {
     const node = dialog.current!;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     node.showModal();
-    const selected = node.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    const selected = node.querySelector<HTMLButtonElement>('.city-choices [aria-pressed="true"]');
     selected?.focus({ preventScroll: true });
     selected?.scrollIntoView({ block: 'start' });
     return () => { node.close(); trigger?.focus({ preventScroll: true }); };
@@ -98,11 +118,18 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
         <div id="picker-regions" role="group" aria-label="Jump to region" hidden={!showRegions}>
           {regions.map((region, index) => <button key={region} type="button" onClick={() => jumpTo(index)}>{region}</button>)}
         </div>
+        {!speaking && !showRegions && related && <div className="picker-related">
+          <button type="button" aria-controls="picker-options" onClick={toggleRelated}>
+            {shortlist ? <ArrowLeft size={16} aria-hidden="true"/> : <ListFilter size={16} aria-hidden="true"/>}
+            {shortlist ? 'All cities' : related.label + ' only · ' + related.options.length}
+          </button>
+          {shortlist && <span aria-live="polite">{shortlist.options.length} other cities</span>}
+        </div>}
         {!speaking && feedback && <p role="status">{feedback}</p>}
       </header>
-      <div className="picker-cities">
-        {regions.map((region, index) => <section key={region} aria-labelledby={'picker-region-' + index}>
-          <h3 tabIndex={-1} id={'picker-region-' + index}>{region}</h3><div className="city-choices">{releasedCities.filter(city => city.region === region).map(city => {
+      <div className="picker-cities" id="picker-options">
+        {groups.map(({ title, options }, index) => <section key={title} aria-labelledby={'picker-region-' + index}>
+          <h3 tabIndex={-1} id={'picker-region-' + index}>{title}</h3><div className="city-choices">{options.map(city => {
           const preview = cityComparisonPreview(city.id, topic);
           const key = 'picker-' + city.id;
           return <button key={city.id} type="button" disabled={city.id === excluded} aria-pressed={id === city.id}
