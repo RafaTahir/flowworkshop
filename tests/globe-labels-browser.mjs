@@ -77,6 +77,46 @@ async function checkMobileWorld(page) {
   }
 }
 
+async function checkRegionRotation(page, mobile) {
+  const browse = page.locator('#gl-cities > summary');
+  const region = name => page.getByRole('group', { name: 'Show on globe' }).getByRole('button', { name, exact: true });
+  const world = page.locator('#gl-world');
+  const jump = async () => {
+    await browse.click();
+    await region('Middle East').click();
+    await world.locator('a[data-city="dubai"][data-show-label]').waitFor();
+    await world.locator('a[data-city="new-york"]').waitFor({ state: 'hidden' });
+  };
+  await jump();
+  await world.press('+');
+  const canvas = world.locator('canvas:visible').first();
+  const { x, y, width, height } = await canvas.boundingBox();
+  const start = { x: Math.round(x + width * .30), y: Math.round(y + height * .62) };
+  if (mobile) await page.touchscreen.tap(start.x, start.y);
+  else await page.mouse.click(start.x, start.y);
+  await browse.click();
+  assert.equal(await region('Middle East').getAttribute('aria-pressed'), 'true', 'Zoom and taps keep the regional filter');
+  await browse.click();
+  for (let turn = 0; turn < 5; turn++) {
+    if (mobile) await page.getByRole('button', { name: 'Rotate west' }).tap();
+    else await world.press('ArrowLeft');
+  }
+  // Five 25-degree turns from 48° E should leave the camera near New York, not the home view.
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector('#gl-world').getBoundingClientRect();
+    const pin = document.querySelector('#gl-world a[data-city="new-york"]:not([data-outside])')?.getBoundingClientRect();
+    return pin?.width && Math.abs(pin.x + pin.width / 2 - bounds.x - bounds.width / 2) < bounds.width * .1;
+  });
+  await world.locator('a[data-city="toronto"]:not([data-outside])').waitFor();
+  await jump();
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 34, start.y, { steps: 4 });
+  await page.mouse.up();
+  await browse.click();
+  assert.equal(await region('World').getAttribute('aria-pressed'), 'true', 'Dragging releases the regional filter');
+}
+
 const requested = process.env.FLOW_GLOBE_TEST_MODES ?? 'mobile-canvas,desktop-webgl,mobile-webgl';
 try {
   for (const mode of requested.split(',')) {
@@ -187,6 +227,7 @@ try {
       await paint(page);
       assertClear(await inspect(page), `${mode} resized`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await checkRegionRotation(page, mobile);
       console.log(`${mode}: world ${world.labels.length}/${world.dots.length} labels; Asia ${asia.labels.length}/${asia.dots.length}; zoomed ${zoomed.labels.length}/${zoomed.dots.length}; hit targets and Back passed.`);
     } finally { await context.close(); }
   }

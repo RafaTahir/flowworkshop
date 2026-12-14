@@ -32,6 +32,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [unavailable, setUnavailable] = useState(false);
   const [feedback, setFeedback] = useState('');
   const controls = useRef<GlobeHandle | null>(null);
+  const dragStart = useRef<{ id: number; x: number; y: number }>();
   const main = useRef<HTMLElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
   const restore = useRef(saved.opener);
@@ -110,6 +111,14 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     else controls.current?.showRegion(name);
     setRegion(name);
   }
+  function rotate(direction: number) {
+    // Release the marker filter without resetting the current camera or zoom.
+    setRegion('World');
+    controls.current?.rotate(direction);
+  }
+  function endDrag() {
+    dragStart.current = undefined;
+  }
   function closeDirectory() {
     setDirectory(false);
     if (details.current) details.current.open = false;
@@ -142,10 +151,22 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     </header>
     <div className="gl-intro"><h1>Choose a city</h1><p>Explore local market research and 90-day launch plans. Zoom in for more city names.</p></div>
     {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
+      onPointerDownCapture={event => {
+        // Both renderers rotate by dragging their canvas. A second touch starts a pinch.
+        dragStart.current = region !== 'World' && event.target instanceof HTMLCanvasElement && event.isPrimary && event.button === 0
+          ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
+      }}
+      onPointerMoveCapture={event => {
+        const start = dragStart.current;
+        if (!start || event.pointerId !== start.id || Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) return;
+        endDrag();
+        setRegion('World');
+      }}
+      onPointerUpCapture={endDrag} onPointerCancelCapture={endDrag} onLostPointerCapture={endDrag}
       onKeyDown={event => {
         if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;
         const key = event.key;
-        if (key === 'ArrowLeft' || key === 'ArrowRight') { event.preventDefault(); controls.current?.rotate(key === 'ArrowRight' ? 1 : -1); }
+        if (key === 'ArrowLeft' || key === 'ArrowRight') { event.preventDefault(); rotate(key === 'ArrowRight' ? 1 : -1); }
         if (key === '+' || key === '=' || key === '-') { event.preventDefault(); controls.current?.zoom(key === '-' ? -1 : 1); }
       }}>
       {!ready && <div className="gl-loading" role="status" aria-label="Opening globe">
@@ -194,8 +215,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         </div>}
       </details>
       {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">
-        <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => controls.current?.rotate(-1)}><ChevronLeft/></button>
-        <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => controls.current?.rotate(1)}><ChevronRight/></button>
+        <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => rotate(-1)}><ChevronLeft/></button>
+        <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => rotate(1)}><ChevronRight/></button>
         <button type="button" title="Zoom in" aria-label="Zoom in" disabled={!ready} onClick={() => controls.current?.zoom(1)}><Plus/></button>
         <button type="button" title="Zoom out" aria-label="Zoom out" disabled={!ready} onClick={() => controls.current?.zoom(-1)}><Minus/></button>
         <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>
