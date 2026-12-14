@@ -12,6 +12,8 @@ test('the globe restores a finite camera and only a published city focus target'
   assert.equal(readGlobeLanding({ ...saved, region: 'Mars' }, ids, ['Asia', 'Americas']).region, undefined);
   assert.deepEqual(readGlobeLanding({ ...saved, opener: { source: 'directory', city: 'singapore' } }, ids).opener,
     { source: 'directory', city: 'singapore' });
+  assert.deepEqual(readGlobeLanding({ opener: { source: 'voice', city: 'singapore' } }, ids).opener,
+    { source: 'voice', city: 'singapore' });
   for (const value of [null, [], 'corrupt', { layer: 'blue', directory: 'yes', opener: { city: '#/client', source: 'directory' } }]) {
     assert.deepEqual(readGlobeLanding(value, ids), { view: globeHomeView, layer: 'day', directory: false });
   }

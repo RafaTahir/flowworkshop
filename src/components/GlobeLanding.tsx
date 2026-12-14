@@ -7,6 +7,7 @@ import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/glob
 import type { GlobeHandle } from './GlobeScene';
 import type { EarthLayer } from '../lib/globeProjection';
 import ErrorBoundary from './ErrorBoundary';
+import '../features/voice/answers.css';
 import './GlobeLanding.css';
 
 const GlobeScene = lazy(() => import('./GlobeScene'));
@@ -15,6 +16,19 @@ const cityIds = releasedCities.map(city => city.id);
 const regions = [...new Set(releasedCities.map(city => city.region))];
 const cityGroups = regions.map(name => ({ name, cities: releasedCities.filter(city => city.region === name) }));
 const idle = () => {};
+
+function suggestCity(answer: string) {
+  const id = spokenGlobeCity(answer, releasedCities);
+  return releasedCities.find(city => city.id === id)?.name ?? null;
+}
+
+function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
+  const [active, setActive] = useState(false);
+  return <div className="gl-quick-voice" data-active={active}>
+    <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={100} suggestAnswer={suggestCity}
+      onActivityChange={setActive} onAnswer={choose}/>
+  </div>;
+}
 
 function GraphicsUnavailable({ onFailure }: { onFailure: () => void }) {
   useEffect(onFailure, [onFailure]);
@@ -61,6 +75,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (!area) return;
     const focusOrigin = (directoryFallback = false) => {
       if (document.activeElement !== document.body) return true;
+      if (opener.source === 'voice' && !unavailable) {
+        const mic = area.querySelector<HTMLButtonElement>('.gl-quick-voice button');
+        if (mic) { mic.focus({ preventScroll: true }); return true; }
+        if (!directoryFallback) return false;
+      }
       const marker = area.querySelector<HTMLElement>(`a.globe-pin[data-city="${opener.city}"]`);
       if (opener.source === 'marker' && !unavailable && marker?.getClientRects().length && !marker.hasAttribute('data-outside')) {
         marker.focus({ preventScroll: true });
@@ -99,8 +118,14 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   }
   function openSpoken(text: string) {
     const id = spokenGlobeCity(text, releasedCities);
-    if (id) { remember({ city: id, source: 'directory' }); window.location.assign(cityHubPath(id)); }
-    else { setFeedback('Choose a city below or say one city name again.'); details.current?.querySelector<HTMLElement>('nav a')?.focus(); }
+    if (id) {
+      remember({ city: id, source: details.current?.open ? 'directory' : 'voice' });
+      window.location.assign(cityHubPath(id));
+    } else {
+      if (!directory) revealDirectory();
+      setFeedback('Choose a city below or say one city name again.');
+      requestAnimationFrame(() => details.current?.querySelector<HTMLElement>('nav a')?.focus());
+    }
   }
   function revealDirectory() {
     setDirectory(true);
@@ -180,40 +205,45 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       </ErrorBoundary>
     </div>}
     <div className="gl-dock">
-      <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
-        setDirectory(event.currentTarget.open); if (!event.currentTarget.open) setFeedback('');
-      }} onKeyDown={event => {
-        if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
-        event.preventDefault();
-        closeDirectory();
-        details.current?.querySelector('summary')?.focus();
-      }}>
-        <summary><List size={18} aria-hidden="true"/>Browse cities<ChevronDown size={16} aria-hidden="true"/></summary>
-        {directory && <div className="gl-city-list">
-          <div className="gl-directory-heading">
-            <strong>{releasedCities.length} city guides</strong>
-            <ErrorBoundary fallback={<p>Choose a city below.</p>}>
-              <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
-            </ErrorBoundary>
-          </div>
-          {feedback && <p role="status">{feedback}</p>}
-          {unavailable && <p role="status">Choose a city to open its guide.</p>}
-          <nav aria-label="City guides">{cityGroups.map(group => <div key={group.name} data-region={group.name}>
-            <h2>{group.name}</h2>
-            {group.cities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}
-              aria-labelledby={`gl-city-${city.id}`}
-              aria-describedby={city.name === city.country ? undefined : `gl-country-${city.id}`}>
-              <span id={`gl-city-${city.id}`}>{city.name}{shortlist.includes(city.id) && <Bookmark size={12} fill="currentColor" aria-hidden="true"/>}</span>
-              {city.name !== city.country && <small id={`gl-country-${city.id}`}>{city.country}</small>}
-            </a>)}
-          </div>)}</nav>
-          {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
-            <span id="gl-regions-heading">Show on globe</span>
-            {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
-              onClick={() => chooseRegion(name)}>{name}</button>)}
+      <div className="gl-chooser">
+        <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
+          setDirectory(event.currentTarget.open); if (!event.currentTarget.open) setFeedback('');
+        }} onKeyDown={event => {
+          if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
+          event.preventDefault();
+          closeDirectory();
+          details.current?.querySelector('summary')?.focus();
+        }}>
+          <summary><List size={18} aria-hidden="true"/>Browse cities<ChevronDown size={16} aria-hidden="true"/></summary>
+          {directory && <div className="gl-city-list">
+            <div className="gl-directory-heading">
+              <strong>{releasedCities.length} city guides</strong>
+              <ErrorBoundary fallback={<p>Choose a city below.</p>}>
+                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
+              </ErrorBoundary>
+            </div>
+            {feedback && <p role="status">{feedback}</p>}
+            {unavailable && <p role="status">Choose a city to open its guide.</p>}
+            <nav aria-label="City guides">{cityGroups.map(group => <div key={group.name} data-region={group.name}>
+              <h2>{group.name}</h2>
+              {group.cities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}
+                aria-labelledby={`gl-city-${city.id}`}
+                aria-describedby={city.name === city.country ? undefined : `gl-country-${city.id}`}>
+                <span id={`gl-city-${city.id}`}>{city.name}{shortlist.includes(city.id) && <Bookmark size={12} fill="currentColor" aria-hidden="true"/>}</span>
+                {city.name !== city.country && <small id={`gl-country-${city.id}`}>{city.country}</small>}
+              </a>)}
+            </div>)}</nav>
+            {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
+              <span id="gl-regions-heading">Show on globe</span>
+              {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
+                onClick={() => chooseRegion(name)}>{name}</button>)}
+            </div>}
           </div>}
-        </div>}
-      </details>
+        </details>
+        {!directory && <ErrorBoundary fallback={<></>}>
+          <Suspense fallback={null}><QuickCityVoice choose={openSpoken}/></Suspense>
+        </ErrorBoundary>}
+      </div>
       {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">
         <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => rotate(-1)}><ChevronLeft/></button>
         <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => rotate(1)}><ChevronRight/></button>

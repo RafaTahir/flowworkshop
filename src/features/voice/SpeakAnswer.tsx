@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
 import { ANSWER_SECONDS, answerWav, localRecognizer } from './capture';
 import { loadOfflineModel, transcribeOffline } from './offline';
@@ -12,6 +12,7 @@ interface Props {
   label?: string;
   maxLength?: number;
   localOnly?: boolean;
+  cancelOnEscape?: boolean;
   localizedInput?: {
     language: string;
     method: 'native' | 'keyboard';
@@ -38,7 +39,7 @@ function resetSession(session: { stop?: () => void; cancel?: () => void; timer?:
   session.cancel?.();
 }
 
-export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange, label = 'Speak your answer', maxLength = 3000, localOnly = false, localizedInput }: Props) {
+export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange, label = 'Speak your answer', maxLength = 3000, localOnly = false, cancelOnEscape = false, localizedInput }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
@@ -87,14 +88,14 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
     if (phase === 'device' || phase === 'review') editor.current?.focus();
   }, [phase]);
 
-  function clear() {
+  const clear = useCallback(() => {
     version.current++;
     resetSession(session.current);
     session.current = {};
     setDraft('');
     setPhase('idle');
     setMessage('');
-  }
+  }, []);
   function fallback(reason: string, next: 'device' | 'recovery' = 'recovery') {
     resetSession(session.current);
     session.current = {};
@@ -244,10 +245,21 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
     onAnswer(answer);
   }
 
-  function close() {
+  const close = useCallback(() => {
     restoreOpener.current = true;
     clear();
-  }
+  }, [clear]);
+
+  useEffect(() => {
+    if (!active || !cancelOnEscape) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      close();
+    }
+    document.addEventListener('keydown', cancel);
+    return () => document.removeEventListener('keydown', cancel);
+  }, [active, cancelOnEscape, close]);
 
   return <span className="flow-voice" ref={controls}>
     {phase === 'idle' && <button ref={opener} type="button" onClick={() => void begin()}><Mic size={15} aria-hidden="true"/>{label}</button>}
