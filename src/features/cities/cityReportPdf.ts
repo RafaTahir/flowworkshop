@@ -150,31 +150,37 @@ export async function buildCityReportPdf(
   const guide = cityHubContent[city];
   const signals = marketSignals[city];
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
+  const competitionFirst = requested[0] === 'competition';
   const pdf = createReportPdf({
     title: guide.name,
-    subtitle: pilotOnly ? 'Pilot worksheet' : 'Market-entry guide',
-    compactHeader: pilotOnly,
-    description: pilotOnly || (requested.length === 1 && requested[0] === 'spending') ? signals.focus : signals.focus + '. ' + guide.description,
+    subtitle: pilotOnly ? 'Pilot worksheet' : competitionFirst ? signals.focus : 'Market-entry guide',
+    compactHeader: pilotOnly || competitionFirst,
+    description: competitionFirst ? undefined
+      : pilotOnly || (requested.length === 1 && requested[0] === 'spending') ? signals.focus : signals.focus + '. ' + guide.description,
   });
 
   const chapters = requested.map(id => cityReportSections.find(section => section.id === id)!);
-  if (chapters.length >= 3) pdf.contents(chapters.map(({ label }) => ({ title: label, label })));
+  if (chapters.length >= 3) pdf.contents(chapters.map(({ label }) => ({ title: label, label })), competitionFirst ? 'row' : 'list');
 
   const renderers: Record<CityReportSection, () => void> = {
     demand: () => metric(pdf, signals.demand),
     spending: () => metric(pdf, signals.spending),
     competition: () => {
-      if (signals.competition) metric(pdf, signals.competition);
-      pdf.heading('Named local businesses');
-      for (const rival of signals.rivals) {
-        pdf.heading(rival.name);
-        pdf.paragraph(rival.offer);
-        pdf.caption(rival.channel + ' · ' + rival.scope);
-        pdf.links([rival.source]);
-      }
+      const { competition, rivals } = signals;
+      pdf.caption(competition.period + ' · ' + competition.scope);
+      pdf.barChart(competition);
+      pdf.paragraph(competition.note);
+      pdf.table(['Business', 'Offer', 'Channel', 'Coverage'],
+        rivals.map(rival => [rival.name, rival.offer, rival.channel, rival.scope]), [21, 40, 19, 20]);
+      const links = [...competition.sources, ...rivals.map(rival => rival.source)];
+      pdf.links(links.filter((link, i) => i === links.findIndex(other => other.url === link.url)), 'Sources', 'title');
       if (city === 'new-york') {
-        pdf.heading('Shariah-compliant investing in New York', 85 + 19 * screeningBenchmark.points.length);
+        pdf.heading('Shariah-compliant investing in New York', 105 + 19 * screeningBenchmark.points.length);
         metric(pdf, screeningBenchmark);
+        pdf.links([
+          { title: 'Compare annual fees and download the investing kit', url: publicOrigin + '/nyc/investing?filter=screening' },
+          { title: 'Explore local programs by borough', url: publicOrigin + '/nyc/muslim-markets' },
+        ], 'Next steps', 'title');
       }
     },
     opportunity: () => opportunity(pdf, city),
@@ -200,7 +206,8 @@ export async function buildCityReportPdf(
   for (const section of chapters) {
     const { id } = section;
     const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
-    const keepWith = series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
+    // Keep the price chart, offer table and publisher links together in longer selections too.
+    const keepWith = id === 'competition' ? 180 : series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
     pdf.section(section.label, undefined, keepWith);
     renderers[id]();
   }

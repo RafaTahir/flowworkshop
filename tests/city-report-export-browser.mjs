@@ -150,6 +150,10 @@ try {
   const competition = new ExcelJS.Workbook();
   await competition.xlsx.load(await fileFrom(keyboard, () => keyboardDialog.getByRole('button', { name: 'Download Excel' }).click(), 'flow-new-york-market-data.xlsx'));
   assert.deepEqual(competition.worksheets.map(s => s.name), ['Benchmark', 'Investing subscriptions', 'Competitors', 'Sources']);
+  const investing = competition.getWorksheet('Investing subscriptions');
+  assert.equal(investing.getCell('A8').text, 'halal.sh Plus');
+  assert.equal(investing.getCell('B8').value, 7);
+  assert.ok(competition.getWorksheet('Sources').getColumn('B').values.some(value => value?.hyperlink === 'https://halal.sh/plans'));
   await keyboard.keyboard.press('Escape');
   assert.ok(await specialty.evaluate(el => document.activeElement === el));
   await desktop.close();

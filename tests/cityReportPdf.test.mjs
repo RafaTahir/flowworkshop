@@ -42,11 +42,35 @@ test('the longest spending comparison keeps both four-row charts and their sourc
   }
 });
 
+test('a city’s competitor chart, rival offers and sources fit on one page, followed by the NYC investing supplement', async () => {
+  for (const [id, { competition, rivals }] of Object.entries(marketSignals)) {
+    const pdf = Buffer.from(await buildCityReportPdf(id, ['competition'])).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, id === 'new-york' ? 2 : 1, id);
+    for (const { url } of [...competition.sources, ...rivals.map(row => row.source)]) {
+      assert.ok(pdf.includes('/URI (' + url + ')'), id + ' ' + url);
+    }
+  }
+});
+
 test('New York competition PDF includes the advertised investing subscription sources', async () => {
   const selected = Buffer.from(await buildCityReportPdf('new-york', ['competition'])).toString('latin1');
   const unrelated = Buffer.from(await buildCityReportPdf('new-york', ['demand'])).toString('latin1');
+  assert.ok(selected.includes('/URI (https://flowworkshop.vercel.app/nyc/investing?filter=screening)'));
+  assert.ok(selected.includes('/URI (https://flowworkshop.vercel.app/nyc/muslim-markets)'));
   for (const { url } of screeningBenchmark.sources) {
     assert.ok(selected.includes('/URI (' + url + ')'));
     assert.ok(!unrelated.includes(url));
+  }
+});
+
+test('the comparison, all local offers and the clickable index stay on the first page of a five-topic selection', async () => {
+  const sections = ['competition', 'opportunity', 'atlas', 'evidence', 'plan'];
+  for (const [id, { competition, rivals }] of Object.entries(marketSignals)) {
+    const pdf = Buffer.from(await buildCityReportPdf(id, sections)).toString('latin1');
+    const firstPage = pdf.slice(0, pdf.indexOf('endobj'));
+    assert.equal((firstPage.match(/\/Dest \[/g) ?? []).length, sections.length, id);
+    for (const { url } of [...competition.sources, ...rivals.map(row => row.source)]) {
+      assert.ok(firstPage.includes('/URI (' + url + ')'), id + ' ' + url);
+    }
   }
 });

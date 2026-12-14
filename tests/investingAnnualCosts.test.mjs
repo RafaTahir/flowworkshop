@@ -49,6 +49,11 @@ test('Penny’s two published quotes retain their source and billing interval in
 });
 
 test('halal.sh Plus compares one prepaid year with twelve monthly payments and excludes the trial', () => {
+  assert.match(screeningBenchmark.scope, /Four providers/);
+  assert.deepEqual(screeningBenchmark.points.map(point => point.value), [4.99, 6.99, 7, 14.99, 20]);
+  assert.equal(screeningBenchmark.points[2].label, 'halal.sh Plus');
+  assert.match(screeningBenchmark.note, /free alerts for three stocks/);
+  assert.ok(screeningBenchmark.sources.some(source => source.url === 'https://halal.sh/plans'));
   const shares = ['70% or 84%', '7% or 8.4%', '0.7% or 0.84%', '0.28% or 0.34%'];
   for (const [index, balance] of annualBalances.entries()) {
     const rows = annualComparisonFor('screening', balance);

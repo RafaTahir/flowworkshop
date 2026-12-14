@@ -4,6 +4,7 @@ import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { procurementReport } from '../resources/procurement.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
+import { halalSh } from '../nyc/halalSh.ts';
 import type { CityHubContent, CityHubEvidence, CityHubSource } from './cityHubTypes.ts';
 
 const quickFacts: CityHubSource = { title: 'New York City QuickFacts', publisher: 'U.S. Census Bureau', url: 'https://www.census.gov/quickfacts/fact/table/newyorkcitynewyork/BPS030223' };
@@ -72,16 +73,18 @@ export const newYorkCityHub: CityHubContent = {
         sources: [{ ...investorParticipation.summary, publisher: investorParticipation.publisher }],
       },
       competition: {
-        title: 'Compare paid stock research', reading: 'Zoya Pro explains screening results and sends alerts. Musaffa Premium covers stocks and ETFs. Penny offers a free web portfolio check alongside its paid iPhone tracker. Ask volunteers which feature would justify switching.',
-        scope: 'U.S. research subscriptions available to eligible users', period: 'Published terms checked December 6–14, 2026',
-        limit: 'Publisher terms describe the offers. They provide no NYC market shares or conversion rates.',
-        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }],
+        title: 'Compare paid stock research', reading: 'Zoya Pro explains results and sends alerts. Musaffa Premium covers stocks and ETFs. Penny offers a free web portfolio check. After signup, halal.sh sends free alerts for three stocks. Ask which features could justify a paid subscription.',
+        scope: 'Stock screening websites and apps', period: 'Published terms checked December 6–14, 2026',
+        limit: 'Confirm NYC eligibility with each provider. Published offers cannot establish local market share or conversion.',
+        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }, { ...halalSh.home, publisher: 'halal.sh' }],
       },
       cost: {
-        title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') + ' Zoya lists US$14.99 monthly or US$119.99 yearly. Musaffa lists US$20 monthly or US$200 prepaid for one year.',
+        title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') +
+          ' halal.sh Plus lists US$' + halalSh.monthly + ' monthly or US$' + halalSh.annual + ' yearly. Zoya lists US$14.99 monthly or US$119.99 yearly. Musaffa lists US$20 monthly or US$200 prepaid for one year.',
         scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 6–14, 2026',
         limit: 'Compare features and billing periods. Budget for data, licensing, support and any brokerage partner separately.',
-        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' }],
+        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' },
+          { ...halalSh.plans, publisher: 'halal.sh' }],
       },
       rules: {
         title: 'Check advice, execution and custody', reading: 'Review the actual service and its compensation with qualified counsel. The New York Attorney General explains state adviser registration and notice filings. The SEC explains what activities can require broker-dealer registration.',

@@ -52,32 +52,38 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
 
   let y = paper.top;
   let activeSection = subtitle;
-  let index: { top: number; entries: readonly ReportChapter[] } | undefined;
+  let index: { top: number; entries: readonly ReportChapter[]; columns: number } | undefined;
   const targets = new Map<string, { pageNumber: number; top: number }>();
 
-  function contents(entries: readonly ReportChapter[]) {
+  function contents(entries: readonly ReportChapter[], layout: 'list' | 'row' = 'list') {
     if (entries.length < 2) return;
-    const height = 11 + Math.ceil(entries.length / 2) * 10.5;
+    const rowWidth = (paper.bodyWidth - 2 * (entries.length - 1)) / entries.length;
+    font(8.5, ink.darkTeal, true);
+    const inline = layout === 'row' && entries.length >= 3 && entries.length <= 5 &&
+      entries.every(({ label }) => doc.getTextWidth(label) <= rowWidth - 10);
+    const height = inline ? 14 : 11 + Math.ceil(entries.length / 2) * 10.5;
     requireSpace(height + 36);
-    index = { top: y, entries };
+    index = { top: y, entries, columns: inline ? entries.length : 2 };
     y += height;
   }
 
   function drawContents() {
     if (!index) return;
-    const { entries, top } = index;
+    const { entries, top, columns } = index;
+    const inline = columns > 2;
     doc.setPage(1);
     font(9, ink.darkTeal, true);
-    doc.text('CONTENTS', paper.left, top);
-    const width = (paper.bodyWidth - 4) / 2;
+    if (!inline) doc.text('CONTENTS', paper.left, top);
+    const gap = inline ? 2 : 4;
+    const width = (paper.bodyWidth - gap * (columns - 1)) / columns;
     entries.forEach(({ title, label }, position) => {
       const destination = targets.get(title);
       if (!destination) throw new Error('Missing report section ' + title);
-      const x = paper.left + position % 2 * (width + 4);
-      const row = top + 3 + Math.floor(position / 2) * 10.5;
+      const x = paper.left + position % columns * (width + gap);
+      const row = top + (inline ? 0 : 3) + Math.floor(position / columns) * 10.5;
       fill(ink.cream, x, row, width, 9);
       fill(ink.teal, x, row, .8, 9);
-      font(9.5, ink.darkTeal, true);
+      font(inline ? 8.5 : 9.5, ink.darkTeal, true);
       doc.text(label, x + 3, row + 5.9);
       font(9, ink.slate);
       doc.text(String(destination.pageNumber), x + width - 3, row + 5.9, { align: 'right' });
