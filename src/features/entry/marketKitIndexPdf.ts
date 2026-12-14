@@ -13,13 +13,14 @@ export function marketKitIndexPdf(region: MarketRegion): Uint8Array {
   });
 
   pdf.heading(single ? '1    Choose where to test in ' + cities[0].name : '1    Pick one city');
-  pdf.paragraph('Unzip the kit and read 01 Market brief.pdf. Choose a place where you can reach potential customers. In 02 Market tracker.xlsx, use the gold cells to assign an owner and set a review date.');
+  pdf.paragraph('Unzip the kit and read 01 Market brief.pdf. Open 02 Market tracker.xlsx and filter the Opportunities sheet by business type. Use the gold cells to record your decision.');
   pdf.heading('2    Open the folder named for your city');
   pdf.table(['Your next step', 'Read the PDF', 'Work in Excel'], [
     ['Check local demand, prices and rules.', '01 City guide.pdf', '02 City data.xlsx'],
-    ['Count how often each option leads to a paid order or booking.', '03 Test an offer.pdf', '04 Test results.xlsx'],
+    ['Compare two offers.', '03 Test an offer.pdf', '04 Test results.xlsx'],
     ['Plan the next 90 days and track progress.', '05 Launch plan.pdf', '06 Launch tracker.xlsx'],
   ], [42, 28, 30]);
+  pdf.paragraph('For a specific business, open the Opportunities folder. Each brief has a matching Excel tracker for four rounds of testing.');
 
   pdf.heading('3    Decide whether to repeat the pilot');
   pdf.paragraph('Before you start, agree on the result that would justify a second test. Record what happened and the next step in the market tracker.');

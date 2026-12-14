@@ -51,7 +51,11 @@ function checkArchive(bytes, region) {
   const cityFiles = ['01 City guide.pdf', '02 City data.xlsx', '03 Test an offer.pdf',
     '04 Test results.xlsx', '05 Launch plan.pdf', '06 Launch tracker.xlsx'];
   const names = ['00 Start here.pdf', '01 Market brief.pdf', '02 Market tracker.xlsx',
-    ...folders.flatMap(folder => cityFiles.map(name => folder + name))];
+    ...folders.flatMap(folder => [
+      ...cityFiles.map(name => folder + name),
+      ...[folder === 'New York City/' ? 'Finance' : 'Digital services', 'Retail', 'Food service']
+        .flatMap(type => [' brief.pdf', ' tracker.xlsx'].map(suffix => folder + 'Opportunities/' + type + suffix)),
+    ])];
   const paths = Object.keys(files);
   assert.deepEqual(paths.filter(path => !path.endsWith('/')).sort(), names.sort());
   assert.ok(paths.filter(path => path.endsWith('/')).every(path => folders.includes(path)));

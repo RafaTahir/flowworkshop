@@ -2,6 +2,9 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { validateMarketRegion } from '../../data/marketRegions.ts';
 import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet } from '../../lib/selectionWorkbook.ts';
 import { shortlistMarkets } from './shortlistMarkets.ts';
+import { businessLabel } from '../cities/businessCatalog.ts';
+import { cityHubContent } from '../cities/cityHubContent.ts';
+import { businessAnchor, businessDownload, cityReportOrigin } from '../cities/cityReportSections.ts';
 import { screeningBenchmark } from '../cities/marketSignals/newYorkInvesting.ts';
 
 const stages = [
@@ -54,6 +57,21 @@ export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[], reg
       stages[0][0], null, null, null, null,
     ]),
   };
+  const opportunities: SelectionSheet = {
+    name: 'Opportunities', title: 'Three business ideas per city',
+    description: 'Filter by city or business type. Open a title for local evidence, read the PDF or use Excel to track a test. Record your decision and next step in gold.',
+    columns: ['City', 'Business type', 'Open opportunity', 'First step', 'Brief', 'Tracker', 'Decision', 'Notes and next step'],
+    widths: [18, 20, 26, 43, 10, 12, 16, 24], headerHeight: 36,
+    editableColumns: [6, 7], choices: { 6: ['Review', 'Run test', 'Hold', 'Pass'] },
+    rows: markets.flatMap(market => cityHubContent[market.id].priorities.map(item => [
+      market.name, businessLabel(item.id),
+      { text: item.title, hyperlink: market.guideUrl + '#' + businessAnchor(item.id) },
+      item.test.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? item.test,
+      { text: 'PDF', hyperlink: cityReportOrigin + businessDownload(market.id, item.id, 'pdf').path },
+      { text: 'Excel', hyperlink: cityReportOrigin + businessDownload(market.id, item.id, 'xlsx').path },
+      null, null,
+    ])),
+  };
   const formats: string[] = [];
   const figures: SelectionSheet = {
     name: 'Market data', title: 'Demand, spending and competition',
@@ -96,6 +114,6 @@ export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[], reg
   return buildSelectionWorkbook({
     title: region === undefined ? 'Flow  /  Saved cities' : `Flow  /  ${region} markets`,
     subtitle,
-    sheets: [tracker, progress(markets.length), figures, competitors, sources],
+    sheets: [tracker, progress(markets.length), opportunities, figures, competitors, sources],
   });
 }

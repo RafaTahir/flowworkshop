@@ -31,7 +31,9 @@ test('a regional ZIP bundles exactly the same public PDF and XLSX served by Vite
   const { paths } = cityReportDownloads('dubai');
   assert.deepEqual(Object.keys(files), ['00 Start here.pdf', '01 Market brief.pdf', '02 Market tracker.xlsx',
     'Dubai/01 City guide.pdf', 'Dubai/02 City data.xlsx', 'Dubai/03 Test an offer.pdf',
-    'Dubai/04 Test results.xlsx', 'Dubai/05 Launch plan.pdf', 'Dubai/06 Launch tracker.xlsx']);
+    'Dubai/04 Test results.xlsx', 'Dubai/05 Launch plan.pdf', 'Dubai/06 Launch tracker.xlsx',
+    ...[' brief.pdf', ' tracker.xlsx'].flatMap(suffix => ['Digital services', 'Retail', 'Food service']
+      .map(label => 'Dubai/Opportunities/' + label + suffix))]);
   for (const [name, response] of [
     ['01 Market brief.pdf', regionalPdf], ['02 Market tracker.xlsx', regionalXlsx],
     ['Dubai/01 City guide.pdf', await read(paths.pdf)], ['Dubai/02 City data.xlsx', await read(paths.xlsx)],

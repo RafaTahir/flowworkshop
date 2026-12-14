@@ -8,6 +8,7 @@ import { marketRegionPath, marketRegions } from '../src/data/marketRegions.ts';
 import { marketSignals, pilotSources } from '../src/features/cities/marketSignals/index.ts';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
+import { businessKitName } from '../src/features/cities/businessCatalog.ts';
 import { cityHubPriorityEvidence } from '../src/features/cities/cityHubPresentation.ts';
 import { businessDownload, cityReportDownloads, cityDataSections, cityReportOrigin, cityReportShareLink } from '../src/features/cities/cityReportSections.ts';
 
@@ -29,6 +30,8 @@ function pages(bytes) {
 const [world, ...regions] = marketRegions;
 const complete = unzipSync(await read(marketRegionPath(world, 'zip')));
 const names = ['01 City guide.pdf', '02 City data.xlsx', '03 Test an offer.pdf', '04 Test results.xlsx', '05 Launch plan.pdf', '06 Launch tracker.xlsx'];
+const cityFiles = id => [...names, ...cityHubContent[id].priorities.flatMap(item =>
+  ['pdf', 'xlsx'].map(format => businessKitName(item.id, format)))];
 const sections = [cityDataSections, ['competition', 'opportunity'], ['plan']];
 const regionalIds = new Set();
 let totalSheets = 0, totalPages = 0;
@@ -36,7 +39,7 @@ for (const region of [world, ...regions]) {
   const archive = region === world ? complete : unzipSync(await read(marketRegionPath(region, 'zip')));
   const cities = releasedCities.filter(city => region.ids.includes(city.id));
   const expected = ['00 Start here.pdf', '01 Market brief.pdf', '02 Market tracker.xlsx',
-    ...cities.flatMap(({ name }) => names.map(file => name + '/' + file))];
+    ...cities.flatMap(({ name, id }) => cityFiles(id).map(file => name + '/' + file))];
   assert.deepEqual(Object.keys(archive).sort(), expected.sort(), region.name);
   equal(archive['01 Market brief.pdf'], await read(marketRegionPath(region, 'pdf')), region.name);
   equal(archive['02 Market tracker.xlsx'], await read(marketRegionPath(region, 'xlsx')), region.name);
@@ -47,7 +50,17 @@ for (const region of [world, ...regions]) {
   const brief = pages(archive['01 Market brief.pdf']);
   assert.equal(brief.length, cities.length + Number(cities.length > 1));
   const tracker = await workbook(archive['02 Market tracker.xlsx']);
-  assert.equal(tracker.worksheets.length, 5);
+  assert.equal(tracker.worksheets.length, 6);
+  const options = tracker.getWorksheet('Opportunities');
+  assert.equal(options.rowCount, 5 + cities.length * 3);
+  for (const [i, { id }] of cities.entries()) {
+    for (const [j, priority] of cityHubContent[id].priorities.entries()) {
+      const row = options.getRow(6 + i * 3 + j);
+      assert.equal(row.getCell('C').hyperlink, links[i] + '#business-' + priority.id);
+      assert.equal(row.getCell('E').hyperlink, cityReportOrigin + businessDownload(id, priority.id, 'pdf').path);
+      assert.equal(row.getCell('F').hyperlink, cityReportOrigin + businessDownload(id, priority.id, 'xlsx').path);
+    }
+  }
   assert.equal(tracker.getWorksheet('Progress').getCell('B6').result, cities.length);
   const sheet = tracker.getWorksheet('Tracker');
   for (const [i, link] of links.entries()) {
@@ -59,7 +72,7 @@ for (const region of [world, ...regions]) {
     for (const { name, id } of cities) {
       assert.ok(!regionalIds.has(id), id);
       regionalIds.add(id);
-      for (const file of names) {
+      for (const file of cityFiles(id)) {
         const path = name + '/' + file;
         equal(archive[path], complete[path], path);
       }
@@ -103,8 +116,15 @@ for (const { name, id } of releasedCities) {
         assert.equal(priorities.length, 3, name);
         for (const [i, priority] of priorities.entries()) {
           const page = report.at(i - priorities.length - 1);
-          const brief = pages(await read(businessDownload(id, priority.id, 'pdf').path));
-          const tracker = await workbook(await read(businessDownload(id, priority.id, 'xlsx').path));
+          const part = async format => {
+            const path = name + '/' + businessKitName(priority.id, format);
+            equal(complete[path], await read(businessDownload(id, priority.id, format).path), path);
+            return complete[path];
+          };
+          const brief = pages(await part('pdf'));
+          const tracker = await workbook(await part('xlsx'));
+          totalPages += brief.length;
+          totalSheets += tracker.worksheets.length;
           const returnUrl = cityReportOrigin + cityHubPath(id) + '#business-' + priority.id;
           assert.equal(brief.length, 1, name + ' ' + priority.id);
           assert.ok(brief[0].includes('/URI (' + returnUrl + ')'), returnUrl);

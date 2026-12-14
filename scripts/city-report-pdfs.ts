@@ -3,6 +3,7 @@ import { releasedCities, type ReleasedCityId } from '../src/data/cityReleases.ts
 import { marketRegionPath, marketRegions } from '../src/data/marketRegions.ts';
 import { businessDownload, cityDataSections, cityReportDownloads, type CityReportSection } from '../src/features/cities/cityReportSections.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
+import { businessKitName } from '../src/features/cities/businessCatalog.ts';
 
 type Load<T> = () => Promise<T>;
 
@@ -35,6 +36,7 @@ export function cityReportPdfs(): Plugin {
   for (const { id } of releasedCities) {
     const { paths, names } = cityReportDownloads(id);
     const full = cityPair(id, cityDataSections);
+    const opportunities = new Map<string, Load<Uint8Array>>();
     for (const format of ['pdf', 'xlsx'] as const) {
       assets.set(paths[format], { format, filename: names[format], load: full[format] });
       for (const item of cityHubContent[id].priorities) {
@@ -42,12 +44,16 @@ export function cityReportPdfs(): Plugin {
         const load = format === 'pdf'
           ? async () => (await import('../src/features/cities/cityReportPdf.ts')).buildBusinessPdf(id, item.id)
           : async () => (await import('../src/features/cities/businessWorkbook.ts')).buildBusinessWorkbook(id, item.id);
-        assets.set(path, { format, filename, load: once(load) });
+        const cached = once(load);
+        assets.set(path, { format, filename, load: cached });
+        opportunities.set(businessKitName(item.id, format), cached);
       }
     }
     folders.set(id, once(async () => {
       const pilot = cityPair(id, ['competition', 'opportunity']);
       const plan = cityPair(id, ['plan']);
+      const businessFiles: Record<string, Uint8Array> = {};
+      for (const [name, load] of opportunities) businessFiles[name] = await load();
       return {
         '01 City guide.pdf': await full.pdf(),
         '02 City data.xlsx': await full.xlsx(),
@@ -55,6 +61,7 @@ export function cityReportPdfs(): Plugin {
         '04 Test results.xlsx': await pilot.xlsx(),
         '05 Launch plan.pdf': await plan.pdf(),
         '06 Launch tracker.xlsx': await plan.xlsx(),
+        ...businessFiles,
       };
     }));
   }

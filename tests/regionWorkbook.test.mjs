@@ -19,7 +19,7 @@ test('regional Excel reports keep each published city in order and use public he
     const subtitle = ids.length + (ids.length === 1 ? ' city' : ' cities') + ' · Local demand, spending and competitors';
     assert.equal(book.title, title);
     assert.equal(book.subject, subtitle);
-    assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Tracker', 'Progress', 'Market data', 'Competitors', 'Sources']);
+    assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Tracker', 'Progress', 'Opportunities', 'Market data', 'Competitors', 'Sources']);
     for (const sheet of book.worksheets) {
       assert.equal(sheet.getCell('A1').text, title);
       assert.doesNotMatch(sheet.getCell('A2').text + sheet.getCell('A3').text, /saved|shortlist/i);
@@ -29,6 +29,9 @@ test('regional Excel reports keep each published city in order and use public he
     assert.equal(tracker.getCell('A2').text, subtitle);
     assert.deepEqual(tracker.getColumn(1).values.slice(6).map(link => link.text), names);
     for (const sheet of research) assert.deepEqual([...new Set(sheet.getColumn(1).values.slice(6))], names);
+    const opportunities = book.getWorksheet('Opportunities');
+    assert.deepEqual(opportunities.getColumn(1).values.slice(6), names.flatMap(name => [name, name, name]));
+    assert.equal(opportunities.autoFilter, 'A5:H' + (5 + 3 * ids.length));
     assert.equal(tracker.getCell('D6').dataValidation.type, 'list');
     assert.equal(progress.getCell('B6').result, ids.length);
     assert.ok(progress.getCell('B6').formula.includes('Tracker!$D$6:$D$' + (5 + ids.length)));

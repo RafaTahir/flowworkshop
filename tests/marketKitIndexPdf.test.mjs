@@ -25,6 +25,8 @@ for (const region of marketRegions) {
       '03 Test an offer.pdf', '04 Test results.xlsx', '05 Launch plan.pdf', '06 Launch tracker.xlsx',
     ]) assert.ok(text.includes(file), file);
     assert.match(text, /gold cells/);
+    assert.match(text, /Opportunities sheet/);
+    assert.match(text, /Opportunities folder/);
     assert.match(text, /dates, areas/);
     assert.match(text, /currencies/);
     assert.deepEqual(links, region.ids.map(id => 'https://flowworkshop.vercel.app' + cityHubPath(id)));

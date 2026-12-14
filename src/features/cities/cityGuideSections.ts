@@ -1,6 +1,7 @@
 import { cityHubSections } from './cityHubPresentation.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { businessAnchor } from './cityReportSections.ts';
+import { businessLabel } from './businessCatalog.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import { marketTopics } from './evidence/index.ts';
 import { marketSignalSections } from './marketSignals/index.ts';
@@ -20,16 +21,16 @@ export const guideJumps = [
 ];
 
 const names = new Map<string, string>();
-const businessLabels = {
-  finance: ['Finance', 'investing', 'finance and investing', 'stock screening', 'shariah stock screening', 'sharia stock screening'],
-  'digital-services': ['Digital services', 'digital', 'digital tools'],
-  retail: ['Retail', 'retail trade', 'retail opportunity'],
-  'food-service': ['Food service', 'food', 'food services', 'foodservice'],
+const businessAliases = {
+  finance: ['investing', 'finance and investing', 'stock screening', 'shariah stock screening', 'sharia stock screening'],
+  'digital-services': ['digital', 'digital tools'],
+  retail: ['retail trade', 'retail opportunity'],
+  'food-service': ['food', 'food services', 'foodservice'],
 };
 
 export function businessJumps(city: ReleasedCityId) {
   return cityHubContent[city].priorities.map(({ id, title }) => ({
-    id: businessAnchor(id), label: businessLabels[id][0], title, aliases: businessLabels[id],
+    id: businessAnchor(id), label: businessLabel(id), title, aliases: [businessLabel(id), ...businessAliases[id]],
   }));
 }
 const boroughMaps = new Map<string, string>();
