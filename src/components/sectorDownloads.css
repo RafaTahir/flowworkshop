@@ -60,6 +60,11 @@
 .sector-files { display: grid; grid-template-columns: .88fr 1fr 1.2fr; gap: 7px; margin-top: 9px; }
 .sector-files button { border: 1px solid #677f73; background: #1d382e; color: white; font-weight: 620; }
 .sector-files button:last-child { color: var(--gl-ink); background: var(--gl-accent); border-color: var(--gl-accent); }
+.sector-files:has([data-requested]) button:not([data-requested]) {
+  background: #1d382e; color: white; border-color: #677f73;
+}
+.sector-files button[data-requested] { color: var(--gl-ink); background: var(--gl-accent); border-color: var(--gl-accent); }
+.sector-missing { padding: 9px 11px; border-left: 3px solid #a6843e; background: #f6eed8; }
 .sector-files button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .sector-sheet footer p { margin: 8px 0 0; color: #fffdf7; }
 .sector-sheet footer a { color: var(--gl-accent); display: inline-block; padding-inline: 5px; }

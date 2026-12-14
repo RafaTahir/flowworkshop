@@ -15,8 +15,11 @@ async function check(width, height) {
     serviceWorkers: 'block', acceptDownloads: true, reducedMotion: 'reduce' });
   page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 30000));
   const errors = [];
+  let downloads = 0;
+  page.on('download', () => { downloads++; });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
+    localStorage.setItem('flow-global-city-shortlist-v1', JSON.stringify(['tokyo', 'new-york', 'london']));
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type.includes('webgl') ? null : get.call(this, type, ...args);
@@ -110,6 +113,22 @@ async function check(width, height) {
     const finance = new ExcelJS.Workbook();
     await finance.xlsx.load(await download(action('Excel'), 'flow-new-york-finance.xlsx'));
     assert.equal(finance.getWorksheet('Screening prices').getCell('A6').value, 5);
+    await close();
+    const before = downloads;
+    await page.evaluate(() => { window.voiceTranscript = 'Digital services Excel for saved cities'; });
+    const voiceButton = name => page.getByRole('button', { name, exact: true });
+    if (!mobile) await activate(page.locator('#gl-cities > summary'));
+    await activate(voiceButton(mobile ? 'Speak a city' : 'Say a city'));
+    await activate(voiceButton('Finish speaking'));
+    await activate(voiceButton('Use Digital services Excel for Saved cities (2 of 3)'));
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(), /New York City has no digital services guide/);
+    assert.equal(await action('Excel').getAttribute('data-requested'), 'true');
+    assert.deepEqual(await selected(), ['London', 'Tokyo']);
+    assert.equal(downloads, before);
+    const saved = new ExcelJS.Workbook();
+    await saved.xlsx.load(await download(action('Excel'), 'flow-digital-services-tokyo-london.xlsx'));
+    assert.deepEqual(saved.getWorksheet('Opportunities').getColumn(1).values.slice(6), ['Tokyo', 'London']);
     await close();
     assert.deepEqual(errors, []);
     console.log(width + 'px custom sector PDF, Excel, ZIP, retry, selective voice, city and regional choices passed.');

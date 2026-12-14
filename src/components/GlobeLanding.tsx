@@ -4,6 +4,7 @@ import { RegionDownloads } from './RegionDownloads';
 import { GlobeSectors, CityTiles, NewYorkFinanceLinks } from './GlobeSectors';
 import { financeShortcuts } from '../lib/globeFinance';
 import { businessLabel, cityBusinesses, type Business } from '../features/cities/businessCatalog';
+import { spokenSector, spokenSectorFile, type SectorRequest } from '../features/cities/spokenSector';
 import './regionDownloads.css';
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
 import { globeComparisonPath } from '../features/commerce/comparisonLinks';
@@ -25,19 +26,20 @@ const cityIds = releasedCities.map(city => city.id);
 const regions = [...new Set(releasedCities.map(city => city.region))];
 const idle = () => {};
 
-function suggestCity(answer: string, sector?: Business) {
+function suggestCity(answer: string, saved: readonly string[], sector?: Business) {
   const destination = spokenDestination(answer);
   if (sector && destination && destination.href === cityHubPath(destination.city) && cityBusinesses(destination.city).includes(sector)) {
     return businessLabel(sector) + ' in ' + destination.label;
   }
-  return destination?.label ?? spokenRegionReport(answer)?.label ?? businessDestination(answer)?.label ?? null;
+  return destination?.label ?? spokenRegionReport(answer)?.label ?? businessDestination(answer)?.label
+    ?? spokenSectorFile(answer, saved)?.label ?? spokenSector(answer)?.label ?? null;
 }
 
-function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
+function QuickCityVoice({ choose, saved }: { choose: (text: string) => void; saved: readonly string[] }) {
   const [active, setActive] = useState(false);
   return <div className="gl-quick-voice" data-active={active}>
-    <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={180} suggestAnswer={suggestCity}
-      listeningHint="Try “London”, “Compare hotels”, “Excel for Lagos” or “Compare London and Paris”."
+    <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={450} suggestAnswer={answer => suggestCity(answer, saved)}
+      listeningHint="Try “London”, “Compare hotels” or “Retail PDF for London and Paris”."
       onActivityChange={setActive} onAnswer={choose}/>
   </div>;
 }
@@ -53,6 +55,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
   const [downloads, setDownloads] = useState<boolean | string>(false);
   const [sector, setSector] = useState(saved.sector);
+  const [sectorRequest, setSectorRequest] = useState<SectorRequest>();
+  const reviewed = useCallback(() => setSectorRequest(undefined), []);
   const [choosing, setChoosing] = useState(false);
   const sectorToggle = useRef<HTMLButtonElement>(null);
   const reportToggle = useRef<HTMLButtonElement>(null);
@@ -170,6 +174,17 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         setDownloads(report.href);
         return;
       }
+      const file = spokenSectorFile(text, shortlist);
+      const filter = file ?? spokenSector(text);
+      if (filter) {
+        setFeedback('');
+        setDownloads(false);
+        setSector(filter.business);
+        setSectorRequest(file ?? undefined);
+        revealDirectory();
+        if (!file) requestAnimationFrame(() => sectorToggle.current?.focus());
+        return;
+      }
       if (!directory) revealDirectory();
       setFeedback('Choose a city below or say one city name again.');
       requestAnimationFrame(() => details.current?.querySelector<HTMLElement>('nav a')?.focus());
@@ -197,6 +212,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (details.current) details.current.open = false;
   }
   function chooseSector(next?: Business) {
+    setSectorRequest(undefined);
     setSector(next);
     setFeedback('');
     setChoosing(false);
@@ -278,7 +294,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       <div className="gl-chooser">
         <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
           setDirectory(event.currentTarget.open);
-          if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); setChoosing(false); setSector(undefined); }
+          if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); setChoosing(false); setSector(undefined); setSectorRequest(undefined); }
         }} onKeyDown={event => {
           if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice, dialog'))) return;
           event.preventDefault();
@@ -299,8 +315,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
                 <ChevronDown size={16} aria-hidden="true"/>
               </button>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
-                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180}
-                  suggestAnswer={answer => suggestCity(answer, sector)}
+                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={450}
+                  suggestAnswer={answer => suggestCity(answer, shortlist, sector)}
                   listeningHint="Try “London”, “Retail costs in London” or “New York screening prices”." onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
             </div>}
@@ -330,7 +346,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
               </button>
               <ErrorBoundary fallback={<span>Open a city to download.</span>}>
                 <Suspense fallback={<span role="status">Loading downloads…</span>}>
-                  <SectorDownloads key={sector} business={sector} shortlist={shortlist}/>
+                  <SectorDownloads key={sector} business={sector} shortlist={shortlist} request={sectorRequest} onReview={reviewed}/>
                 </Suspense>
               </ErrorBoundary>
             </div>}
@@ -344,7 +360,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           </div>}
         </details>
         {!directory && <ErrorBoundary fallback={<></>}>
-          <Suspense fallback={null}><QuickCityVoice choose={openSpoken}/></Suspense>
+          <Suspense fallback={null}><QuickCityVoice choose={openSpoken} saved={shortlist}/></Suspense>
         </ErrorBoundary>}
       </div>
       {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">

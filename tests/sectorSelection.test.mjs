@@ -3,8 +3,48 @@ import test from 'node:test';
 import { unzipSync } from 'fflate';
 import ExcelJS from 'exceljs';
 import { sectorMarkets } from '../src/features/cities/sectorMarkets.ts';
-import { sectorCityChoice, sectorFileStem } from '../src/features/cities/sectorSelection.ts';
+import { sectorCities, sectorCityChoice, sectorFileStem } from '../src/features/cities/sectorSelection.ts';
 import { sectorFile } from '../src/features/cities/sectorFiles.ts';
+import { spokenSector, spokenSectorFile } from '../src/features/cities/spokenSector.ts';
+
+test('globe file review preserves the spoken or saved order and names missing coverage', () => {
+  const saved = ['tokyo', 'new-york', 'london'];
+  for (const [input, business, format, ids] of [
+    ['Retail PDF for London and Paris', 'retail', 'pdf', ['london', 'paris']],
+    ['Prepare an Excel workbook for food service in Europe', 'food-service', 'xlsx', ['london', 'paris', 'berlin']],
+    ['Food service in KL as a PDF', 'food-service', 'pdf', ['kuala-lumpur']],
+    ['Digital services Excel for saved cities', 'digital-services', 'xlsx', ['tokyo', 'london']],
+    ['Finance ZIP', 'finance', 'zip', ['new-york']],
+    ['Retail PDF and Excel for Dubai', 'retail', 'zip', ['dubai']],
+  ]) {
+    const file = spokenSectorFile(input, saved);
+    assert.equal(file?.business, business, input);
+    assert.equal(file.format, format);
+    assert.deepEqual(file.ids, ids);
+    assert.deepEqual(spokenSectorFile(file.label, saved), file);
+  }
+  const subset = sectorCityChoice('saved cities', 'digital-services', saved);
+  assert.equal(subset.label, 'Saved cities (2 of 3)');
+  assert.deepEqual(sectorCityChoice(subset.label, 'digital-services', saved), subset);
+  assert.equal(sectorCityChoice('Saved cities (3 of 3)', 'digital-services', saved), null);
+  for (const invalid of ['retail in Dubai', 'finance PDF for Berlin', 'digital Excel for NYC and London',
+    'not a retail PDF', 'Retail Excel or PDF', 'Finance PDF for Queens', 'digital services PDF for saved cities (3 of 3)']) {
+    assert.equal(spokenSectorFile(invalid, saved), null, invalid);
+  }
+  for (const label of ['Retail', 'Food service', 'Digital services', 'Finance']) {
+    const sector = spokenSector(label);
+    assert.deepEqual(spokenSector(sector.label), sector);
+  }
+});
+
+test('filenames identify the actual custom selection without exceeding a portable length', () => {
+  const custom = ids => sectorFileStem('retail', ids);
+  assert.notEqual(custom(['london', 'paris', 'tokyo', 'sydney']), custom(['berlin', 'lagos', 'mumbai', 'singapore']));
+  const all = sectorCities().map(city => city.id);
+  const names = all.map(id => custom(all.filter(saved => saved !== id)));
+  assert.equal(new Set(names).size, all.length);
+  assert.ok(names.every(name => name.length < 115 && /^[a-z0-9-]+$/.test(name)));
+});
 
 test('spoken sector cities review only complete supported choices and preserve the selected order', () => {
   const review = words => sectorCityChoice(words, 'digital-services', ['new-york', 'seoul']);
