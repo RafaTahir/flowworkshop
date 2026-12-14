@@ -50,11 +50,11 @@ export const bankingExperience = {
   ],
 } as const;
 
-export function bankAccessReading() {
+export function bankAccessReading(borough?: AtlasBoroughId) {
   const study = bankingExperience;
   return [
     bankAccessNotes.title, bankAccessSummary(), bankAccessNotes.scope, bankAccessNotes.rounding,
-    ...bankAccessReport.boroughs.map(({ id }) => bankAccessSummary(id)),
+    ...bankAccessReport.boroughs.filter(row => !borough || row.id === borough).map(({ id }) => bankAccessSummary(id)),
     bankAccessReport.title + ' · ' + bankAccessReport.url, '',
     study.title, study.scope + ' · ' + study.period,
     ...study.points.map(row => row.label + ' · ' + row.share + '% · Sample of ' + row.sample.toLocaleString('en-US') + ' adults'),

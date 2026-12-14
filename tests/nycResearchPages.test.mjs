@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { unzipSync } from 'fflate';
-import { investingKitEntries } from '../src/features/entry/investingKit.ts';
+import { guideMember, investingKitEntries } from '../src/features/entry/investingKit.ts';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
@@ -1078,6 +1078,10 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     for (const id of [undefined, ...boroughGeography.map(row => row.id)]) {
       const kit = output.find(file => file.fileName === investingKitFile(id).url.slice(1));
       const members = unzipSync(kit.source);
+      const report = Buffer.from(members[guideMember]).toString('latin1');
+      assert.ok(report.includes('/URI (https://flowworkshop.vercel.app' + paidPilotRoute(id).path + ')'));
+      assert.ok(report.includes('/URI (https://flowworkshop.vercel.app/nyc/investing/pilot' + (id ? '/' + id : '') + ')'));
+      if (id) assert.ok(report.includes('/URI (https://flowworkshop.vercel.app/nyc/investing/launch-plans/' + id + ')'));
       for (const { path, name } of investingKitEntries(id)) {
         const original = path.startsWith('/nyc/investing/pilot/field-card')
           ? await readFile(new URL('../public' + path, import.meta.url))

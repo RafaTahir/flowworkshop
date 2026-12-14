@@ -31,10 +31,10 @@ export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId |
     files[paymentMembers[1]] = await buildSelectionWorkbook(historicalPaymentsWorkbook(shares));
   }
   if (balance !== defaultAnnualBalance || shares !== defaultShares) {
-    files[guideMember] = await textReportPdf(investingDocument(undefined, balance, shares));
+    files[guideMember] = await textReportPdf(investingDocument(undefined, balance, shares, borough));
   }
   if (filter !== 'all') {
-    files['09 ' + investingFilters[filter] + ' comparison.pdf'] = await textReportPdf(investingDocument(filter, balance));
+    files['09 ' + investingFilters[filter] + ' comparison.pdf'] = await textReportPdf(investingDocument(filter, balance, shares, borough));
   }
   return zipSync(files, { level: 0 });
 }

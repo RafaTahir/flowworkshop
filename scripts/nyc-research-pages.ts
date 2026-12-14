@@ -10,7 +10,8 @@ import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.t
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
-import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
+import { investingCostVisuals, investingDocument } from '../src/features/entry/investingCostReport.ts';
+import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
 import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare, dividendSources, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
@@ -1179,6 +1180,13 @@ export function nycResearchHtml(): Plugin {
       async render() {
         const { investingPreferencesPdf } = await import('../src/features/entry/investingPreferencesPdf.ts');
         return investingPreferencesPdf(borough);
+      },
+    });
+    if (borough) investingFiles.set(investingGuideFile(borough).url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
+        return textReportPdf(investingDocument(undefined, defaultAnnualBalance, undefined, borough));
       },
     });
     investingFiles.set(marketBriefFile(borough).url, {

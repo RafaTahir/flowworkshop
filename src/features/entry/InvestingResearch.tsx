@@ -21,6 +21,7 @@ import { fundHoldings } from './fundHoldings';
 import { assetComparison, assetReading, fundCheckFile, planAssetInfo, planAssetSources } from '../nyc/planAssets';
 import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
+import { investingGuideFile } from './investingFiles';
 import { annualFeeShare } from './investingAnnualCosts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
@@ -29,7 +30,7 @@ import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
-  investingProductsFor, investingResearchFilename, investingReview, localInvestingFindings, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
+  investingProductsFor, investingReview, localInvestingFindings, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
@@ -516,10 +517,14 @@ function DividendExamples({ shares, onChoose }: { shares: ExampleShares; onChoos
   </details>;
 }
 
-function InvestingDownload({ filter, balance, shares = defaultShares }: { filter?: InvestingFilter; balance: AnnualBalance; shares?: ExampleShares }) {
+function InvestingDownload({ filter, balance, shares = defaultShares, borough }: {
+  filter?: InvestingFilter; balance: AnnualBalance; shares?: ExampleShares; borough?: AtlasBoroughId;
+}) {
   const [result, setResult] = useState<{ text?: string } | null>(null);
   const output = useRef<HTMLTextAreaElement>(null);
-  const title = filter ? 'Comparison' : 'Research';
+  const area = !filter && boroughGeography.find(item => item.id === borough);
+  const title = filter ? 'Comparison' : area ? area.name + ' research' : 'Research';
+  const label = area ? title : title.toLowerCase();
   useEffect(() => {
     if (result?.text) {
       output.current?.focus();
@@ -528,9 +533,10 @@ function InvestingDownload({ filter, balance, shares = defaultShares }: { filter
   }, [result]);
 
   async function download() {
-    const document = investingDocument(filter, balance, shares);
-    const filename = filter ? 'flow-us-investing-comparison.txt' : shares === defaultShares ? investingResearchFilename
-      : investingResearchFilename.replace(/\.txt$/, '-' + shares + '-shares.txt');
+    const document = investingDocument(filter, balance, shares, borough);
+    const { download } = investingGuideFile(borough);
+    const filename = filter ? 'flow-us-investing-comparison.pdf' : shares === defaultShares ? download
+      : download.replace(/\.pdf$/, '-' + shares + '-shares.pdf');
     try {
       await downloadReportPdf(filename, document);
       setResult({});
@@ -540,13 +546,13 @@ function InvestingDownload({ filter, balance, shares = defaultShares }: { filter
 
   return <div className="fi-export">
     <button type="button" className={'fe-button' + (filter ? '' : ' fe-ink')} onClick={download}
-      aria-label={'Download ' + title.toLowerCase() + ' (PDF)'}>
+      aria-label={'Download ' + label + ' (PDF)'}>
       <Download size={16} aria-hidden="true"/>
-      <span><span className="fi-wide-label">Download </span>{title.toLowerCase()} (PDF)</span>
+      <span><span className="fi-wide-label">Download </span>{label} (PDF)</span>
     </button>
     <p className="fi-export-status" role="status">{result && (result.text ? 'The download could not start. Copy the text below.' : title + ' sent to downloads.')}</p>
     {result?.text && <textarea className="fi-export-text" readOnly ref={output}
-      aria-label={filter ? investingFilters[filter] + ' comparison text' : 'Investing research text'} value={result.text}/>}
+      aria-label={filter ? investingFilters[filter] + ' comparison text' : area ? title + ' text' : 'Investing research text'} value={result.text}/>}
   </div>;
 }
 
@@ -727,7 +733,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p className="fi-test-cue">One question. Free, $5 a month or neither?</p>
       </div>
       <div className="fi-downloads">
-        <InvestingDownload key={balance + '/' + shares} balance={balance} shares={shares}/>
+        <InvestingDownload key={[originBorough, balance, shares].join('/')} borough={originBorough} balance={balance} shares={shares}/>
         <InvestingKit key={[originBorough, filter, balance, shares].join('/')} borough={originBorough} name={boroughName} filter={filter} balance={balance} shares={shares}/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
@@ -740,7 +746,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section aria-labelledby={comparison.id}>
       <div className="fi-section-head">
         <h2 id={comparison.id} tabIndex={-1}>{comparison.heading}</h2>
-        <InvestingDownload key={filter + balance} filter={filter} balance={balance}/>
+        <InvestingDownload key={[filter, balance, originBorough].join('/')} filter={filter} balance={balance} borough={originBorough}/>
       </div>
       <fieldset className="fi-filter">
         <legend>Filter by service</legend>

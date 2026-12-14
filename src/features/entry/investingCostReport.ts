@@ -1,19 +1,21 @@
 import type { TextReport } from '../../lib/textReportPdf.ts';
 import { bankAccessNotes, bankingExperience } from '../nyc/bankAccess.ts';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { dividendNotes } from '../nyc/dividendReturns.ts';
 import { planAssetInfo } from '../nyc/planAssets.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
-import { annualComparisonFor, annualFeeHeading, investingChecks, investingComparisonText, investingEvidence, investingProductsFor, investingResearchText } from './investingResearchData.ts';
+import { annualComparisonFor, annualFeeHeading, investingChecks, investingComparisonText, investingProductsFor, investingReportScope, investingResearchText } from './investingResearchData.ts';
 
-export function investingDocument(filter: InvestingFilter | undefined, balance: AnnualBalance, shares: ExampleShares = defaultShares) {
+export function investingDocument(filter: InvestingFilter | undefined, balance: AnnualBalance, shares: ExampleShares = defaultShares, borough?: AtlasBoroughId) {
+  const { name } = investingReportScope(borough);
   return {
     title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
-    subtitle: 'U.S. services and local market evidence',
-    lines: filter ? investingComparisonText(filter, balance) : investingResearchText(balance, shares),
-    ...investingCostVisuals(filter ?? 'all', balance, !filter),
+    subtitle: name && !filter ? name + ' findings · U.S. services and launch checks' : 'U.S. services and local market evidence',
+    lines: filter ? investingComparisonText(filter, balance, borough) : investingResearchText(balance, shares, borough),
+    ...investingCostVisuals(filter ?? 'all', balance, !filter, borough),
   };
 }
 
@@ -39,7 +41,7 @@ function feePoints(row: AnnualCostRow) {
   ];
 }
 
-export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBalance, fullResearch = false):
+export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBalance, fullResearch = false, borough?: AtlasBoroughId):
   Pick<TextReport, 'table' | 'chart' | 'contents' | 'compactHeader' | 'headings'> {
   const rows = annualComparisonFor(filter, balance);
   const table = {
@@ -59,13 +61,14 @@ export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBal
     ...rows.map(row => row.name + ' · ' + row.amount),
   ];
   if (fullResearch) {
+    const { demand, groups } = investingReportScope(borough);
     contents.push(
-      { title: 'What the evidence says about NYC demand', label: 'NYC demand' },
+      demand,
       { title: 'What to check before launch', label: 'Launch checks' },
       { title: 'Preview the proposed $5 screening plan', label: '$5 screening plan' },
     );
     headings.push(dividendNotes.title, planAssetInfo.title, bankAccessNotes.title, bankingExperience.title,
-      ...investingEvidence.flatMap(group => [group.title, ...group.findings.map(finding => finding.title)]),
+      ...groups.flatMap(group => [group.title, ...group.findings.map(finding => finding.title)]),
       ...investingChecks.map(check => check.title));
   }
   const layout = { table, contents, headings, compactHeader: true };

@@ -12,7 +12,8 @@ import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
 import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
-import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
@@ -24,7 +25,8 @@ import { statenIslandInvestHalal } from '../nyc/statenIslandInvestHalal.ts';
 import { halalInvestingInterest } from '../nyc/halalInvestingInterest.ts';
 import { screeningSource } from '../pilot/screeningTally.ts';
 import { screeningRecruitment } from '../pilot/screeningRecruitment.ts';
-import { paidPilotChannelFinding } from '../pilot/paidPilotGuide.ts';
+import { paidPilotChannelFinding, paidPilotRoute } from '../pilot/paidPilotGuide.ts';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { paidPilotTerms } from '../pilot/paidPilotRenewal.ts';
 
 export { investingFilters, type InvestingFilter } from './investingFilters.ts';
@@ -373,7 +375,9 @@ function exportSources(sources: readonly InvestingSource[]): string[] {
   return sources.map(item => `${item.title} — ${item.url}`);
 }
 
-export function investingComparisonText(filter: InvestingFilter, balance: AnnualBalance = defaultAnnualBalance): string {
+export function investingComparisonText(filter: InvestingFilter, balance: AnnualBalance = defaultAnnualBalance, borough?: AtlasBoroughId): string {
+  const pilotUrl = 'https://flowworkshop.vercel.app' + screeningPilotPath(borough);
+  const name = boroughGeography.find(area => area.id === borough)?.name ?? 'NYC';
   return [
     `Compare US products — ${investingFilters[filter]}`,
     `Sources checked ${investingReview.label}.`, investingCostNote,
@@ -381,26 +385,46 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
       '', `${product.name} · ${investingFilters[product.kind]}`, `${product.price} · ${product.period}`, product.summary, product.service, product.cost,
       ...(product.renewal ? ['How to stop renewal', product.renewal] : []),
       product.question, ...exportSources(product.sources),
-      ...(product.cashExample ? ['Check uninvested cash · https://flowworkshop.vercel.app/nyc/investing#' + cashSettings.id] : []),
+      ...(product.cashExample ? ['Check uninvested cash · https://flowworkshop.vercel.app/nyc/investing' + (borough ? '?borough=' + borough : '') + '#' + cashSettings.id] : []),
     ]),
     '', annualFeeHeading(balance), annualCostNote,
     ...annualComparisonFor(filter, balance).flatMap(row => [
-      '', row.name + ' · ' + row.amount, row.basis, ...exportSources([row.source, ...(row.references ?? [])]),
+      '', row.name + ' · ' + row.amount, row.basis,
+      ...exportSources([row.proposed ? { ...row.source, url: pilotUrl } : row.source, ...(row.references ?? [])]),
     ]),
     ...(['all', 'fund'].includes(filter) ? ['', formatFundHoldings()] : []),
-    ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with NYC volunteers', 'https://flowworkshop.vercel.app/nyc/investing/pilot'] : []),
+    ...(['all', 'screening', 'selfDirected'].includes(filter) ? ['', 'Test the proposed $5 monthly price with ' + name + ' volunteers', pilotUrl] : []),
   ].join('\n');
 }
 
-export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance, shares: ExampleShares = defaultShares): string {
+export function investingReportScope(borough?: AtlasBoroughId) {
+  const name = boroughGeography.find(area => area.id === borough)?.name;
+  return {
+    name,
+    demand: name
+      ? { title: name + ' findings and broader benchmarks', label: name + ' findings' }
+      : { title: 'What the evidence says about NYC demand', label: 'NYC demand' },
+    groups: investingEvidence.map(group => borough && group.local
+      ? { ...group, title: name + ' activity', findings: localInvestingFindings(borough) }
+      : group),
+  };
+}
+
+export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance, shares: ExampleShares = defaultShares, borough?: AtlasBoroughId): string {
+  const { name, demand, groups } = investingReportScope(borough);
   const findingLines = (finding: InvestingFinding) => ['', finding.title, finding.period, finding.finding, finding.question, ...exportSources(finding.sources)];
+  const groupLines = (group: InvestingEvidenceGroup) => ['', group.title, ...group.findings.flatMap(findingLines)];
   return [
-    'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
-    '', 'What the evidence says about NYC demand', investingDemandNote,
-      '', ...benchmarkText(),
-    ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
+    'Halal investing in New York' + (name ? ' · ' + name : ''),
+    name ? 'Test whether ' + name + ' volunteers would pay $5 a month for screening reports and alerts. Track actual payments separately.' : nycInvestingTakeaway,
+    '', investingComparisonText('all', balance, borough),
+    '', demand.title, investingDemandNote,
+    ...(borough ? [...groups.filter(group => group.local).flatMap(groupLines), '', 'The broader benchmarks below cannot establish local demand for a paid app.'] : []),
+    '', ...benchmarkText(borough),
+    ...groups.filter(group => !borough || !group.local).flatMap(groupLines),
     '', 'What to check before launch', formatCashSettings(), formatDividendPurification(shares), ...investingChecks.flatMap(findingLines),
-    'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
+    ...(borough ? ['Open the ' + name + ' launch plan · https://flowworkshop.vercel.app' + boroughInvestingPlanPath(borough)] : []),
+    'Compare ' + (name ? name + ' ' : '') + 'paid pilots · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');
 }

@@ -129,14 +129,14 @@ export const investingBenchmarks = [
 export const forumBenchmarks = investingBenchmarks.slice(0, 3);
 export const subscriptionRevenue = investingBenchmarks[3];
 
-export function benchmarkText() {
+export function benchmarkText(borough?: AtlasBoroughId) {
   return [
     ...preferenceReading(), '',
     dividendNotes.title, dividendNotes.period, dividendSummary(),
-    ...dividendAreas.map(row => dividendSummary(row.id)),
+    ...dividendAreas.filter(row => !borough || row.id === borough).map(row => dividendSummary(row.id)),
     dividendNotes.method, dividendNotes.scope, dividendNotes.test,
     ...dividendSources.map(source => source.title + ' · ' + source.url), '',
-    ...bankAccessReading(), '',
+    ...bankAccessReading(borough), '',
     ownershipBenchmark.title, ownershipBenchmark.scope, ownershipBenchmark.period,
     ...ownershipBenchmark.points.map(p => p.label + ' · ' + p.value + '%'),
     ownershipBenchmark.note,

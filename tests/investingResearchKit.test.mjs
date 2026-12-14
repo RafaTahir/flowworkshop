@@ -3,10 +3,14 @@ import test from 'node:test';
 import { unzipSync, zipSync } from 'fflate';
 import { personalizeKit } from '../src/features/entry/personalizedKit.ts';
 import { buildInvestingKit, investingKitEntries } from '../src/features/entry/investingKit.ts';
+import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
+import { investingDocument } from '../src/features/entry/investingCostReport.ts';
+import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
+import { bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
 import { boroughInvestingDownloadPath, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { explanationTallyFile, investingKitFile, marketBriefFile, preferencesFile } from '../src/features/entry/investingBenchmarks.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
-import { dividendFile } from '../src/features/nyc/dividendReturns.ts';
+import { dividendFile, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { screeningCardLanguages, screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotExcel, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf } from '../src/features/pilot/paidPilotGuide.ts';
@@ -27,12 +31,41 @@ test('citywide and borough kits have distinct URLs and include only the requeste
     const paths = investingKitEntries(scope).map(entry => entry.path);
     assert.equal(new Set(paths).size, paths.length);
     assert.ok(paths.includes(annualCosts), file.download);
-    for (const resource of [marketBriefFile, dividendFile, preferencesFile, explanationTallyFile, screeningTallyFile, paidPilotExcel, paidPilotSheetPdf]) {
+    for (const resource of [investingGuideFile, marketBriefFile, dividendFile, preferencesFile, explanationTallyFile, screeningTallyFile, paidPilotExcel, paidPilotSheetPdf]) {
       const variants = scopes.map(id => resource(id).url);
       assert.deepEqual(paths.filter(path => variants.includes(path)), [resource(scope).url]);
     }
   }
   assert.equal(urls.size, 6);
+});
+
+test('the full report scopes local findings and pilot links while retaining city and wider evidence', () => {
+  for (const scope of scopes) {
+    const area = boroughGeography.find(item => item.id === scope);
+    const { lines, contents, subtitle } = investingDocument(undefined, 25000, 500, scope);
+    const local = localInvestingFindings(scope);
+    if (area) {
+      assert.ok(subtitle.includes(area.name));
+      assert.ok(contents.some(entry => entry.label === area.name + ' findings'));
+      assert.ok(lines.includes('/nyc/investing/launch-plans/' + scope));
+      assert.ok(lines.includes('broader benchmarks below cannot establish local demand'));
+      assert.doesNotMatch(lines, /\/nyc\/investing\/(?:pilot|paid-pilots)$/m);
+    }
+    for (const finding of localInvestingFindings()) {
+      assert.equal(lines.split('\n').includes(finding.title), local.includes(finding), finding.title);
+    }
+    for (const id of scopes) {
+      const show = !scope || !id || id === scope;
+      assert.equal(lines.includes(dividendSummary(id)), show);
+      assert.equal(lines.includes(bankAccessSummary(id)), show);
+    }
+    assert.ok(contents.every(entry => entry.title === contents[0].title || lines.includes(entry.title)));
+    assert.ok(lines.includes('/nyc/investing/pilot' + (scope ? '/' + scope : '') + '\n'));
+    assert.ok(lines.includes(paidPilotRoute(scope).path + '\n'));
+    assert.ok(lines.includes('What New York State respondents reported'));
+    assert.ok(lines.includes('Annual fees at $25,000'));
+    assert.ok(lines.includes('500 shares'));
+  }
 });
 
 test('paid worksheets keep both groups together and put renewal guidance on the second page', () => {

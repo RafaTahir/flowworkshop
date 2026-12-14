@@ -30,11 +30,34 @@ async function checkArea(page, id) {
   assert.equal(await link(page, 'Run a customer test').getAttribute('href'), '/nyc/investing/pilot' + suffix);
   assert.equal(await page.locator('.fi-paid-link').getAttribute('href'), '/nyc/investing/paid-pilots' + suffix);
   assert.equal(await page.locator('.fi-kit-link').getAttribute('aria-label'), 'Download ' + (name ?? 'NYC') + ' research kit (ZIP)');
+  assert.equal(await page.locator('.fi-downloads .fi-export button').getAttribute('aria-label'),
+    'Download ' + (name ? name + ' ' : '') + 'research (PDF)');
   if (borough) {
     assert.equal(await link(page, name + ' brief (PDF)').getAttribute('download'), 'flow-nyc-investing-market-brief-' + id + '.pdf');
     assert.equal(await link(page, 'Open ' + name + ' plan').getAttribute('href'), '/nyc/investing/launch-plans/' + id);
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
+
+function checkReport(bytes, queens) {
+  const report = Buffer.from(bytes).toString('latin1');
+  const uri = url => report.includes('/URI (' + url + ')');
+  const path = 'https://flowworkshop.vercel.app/nyc/investing/';
+  assert.ok(report.includes(queens ? 'Queens findings' : 'NYC demand'));
+  for (const next of ['pilot', 'paid-pilots']) {
+    assert.equal(uri(path + next + '/queens'), queens);
+    assert.equal(uri(path + next), !queens);
+  }
+  assert.equal(uri(path + 'launch-plans/queens'), queens);
+  assert.ok(localInvestingFindings('queens').every(row => uri(row.sources[0].url)));
+  assert.equal(uri(localInvestingFindings('bronx')[0].sources[0].url), !queens);
+}
+
+async function downloadReport(page, queens) {
+  const name = 'Download ' + (queens ? 'Queens ' : '') + 'research (PDF)';
+  const [pdf] = await Promise.all([page.waitForEvent('download'), button(page, name).tap()]);
+  assert.equal(pdf.suggestedFilename(), 'flow-nyc-' + (queens ? 'queens-' : '') + 'halal-investing-research-500-shares.pdf');
+  checkReport(await readFile(await pdf.path()), queens);
 }
 
 async function say(page, value) {
@@ -112,10 +135,12 @@ try {
   assert.equal(await button(example, '500').getAttribute('aria-pressed'), 'true');
   const [exampleFile] = await Promise.all([page.waitForEvent('download'), link(example, 'Edit shares (Excel)').tap()]);
   assert.equal(exampleFile.suggestedFilename(), 'flow-nyc-dividend-examples-500-shares.xlsx');
+  await downloadReport(page, true);
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Download Queens research kit (ZIP)').tap()]);
   assert.equal(file.suggestedFilename(), 'flow-nyc-queens-investing-kit-screening-25000-500-shares.zip');
   const members = unzipSync(await readFile(await file.path()));
-  assert.ok(members['09 Screening comparison.pdf']);
+  checkReport(members['04 Competitors and launch checks.pdf'], true);
+  assert.ok(Buffer.from(members['09 Screening comparison.pdf']).includes('/URI (https://flowworkshop.vercel.app/nyc/investing/pilot/queens)'));
   assert.ok(Buffer.from(members['Dividend examples/Dividend calculations.pdf']).includes('500 shares'));
   for (const bytes of [members['Dividend examples/Change share counts.xlsx'], await readFile(await exampleFile.path())]) {
     const workbook = new ExcelJS.Workbook();
@@ -128,10 +153,11 @@ try {
   await say(page, 'All boroughs');
   await page.waitForURL(guide + '?filter=screening&balance=25000&borough=citywide');
   await checkArea(page);
+  await downloadReport(page, false);
   await page.reload();
   await checkArea(page);
   assert.deepEqual(errors, []);
-  console.log('Five boroughs, all NYC, back/forward, voice review, ambiguous answer, reload, $25,000 screening kit and pilot paths passed.');
+  console.log('Five boroughs, all NYC, back/forward, voice review, reload, scoped research PDFs, $25,000 screening kit and pilot paths passed.');
 } finally {
   await browser.close();
 }

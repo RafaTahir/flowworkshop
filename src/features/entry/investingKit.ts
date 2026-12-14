@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 import { boroughInvestingDownloadPath } from './boroughInvestingRoute.ts';
 import { explanationTallyFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, preferencesFile } from './investingBenchmarks.ts';
 import { defaultAnnualBalance } from './investingFilters.ts';
-import { investingResearchDownloadPath } from './investingResearchData.ts';
+import { investingGuideFile } from './investingFiles.ts';
 import { comparisonCardFile } from './screeningExample.ts';
 import { paymentFiles } from './historicalPayments.ts';
 import { atlasDownload, atlasWorkbookFile } from '../nyc/atlasDownloads.ts';
@@ -26,7 +26,7 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
     { name: '01 Start here - ' + label + '.pdf', path: marketBriefFile(borough).url },
     { name: '02 Market data.xlsx', path: marketEvidenceFile.url },
     { name: '03 Customer preferences.pdf', path: preferencesFile(borough).url },
-    { name: guideMember, path: investingResearchDownloadPath.replace(/\.txt$/, '.pdf') },
+    { name: guideMember, path: investingGuideFile(borough).url },
     { name: '05 Borough atlas.pdf', path: atlasDownload.path.replace(/\.txt$/, '.pdf') },
     { name: '06 Compare boroughs.xlsx', path: atlasWorkbookFile('finance').path },
     { name: feesMember, path: annualCostsPath },
