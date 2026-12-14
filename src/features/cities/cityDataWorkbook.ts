@@ -9,6 +9,7 @@ import type { MetricSeries } from './marketSignals/types.ts';
 import { cityDataSections, type CityReportSection } from './cityReportSections.ts';
 import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
 import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
+import { addSpendingCalculation } from './spendingWorkbook.ts';
 
 function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet[] {
   return atlasMeasures.map(({ key, label }) => {
@@ -56,11 +57,13 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
     description: 'Filter by topic, then open a link to review the original source or visit the relevant guide.',
   };
   function observations(name: string, series: MetricSeries) {
-    sheets.push({
+    const sheet: SelectionSheet = {
       name, title: series.title, description: series.scope + ' · ' + series.period + '. ' + series.note,
       columns: ['Observation', series.unit, 'Your notes'], widths: [43, 36, 54], editableColumns: [2], barColumn: 1,
       barMax: series.scaleMax, rows: series.points.map(p => [p.label, p.value, null]),
-    });
+    };
+    if (name === 'Spending') addSpendingCalculation(sheet, series);
+    sheets.push(sheet);
     for (const source of series.sources) sources.rows.push([series.title, { text: source.title, hyperlink: source.url }]);
   }
   if (sections.includes('demand')) observations('Demand', research.demand);

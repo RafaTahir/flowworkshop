@@ -4,12 +4,20 @@ import { pacificSignals } from './pacific.ts';
 import { globalSignals } from './global.ts';
 import type { MarketSignals } from './types.ts';
 import { screeningBenchmark } from './newYorkInvesting.ts';
+import { spendingInsight } from './spendingInsight.ts';
 
-export const marketSignals: Readonly<Record<ReleasedCityId, MarketSignals>> = {
+const published: Record<ReleasedCityId, MarketSignals> = {
   ...westSignals,
   ...pacificSignals,
   ...globalSignals,
 };
+
+export const marketSignals: Readonly<Record<ReleasedCityId, MarketSignals>> = Object.fromEntries(
+  (Object.keys(published) as ReleasedCityId[]).map(id => {
+    const { spending, ...rest } = published[id];
+    return [id, { ...rest, spending: { ...spending, insight: spendingInsight(id, spending) } }];
+  }),
+) as Record<ReleasedCityId, MarketSignals>;
 
 export const marketSignalSections = [
   { id: 'market-demand', label: 'Demand' },
@@ -28,6 +36,7 @@ export function marketSignalsText(city: ReleasedCityId): string[] {
     if (!series) continue;
     lines.push(label.toUpperCase(), series.title, series.scope + ' · ' + series.period, 'Unit: ' + series.unit);
     for (const point of series.points) lines.push(point.label + ' | ' + marketNumber.format(point.value));
+    if ('insight' in series && series.insight) lines.push(series.insight.display + ' · ' + series.insight.label);
     lines.push(series.note, ...series.sources.map(source => source.title + ' — ' + source.url), '');
   }
   lines.push('COMPETITION', 'Selected competing offers');

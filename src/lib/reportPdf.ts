@@ -3,7 +3,7 @@ import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
 type ChartPoint = { label: string; value: number };
-type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number };
+type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; insight?: { display: string; label: string } };
 type Ink = readonly [number, number, number];
 
 const paper = {
@@ -31,10 +31,11 @@ const ink = {
 const figures = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const alternateCurrencies: Record<string, string> = { '₹': 'INR', '₱': 'PHP', '₦': 'NGN' };
 
-export function createReportPdf({ title, subtitle, description }: {
+export function createReportPdf({ title, subtitle, description, compactHeader = false }: {
   title: string;
   subtitle: string;
   description?: string;
+  compactHeader?: boolean;
 }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('FlowPdf-Regular.ttf', regularReportFont);
@@ -113,6 +114,21 @@ export function createReportPdf({ title, subtitle, description }: {
   }
 
   function headers() {
+    if (compactHeader) {
+      font(24, ink.white, true);
+      const lines = wrapped(title, paper.bodyWidth);
+      const bottom = 36 + (lines.length - 1) * 10;
+      fill(ink.navy, 0, 0, paper.width, bottom);
+      font(14, ink.white, true);
+      doc.text('flow.', paper.left, 12);
+      font(10, ink.mint, true);
+      doc.text(subtitle, paper.right, 12, { align: 'right' });
+      font(24, ink.white, true);
+      lines.forEach((line, i) => doc.text(line, paper.left, 27 + 10 * i));
+      y = bottom + 10;
+      if (description) paragraph(description);
+      return;
+    }
     font(30, ink.white, true);
     const titleLines = wrapped(title, paper.bodyWidth);
     const titleBottom = 40 + (titleLines.length - 1) * 12;
@@ -225,7 +241,7 @@ export function createReportPdf({ title, subtitle, description }: {
     y += 5;
   }
 
-  function barChart({ title: chartTitle, unit, points, scaleMax }: Chart) {
+  function barChart({ title: chartTitle, unit, points, scaleMax, insight }: Chart) {
     if (!points.length) return;
     const barRows = 14;
     for (let i = 0; i < points.length; i += barRows) {
@@ -235,7 +251,7 @@ export function createReportPdf({ title, subtitle, description }: {
         return wrapped(label, 51);
       });
       const rowHeights = labels.map(label => Math.max(9, label.length * 4.1 + 2.6));
-      requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23);
+      requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23 + (insight ? 14 : 0));
       heading(i ? chartTitle + ' (continued)' : chartTitle);
       caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax));
       const baseline = Math.min(0, ...points.map(({ value }) => value));
@@ -256,6 +272,14 @@ export function createReportPdf({ title, subtitle, description }: {
         labels[index].forEach((line, lineIndex) => doc.text(line, paper.left, y + lineIndex * 4.1));
         y += height;
       });
+      if (insight && i + barRows >= points.length) {
+        fill(ink.mint, paper.left, y - 3, paper.bodyWidth, 11);
+        font(12, ink.darkTeal, true);
+        doc.text(insight.display, paper.left + 4, y + 4);
+        font(9, ink.navy, true);
+        doc.text(insight.label, paper.left + 30, y + 3.7);
+        y += 14;
+      }
       y += 2;
     }
   }

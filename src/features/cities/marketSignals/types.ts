@@ -1,9 +1,19 @@
 export type SignalSource = { title: string; url: string };
 
+export type SpendingInsight = {
+  kind: 'change' | 'ratio' | 'share';
+  value: number;
+  display: string;
+  label: string;
+  numerator: string;
+  denominator?: string;
+};
+
 export type MetricSeries = {
   title: string;
   unit: string;
   scaleMax?: number;
+  insight?: SpendingInsight;
   period: string;
   scope: string;
   note: string;

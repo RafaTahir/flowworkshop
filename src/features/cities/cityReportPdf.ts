@@ -22,7 +22,7 @@ function metric(pdf: PdfWriter, series: MetricSeries) {
   pdf.table(['Observation', 'Value (' + series.unit + ')'],
     series.points.map(({ label, value }) => [label, number.format(value)]), [0.58, 0.42]);
   pdf.paragraph(series.note);
-  pdf.links(series.sources);
+  pdf.links(series.sources, 'Sources', 'title');
 }
 
 function atlas(pdf: PdfWriter, city: ReleasedCityId) {
@@ -129,7 +129,7 @@ export async function buildCityReportPdf(
   const pdf = createReportPdf({
     title: guide.name,
     subtitle: 'Market-entry guide',
-    description: signals.focus + '. ' + guide.description,
+    description: requested.length === 1 && requested[0] === 'spending' ? signals.focus : signals.focus + '. ' + guide.description,
   });
 
   const renderers: Record<CityReportSection, () => void> = {

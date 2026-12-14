@@ -36,6 +36,28 @@
 .mb-track { display: block; position: relative; height: 8px; background: #eceee4; }
 .mb-ink { position: absolute; inset-block: 0; background: var(--mb-green); }
 .mb-spending .mb-ink { background: var(--mb-brass); }
+.mb-reading { margin-top: 15px; background: #f6f2e7; color: #403723; border-radius: 7px; }
+.mb-reading summary {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 52px;
+  font: 550 .89rem/1.38 system-ui,sans-serif;
+  list-style: none;
+  cursor: pointer;
+}
+.mb-reading summary::-webkit-details-marker { display: none; }
+.mb-reading summary:hover { background: #eee7d5; border-radius: inherit; }
+.mb-reading summary:focus-visible { outline: 3px solid #295f4c; outline-offset: 3px; }
+.mb-reading strong { font: 500 clamp(1.5rem,2.2vw,2rem)/1.15 Georgia,serif; letter-spacing: -.04em; color: #684e1f; }
+.mb-reading[open] svg { transform: rotate(180deg); }
+.mb-reading p { font-size: .86rem; line-height: 1.5; padding: 0 14px 8px; margin: 0; }
+.mb-reading .mb-expression { font-weight: 650; font-variant-numeric: tabular-nums; padding-bottom: 14px; overflow-wrap: anywhere; }
+@media (max-width: 425px) {
+  .mb-reading summary { gap: 8px; font-size: .83rem; padding: 10px; }
+}
 .mb-zero { position: absolute; height: 12px; top: -2px; border-left: 1px solid #898b7e; }
 .market-briefing .mb-note { color: var(--city-muted); font-size: .84rem; line-height: 1.55; margin: 12px 0 8px; }
 .mb-sources { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; padding: 0; list-style: none; margin: auto 0 0; }

@@ -16,6 +16,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .site-head .wordmark { font-size:2rem; font-family:Georgia,serif; font-weight:bold; letter-spacing:-.09em; text-decoration:none; }
 .wordmark span { color:#63946c; }
 .skip { position:fixed; z-index:5; left:12px; top:-90px; background:white; padding:12px; }
+.skip:not(:focus) { clip-path: inset(50%); }
 .skip:focus { top:8px; }
 .intro { display:grid; grid-template-columns: minmax(0,.83fr) minmax(0,1.17fr); gap:clamp(26px,5vw,74px); align-items:center; padding-block:clamp(34px,5vw,76px); }
 .eyebrow { font-weight:650; color:#536558; font-size:.8rem; letter-spacing:.07em; }
