@@ -6,7 +6,7 @@ import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
-import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
+import { cityReportOrigin as publicOrigin, cityReportSections, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { pilotRules } from './evidence/pilotRules.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
@@ -15,7 +15,6 @@ import { writeScreeningPrices } from '../nyc/screeningPricesPdf.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
-const publicOrigin = 'https://flowworkshop.vercel.app';
 
 type PdfWriter = ReturnType<typeof createReportPdf>;
 
@@ -217,5 +216,5 @@ export async function buildCityReportPdf(
     pdf.section(section.label, undefined, id === 'plan' && !planFirst ? 220 : keepWith);
     renderers[id]();
   }
-  return pdf.finish();
+  return pdf.finish({ title: 'Customize in Flow', url: cityReportShareLink(publicOrigin, city, requested) });
 }

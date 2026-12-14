@@ -489,7 +489,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     if (projectionFrom !== undefined) caption('The solid line shows estimates. The dashed line shows projections.');
   }
 
-  function finish() {
+  function finish(footerLink?: SourceLink) {
     const total = doc.getNumberOfPages();
     drawContents();
     for (let page = 1; page <= total; page++) {
@@ -497,6 +497,15 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
       rule(paper.left, 281, paper.right, 281);
       font(8, ink.slate);
       doc.text(title, paper.left, 287);
+      if (footerLink) {
+        const center = paper.width / 2;
+        font(9, ink.darkTeal, true);
+        const half = doc.getTextWidth(footerLink.title) / 2;
+        doc.text(footerLink.title, center, 287, { align: 'center' });
+        rule(center - half, 288, center + half, 288, ink.darkTeal, .16);
+        doc.link(center - half - 2, 282, half * 2 + 4, 8, { url: footerLink.url });
+        font(8, ink.slate);
+      }
       if (index && page > 1) {
         font(9, ink.darkTeal, true);
         doc.text('Contents', paper.right - 22, 287, { align: 'right' });

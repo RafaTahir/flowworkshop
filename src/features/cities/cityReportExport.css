@@ -65,6 +65,14 @@
 .city-report-dialog .city-report-sheet { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; color: var(--city-link); background: var(--city-surface); text-decoration: none; border: 1px solid var(--city-link); border-radius: 6px; }
 .city-report-dialog .city-report-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 0; border-radius: 6px; padding: 8px 12px; background: var(--city-link); color: white; font-weight: 650; }
 .city-report-feedback:empty { display: none; }
+.city-report-share:not([hidden]) { display: flex; flex-wrap: wrap; gap: 0 .7rem; align-items: center; font-size: .88rem; }
+.city-report-share .city-report-help { flex: 1 1 11rem; font-size: .85rem; }
+.city-report-dialog .city-report-share button {
+  display: inline-flex; gap: .35rem; align-items: center; padding: 0; min-height: 44px;
+  border: none; background: transparent; color: var(--city-link); font-weight: 650; text-decoration: underline; text-underline-offset: .2em;
+}
+.city-report-share [role="status"] { flex-basis: 100%; min-width: 0; }
+.city-report-share a { display: inline-block; min-height: 44px; user-select: all; }
 .city-report-feedback a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: .4em; }
 @media (max-width: 370px) {
   .city-report-panel { gap: 10px; }

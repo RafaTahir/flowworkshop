@@ -7,7 +7,7 @@ import { marketSignals } from './marketSignals/index.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { screeningPricesSheet } from '../nyc/screeningPricesWorkbook.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
-import { cityDataSections, type CityReportSection } from './cityReportSections.ts';
+import { cityDataSections, cityReportOrigin, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
 import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
 import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
 import { addMarketCalculation } from './spendingWorkbook.ts';
@@ -94,7 +94,10 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
   if (sections.includes('evidence')) sheets.push(...addCityEvidenceSheets(city, sources));
   if (sections.includes('plan')) sheets.push(launchPlanSheet(city, sources));
   const cityName = releasedCities.find(c => c.id === city)!.name;
-  return { title: cityName + ' market research', subtitle: research.focus, sheets: [...sheets, sources] };
+  return {
+    title: cityName + ' market research', subtitle: research.focus, sheets: [...sheets, sources],
+    customizeUrl: cityReportShareLink(cityReportOrigin, city, sections),
+  };
 }
 export function buildCityDataWorkbook(city: ReleasedCityId, sections: readonly CityReportSection[]) {
   return buildSelectionWorkbook(cityDataWorkbook(city, sections));

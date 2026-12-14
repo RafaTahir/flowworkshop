@@ -1,8 +1,8 @@
-import { useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { CityExportContext } from './CitySectionExport';
-import { Check, Download, FileArchive, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Download, FileArchive, FileSpreadsheet, Link2, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
-import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSections, type CityReportSection } from './cityReportSections';
+import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSections, cityReportShareLink, readCityReportFragment, type CityReportSection } from './cityReportSections';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
@@ -26,6 +26,7 @@ function requestDownload(url: string, filename: string) {
 
 export default function CityReportExport({ cityId, cityName }: { cityId: ReleasedCityId; cityName: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const mainTrigger = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const openReport = useContext(CityExportContext);
   const version = useRef(0);
@@ -38,6 +39,8 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const [failed, setFailed] = useState<FileFormat | null>(null);
   const [voiceSession, setVoiceSession] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
+  const [share, setShare] = useState<'copied' | 'manual' | null>(null);
+  const shareLink = cityReportShareLink(window.location.origin, cityId, selected);
   const unavailable = listening || !selected.length;
   const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
   const { full, preset, names, paths } = cityReportDownloads(cityId, selected);
@@ -56,36 +59,37 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   }
 
   // Let browsers finish reading a file even if the dialog or route closes immediately afterwards.
-  function releaseFile() {
+  const releaseFile = useCallback(() => {
     pairRequest.current?.abort();
     pairRequest.current = null;
     for (const url of Object.values(cached.current)) {
       if (url) window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }
     cached.current = {};
-  }
+  }, []);
 
-  useEffect(() => () => { version.current++; releaseFile(); }, []);
+  useEffect(() => () => { version.current++; releaseFile(); }, [releaseFile]);
 
   useEffect(() => {
     if (listening) dialog.current?.querySelector('.city-report-voice')?.scrollIntoView({ block: 'center' });
   }, [listening]);
 
-  function resetFeedback() {
+  const resetFeedback = useCallback(() => {
     version.current++;
     releaseFile();
+    setShare(null);
     setWorking(null);
     setNotice('');
     setRetry(null);
     setFailed(null);
-  }
+  }, [releaseFile]);
 
-  function changeSelection(next: readonly CityReportSection[]) {
+  const changeSelection = useCallback((next: readonly CityReportSection[]) => {
     resetFeedback();
     setListening(false);
     setVoiceSession(version.current);
     setSelected(next);
-  }
+  }, [resetFeedback]);
 
   function acceptSections(answer: string) {
     if (!dialog.current?.open) return;
@@ -98,11 +102,32 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     });
   }
 
-  function show(trigger: HTMLButtonElement, sections: readonly CityReportSection[]) {
+  const show = useCallback((trigger: HTMLButtonElement, sections: readonly CityReportSection[]) => {
     opener.current = trigger;
     changeSelection(sections);
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
+  }, [changeSelection]);
+
+  useEffect(() => {
+    function openFromLink() {
+      const sections = readCityReportFragment(window.location.hash);
+      if (sections && mainTrigger.current) show(mainTrigger.current, sections);
+      else if (dialog.current?.open) dialog.current.close();
+    }
+    openFromLink();
+    window.addEventListener('hashchange', openFromLink);
+    return () => window.removeEventListener('hashchange', openFromLink);
+  }, [show]);
+
+  async function copySelection() {
+    const current = version.current;
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      if (current === version.current) setShare('copied');
+    } catch {
+      if (current === version.current) setShare('manual');
+    }
   }
 
   useImperativeHandle(openReport, () => (section, trigger) => show(trigger, [section]));
@@ -153,11 +178,14 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   }
 
   return <>
-    <button className="city-report-opener" type="button" aria-haspopup="dialog" onClick={event => show(event.currentTarget, allSections)}>
+    <button ref={mainTrigger} className="city-report-opener" type="button" aria-haspopup="dialog" onClick={event => show(event.currentTarget, allSections)}>
       <SlidersHorizontal size={15} aria-hidden="true"/> Customize PDF or Excel
     </button>
     <dialog className="city-report-dialog" ref={dialog} aria-labelledby="city-report-title" onClose={() => {
       if (dialog.current?.open) return;
+      if (readCityReportFragment(window.location.hash)) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
       setVoiceSession(null);
       setListening(false);
       resetFeedback();
@@ -206,7 +234,14 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
             <FileArchive size={18} aria-hidden="true" />Both (ZIP)
           </button>
         </div>
-        <p className="city-report-help">Share the PDF, edit the gold cells in Excel or save both in one ZIP. Both files include source links.</p>
+        <div className="city-report-share" hidden={listening}>
+          <p className="city-report-help">Edit gold cells in Excel. Both files include sources.</p>
+          <button type="button" aria-label="Copy selection link" disabled={unavailable || Boolean(working)} onClick={() => void copySelection()}>
+            {share === 'copied' ? <Check size={16} aria-hidden="true"/> : <Link2 size={16} aria-hidden="true"/>}
+            <span aria-live="polite">{share === 'copied' ? 'Link copied' : 'Copy selection link'}</span>
+          </button>
+          {share === 'manual' && <p role="status">Copy this link to share your selection.<br/><a href={shareLink}>{shareLink}</a></p>}
+        </div>
         <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
           {retry && <a href={retry.url} download={names[retry.format]}>{formats[retry.format].retry}</a>}

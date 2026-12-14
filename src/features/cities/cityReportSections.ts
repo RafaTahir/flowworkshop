@@ -1,4 +1,4 @@
-import type { ReleasedCityId } from '../../data/cityReleases.ts';
+import { cityHubPath, type ReleasedCityId } from '../../data/cityReleases.ts';
 
 export const cityReportSections = [
   { id: 'demand', label: 'Demand', description: 'Local demand measures, chart and source notes' },
@@ -13,6 +13,24 @@ export const cityReportSections = [
 export type CityReportSection = typeof cityReportSections[number]['id'];
 
 export const cityDataSections: readonly CityReportSection[] = cityReportSections.map(section => section.id);
+
+const reportPrefix = '#city-report-';
+export const cityReportOrigin = 'https://flowworkshop.vercel.app';
+
+export function readCityReportFragment(hash: string): CityReportSection[] | null {
+  if (!hash.startsWith(reportPrefix) || hash.length > reportPrefix.length + cityDataSections.join('-').length) return null;
+  const names = hash.slice(reportPrefix.length).split('-');
+  const ordered = cityDataSections.filter(section => names.includes(section));
+  return ordered.length === names.length ? ordered : null;
+}
+
+export function cityReportShareLink(origin: string, city: ReleasedCityId, sections: readonly CityReportSection[]) {
+  // A link contains only the public guide and known section IDs, never the current query or speech text.
+  const ordered = cityDataSections.filter(section => sections.includes(section));
+  const url = new URL(cityHubPath(city), origin);
+  if (ordered.length) url.hash = reportPrefix + ordered.join('-');
+  return url.href;
+}
 
 export const cityReportPresets: readonly {
   slug: string;

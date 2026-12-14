@@ -31,7 +31,7 @@ export type SelectionSheet = {
   /** Zero-based rows with rates on the same fixed 0–100% scale. */
   rateRows?: number[];
 };
-export type SelectionWorkbook = { title: string; subtitle: string; sheets: SelectionSheet[] };
+export type SelectionWorkbook = { title: string; subtitle: string; sheets: SelectionSheet[]; customizeUrl?: string };
 export const selectionFirstDataRow = 6;
 export const summaryFirstDataRow = (inputRows: number) => selectionFirstDataRow + inputRows + 4;
 
@@ -135,13 +135,23 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
     const bands = [report.title, data.title || data.name, data.description || report.subtitle];
     bands.forEach((line, index) => {
       const row = sheet.getRow(index + 1);
-      if (widths.length > 1) sheet.mergeCells(row.number, 1, row.number, widths.length);
+      const customize = index === 0 && widths.length > 1 && report.customizeUrl;
+      const end = customize ? widths.length - 1 : widths.length;
+      if (end > 1) sheet.mergeCells(row.number, 1, row.number, end);
       const cell = row.getCell(1);
       cell.value = line;
       cell.fill = fill(index === 0 ? colors.ink : colors.pale);
       cell.font = { name: 'Aptos', size: index === 1 ? 17 : 11, bold: index < 2, color: { argb: index === 0 ? 'FFFFFFFF' : colors.ink } };
       cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
-      row.height = Math.max(index === 1 ? 33 : 26, Math.ceil(line.length / Math.max(8, totalWidth * .8)) * 17 + 10);
+      const lineWidth = customize ? totalWidth - widths[end] : totalWidth;
+      row.height = Math.max(index === 1 ? 33 : 26, Math.ceil(line.length / Math.max(8, lineWidth * .8)) * 17 + 10);
+      if (customize) {
+        const link = row.getCell(widths.length);
+        link.value = { text: 'Customize in Flow', hyperlink: customize };
+        link.fill = fill(colors.link);
+        link.font = { name: 'Aptos', size: 11, bold: true, underline: true, color: { argb: 'FFFFFFFF' } };
+        link.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      }
     });
     sheet.getRow(4).height = 6;
     const header = sheet.getRow(5);
