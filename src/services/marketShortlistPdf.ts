@@ -3,7 +3,8 @@ import { MARKET_FUNDAMENTALS, MARKET_SNAPSHOT_META } from '../data/marketSnapsho
 import { createReportPdf } from '../lib/reportPdf.ts';
 
 const { observationYear, retrievedAt, source, population, gdp } = MARKET_SNAPSHOT_META;
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+const retrieved = new Date(retrievedAt).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const scaled = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const billions = (value: number) => value / 1_000_000_000;
 
@@ -18,7 +19,7 @@ export async function buildMarketShortlistPdf(selected: readonly string[]): Prom
     subtitle: (single ? 'Southeast Asia' : markets.length + ' countries') + ' · National indicators · ' + observationYear,
     compactHeader: markets.length >= 5,
   });
-  pdf.caption('These historical national figures cannot establish city demand or rank markets for your business.');
+  pdf.caption('These national figures cannot gauge city demand or business fit. GDP is rounded to the nearest US$100 million.');
   if (!single) {
     const people = markets.map(m => ({ label: m.name, value: m.population / 1_000_000 }));
     const output = markets.map(m => ({ label: m.name, value: billions(m.gdpUsd) }));
@@ -34,8 +35,8 @@ export async function buildMarketShortlistPdf(selected: readonly string[]): Prom
     }
   }
   pdf.table(['Country', 'City to explore', 'Population', 'GDP in current US$'], markets.map(m => [
-    m.name + ' (' + m.countryCode + ')', m.city, number.format(m.population), number.format(m.gdpUsd),
-  ]), [23, 22, 19, 36]);
+    m.name + ' (' + m.countryCode + ')', m.city, number.format(m.population), scaled.format(billions(m.gdpUsd)) + ' billion',
+  ]), [25, 25, 22, 28]);
 
   const history = 'Annual GDP · Billions of current US dollars';
   const limits = 'Values are rounded to one decimal. Changes reflect prices and exchange rates as well as output. Figures are unadjusted for inflation.';
@@ -54,7 +55,7 @@ export async function buildMarketShortlistPdf(selected: readonly string[]): Prom
     { title: 'Population license · ' + population.license.name, url: population.license.url },
     { title: 'GDP license · ' + gdp.license.name, url: gdp.license.url },
   ], source);
-  pdf.caption('Retrieved ' + retrievedAt + '. Publication dates unknown. No World Bank API cross-check.');
+  pdf.caption('Retrieved ' + retrieved + '. Publication dates unknown. No World Bank API cross-check.');
 
   if (!single) {
     pdf.section(history, limits, 220);

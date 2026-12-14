@@ -22,9 +22,11 @@ async function readReport(ids) {
   const printed = text.map(lines => lines.join(' ').replace(/\s+/g, ' '));
   const first = printed[0], last = printed.at(-1);
   const { source, retrievedAt, population, gdp } = MARKET_SNAPSHOT_META;
-  for (const label of [source, retrievedAt, '2023', 'national figures', 'city demand', 'current US$', 'World Bank API']) {
+  for (const label of [source, 'Retrieved October 25, 2026.', '2023', 'national figures', 'city demand', 'current US$', 'World Bank API']) {
     assert.ok(first.includes(label), label);
   }
+  assert.ok(!first.includes(retrievedAt));
+  assert.match(first, /GDP is rounded to the nearest US\$100 million/);
   for (const series of [population, gdp]) {
     assert.ok(first.includes(series.indicator));
     for (const url of [series.downloadUrl, series.upstreamUrl, series.license.url]) {
@@ -44,9 +46,9 @@ async function readReport(ids) {
     const { population, gdpUsd } = MARKET_FUNDAMENTALS[m.countryCode];
     const label = m.name + ' (' + m.countryCode + ')';
     codes.push(label);
-    for (const value of [m.city, population.toLocaleString('en-US'), gdpUsd.toLocaleString('en-US', { maximumFractionDigits: 6 })]) {
-      assert.ok(first.includes(value), value);
-    }
+    const gdp = (gdpUsd / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    assert.ok(first.includes([label, m.city, population.toLocaleString('en-US'), gdp + ' billion'].join(' ')), label);
+    assert.ok(!first.includes(Math.floor(gdpUsd).toLocaleString('en-US')));
   }
   assert.deepEqual(first.match(/\w+ \([A-Z]{3}\)/g), codes, 'One row per country in catalog order');
   return { first, last };
@@ -73,6 +75,13 @@ test('all six markets fit on two pages with distinct scales and ten years of GDP
     const amounts = MARKETS.map(m => MARKET_FUNDAMENTALS[m.countryCode].gdpSeries.find(row => row.year === year).value);
     const row = amounts.map(value => (value / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
     assert.ok(last.includes([year, ...row].join(' ')), String(year));
+  }
+});
+
+test('every nonempty country combination keeps the snapshot and source links together', async () => {
+  for (let mask = 1; mask < 2 ** MARKETS.length; mask++) {
+    const selected = MARKETS.filter((_, index) => mask & (1 << index));
+    await readReport(selected.map(market => market.id));
   }
 });
 
