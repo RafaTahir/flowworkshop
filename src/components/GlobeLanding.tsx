@@ -126,7 +126,10 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     <a className="gl-skip" href="#gl-cities" onClick={event => { event.preventDefault(); revealDirectory(); }}>Browse cities without the globe</a>
     <header className="gl-header">
       <a className="gl-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a>
-      <a className="gl-pricing" href="/pricing">Pricing</a>
+      <nav aria-label="Compare and plan">
+        <a href="/pricing">Compare cities</a>
+        <a className="gl-pricing" href="/pricing#plans">Pricing</a>
+      </nav>
     </header>
     <div className="gl-intro"><h1>Choose a city</h1><p>Explore local market research and 90-day launch plans. Zoom in for more city names.</p></div>
     {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."

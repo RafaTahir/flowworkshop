@@ -5,6 +5,8 @@ import { marketNumber, marketSignalSections, marketSignals } from './marketSigna
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
+import { compareFromGuide } from '../commerce/comparisonLinks.ts';
+import type { ComparisonTopic } from '../commerce/comparisonResearch.ts';
 
 const metricLabels = {
   demand: { label: 'Local demand', icon: TrendingUp },
@@ -48,7 +50,14 @@ export function SpendingReading({ series }: { series: MetricSeries }) {
     el('p', { className: 'mb-expression' }, expression + ' ≈ ' + insight.display));
 }
 
-function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof typeof metricLabels }) {
+export function CompareTopic({ city, topic }: { city: ReleasedCityId; topic: ComparisonTopic }) {
+  const label = 'Compare ' + (topic === 'opportunity' ? 'pilot ideas' : topic);
+  const fullLabel = topic === 'regulations' || topic === 'demographics';
+  return el('a', { className: 'mb-compare-topic', href: compareFromGuide(city, topic), 'aria-label': label },
+    fullLabel ? label : 'Compare', el(ArrowRight, { size: 15, 'aria-hidden': true }));
+}
+
+function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyof typeof metricLabels; city: ReleasedCityId }) {
   const id = 'market-' + kind;
   const { label, icon } = metricLabels[kind];
   return el('article', { className: 'mb-metric mb-' + kind, 'aria-labelledby': id },
@@ -64,14 +73,16 @@ function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof type
       el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
         series.sources.map(source => el('li', { key: source.url },
           el('a', { href: source.url }, source.title, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true }))))),
-      el(CitySectionExport, {
-        section: kind === 'demand' || kind === 'spending' ? kind : 'competition',
-        label: { demand: 'Export demand', spending: 'Export spending', benchmark: 'Export competition', screening: 'Export screening and competition' }[kind],
-      })),
+      el('div', { className: 'mb-actions' },
+        el(CitySectionExport, {
+          section: kind === 'demand' || kind === 'spending' ? kind : 'competition',
+          label: { demand: 'Export demand', spending: 'Export spending', benchmark: 'Export competition', screening: 'Export screening and competition' }[kind],
+        }),
+        kind !== 'screening' && el(CompareTopic, { city, topic: kind === 'benchmark' ? 'competitors' : kind }))),
   );
 }
 
-function Competitors({ rivals, benchmark }: { rivals: readonly Rival[]; benchmark?: MetricSeries }) {
+function Competitors({ rivals, benchmark, city }: { rivals: readonly Rival[]; benchmark?: MetricSeries; city: ReleasedCityId }) {
   return el('article', { className: 'mb-rivals', 'aria-labelledby': 'market-competition' },
     el('h3', { id: 'market-competition', tabIndex: -1 }, 'Competition'),
     el('p', { className: 'mb-geography' }, 'A sample of competing offers and where customers can buy them.'),
@@ -83,7 +94,7 @@ function Competitors({ rivals, benchmark }: { rivals: readonly Rival[]; benchmar
           el('a', { href: rival.source.url, title: rival.source.title }, rival.name, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true })),
           el('small', null, rival.scope)),
         el('td', { role: 'cell' }, rival.offer), el('td', { role: 'cell' }, rival.channel))))),
-    benchmark && el(MarketMetric, { series: benchmark, kind: 'benchmark' }));
+    benchmark && el(MarketMetric, { series: benchmark, kind: 'benchmark', city }));
 }
 
 export function MarketBriefing({ city, children }: { city: ReleasedCityId; children: ReactNode }) {
@@ -96,20 +107,22 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('a', { key: item.id, href: '#' + item.id }, item.label)),
         city === 'new-york' && el('a', { className: 'mb-investing', href: '/nyc/investing#fi-demand' },
           'Halal investing research', el(ArrowRight, { size: 14, 'aria-hidden': true })),
-        el('a', { className: 'mb-compare', href: '/pricing?city=' + city }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
+        el('a', { className: 'mb-compare', href: compareFromGuide(city, 'demand') }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
-      el(MarketMetric, { series: data.demand, kind: 'demand' }), el(MarketMetric, { series: data.spending, kind: 'spending' })),
+      el(MarketMetric, { series: data.demand, kind: 'demand', city }), el(MarketMetric, { series: data.spending, kind: 'spending', city })),
     el('div', { className: 'mb-decision' },
-      el(Competitors, { rivals: data.rivals, benchmark: data.competition }),
+      el(Competitors, { rivals: data.rivals, benchmark: data.competition, city }),
       el('aside', { className: 'mb-opportunity', 'aria-labelledby': 'market-opportunity' },
         el('h3', { id: 'market-opportunity', tabIndex: -1 }, 'Opportunity to test'),
         el('p', { className: 'mb-hypothesis' }, data.opportunity.hypothesis),
         el('h4', null, 'Pilot'), el('p', null, data.opportunity.test),
-        el(CitySectionExport, { section: 'opportunity', label: 'Export opportunity' }),
+        el('div', { className: 'mb-actions' },
+          el(CitySectionExport, { section: 'opportunity', label: 'Export opportunity' }),
+          el(CompareTopic, { city, topic: 'opportunity' })),
         el('a', { href: '#city-launch-checklist' }, 'See the 90-day plan', el(ArrowRight, { size: 16, 'aria-hidden': true })))),
     city === 'new-york' && el('details', { className: 'mb-specialty' },
       el('summary', null, 'Shariah-compliant investing in New York'),
-      el(MarketMetric, { series: screeningBenchmark, kind: 'screening' }),
+      el(MarketMetric, { series: screeningBenchmark, kind: 'screening', city }),
       el('a', { href: '/nyc/investing' }, 'Explore the New York investing research', el(ArrowRight, { size: 16, 'aria-hidden': true }))),
     el('h3', { className: 'mb-evidence-heading' }, 'Supporting market research'),
     children,

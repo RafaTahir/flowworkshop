@@ -815,6 +815,8 @@ export function renderGlobeLanding(template: string) {
     .flow-native-globe header a:hover { text-decoration:underline; text-underline-offset:.24em; }
     .flow-native-globe header .flow-native-brand { color:var(--ink); font-size:1.75rem; font-weight:750; letter-spacing:-.095em; }
     .flow-native-brand span { color:var(--accent); }
+    .flow-native-globe header div { display:flex; flex-wrap:wrap; justify-content:end; column-gap:clamp(15px,3vw,32px); font-weight:600; }
+    .flow-native-globe header div a:first-child { color:var(--accent); }
     .flow-native-globe section { display:grid; place-items:start center; gap:1rem; padding-block:clamp(21px,3.6vw,52px) 1.5rem; }
     .flow-native-globe section div { justify-self:start; }
     .flow-native-globe h1 { margin:0; font:normal clamp(2.8rem,5.8vw,5.7rem)/.99 Georgia,serif; letter-spacing:-.065em; }
@@ -828,7 +830,7 @@ export function renderGlobeLanding(template: string) {
   </style>`;
   const cities = releasedCities.map(city => linkMarkup({ title: city.name, url: cityHubPath(city.id) })).join('\n');
   const body = `<main class="flow-native-globe" aria-labelledby="flow-globe-heading">
-    <header><a class="flow-native-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a><a href="/pricing">Pricing</a></header>
+    <header><a class="flow-native-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a><div><a href="/pricing">Compare cities</a><a href="/pricing#plans">Pricing</a></div></header>
     <section>
       <div><h1 id="flow-globe-heading">Choose a city</h1><p>Explore local market research and 90-day launch plans.</p></div>
       <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
