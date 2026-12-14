@@ -33,8 +33,12 @@
 .fi-downloads { flex: 1 1 20rem; padding: 1.1rem; border: 1px solid var(--fi-border); border-radius: 1rem; background: var(--fi-tint); }
 .fi-downloads .fe-button { width: 100%; text-align: center; }
 .fi-downloads .fe-button svg { flex-shrink: 0; }
-.fi-downloads > a { margin-top: .6rem; }
+.fi-downloads .fi-kit-link { margin-top: .6rem; }
+.fi-kit-status { grid-column: 1 / -1; font-size: .9rem; color: var(--fi-ink); }
+.fi-kit-status:empty { position: absolute; }
+.fi-kit-status a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; color: var(--fi-link); }
 .fi-downloads #fi-kit-summary { font-size: .9rem; color: var(--fi-muted); line-height: 1.45; margin: .65rem 0 0; }
+.fi-downloads #fi-kit-summary strong { display: block; color: var(--fi-ink); margin-top: .25rem; }
 @media print {
   .fi-downloads { padding: 0; border: 0; background: transparent; }
   .fi-downloads > :not(.fe-date) { display: none; }

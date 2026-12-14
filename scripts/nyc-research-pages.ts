@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { buildInvestingKit } from './investing-kit.ts';
+import { annualCostsPath, buildInvestingKit } from '../src/features/entry/investingKit.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
@@ -1096,6 +1096,24 @@ export function nycResearchHtml(): Plugin {
       },
     });
   }
+  for (const { url, path, plan } of boroughPlanDownloads) {
+    investingFiles.set(url.replace(/\.txt$/, '.xlsx'), {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { actionPlanWorkbook } = await import('../src/features/entry/actionPlanWorkbook.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(actionPlanWorkbook(plan, [], 'https://flowworkshop.vercel.app' + path));
+      },
+    });
+  }
+  investingFiles.set(annualCostsPath, {
+    contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    async render() {
+      const { investingCostWorkbook } = await import('../src/features/entry/investingCostWorkbook.ts');
+      const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+      return buildSelectionWorkbook(investingCostWorkbook('all', defaultAnnualBalance));
+    },
+  });
   investingFiles.set(marketEvidenceFile.url, {
     contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     async render() {

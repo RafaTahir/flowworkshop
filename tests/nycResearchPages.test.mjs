@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { unzipSync } from 'fflate';
-import { investingKitEntries } from '../scripts/investing-kit.ts';
+import { investingKitEntries } from '../src/features/entry/investingKit.ts';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';

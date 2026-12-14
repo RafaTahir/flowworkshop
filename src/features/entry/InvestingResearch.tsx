@@ -17,14 +17,14 @@ import { comparisonCardFile, comparisonCards, volunteerComparison } from './scre
 import { dividendPurification } from './dividendPurification';
 import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
-import { investingCostVisuals } from './investingCostReport';
+import { investingDocument } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import '../voice/answers.css';
 import {
-  annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
-  investingProductsFor, investingResearchFilename, investingResearchText, investingReview, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
+  annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
+  investingProductsFor, investingResearchFilename, investingReview, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
@@ -308,18 +308,13 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   }, [result]);
 
   async function download() {
-    const text = filter ? investingComparisonText(filter, balance) : investingResearchText(balance);
+    const document = investingDocument(filter, balance);
     const filename = filter ? 'flow-us-investing-comparison.txt' : investingResearchFilename;
     try {
-      await downloadReportPdf(filename, {
-        title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
-        subtitle: 'U.S. services and local market evidence',
-        lines: text,
-        ...investingCostVisuals(filter ?? 'all', balance, !filter),
-      });
+      await downloadReportPdf(filename, document);
       setResult({});
     }
-    catch { setResult({ text }); }
+    catch { setResult({ text: document.lines }); }
   }
 
   return <div className="fi-export">
@@ -334,13 +329,51 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   </div>;
 }
 
+function InvestingKit({ borough, name, filter, balance }: {
+  borough?: AtlasBoroughId; name?: string; filter: InvestingFilter; balance: AnnualBalance;
+}) {
+  const kit = investingKitFile(borough);
+  const custom = filter !== 'all' || balance !== defaultAnnualBalance;
+  const [status, setStatus] = useState<'ready' | 'busy' | 'sent' | 'failed'>('ready');
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function save() {
+    if (status === 'busy') return;
+    const controller = new AbortController();
+    request.current = controller;
+    setStatus('busy');
+    try {
+      const { downloadSelectedKit } = await import('./personalizedKit');
+      await downloadSelectedKit(borough, filter, balance, controller.signal);
+      if (!controller.signal.aborted) setStatus('sent');
+    } catch {
+      if (!controller.signal.aborted) setStatus('failed');
+    }
+  }
+
+  const props = { className: 'fe-button fi-kit-link', 'aria-label': kit.title, 'aria-describedby': 'fi-kit-summary' };
+  const label = <><FileArchive size={17} aria-hidden="true" /><span><span className="fi-wide-label">Download </span>{name ?? 'NYC'} research kit (ZIP)</span></>;
+  return <>
+    {custom
+      ? <button type="button" {...props} disabled={status === 'busy'} onClick={save}>{label}</button>
+      : <a {...props} href={kit.url} download={kit.download}>{label}</a>}
+    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, Excel trackers and two volunteer tests. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example</strong></p>
+    {custom && <div className="fi-kit-status" role="status">
+      {status === 'busy' && 'Preparing your PDFs and workbooks…'}
+      {status === 'sent' && 'Your selected kit was sent to downloads.'}
+      {status === 'failed' && <>Couldn’t prepare your selection. Try again or get all products at ${defaultAnnualBalance.toLocaleString('en-US')}.
+        {' '}<a href={kit.url} download={kit.download}>Download standard kit (ZIP)</a></>}
+    </div>}
+  </>;
+}
+
 export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
   const savedMap = savedAtlasPath(window.history.state?.flowAtlasReturn);
   const atlasReturn = savedMap ?? atlasBasePath;
   const origin = savedMap ? readAtlasSelection(new URL(savedMap, window.location.origin).searchParams) : null;
   const originBorough = origin?.borough;
-  const kit = investingKitFile(originBorough);
   const boroughName = boroughGeography.find(item => item.id === originBorough)?.name;
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
@@ -435,10 +468,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       </div>
       <div className="fi-downloads">
         <InvestingDownload key={balance} balance={balance}/>
-        <a className="fe-button" href={kit.url} download={kit.download} aria-label={kit.title} aria-describedby="fi-kit-summary">
-          <FileArchive size={17} aria-hidden="true" /><span><span className="fi-wide-label">Download </span>{boroughName ?? 'NYC'} research kit (ZIP)</span>
-        </a>
-        <p id="fi-kit-summary">Includes {boroughName ? 'the ' + boroughName + ' launch plan' : 'all five borough plans'}, data and two volunteer tests in PDF and Excel. Fees use a ${defaultAnnualBalance.toLocaleString('en-US')} example.</p>
+        <InvestingKit key={[originBorough, filter, balance].join('/')} borough={originBorough} name={boroughName} filter={filter} balance={balance}/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>

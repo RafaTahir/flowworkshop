@@ -2,7 +2,16 @@ import type { TextReport } from '../../lib/textReportPdf.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
-import { annualComparisonFor, annualFeeHeading, investingChecks, investingEvidence, investingProductsFor } from './investingResearchData.ts';
+import { annualComparisonFor, annualFeeHeading, investingChecks, investingComparisonText, investingEvidence, investingProductsFor, investingResearchText } from './investingResearchData.ts';
+
+export function investingDocument(filter: InvestingFilter | undefined, balance: AnnualBalance) {
+  return {
+    title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
+    subtitle: 'U.S. services and local market evidence',
+    lines: filter ? investingComparisonText(filter, balance) : investingResearchText(balance),
+    ...investingCostVisuals(filter ?? 'all', balance, !filter),
+  };
+}
 
 function feeBasis(row: AnnualCostRow) {
   if (row.proposed) return 'Screening price test';

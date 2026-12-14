@@ -50,10 +50,15 @@ async function expectGuideReturn(page, path, selection) {
   } else assert.equal(await context.count(), 0);
   const label = selection?.split(' · ')[0] ?? 'NYC';
   const scope = new URL(path, origin).searchParams.get('borough') ?? 'citywide';
-  const kit = link(page, 'Download ' + label + ' research kit (ZIP)');
+  const kitTitle = 'Download ' + label + ' research kit (ZIP)';
   const filename = 'flow-nyc-' + scope + '-investing-kit.zip';
-  assert.equal(await kit.getAttribute('href'), guide + '/' + filename);
-  assert.equal(await kit.getAttribute('download'), filename);
+  if (new URL(page.url()).searchParams.has('filter')) {
+    await page.getByRole('button', { name: kitTitle, exact: true }).waitFor();
+  } else {
+    const kit = link(page, kitTitle);
+    assert.equal(await kit.getAttribute('href'), guide + '/' + filename);
+    assert.equal(await kit.getAttribute('download'), filename);
+  }
   const description = await page.locator('#fi-kit-summary').innerText();
   assert.ok(description.includes(selection ? label + ' launch plan' : 'all five borough plans'));
   assert.ok(description.includes('$10,000'));

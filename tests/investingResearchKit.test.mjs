@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { unzipSync } from 'fflate';
-import { buildInvestingKit, investingKitEntries } from '../scripts/investing-kit.ts';
+import { unzipSync, zipSync } from 'fflate';
+import { personalizeKit } from '../src/features/entry/personalizedKit.ts';
+import { buildInvestingKit, investingKitEntries } from '../src/features/entry/investingKit.ts';
 import { boroughInvestingDownloadPath, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { explanationTallyFile, investingKitFile, marketBriefFile, preferencesFile } from '../src/features/entry/investingBenchmarks.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
@@ -10,7 +11,7 @@ import { screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts
 
 const boroughs = boroughGeography.map(({ id }) => id);
 const scopes = [undefined, ...boroughs];
-const planPdf = id => boroughInvestingDownloadPath(id).replace(/\.txt$/, '.pdf');
+const annualCosts = '/nyc/investing/flow-nyc-investing-all-10000-annual-costs.xlsx';
 
 test('citywide and borough kits have distinct URLs and include only the requested local material', () => {
   const urls = new Set();
@@ -21,14 +22,28 @@ test('citywide and borough kits have distinct URLs and include only the requeste
     urls.add(file.url);
     const paths = investingKitEntries(scope).map(entry => entry.path);
     assert.equal(new Set(paths).size, paths.length);
-    const plans = paths.filter(path => path.startsWith(boroughInvestingPlansPath + '/'));
-    assert.deepEqual(plans.sort(), (scope ? [scope] : boroughs).map(planPdf).sort());
+    assert.ok(paths.includes(annualCosts), file.download);
     for (const resource of [marketBriefFile, preferencesFile, explanationTallyFile, screeningTallyFile]) {
       const variants = scopes.map(id => resource(id).url);
       assert.deepEqual(paths.filter(path => variants.includes(path)), [resource(scope).url]);
     }
   }
   assert.equal(urls.size, 6);
+});
+
+test('each launch plan has a matching editable tracker in the same ZIP folder', () => {
+  for (const scope of scopes) {
+    const areas = boroughGeography.filter(area => !scope || area.id === scope);
+    const plans = investingKitEntries(scope).filter(entry =>
+      entry.name.startsWith('Launch plans/') || entry.path.startsWith(boroughInvestingPlansPath + '/'));
+    assert.equal(plans.length, areas.length * 2);
+    for (const extension of ['.pdf', '.xlsx']) {
+      const files = plans.filter(entry => entry.name.endsWith(extension));
+      assert.deepEqual(new Map(files.map(({ name, path }) => [name, path])), new Map(areas.map(({ name, id }) => [
+        'Launch plans/' + name + extension, boroughInvestingDownloadPath(id).replace(/\.txt$/, extension),
+      ])));
+    }
+  }
 });
 
 test('each exercise has its own cards and matching tally, including all three price-test languages', () => {
@@ -76,4 +91,16 @@ test('a failed source read rejects the kit instead of returning a partial ZIP', 
     if (path === missing) throw new Error('Source unavailable');
     return path.endsWith('.pdf') ? Uint8Array.of(37, 80, 68, 70, 45) : Uint8Array.of(80, 75, 3, 4);
   }));
+});
+
+test('personalizing a kit rejects incomplete files, wrong boroughs and HTML error pages', async () => {
+  const emptyPdf = Uint8Array.from([37, 80, 68, 70, 45]);
+  const archive = await buildInvestingKit('queens', async path =>
+    path.endsWith('.pdf') ? emptyPdf : Uint8Array.of(80, 75, 3, 4));
+  await assert.rejects(personalizeKit(archive, 'brooklyn', 'screening', 1000), /Invalid kit member/);
+  const files = unzipSync(archive);
+  files['Launch plans/Queens.xlsx'] = new TextEncoder().encode('<html>error</html>');
+  await assert.rejects(personalizeKit(zipSync(files), 'queens', 'fund', 25000), /Invalid kit member/);
+  delete files['Launch plans/Queens.xlsx'];
+  await assert.rejects(personalizeKit(zipSync(files), 'queens', 'all', 100), /Invalid kit member/);
 });
