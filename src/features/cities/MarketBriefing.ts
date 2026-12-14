@@ -6,6 +6,7 @@ import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
+import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { compareFromGuide } from '../commerce/comparisonLinks.ts';
 import type { ComparisonTopic } from '../commerce/comparisonResearch.ts';
 
@@ -125,7 +126,10 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
       el('aside', { className: 'mb-opportunity', 'aria-labelledby': 'market-opportunity' },
         el('h3', { id: 'market-opportunity', tabIndex: -1 }, 'Opportunity to test'),
         el('p', { className: 'mb-hypothesis' }, data.opportunity.hypothesis),
-        el('h4', null, 'Pilot'), el('p', null, data.opportunity.test),
+        el('h4', null, 'Compare two options'),
+        el('dl', { className: 'mb-pilot-options' }, cityPilotMeasures[city].setup.map((name, index) =>
+          el('div', { key: name }, el('dt', null, index ? 'Test B' : 'Test A'), el('dd', null, name)))),
+        el('p', null, data.opportunity.test),
         el('div', { className: 'mb-actions' },
           el(CitySectionExport, { section: 'opportunity', label: 'Export opportunity' }),
           el(CompareTopic, { city, topic: 'opportunity' })),

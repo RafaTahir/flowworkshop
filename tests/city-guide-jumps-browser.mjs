@@ -121,6 +121,35 @@ async function checkGuide(touch) {
     await page.waitForFunction(() => document.querySelector('h1')?.getBoundingClientRect().top >= 0);
     await page.emulateMedia({ media: 'print' });
     assert.equal(await bar.isVisible(), false);
+    await page.emulateMedia({ media: 'screen' });
+    await open();
+    const investing = dialog.getByRole('link', { name: 'Halal investing', exact: true });
+    const map = dialog.getByRole('link', { name: 'Borough map', exact: true });
+    assert.equal(await investing.getAttribute('href'), '/nyc/investing#fi-demand');
+    assert.equal(await map.getAttribute('href'), '/nyc/muslim-markets');
+    if (touch) {
+      await speak('Queens and Brooklyn');
+      await button('Say a section').waitFor();
+      await speak('Queens');
+      await page.waitForURL(guide.origin + '/nyc/muslim-markets?borough=queens');
+      await page.getByRole('region', { name: 'Selected borough details' }).getByRole('heading', { name: 'Queens', exact: true }).waitFor();
+    } else {
+      await activate(investing);
+      await page.waitForURL(guide.origin + '/nyc/investing#fi-demand');
+      await page.locator('#fi-demand').waitFor();
+    }
+    await page.goBack({ waitUntil: 'domcontentloaded' });
+    await trigger.waitFor();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.goto(guide.origin + '/cities/london', { waitUntil: 'domcontentloaded' });
+    await trigger.waitFor();
+    await open();
+    assert.equal(await dialog.getByRole('group', { name: 'New York research' }).count(), 0);
+    if (touch) {
+      await speak('Queens');
+      await button('Say a section').waitFor();
+      assert.equal(page.url(), guide.origin + '/cities/london');
+    }
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 }

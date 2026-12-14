@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { List, X } from 'lucide-react';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { CityGuideLinks } from './CityHubView';
-import { cityGuideTabs, guideJumps, researchJumps, spokenGuideSection } from './cityGuideSections';
+import { cityGuideTabs, guideJumps, newYorkShortcuts, researchJumps, spokenGuideSection } from './cityGuideSections';
+import type { ReleasedCityId } from '../../data/cityReleases';
 
-export default function CityGuideJumps({ cityName, jump }: { cityName: string; jump: (id: string) => void }) {
+export default function CityGuideJumps({ city, cityName, jump }: {
+  city: ReleasedCityId; cityName: string; jump: (id: string) => void;
+}) {
   const bar = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState<string>(cityGuideTabs[0].id);
@@ -76,11 +79,12 @@ export default function CityGuideJumps({ cityName, jump }: { cityName: string; j
     if (!dialog.current?.open) return;
     dialog.current.close();
     setOpen(false);
-    jump(id);
+    if (city === 'new-york' && id.startsWith('/nyc/')) window.location.assign(id);
+    else jump(id);
   }
 
   function accept(answer: string) {
-    const id = spokenGuideSection(answer);
+    const id = spokenGuideSection(answer, city);
     if (id) return go(id);
     setNotice('Choose one section. Try saying “Spending” or tap a tile.');
     requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>('.flow-voice button')?.focus());
@@ -101,12 +105,20 @@ export default function CityGuideJumps({ cityName, jump }: { cityName: string; j
           </button>
         </div>
         {open && <div className="city-report-voice" data-active={listening}>
-          {listening && <span>Say one section, like “Spending”.</span>}
+          {listening && <span>{city === 'new-york'
+            ? 'Say a section or borough, like “Spending” or “Queens”.'
+            : 'Say one section, like “Spending”.'}</span>}
           <SpeakAnswer label="Say a section" localOnly onActivityChange={active => {
             setListening(active);
             if (active) setNotice('');
           }} onAnswer={accept}/>
           {notice && <span role="status">{notice}</span>}
+        </div>}
+        {city === 'new-york' && <div className="city-jump-ny" role="group" aria-label="New York research">
+          {newYorkShortcuts.map(link =>
+            <a key={link.href} href={link.href} onClick={event => {
+              if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.current?.close();
+            }}>{link.label}</a>)}
         </div>}
         {[
           { title: 'Market research', items: researchJumps },

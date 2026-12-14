@@ -91,6 +91,20 @@
 .mb-opportunity p { line-height: 1.55; margin: 6px 0 0; }
 .mb-opportunity .mb-hypothesis { margin-top: 14px; }
 .mb-opportunity h4 { border-top: 1px solid #597668; margin: 17px 0 0; padding-top: 13px; color: #ebd29e; font-size: .85rem; }
+.mb-pilot-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0 14px; }
+.mb-pilot-options > div { background: #e3efe3; color: #17392f; padding: 10px; border-radius: 6px; }
+.mb-pilot-options > div + div { background: #faefd7; color: #482f11; }
+.mb-pilot-options dt { font-size: .73rem; font-weight: 650; text-transform: uppercase; letter-spacing: .055em; }
+.mb-pilot-options dd { font-size: .95rem; font-weight: 650; line-height: 1.28; margin: 4px 0 0; overflow-wrap: anywhere; }
+@media (min-width: 801px) and (max-width: 942px) {
+  .mb-pilot-options { grid-template-columns: minmax(0, 1fr); }
+  .mb-pilot-options > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .mb-pilot-options dd { margin: 0; }
+}
+@media (max-width: 365px) {
+  .mb-pilot-options > div { padding: 9px 7px; }
+  .mb-pilot-options dd { font-size: .86rem; }
+}
 .market-briefing .mb-opportunity a { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; margin-top: 7px; color: #fcf2d9; text-decoration: underline; font-size: .9rem; }
 .mb-actions { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; flex: 1 0 100%; }
 .mb-compare-topic { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--city-link); font-size: .87rem; font-weight: 650; text-underline-offset: .2em; text-decoration: none; }

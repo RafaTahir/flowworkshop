@@ -4,6 +4,7 @@ import { releasedCities, cityHubPath, cityHubBriefPath } from '../src/data/cityR
 import { marketNumber, marketSignals, marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import ExcelJS from 'exceljs';
+import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
@@ -64,6 +65,9 @@ try {
       rivals++;
     }
     assert.ok(await market.getByText(research.opportunity.test, { exact: true }).isVisible());
+    assert.deepEqual(await market.locator('.mb-pilot-options dd').allTextContents(), cityPilotMeasures[id].setup);
+    assert.ok(await market.locator('.mb-pilot-options dd').evaluateAll(parts =>
+      parts.every(part => part.scrollWidth <= part.clientWidth + 1)), id + ' test names fit the guide');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' mobile width');
     const file = await native.request.get(origin + cityHubBriefPath(id));
     assert.equal(file.status(), 200);
@@ -74,6 +78,8 @@ try {
     assert.equal(xlsx.status(), 200, id);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await xlsx.body());
+    assert.deepEqual(['B6','B7'].map(address => book.getWorksheet('Opportunity').getCell(address).text),
+      cityPilotMeasures[id].setup, id + ' exported options agree with the page');
     for (const sheet of ['Population', 'Density', 'Climate']) {
       assert.equal(typeof book.getWorksheet(sheet).getCell('B6').value, 'number', id + ' ' + sheet);
     }

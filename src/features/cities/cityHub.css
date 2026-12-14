@@ -227,6 +227,22 @@
 .city-jump-dialog .city-report-tiles > button:is(:hover,:focus-visible) { background: #e7eee4; border-color: var(--city-link); }
 .city-jump-dialog .city-report-voice { flex-direction: column; gap: 6px; }
 .city-jump-dialog .city-report-voice [role="status"] { font-size: .9rem; }
+.city-jump-ny { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.city-jump-ny a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: clamp(.81rem, 3.5vw, .92rem);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--city-link);
+  background: #e7eee4;
+  border-radius: 6px;
+}
+.city-jump-ny a:hover { background: #d7e6d5; }
 .city-hub-body :is([id], a, summary, input, button) { scroll-margin-top: calc(56px + 1rem); }
 .city-hub-body .mb-metric h3[id] { scroll-margin-top: calc(90px + 2rem); }
 @media (max-width: 1000px) {

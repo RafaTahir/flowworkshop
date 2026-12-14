@@ -82,7 +82,7 @@ export default function CityHub({ cityId }: { cityId: string }) {
   if (!page) return null;
   return <CityExportContext.Provider value={openReport}>
     <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
-      navigation={<CityGuideJumps key={cityId} cityName={page.guide.name} jump={jumpToSection}/>}
+      navigation={<CityGuideJumps key={cityId} city={page.guide.id} cityName={page.guide.name} jump={jumpToSection}/>}
       reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>
   </CityExportContext.Provider>;
 }

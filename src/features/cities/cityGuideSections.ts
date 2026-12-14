@@ -2,6 +2,8 @@ import { cityHubSections } from './cityHubPresentation.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import { marketTopics } from './evidence/index.ts';
 import { marketSignalSections } from './marketSignals/index.ts';
+import { atlasBasePath, atlasPath, boroughGeography } from '../nyc/boroughAtlasRoute.ts';
+import type { ReleasedCityId } from '../../data/cityReleases.ts';
 
 export const cityGuideTop = 'city-guide-top';
 export const cityGuideTabs = [cityHubSections[0], cityAtlasSection, ...cityHubSections.slice(1)];
@@ -16,6 +18,22 @@ export const guideJumps = [
 ];
 
 const names = new Map<string, string>();
+const boroughMaps = new Map<string, string>();
+for (const row of boroughGeography) {
+  const borough = row.name.toLowerCase();
+  for (const phrase of [borough, borough + ' map', 'map of ' + borough, 'borough map for ' + borough, 'muslim markets in ' + borough]) {
+    boroughMaps.set(phrase, atlasPath({ borough: row.id, layer: 'finance' }));
+  }
+}
+export const newYorkShortcuts = [
+  { label: 'Halal investing', href: '/nyc/investing#fi-demand', aliases: [
+    'halal investing research', 'islamic investing', 'shariah investing', 'sharia investing',
+    'shariah compliant investing', 'sharia compliant investing',
+  ] },
+  { label: 'Borough map', href: atlasBasePath, aliases: [
+    'boroughs', 'map of the boroughs', 'muslim markets', 'muslim market map', 'muslim markets by borough',
+  ] },
+];
 function normalize(text: string) {
   return text.normalize('NFKC').toLowerCase().trim().replace(/[.!?]+$/, '').replace(/[-‐‑–]/g, ' ').replace(/\s+/g, ' ');
 }
@@ -39,9 +57,15 @@ for (const [id, alternatives] of Object.entries({
 }
 
 // A navigation request must identify exactly one destination. Never take a partial match.
-export function spokenGuideSection(answer: string) {
+export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
   const section = normalize(answer).replace(/^please /, '')
     .replace(/^(?:jump to|go to|show me|show|open|take me to|let me see|i want to see) /, '')
     .replace(/^the /, '').replace(/ please$/, '').replace(/ section$/, '');
+  if (city === 'new-york') {
+    const page = newYorkShortcuts.find(link => normalize(link.label) === section || link.aliases.includes(section));
+    if (page) return page.href;
+    const map = boroughMaps.get(section);
+    if (map) return map;
+  }
   return names.get(section) ?? null;
 }

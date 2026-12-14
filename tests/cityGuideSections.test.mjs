@@ -15,6 +15,28 @@ test('every guide offers the same destinations, with a static text link for each
   }
 });
 
+test('only the New York guide offers the investing and borough shortcuts by voice', () => {
+  const requests = [
+    ['Show me the borough map', '/nyc/muslim-markets'],
+    ['Muslim markets by borough', '/nyc/muslim-markets'],
+    ['Open the Bronx', '/nyc/muslim-markets?borough=bronx'],
+    ['Queens map', '/nyc/muslim-markets?borough=queens'],
+    ['Map of Staten Island', '/nyc/muslim-markets?borough=staten-island'],
+    ['Brooklyn', '/nyc/muslim-markets?borough=brooklyn'],
+    ['Manhattan', '/nyc/muslim-markets'],
+    ['Halal investing', '/nyc/investing#fi-demand'],
+    ['Take me to Shariah-compliant investing', '/nyc/investing#fi-demand'],
+  ];
+  for (const { id } of releasedCities) {
+    for (const [phrase, href] of requests) {
+      assert.equal(spokenGuideSection(phrase, id), id === 'new-york' ? href : null);
+    }
+  }
+  for (const phrase of ['skip the borough map', 'queens and brooklyn', 'halal investing and spending', '/nyc/investing#fi-demand', 'https://example.org']) {
+    assert.equal(spokenGuideSection(phrase, 'new-york'), null);
+  }
+});
+
 test('one confirmed section name maps directly to its chart, disclosure or guide anchor', () => {
   for (const item of [...guideJumps, ...researchJumps]) {
     assert.equal(spokenGuideSection(item.label), item.id);
