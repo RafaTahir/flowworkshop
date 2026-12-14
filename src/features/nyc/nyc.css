@@ -151,6 +151,27 @@ html.light .nyc-research {
 .nyc-industry-table-heading a:hover { text-decoration: underline; }
 .nyc-table-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 .nyc-table-modes button[aria-pressed="true"] { background: var(--nyc-raised); }
+.nyc-borough-table .nyc-table-modes button[aria-pressed="true"] { color: var(--nyc-accent-ink); background: var(--nyc-accent); }
+.nyc-activity-bar {
+  display: block;
+  position: relative;
+  height: .32rem;
+  border-radius: .125rem;
+  margin-top: .3rem;
+  background: var(--nyc-raised);
+}
+.nyc-activity-bar::before, .nyc-activity-bar::after { content: ''; position: absolute; }
+.nyc-activity-bar::before {
+  inset-block: 0;
+  left: var(--bar-left);
+  width: var(--bar-width);
+  border-radius: .125rem;
+  background: var(--nyc-accent);
+}
+.nyc-activity-bar[data-direction="loss"]::before { background: #e08f63; }
+.nyc-activity-bar::after { left: clamp(0px, var(--bar-zero), 100% - 1px); inset-block: -1px; width: 1px; background: var(--nyc-muted); }
+.nyc-payroll-table table { width: 100%; }
+.nyc-borough-table .nyc-table-wrap :is(td, th) { white-space: normal; overflow-wrap: anywhere; }
 .nyc-table-wrap { overflow-x: auto; border: 1px solid var(--nyc-line); border-radius: .75rem; background: var(--nyc-card); }
 .nyc-table-wrap table { min-width: 100%; font-variant-numeric: tabular-nums; font-size: .875rem; }
 .nyc-table-wrap caption { padding: .875rem 1rem; color: var(--nyc-muted); text-align: left; font-size: .8125rem; }
@@ -317,16 +338,25 @@ html.light .nyc-research {
   .nyc-school-table :is(th, td) { padding-inline: .4rem; }
 }
 
-@media (max-width: 480px) {
-  .nyc-nes-table :is(th, td) { padding: .65rem .35rem; }
-  .nyc-jobs-table :is(table, caption, thead, tbody, tfoot) { display: block; }
-  .nyc-jobs-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .nyc-jobs-table :is(th, td) { text-align: left; padding: .4rem .45rem; }
-  .nyc-jobs-table thead th:first-child {
+@media (max-width: 620px) {
+  .nyc-table-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nyc-table-modes button { padding: .55rem .45rem; font-size: .8125rem; line-height: 1.3; text-wrap: balance; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) :is(table, caption, thead, tbody, tfoot) { display: block; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) tr { display: grid; grid-template-columns: 29% 29% 42%; }
+  .nyc-payroll-table tr { grid-template-columns: 28% 28% 44%; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) :is(th, td) { text-align: left; padding: .4rem .45rem; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) thead th:first-child {
     position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
   }
-  .nyc-jobs-table th[scope="row"] { grid-column: 1 / -1; padding-bottom: .1rem; }
-  .nyc-jobs-table td { padding-top: .15rem; padding-bottom: .65rem; border-top: 0; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) th[scope="row"] { grid-column: 1 / -1; padding-bottom: .1rem; }
+  :is(.nyc-jobs-table, .nyc-payroll-table) td { padding-top: .15rem; padding-bottom: .65rem; border-top: 0; }
+  .nyc-payroll-table th a { min-height: 36px; }
+}
+
+@media (max-width: 480px) {
+  :is(.nyc-nes-table, .nyc-dynamics-table) :is(th, td) { padding: .65rem .35rem; }
+  .nyc-payroll-table :is(th, td) { padding-inline: .3rem; }
+  .nyc-borough-table .nyc-table-wrap table { font-size: .8125rem; }
 }
 
 /* Borough atlas */

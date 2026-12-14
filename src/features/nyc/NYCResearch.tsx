@@ -81,18 +81,35 @@ function AtlasDownload({ file, content, label, textLabel, topic }: {
   </div>;
 }
 
+// Each column shares a zero and a scale across the five boroughs. Keep observed
+// zeros on the axis and leave unavailable cells unmarked.
+function activityBars(values: readonly (number | null)[]) {
+  const observations = values.filter((value): value is number => value !== null);
+  const min = Math.min(0, ...observations);
+  const scale = Math.max(0, ...observations) - min || 1;
+  const zero = -min / scale * 100;
+  return (index: number) => {
+    const value = values[index];
+    if (value === null) return null;
+    const width = Math.abs(value) / scale * 100;
+    return <span aria-hidden="true" className="nyc-activity-bar" data-direction={value < 0 ? 'loss' : value > 0 ? 'gain' : 'zero'}
+      style={{ '--bar-zero': zero + '%', '--bar-left': (value < 0 ? zero - width : zero) + '%', '--bar-width': width + '%' } as CSSProperties}/>;
+  };
+}
+
 function IndustryTable({ brief }: { brief: NYCSectorBrief }) {
-  return <div className="nyc-table-wrap" tabIndex={0} role="region" aria-label="Borough industry table">
-    <table>
+  const bar = activityBars(brief.rows.map(r => r.establishments));
+  return <div className="nyc-table-wrap nyc-payroll-table" tabIndex={0} role="region" aria-label="Borough industry table">
+    <table role="table">
       <caption>{brief.cohort} · {NYC_QCEW_PERIOD} · Wages in USD</caption>
-      <thead><tr><th scope="col">Borough</th><th scope="col">Establishments</th><th scope="col">Jobs</th><th scope="col">Annual wages</th></tr></thead>
-      <tbody>{brief.rows.map(row => <tr key={row.borough.id}>
+      <thead role="rowgroup"><tr role="row"><th scope="col">Borough</th><th scope="col">Locations</th><th scope="col">Jobs</th><th scope="col">Annual wages</th></tr></thead>
+      <tbody role="rowgroup">{brief.rows.map((row, i) => <tr role="row" key={row.borough.id}>
         <th scope="row"><a href={row.url} target="_blank" rel="noopener noreferrer" aria-label={`BLS annual data for ${row.borough.name}`}>{row.borough.name}</a></th>
-        <td>{row.establishments === null ? 'No row' : numeric(row.establishments)}</td>
+        <td>{row.establishments === null ? 'No row' : numeric(row.establishments)}{bar(i)}</td>
         <td>{row.jobs === null && row.status === 'partly withheld' ? 'Withheld' : numeric(row.jobs)}</td>
         <td>{row.annualWages === null && row.status === 'partly withheld' ? 'Withheld' : numeric(row.annualWages, usd)}</td>
       </tr>)}</tbody>
-      <tfoot><tr><th scope="row">Five boroughs</th><td>{numeric(brief.totals.establishments)}</td><td>{numeric(brief.totals.jobs)}</td><td>{numeric(brief.totals.annualWages, usd)}</td></tr></tfoot>
+      <tfoot role="rowgroup"><tr role="row"><th scope="row">Five boroughs</th><td>{numeric(brief.totals.establishments)}</td><td>{numeric(brief.totals.jobs)}</td><td>{numeric(brief.totals.annualWages, usd)}</td></tr></tfoot>
     </table>
   </div>;
 }
@@ -100,6 +117,7 @@ function IndustryTable({ brief }: { brief: NYCSectorBrief }) {
 function EmployerOpenings({ brief }: { brief: NYCSectorBrief }) {
   const data = brief.businessDynamics;
   const { summary, rows, totals } = businessDynamicsReading(data);
+  const bar = activityBars(data.rows.flatMap(row => [row.openings, row.closings]));
   return <>
     <p className="nyc-dynamics-summary">{summary}</p>
     {rows.length > 0 && <>
@@ -107,7 +125,9 @@ function EmployerOpenings({ brief }: { brief: NYCSectorBrief }) {
         <table>
           <caption>U.S. Census Bureau · {data.period} · Employer locations</caption>
           <thead><tr><th scope="col">Borough</th><th scope="col">Openings</th><th scope="col">Closings</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.borough}><th scope="row">{row.borough}</th><td>{row.openings}</td><td>{row.closings}</td></tr>)}</tbody>
+          <tbody>{rows.map((row, i) => <tr key={row.borough}><th scope="row">{row.borough}</th>
+            <td>{row.openings}{bar(i * 2)}</td><td>{row.closings}{bar(i * 2 + 1)}</td>
+          </tr>)}</tbody>
           <tfoot><tr><th scope="row">Five-borough sum</th><td>{totals.openings}</td><td>{totals.closings}</td></tr></tfoot>
         </table>
       </div>
@@ -120,6 +140,8 @@ function EmployerOpenings({ brief }: { brief: NYCSectorBrief }) {
 
 function PayrollJobsTrend({ brief }: { brief: NYCSectorBrief }) {
   const { summary, scope, note, rows, totals } = jobsTrendReading(brief.jobsTrend);
+  const bar = activityBars(brief.jobsTrend.rows.map(({ current, prior }) =>
+    typeof current === 'number' && typeof prior === 'number' ? current - prior : null));
   return <>
     <p className="nyc-dynamics-summary">{summary}</p>
     <div className="nyc-table-wrap nyc-jobs-table" role="region" aria-label={jobsTrendHeading + ' by borough'}>
@@ -128,8 +150,8 @@ function PayrollJobsTrend({ brief }: { brief: NYCSectorBrief }) {
         <thead role="rowgroup"><tr role="row">
           <th scope="col">Borough</th><th scope="col">{jobsTrendPriorLabel}</th><th scope="col">{jobsTrendCurrentLabel}</th><th scope="col">Change</th>
         </tr></thead>
-        <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.borough}>
-          <th scope="row">{row.borough}</th><td>{row.prior}</td><td>{row.current}</td><td>{row.change}</td>
+        <tbody role="rowgroup">{rows.map((row, i) => <tr role="row" key={row.borough}>
+          <th scope="row">{row.borough}</th><td>{row.prior}</td><td>{row.current}</td><td>{row.change}{bar(i)}</td>
         </tr>)}</tbody>
         <tfoot role="rowgroup"><tr role="row">
           <th scope="row">Five-borough sum</th><td>{totals.prior}</td><td>{totals.current}</td><td>{totals.change}</td>
@@ -175,6 +197,7 @@ function IndustryCompetition({ brief, measure, onChoose }: {
 
 function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief }) {
   const outsideScope = nonemployer.rows.every(row => row.status === 'outside scope');
+  const bar = activityBars(nonemployer.rows.map(row => row.status === 'published' ? row.establishments : null));
   return <>
     <h4>{industryMeasures.nonemployers}</h4>
     {!outsideScope && <p>These figures count businesses, including those run by self-employed owners. Annual receipts are the revenue they took in before expenses.</p>}
@@ -182,10 +205,10 @@ function NonemployerTable({ brief: { nonemployer } }: { brief: NYCSectorBrief })
       <table>
         <caption>{NYC_NES_YEAR} U.S. Census Bureau · Receipts in U.S. dollars</caption>
         <thead><tr><th scope="col">Borough</th><th scope="col">Businesses</th><th scope="col">Annual receipts</th></tr></thead>
-        <tbody>{nonemployer.rows.map(row => <tr key={row.countyFips}>
+        <tbody>{nonemployer.rows.map((row, i) => <tr key={row.countyFips}>
           <th scope="row">{NYC_BOROUGHS.find(borough => borough.fips === row.countyFips)?.name}</th>
           {row.status === 'published' ? <>
-            <td>{numeric(row.establishments)}</td><td>{numeric(row.annualReceiptsUsd, usd)}
+            <td>{numeric(row.establishments)}{bar(i)}</td><td>{numeric(row.annualReceiptsUsd, usd)}
               <small>{NYC_NES_NOISE[row.receiptsNoise]}</small></td>
           </> : <td colSpan={2}>No published row</td>}
         </tr>)}</tbody>
