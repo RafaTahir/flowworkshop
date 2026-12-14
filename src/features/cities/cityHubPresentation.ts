@@ -1,4 +1,4 @@
-import { cityHubBriefFilename, cityHubBriefPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
+import { cityHubBriefFilename, cityHubBriefPath, cityHubPlanPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
@@ -29,10 +29,7 @@ export function cityFlyoverMedia(cityId: ReleasedCityId) {
   };
 }
 
-export function cityHubPlanPath(cityId: string, day?: number) {
-  const path = '/#/entry/' + cityId;
-  return day ? path + '?day=' + day : path;
-}
+export { cityHubPlanPath };
 
 export function cityHubGuide(cityId: string) {
   if (!isReleasedCity(cityId)) return null;

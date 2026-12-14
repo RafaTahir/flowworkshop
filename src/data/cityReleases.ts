@@ -8,6 +8,11 @@ export function isReleasedCity(id: string): id is ReleasedCityId {
 }
 
 export const cityHubPath = (id: string) => '/cities/' + id;
+export function cityHubPlanPath(cityId: string, day?: number) {
+  const path = '/#/entry/' + cityId;
+  return day ? path + '?day=' + day : path;
+}
+
 export const cityHubBriefFilename = (id: string) => 'flow-' + id + '-market-entry.txt';
 export const cityHubBriefPath = (id: string) => cityHubPath(id) + '/' + cityHubBriefFilename(id);
 

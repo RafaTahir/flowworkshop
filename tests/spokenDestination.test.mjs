@@ -5,6 +5,41 @@ import { spokenDestination } from '../src/features/commerce/spokenDestination.ts
 import { comparisonTopics } from '../src/features/commerce/comparisonTopics.ts';
 import { guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
 import { marketWorkbookPricingPath } from '../src/features/commerce/offer.ts';
+import { boroughGeography, atlasPath } from '../src/features/nyc/boroughAtlasRoute.ts';
+
+test('a named plan opens the same checklist as the city guide, with no automatic download', () => {
+  for (const city of releasedCities) {
+    for (const words of ['Ninety day plan for ' + city.name, city.name + ' launch plan', 'Open the market entry plan for ' + city.name]) {
+      const action = spokenDestination(words);
+      assert.equal(action?.href, '/#/entry/' + city.id, words);
+      assert.deepEqual(spokenDestination(action.label), action);
+    }
+  }
+});
+
+test('a specific NYC request distinguishes local research, a borough launch plan and a market map', () => {
+  for (const { name, id } of boroughGeography) {
+    for (const [words, href] of [
+      ['Halal investing in ' + name, '/nyc/investing?borough=' + id],
+      ['Shariah-compliant investing research for ' + name, '/nyc/investing?borough=' + id],
+      [name + ' Islamic investing launch plan', '/nyc/investing/launch-plans/' + id],
+      ['Muslim markets in ' + name, atlasPath({ borough: id, layer: 'finance' })],
+    ]) {
+      const action = spokenDestination(words);
+      assert.equal(action?.href, href, words);
+      assert.deepEqual(spokenDestination(action.label), action);
+    }
+  }
+  assert.equal(spokenDestination('Show me halal investing in the Bronx')?.href, '/nyc/investing?borough=bronx');
+  assert.equal(spokenDestination('NYC halal investing')?.href, '/nyc/investing');
+  assert.equal(spokenDestination('Halal investing launch plan for NYC')?.href, '/nyc/investing/launch-plans');
+  assert.equal(spokenDestination('Muslim markets in NYC')?.href, '/nyc/muslim-markets');
+  for (const words of ['Halal investing', 'London halal investing', 'Queens or Brooklyn halal investing',
+    'Map of Staten Island', 'Muslim markets in Paris', 'Queens', 'Not a plan for Toronto', 'Plan for London and Paris',
+    'Halal investing in the Bronx and Queens', 'Dubai or Queens halal investing launch plan']) {
+    assert.equal(spokenDestination(words), null, words);
+  }
+});
 
 test('globe shortcuts preserve the city and subject after review', () => {
   for (const [words, city] of [
