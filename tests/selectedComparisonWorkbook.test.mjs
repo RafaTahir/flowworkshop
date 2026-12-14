@@ -69,6 +69,7 @@ test('the saved XLSX links to each tab and includes the selected topic and city 
   for (const [i, sheet] of book.worksheets.slice(1).entries()) {
     const link = index.getCell('B' + (6 + i));
     assert.equal(link.result, sheet.name);
+    assert.ok(link.font.underline);
     assert.equal(link.formula, `HYPERLINK("#'${sheet.name}'!A1","${sheet.name}")`);
   }
   const sources = book.getWorksheet('Sources');
@@ -86,4 +87,15 @@ test('the saved XLSX links to each tab and includes the selected topic and city 
     assert.ok(tab.getColumn('D').values.some(cell => cell?.formula?.includes('SUMPRODUCT')));
   }
   assert.equal(book.getWorksheet('Local demographics').getCell('B6').text, items.find(item => item.topic === 'demographics').cities[0].finding.title);
+});
+
+test('print height accounts for line breaks followed by wrapped text in the index', async () => {
+  const items = select('new-york', 'kuala-lumpur', ['demand', 'spending']);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(selectedComparisonWorkbook(items)));
+  const sheet = book.getWorksheet('Topics');
+  for (let row = 6; row < 10; row++) {
+    assert.ok(sheet.getCell('C' + row).text.includes('\n'));
+    assert.ok(sheet.getRow(row).height >= 3 * 15 + 9);
+  }
 });

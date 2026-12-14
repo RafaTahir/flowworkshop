@@ -39,6 +39,27 @@ function displayed(value: WorkbookValue | undefined) {
   return 'text' in value ? value.text : String(value.result ?? '');
 }
 
+// Excel wraps at word boundaries, then starts a fresh line after each explicit
+// break. Counting characters across those breaks can clip the last line in print.
+function wrappedLines(value: WorkbookValue | undefined, width: number) {
+  const capacity = Math.max(8, Math.floor(width * .82 - 2));
+  return displayed(value).split('\n').reduce((sum, paragraph) => {
+    let used = 0;
+    let lines = 1;
+    for (const word of paragraph.split(/\s+/)) {
+      if (used && used + 1 + word.length > capacity) {
+        lines++;
+        used = 0;
+      }
+      const length = used + (used ? 1 : 0) + word.length;
+      const extra = Math.max(0, Math.ceil(length / capacity) - 1);
+      lines += extra;
+      used = length - extra * capacity;
+    }
+    return sum + lines;
+  }, 0);
+}
+
 function rateBar(priority: number, argb: string) {
   return {
     type: 'dataBar' as const, priority, gradient: false, minLength: 0, maxLength: 100,
@@ -158,7 +179,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         cell.border = { bottom: { style: 'hair', color: { argb: 'FFD4DCCE' } } };
         const format = (column > 0 && !total ? data.measureFormats?.[index] : undefined) ?? data.numberFormats?.[column];
         if (format) cell.numFmt = format;
-        lines = Math.max(lines, ...displayed(value).split('\n').map(s => Math.max(1, Math.ceil(s.length / Math.max(8, widths[column] * .82 - 2)))));
+        lines = Math.max(lines, wrappedLines(value, widths[column]));
       });
       row.height = Math.min(409, Math.max(26, lines * 15 + 9));
     });
