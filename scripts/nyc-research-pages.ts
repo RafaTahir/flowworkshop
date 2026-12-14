@@ -41,7 +41,7 @@ import { jobsTrendCurrentLabel, jobsTrendHeading, jobsTrendPriorLabel, jobsTrend
 import { householdSpending } from '../src/features/nyc/householdSpending.ts';
 import { queensMuseumWorkshop } from '../src/features/nyc/queensMuseumWorkshop.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief, getNYCAtlasBrief, getNYCSectorBrief, type NYCSectorBrief } from '../src/features/nyc/index.ts';
-import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
+import { atlasDownload, atlasLayerLabels, atlasWorkbookFile, boroughNoteDownload } from '../src/features/nyc/atlasDownloads.ts';
 import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, defaultAtlasSelection, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
@@ -510,6 +510,17 @@ function boroughPlanDownloadsMarkup() {
     ${linkList(boroughPlanDownloads)}</details>`;
 }
 
+function atlasWorkbookMarkup() {
+  return `<details class="flow-atlas-notes" id="borough-workbooks">
+    <summary>Compare all five boroughs in Excel</summary>
+    <p>Choose a topic to download the figures, sources and an editable sheet for your findings.</p>
+    ${linkList(atlasLayers.map(layer => {
+      const { path, filename } = atlasWorkbookFile(layer);
+      return { title: atlasLayerLabels[layer] + ' (Excel)', url: path, download: filename };
+    }))}
+  </details>`;
+}
+
 function boroughNoteDownloadsMarkup() {
   const boroughs = boroughGeography.map(({ id, name }) => {
     const topics = atlasLayers.map(layer => {
@@ -958,7 +969,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${isScreeningPilot ? localizedScreeningCardLinks(page.screeningBorough) : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
-    ${page.path === atlasBasePath ? summerHalalMealsMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
+    ${page.path === atlasBasePath ? summerHalalMealsMarkup() + atlasWorkbookMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
     ${paragraphs(page.details)}
     ${page.path === industryDirectoryPath ? industryDirectoryMarkup() : ''}
@@ -1052,6 +1063,16 @@ export function nycResearchHtml(): Plugin {
       async render() {
         const { investingMarketBriefPdf } = await import('../src/features/entry/investingMarketBriefPdf.ts');
         return investingMarketBriefPdf(screeningPilotPath(borough));
+      },
+    });
+  }
+  for (const layer of atlasLayers) {
+    investingFiles.set(atlasWorkbookFile(layer).path, {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { boroughComparisonWorkbook } = await import('../src/features/nyc/boroughComparisonWorkbook.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(boroughComparisonWorkbook(layer));
       },
     });
   }

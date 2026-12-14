@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, Landmark, MapPin } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, FileSpreadsheet, Landmark, MapPin } from 'lucide-react';
 import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
 import { comparisonStartHref } from '../comparison/comparisonRoute';
-import { atlasDownload, atlasLayerLabels, boroughNoteDownload } from './atlasDownloads';
+import { atlasDownload, atlasLayerLabels, atlasWorkbookFile, boroughNoteDownload } from './atlasDownloads';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
@@ -487,6 +487,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const financeEvents = programsFor(selected);
   const note = boroughLayerNote(station, layer, atlas);
   const comparison = layer === 'households' ? null : comparisons[layer];
+  const workbook = atlasWorkbookFile(layer);
   const maximum = Math.max(...atlas.activity.map(row => mapValue(row, layer) ?? 0), 1);
   const showsMapValue = layer !== 'counseling';
 
@@ -731,6 +732,15 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </tr>)}</tbody>
       </table>
     </div>}
+    <div className="nyc-workbook">
+      <div><strong>{atlasLayerLabels[layer]} · Five boroughs</strong>
+        <p className="nyc-subtle">Compare the evidence, open the sources and add your findings in Excel.</p>
+      </div>
+      <a className="nyc-button" href={workbook.path} download={workbook.filename}
+        aria-label={'Download Excel · ' + atlasLayerLabels[layer] + ' for all five boroughs'}>
+        <FileSpreadsheet size={17} aria-hidden="true"/> Download Excel
+      </a>
+    </div>
     <section className="nyc-affiliation">
       <h3>{atlas.religion.title}</h3>
       <p>{atlas.religion.methodology}</p>

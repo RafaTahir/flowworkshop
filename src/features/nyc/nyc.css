@@ -191,6 +191,23 @@ html.light .nyc-research {
 .nyc-tax-value > a, .nyc-school-note a, .nyc-map-foot > a { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; font-size: .875rem; }
 .nyc-tax-value small { display: block; margin-top: .5rem; line-height: 1.45; }
 .nyc-section-title { margin: 1.75rem 0 .75rem; }
+.nyc-workbook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1rem;
+  margin-top: .85rem;
+  background: var(--nyc-card);
+  border: 1px solid var(--nyc-line);
+  border-inline-start: 3px solid var(--nyc-accent);
+  border-radius: .65rem;
+}
+.nyc-workbook .nyc-subtle { margin: .25rem 0 0; }
+@media (max-width: 580px) {
+  .nyc-workbook .nyc-button { width: 100%; }
+}
 .nyc-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .nyc-opportunities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .nyc-inline-sources { margin-top: .65rem; display: flex; flex-wrap: wrap; gap: .5rem; }
