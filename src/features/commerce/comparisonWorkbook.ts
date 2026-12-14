@@ -1,4 +1,5 @@
 import type { SelectionSheet, SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { addSpendingCalculation } from '../cities/spendingWorkbook.ts';
 import type { ResearchComparison } from './comparisonResearch.ts';
 
 export function comparisonWorkbook({ topic, cities, label, note }: ResearchComparison): SelectionWorkbook {
@@ -44,7 +45,7 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
     for (const city of cities) {
       const series = city.series!;
       const decimals = Math.max(...series.points.map(({ value }) => String(value).split('.')[1]?.length ?? 0));
-      sheets.push({
+      const sheet: SelectionSheet = {
         name: city.name,
         title: city.name + ' · ' + series.title,
         description: series.scope + ', ' + series.period + '. ' + series.note,
@@ -55,7 +56,9 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
         barMax: series.scaleMax,
         numberFormats: [undefined, decimals ? '#,##0.' + '0'.repeat(decimals) : '#,##0'],
         rows: series.points.map(point => [point.label, point.value, null]),
-      });
+      };
+      if (topic === 'spending') addSpendingCalculation(sheet, series);
+      sheets.push(sheet);
     }
   }
 

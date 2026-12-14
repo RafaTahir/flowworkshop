@@ -23,6 +23,14 @@ test('a selected city PDF embeds its font and only the relevant clickable source
   assert.ok(!structure.includes(marketSignals.london.demand.sources[0].url));
 });
 
+test('each spending-only brief keeps its chart, calculation and all clickable references on one page', async () => {
+  for (const [id, { spending }] of Object.entries(marketSignals)) {
+    const pdf = Buffer.from(await buildCityReportPdf(id, ['spending'])).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, id);
+    for (const link of spending.sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), id);
+  }
+});
+
 test('New York competition PDF includes the advertised investing subscription sources', async () => {
   const selected = Buffer.from(await buildCityReportPdf('new-york', ['competition'])).toString('latin1');
   const unrelated = Buffer.from(await buildCityReportPdf('new-york', ['demand'])).toString('latin1');

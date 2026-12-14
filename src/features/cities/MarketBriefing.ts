@@ -1,5 +1,5 @@
 import { createElement as el, type CSSProperties, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, ShoppingBag, Store, TrendingUp } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, ShoppingBag, Store, TrendingUp } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
@@ -33,6 +33,21 @@ export function MarketChart({ series, headingId }: { series: MetricSeries; headi
       })));
 }
 
+export function SpendingReading({ series }: { series: MetricSeries }) {
+  const { insight, points } = series;
+  if (!insight) return null;
+  const amount = (label: string) => marketNumber.format(points.find(p => p.label === label)!.value);
+  const top = amount(insight.numerator);
+  const base = insight.denominator ? amount(insight.denominator) : '(' + points.map(p => marketNumber.format(p.value)).join(' + ') + ')';
+  const expression = insight.kind === 'change' ? '(' + top + ' − ' + base + ') ÷ ' + base : top + ' ÷ ' + base;
+  const measure = { share: 'Share of the amounts shown', change: 'Percentage change', ratio: 'Ratio' }[insight.kind];
+  return el('details', { className: 'mb-reading', key: series.title },
+    el('summary', null, el('strong', null, insight.display), el('span', null, insight.label),
+      el(ChevronDown, { size: 16, 'aria-hidden': true })),
+    el('p', null, measure + ' based on the published figures, rounded for display.'),
+    el('p', { className: 'mb-expression' }, expression + ' ≈ ' + insight.display));
+}
+
 function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof typeof metricLabels }) {
   const id = 'market-' + kind;
   const { label, icon } = metricLabels[kind];
@@ -42,6 +57,7 @@ function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof type
     el('h3', { id, tabIndex: -1 }, series.title),
     el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
     el(MarketChart, { series, headingId: id }),
+    series.insight && el(SpendingReading, { series }),
     el('p', { className: 'mb-note' }, series.note),
     el('div', { className: 'mb-chart-links' },
       el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },

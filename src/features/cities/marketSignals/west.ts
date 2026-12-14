@@ -513,19 +513,19 @@ export const westSignals = {
       sources: [{ title: 'Musée du Louvre press office, museum figures', url: 'https://presse.louvre.fr/le-musee-du-louvre-en-bref/?lang=fr' }],
     },
     spending: {
-      title: 'Paris-region visitor spending by origin',
-      unit: 'EUR billion',
-      period: '2025',
-      scope: 'Île-de-France region, including Paris',
-      note: 'The publisher reports roughly €16bn international and €8bn domestic spending. The estimates span the region and multiple activities, including spending outside the city of Paris.',
+      title: 'Louvre ticket revenue',
+      unit: 'EUR million',
+      period: 'Calendar years 2024 and 2025',
+      scope: 'Musée du Louvre public institution, Paris',
+      note: 'The museum reports ticket receipts in current euros. These accounts do not isolate sales of independent guided tours.',
       points: [
-        { label: 'French visitors', value: 8 },
-        { label: 'International visitors', value: 16 },
+        { label: '2024', value: 124.5 },
+        { label: '2025', value: 134.1 },
       ],
-      sources: [{
-        title: 'Choose Paris Region, 2025 tourism review',
-        url: 'https://pro.visitparisregion.com/presse/presse/communiques-de-presse/communique-de-presse-bilan-annuel-2025-frequentation-touristique-a-paris-ile-de-france',
-      }],
+      sources: [
+        { title: 'Louvre annual report · 2024, p. 232', url: 'https://mini-site.louvre.fr/trimestriel/2025/RA_2024/234/' },
+        { title: 'Louvre annual report · 2025, p. 263', url: 'https://mini-site.louvre.fr/trimestriel/2026/Trajectoires_2025/265/' },
+      ],
     },
     competition: compareOffers(
       'Advertised Louvre guide durations',

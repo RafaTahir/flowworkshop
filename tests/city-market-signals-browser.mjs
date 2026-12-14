@@ -11,6 +11,7 @@ const browser = await chromium.launch({ channel: process.env.FLOW_BROWSER_CHANNE
 try {
   const native = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 }, reducedMotion: 'reduce' });
   const page = await native.newPage();
+  page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 30_000);
   let observations = 0;
   let rivals = 0;
   let charts = 0;
@@ -18,6 +19,16 @@ try {
     const research = marketSignals[id];
     await page.goto(origin + cityHubPath(id) + '#city-local-market', { waitUntil: 'domcontentloaded' });
     const market = page.getByRole('region', { name: 'The local market', exact: true });
+    const reading = market.locator('.mb-reading');
+    const summary = reading.locator('summary');
+    assert.equal(await summary.locator('strong').textContent(), research.spending.insight.display);
+    assert.equal(await summary.locator('span').textContent(), research.spending.insight.label);
+    await summary.click();
+    assert.equal(await reading.locator('.mb-expression').isVisible(), true);
+    assert.ok((await reading.locator('.mb-expression').textContent()).includes('÷'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id);
+    await summary.press('Enter');
+    assert.equal(await reading.locator('.mb-expression').isVisible(), false);
     const seriesList = [research.demand, research.spending];
     if (research.competition) seriesList.push(research.competition);
     if (id === 'new-york') {

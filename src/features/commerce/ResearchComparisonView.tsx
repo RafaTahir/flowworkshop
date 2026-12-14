@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, FileSpreadsheet, FileText, Link2 } from 'lucide-react';
 import { cityHubPath } from '../../data/cityReleases';
 import { downloadFile } from '../../lib/downloadText';
-import { MarketChart } from '../cities/MarketBriefing';
+import { MarketChart, SpendingReading } from '../cities/MarketBriefing';
 import '../cities/marketBriefing.css';
 import {
   comparisonResearch, comparisonTopics,
@@ -23,7 +23,10 @@ function CityFindings({ city }: { city: ComparisonCity }) {
       <h4 id={titleId}>{series.title}</h4>
       <p className="small">{series.scope} · {series.period}</p>
       <MarketChart series={series} headingId={titleId} />
-      <p className="small chart-note">{series.note}</p>
+      <div>
+        {series.insight && <SpendingReading series={series}/>}
+        <p className="small chart-note">{series.note}</p>
+      </div>
     </>}
     {rivals && <ul className="comparison-offers">{rivals.map(rival =>
       <li key={rival.name}>

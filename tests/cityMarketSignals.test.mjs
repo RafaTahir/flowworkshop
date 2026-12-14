@@ -4,6 +4,39 @@ import { cityHubDownload, cityHubMarkup } from '../scripts/city-hub-html.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { marketNumber, marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+import { spendingInsight } from '../src/features/cities/marketSignals/spendingInsight.ts';
+
+test('spending calculations distinguish time, category shares and ratios, independent of row order', () => {
+  const categories = ['new-york', 'berlin', 'ho-chi-minh-city', 'mexico-city', 'london', 'lagos'];
+  for (const { id } of releasedCities) {
+    const { spending, demand, competition } = marketSignals[id];
+    const { insight } = spending;
+    assert.ok(insight && Number.isFinite(insight.value), id);
+    assert.equal(insight.kind === 'change', !categories.includes(id), id);
+    assert.equal(demand.insight, undefined);
+    assert.equal(competition.insight, undefined);
+    assert.deepEqual(spendingInsight(id, { ...spending, points: [...spending.points].reverse() }), insight);
+    assert.ok(cityHubDownload(id).includes(insight.display + ' · ' + insight.label));
+  }
+  assert.equal(marketSignals.london.spending.insight.display, '30.7%');
+  assert.equal(marketSignals['new-york'].spending.insight.display, '0.68×');
+  assert.equal(marketSignals.lagos.spending.insight.display, '2.00×');
+  assert.equal(marketSignals.bangkok.spending.insight.display, '-4.5%');
+  assert.equal(marketSignals['san-francisco'].spending.insight.label, '2025 vs 2019, before inflation');
+});
+
+test('Paris and Singapore use operator receipts and Auckland reports two separate retail years', () => {
+  for (const [id, amounts, source, change] of [
+    ['paris', [124.5, 134.1], 'mini-site.louvre.fr', '+7.7%'],
+    ['singapore', [134.5, 144], 'www.mandai.com', '+7.1%'],
+    ['auckland', [45529, 48013], 'www.stats.govt.nz', '+5.5%'],
+  ]) {
+    const { spending } = marketSignals[id];
+    assert.deepEqual(spending.points.map(point => point.value), amounts);
+    assert.ok(spending.sources.every(item => new URL(item.url).hostname === source));
+    assert.equal(spending.insight.display, change);
+  }
+});
 
 test('each city publishes distinct demand and spending charts with the same observations in its downloadable guide', () => {
   assert.deepEqual(Object.keys(marketSignals).sort(), releasedCities.map(c => c.id).sort());

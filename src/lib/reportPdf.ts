@@ -3,7 +3,7 @@ import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
 type ChartPoint = { label: string; value: number };
-type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number };
+type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; insight?: { display: string; label: string } };
 type Ink = readonly [number, number, number];
 
 const paper = {
@@ -225,7 +225,7 @@ export function createReportPdf({ title, subtitle, description }: {
     y += 5;
   }
 
-  function barChart({ title: chartTitle, unit, points, scaleMax }: Chart) {
+  function barChart({ title: chartTitle, unit, points, scaleMax, insight }: Chart) {
     if (!points.length) return;
     const barRows = 14;
     for (let i = 0; i < points.length; i += barRows) {
@@ -235,7 +235,7 @@ export function createReportPdf({ title, subtitle, description }: {
         return wrapped(label, 51);
       });
       const rowHeights = labels.map(label => Math.max(9, label.length * 4.1 + 2.6));
-      requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23);
+      requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23 + (insight ? 14 : 0));
       heading(i ? chartTitle + ' (continued)' : chartTitle);
       caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax));
       const baseline = Math.min(0, ...points.map(({ value }) => value));
@@ -256,6 +256,14 @@ export function createReportPdf({ title, subtitle, description }: {
         labels[index].forEach((line, lineIndex) => doc.text(line, paper.left, y + lineIndex * 4.1));
         y += height;
       });
+      if (insight && i + barRows >= points.length) {
+        fill(ink.mint, paper.left, y - 3, paper.bodyWidth, 11);
+        font(12, ink.darkTeal, true);
+        doc.text(insight.display, paper.left + 4, y + 4);
+        font(9, ink.navy, true);
+        doc.text(insight.label, paper.left + 30, y + 3.7);
+        y += 14;
+      }
       y += 2;
     }
   }

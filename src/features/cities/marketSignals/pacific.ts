@@ -28,10 +28,14 @@ export const pacificSignals = {
       points: [{ label: '2024', value: 16.53 }, { label: '2025', value: 16.91 }], sources: [singaporeTourism],
     },
     spending: {
-      title: 'Tourism receipts', unit: 'SGD billion', period: 'Calendar years 2024–2025',
-      scope: 'Visitor spending reported by the Singapore Tourism Board',
-      note: 'Receipts cover the visitor economy as a whole. Attraction operators receive only part of this spending.',
-      points: [{ label: '2024', value: 29.78 }, { label: '2025', value: 32.76 }], sources: [singaporeTourism],
+      title: 'Mandai admissions and paid experiences', unit: 'SGD million', period: 'Years ended March 2025 and 2026',
+      scope: 'Mandai Wildlife Group, Singapore',
+      note: 'Group revenue includes tickets and paid add-ons. New attractions opened in the second period. The figures cannot show whether demand grew at an individual park.',
+      points: [{ label: 'Mar 2025', value: 134.5 }, { label: 'Mar 2026', value: 144 }],
+      sources: [
+        { title: 'Mandai yearbook · 2024/25, pp. 134–135', url: 'https://www.mandai.com/content/dam/mandai/about-mandai/yearbooks/Mandai_Wildlife_Group_Yearbook_2024_2025.pdf#page=68' },
+        { title: 'Mandai yearbook · 2025/26, pp. 152–153', url: 'https://www.mandai.com/content/dam/mandai/about-mandai/yearbooks/Mandai_Wildlife_Group_Yearbook_2025_2026.pdf#page=77' },
+      ],
     },
     competition: {
       title: 'Daily opening window at two attractions', unit: 'scheduled hours per day', period: 'Operator schedules checked December 2026',
@@ -245,11 +249,14 @@ export const pacificSignals = {
       sources: [{ title: 'Auckland Airport · FY2026 passenger movements in its NZX filing', url: 'https://www.nzx.com/announcements/478150' }],
     },
     spending: {
-      title: 'Annual consumer spending', unit: 'NZD billion', period: 'Rolling years ended December 2025 and June 2026',
-      scope: 'Auckland region, Economic Monitor consumer spending measure',
-      note: 'These twelve-month totals overlap by six months. They cover the whole region and include purchases by people who do not travel through the airport.',
-      points: [{ label: 'Dec 2025', value: 25.94 }, { label: 'Jun 2026', value: 26.08 }],
-      sources: [{ title: 'Auckland Economic Monitor 2026 · Consumer spending, page 20', url: 'https://www.aucklandeconomicmonitor.com/s/auckland-economic-monitor-2026-report.pdf#page=20' }],
+      title: 'Auckland regional retail sales', unit: 'NZD million', period: 'Years ended June 2025 and 2026',
+      scope: 'Auckland region, all retail industries, excluding GST',
+      note: 'Flow summed four rounded quarterly sales figures for each year at current prices. Regional totals cannot isolate city-centre grocery pickup orders.',
+      points: [
+        { label: 'Jun 2025', value: 10_788 + 12_356 + 11_280 + 11_105 },
+        { label: 'Jun 2026', value: 11_265 + 12_956 + 11_931 + 11_861 },
+      ],
+      sources: [{ title: 'Stats NZ · September 2026, table 7, Auckland (Excel)', url: 'https://www.stats.govt.nz/assets/Uploads/Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/retail-trade-survey-september-2026-quarter.xlsx' }],
     },
     competition: {
       title: 'Regulated grocers’ combined Auckland share', unit: '% of grocery sales', scaleMax: 100, period: '2024 and 2025 annual grocery reports',
