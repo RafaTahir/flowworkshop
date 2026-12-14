@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { drawNoteLines } from './pdfNote.ts';
+import { writeBusinessPage, type BusinessBrief } from './reportBusinessPage.ts';
 import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
@@ -539,6 +540,12 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     return new Uint8Array(doc.output('arraybuffer'));
   }
 
+  function businessPage(brief: BusinessBrief, position: number, count: number) {
+    const rendered = writeBusinessPage({ doc, ink, paper, fill, font, wrapped, beginPage }, brief, position, count);
+    if (rendered) y = paper.bottom;
+    return rendered;
+  }
+
   headers();
-  return { contents, section, heading, milestone, actionCard, paragraph, noteParagraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, milestone, actionCard, paragraph, noteParagraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, businessPage, finish };
 }

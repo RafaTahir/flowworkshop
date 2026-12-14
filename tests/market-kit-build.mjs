@@ -7,6 +7,8 @@ import { cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { marketRegionPath, marketRegions } from '../src/data/marketRegions.ts';
 import { marketSignals, pilotSources } from '../src/features/cities/marketSignals/index.ts';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
+import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
+import { cityHubPriorityEvidence } from '../src/features/cities/cityHubPresentation.ts';
 import { cityReportDownloads, cityDataSections, cityReportOrigin, cityReportShareLink } from '../src/features/cities/cityReportSections.ts';
 
 const read = path => readFile(new URL('../dist' + path, import.meta.url));
@@ -96,6 +98,24 @@ for (const { name, id } of releasedCities) {
         assert.ok(report.some(page => page.includes('/URI (' + source.url + ')')), source.url);
       }
       if (pair === 0) {
+        const sheet = book.getWorksheet('Industry priorities');
+        const priorities = cityHubContent[id].priorities;
+        assert.equal(priorities.length, 3, name);
+        for (const [i, priority] of priorities.entries()) {
+          const page = report.at(i - priorities.length - 1);
+          const start = i * 5 + 6;
+          for (const [row, { label, evidence }] of cityHubPriorityEvidence(priority).entries()) {
+            assert.equal(sheet.getCell('A' + (start + row)).text, priority.title);
+            assert.equal(sheet.getCell('B' + (start + row)).text, label);
+            assert.equal(sheet.getCell('C' + (start + row)).text, evidence.title);
+            for (const { url } of evidence.sources) {
+              assert.ok(sources.has(url), name + ' workbook ' + url);
+              const escaped = url.replace(/[()]/g, char => '\\' + char);
+              assert.ok(page.includes('/URI (' + escaped + ')'), name + ' ' + priority.id + ' ' + url);
+            }
+          }
+          assert.equal(sheet.getCell('D' + (start + 4)).text, priority.test);
+        }
         for (const [key, series] of [['Demand', 'demand'], ['Spending', 'spending'], ['Benchmark', 'competition']]) {
           const data = book.getWorksheet(key);
           for (const [i, point] of marketSignals[id][series].points.entries())

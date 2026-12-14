@@ -29,10 +29,11 @@ test('every globe city has a portable guide with local research and a 90-day pla
     } else {
       assert.ok(guide.industries.directory?.url);
       assert.equal(new URL(guide.industries.source.url).protocol, 'https:');
-      assert.deepEqual(guide.priorities.map(priority => priority.id), [id === 'new-york' ? 'finance' : 'digital-services', 'retail', 'food-service']);
     }
+    assert.deepEqual(guide.priorities.map(priority => priority.id), [id === 'new-york' ? 'finance' : 'digital-services', 'retail', 'food-service'], id);
     const allEvidence = [...guide.overview, ...guide.priorities.flatMap(priority => {
       assert.ok(priority.scope && priority.test);
+      for (const field of evidenceFields) assert.ok(priority[field].limit, id + ' ' + priority.id + ' ' + field);
       return evidenceFields.map(field => priority[field]);
     })];
     for (const item of allEvidence) {

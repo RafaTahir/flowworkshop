@@ -89,7 +89,7 @@ function atlas(pdf: PdfWriter, city: ReleasedCityId) {
     pdf.caption(table.caption);
     pdf.table(table.headers, table.rows);
     pdf.caption(source.credit);
-    pdf.links(source.links.map(({ label, url }) => ({ title: label, url })));
+    pdf.links(source.links.map(({ label, url }) => ({ title: label, url })), 'Sources', 'title');
   }
 }
 
@@ -98,52 +98,54 @@ function evidence(pdf: PdfWriter, city: ReleasedCityId) {
   const guide = cityHubContent[city];
   pdf.paragraph(guide.boundary);
   for (const { label, key } of marketTopics) {
-    pdf.heading(label);
+    pdf.heading(label, 42);
     for (const finding of market[key]) {
-      pdf.heading(finding.title);
+      pdf.heading(finding.title, 32);
       pdf.paragraph(finding.detail);
       pdf.caption(finding.period + ' · ' + finding.scope);
-      pdf.links(finding.sources);
+      pdf.links(finding.sources, false, 'title');
     }
   }
 
   if (guide.overview.length) {
-    pdf.heading('City guide evidence');
+    pdf.heading('City guide evidence', 42);
     for (const item of guide.overview) {
-      pdf.heading(item.title);
+      pdf.heading(item.title, 32);
       pdf.paragraph(item.reading);
       pdf.caption(item.period + ' · ' + item.scope);
       pdf.caption(item.limit);
-      pdf.links(item.sources);
-    }
-  }
-
-  if (guide.priorities.length) {
-    pdf.heading('Industry priorities');
-    for (const priority of guide.priorities) {
-      pdf.heading(priority.title);
-      pdf.caption(priority.scope);
-      for (const { label, evidence } of cityHubPriorityEvidence(priority)) {
-        pdf.heading(label + ' · ' + evidence.title);
-        pdf.paragraph(evidence.reading);
-        pdf.caption(evidence.period + ' · ' + evidence.scope);
-        pdf.caption(evidence.limit);
-        pdf.links(evidence.sources);
-      }
-      pdf.paragraph(priority.test);
+      pdf.links(item.sources, false, 'title');
     }
   }
 
   const { industries } = guide;
   if (industries.categories.length) {
-    pdf.heading(industries.heading);
+    pdf.heading(industries.heading, 48);
     pdf.caption(industries.classification);
     pdf.paragraph(industries.scope);
-    pdf.table(['Code', 'Industry'], industries.categories.map(({ code, name }) => [code ?? '', name]), [0.18, 0.82]);
+    if (industries.categories.some(({ code }) => code)) {
+      pdf.table(['Code', 'Industry'], industries.categories.map(({ code, name }) => [code ?? '', name]), [0.18, 0.82]);
+    } else {
+      pdf.table(['Industry'], industries.categories.map(({ name }) => [name]));
+    }
     pdf.links([industries.source, industries.directory].filter(link => link !== undefined).map(link => ({
       title: link.title,
       url: new URL(link.url, publicOrigin).href,
-    })));
+    })), 'Sources', 'title');
+  }
+  for (const [index, priority] of guide.priorities.entries()) {
+    const rows = cityHubPriorityEvidence(priority);
+    if (pdf.businessPage({ ...priority, rows }, index + 1, guide.priorities.length)) continue;
+    pdf.heading(priority.title, 35);
+    pdf.caption(priority.scope);
+    for (const { label, evidence } of rows) {
+      pdf.heading(label + ' · ' + evidence.title, 24);
+      pdf.paragraph(evidence.reading);
+      pdf.caption(evidence.period + ' · ' + evidence.scope);
+      pdf.caption(evidence.limit);
+      pdf.links(evidence.sources, false, 'title');
+    }
+    pdf.paragraph(priority.test);
   }
 }
 

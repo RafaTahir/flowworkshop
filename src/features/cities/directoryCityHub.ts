@@ -1,10 +1,32 @@
 import { CITY_BUSINESS } from '../../data/cityBusiness.ts';
 import type { GlobeCity, GlobeCityId } from '../../data/globeCities.ts';
 import type { CityHubContent, CityLaunchPilot } from './cityHubTypes.ts';
+import type { cityLaunchPilots } from './cityLaunchPilots.ts';
+import { aucklandPriorities } from './priorities/auckland.ts';
+import { capeTownPriorities } from './priorities/capeTown.ts';
+import { lagosPriorities } from './priorities/lagos.ts';
+import { mumbaiPriorities } from './priorities/mumbai.ts';
+import { nairobiPriorities } from './priorities/nairobi.ts';
+import { seoulPriorities } from './priorities/seoul.ts';
+import { shanghaiPriorities } from './priorities/shanghai.ts';
+import { tokyoPriorities } from './priorities/tokyo.ts';
+
+const localPriorities: Partial<Record<GlobeCityId, CityHubContent['priorities']>> = {
+  auckland: aucklandPriorities,
+  'cape-town': capeTownPriorities,
+  lagos: lagosPriorities,
+  mumbai: mumbaiPriorities,
+  nairobi: nairobiPriorities,
+  seoul: seoulPriorities,
+  shanghai: shanghaiPriorities,
+  tokyo: tokyoPriorities,
+} satisfies Record<keyof typeof cityLaunchPilots, CityHubContent['priorities']>;
 
 /** Present the existing city research on the same photographic guide and download. */
 export function directoryCityHub(city: GlobeCity & { id: GlobeCityId }, pilot: CityLaunchPilot): CityHubContent {
   const business = CITY_BUSINESS[city.id];
+  const priorities = localPriorities[city.id];
+  if (!priorities) throw new RangeError('Missing business opportunities for ' + city.id);
   return {
     id: city.id,
     name: city.name,
@@ -25,7 +47,7 @@ export function directoryCityHub(city: GlobeCity & { id: GlobeCityId }, pilot: C
       scope: 'Use these sectors to narrow your first customer interviews.',
       categories: city.industries.map(name => ({ name })),
     },
-    priorities: [],
+    priorities,
     research: {
       pilot,
       questions: city.launchChecklist,
