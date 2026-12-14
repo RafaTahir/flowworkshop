@@ -9,7 +9,7 @@ import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.t
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
-import { forumBenchmarks, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { explanationTallyFile, forumBenchmarks, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -761,6 +761,8 @@ function preferenceMarkup() {
     <p>Switch the order between conversations and ask about price separately.</p>
     <ul>${[false, true].map(first => '<li>' + linkMarkup({ ...comparisonCardFile(first),
       title: 'Volunteer card · ' + (first ? 'Calculation first' : 'Summary first') + ' (PDF)' }) + '</li>').join('')}</ul>
+    <p>Enter group totals in Excel to compare choices by display order. Leave out names and personal details.</p>
+    ${linkMarkup(explanationTallyFile())}
     ${linkMarkup(preferencesFile())}
     ${paragraphs([preferenceStudy.credit])}${linkList(preferenceSources)}</details>`;
 }
@@ -1043,6 +1045,14 @@ export function nycResearchHtml(): Plugin {
     });
   }
   for (const borough of pilotLocations) {
+    investingFiles.set(explanationTallyFile(borough).url, {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { explanationTallyWorkbook } = await import('../src/features/entry/explanationTallyWorkbook.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(explanationTallyWorkbook(borough));
+      },
+    });
     investingFiles.set(paidPilotExcel(borough).url, {
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       async render() {

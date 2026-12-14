@@ -1,5 +1,6 @@
 /** Open the NYC volunteer card in Chromium. Set FLOW_PDF_PYTHON to Python with pypdf. */
 import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -9,6 +10,25 @@ const sources = [8, 33].map(n => 'https://www.spglobal.com/spdji/en/documents/me
 const orders = ['summary-first', 'calculation-first'];
 const button = (area, name) => area.getByRole('button', { name, exact: true });
 const fit = area => area.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1);
+
+async function downloadTally(page, study, activate, scope, name) {
+  const link = study.getByRole('link', { name: 'Tally choices in Excel', exact: true });
+  const filename = 'flow-nyc-explanations-' + scope + '.xlsx';
+  assert.equal(await link.getAttribute('href'), '/nyc/investing/examples/' + filename);
+  const [file] = await Promise.all([page.waitForEvent('download'), activate(link)]);
+  assert.equal(file.suggestedFilename(), filename);
+  assert.equal(await file.failure(), null);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile(await file.path());
+  assert.equal(book.title, 'Flow · ' + name + ' · Investing research');
+  const sheet = book.getWorksheet('Tally');
+  assert.ok(sheet.getCell('B10').formula.includes('B6/B$9'));
+  assert.ok(sheet.getCell('C10').formula.includes('C7/C$9'));
+  for (const [index, order] of orders.entries()) {
+    const cell = sheet.getCell(index ? 'C13' : 'B13');
+    assert.equal(cell.hyperlink, 'https://flowworkshop.vercel.app/nyc/investing/examples/flow-screening-explanations-' + order + '.pdf');
+  }
+}
 
 function checkVersions(text, order) {
   assert.doesNotMatch(text, /\$5\b|subscription|start an interview/i);
@@ -65,6 +85,7 @@ try {
     await page.goto(origin + '/nyc/investing#fi-demand', { waitUntil: 'domcontentloaded' });
     const study = page.locator(js ? '.fi-preferences' : '.flow-preferences');
     await activate(study.locator(':scope > summary'));
+    await downloadTally(page, study, activate, 'citywide', 'New York City');
     if (js) {
       const open = button(study, 'Show both explanations');
       const dialog = page.getByRole('dialog', { name: 'Two explanations of one result', exact: true });
@@ -93,6 +114,10 @@ try {
       assert.ok(await open.evaluate(el => el === document.activeElement));
       assert.equal(await storage(), before);
       assert.equal(await page.evaluate(() => !!window.usedMic), false);
+      await page.goto(origin + '/nyc/muslim-markets?borough=queens&layer=affiliation', { waitUntil: 'domcontentloaded' });
+      await activate(page.getByRole('link', { name: 'Open the investing guide', exact: true }));
+      await activate(study.locator(':scope > summary'));
+      await downloadTally(page, study, activate, 'queens', 'Queens');
     } else {
       for (const order of orders) await download(page, study.locator('a[download$="' + order + '.pdf"]'), activate, order);
     }
@@ -100,5 +125,5 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log('NYC volunteer card passed on 320px touch, desktop keyboard and native PDF links.');
+  console.log('NYC volunteer cards and scoped Excel tallies passed on 320px touch, desktop keyboard and native downloads.');
 } finally { await browser.close(); }
