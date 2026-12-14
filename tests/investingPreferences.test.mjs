@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { investingPreferencesPdf } from '../src/features/entry/investingPreferencesPdf.ts';
+import { comparisonCardFile, comparisonCards, volunteerComparison } from '../src/features/entry/screeningExample.ts';
+import { comparisonCardPdf } from '../src/features/entry/screeningExamplePdf.ts';
 import { preferencesFile } from '../src/features/entry/investingBenchmarks.ts';
 import { investingResearchText } from '../src/features/entry/investingResearchData.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
@@ -8,6 +10,20 @@ import {
   preferenceSources, preferenceStudy, productPreferences, topicShares,
 } from '../src/features/nyc/halalInvestingInterest.ts';
 import { screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
+
+test('volunteers see the same fictional result in either order with no price prompt', () => {
+  assert.deepEqual(comparisonCards(true), comparisonCards().reverse());
+  assert.doesNotMatch(comparisonCards().join(' '), /\$5\b|monthly|subscribe/i);
+  assert.match(volunteerComparison.calculation, /32\.5%.*30%.*32%/);
+  assert.doesNotMatch(volunteerComparison.plain, /%/);
+  for (const calculationFirst of [false, true]) {
+    const file = comparisonCardFile(calculationFirst);
+    assert.equal(file.url, '/nyc/investing/examples/' + file.download);
+    const pdf = Buffer.from(comparisonCardPdf(calculationFirst)).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1);
+    assert.deepEqual([...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(match => match[1]), volunteerComparison.sources.map(s => s.url));
+  }
+});
 
 test('the full research includes rounded New York shares and two independent sitewide questions', () => {
   const research = investingResearchText();

@@ -21,7 +21,7 @@ import {
   investingResearchText, investingReview, nycInvestingTakeaway, screeningMethodEvidence,
 } from '../src/features/entry/investingResearchData.ts';
 import {
-  formatScreeningExample, getScreeningExample, screeningCharts, screeningExampleDownloadPath, screeningExamplePdfPath,
+  comparisonCardFile, formatScreeningExample, getScreeningExample, screeningCharts, screeningExampleDownloadPath, screeningExamplePdfPath,
   screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
@@ -747,6 +747,9 @@ function preferenceMarkup() {
     ${paragraphs([preferenceStudy.rounding, preferenceStudy.scope])}
     ${productPreferences.map(group => table(group.title, group.points, group.total)).join('')}
     ${paragraphs([preferenceStudy.method, preferenceStudy.caution, preferenceStudy.test])}
+    <p>Switch the order between conversations and ask about price separately.</p>
+    <ul>${[false, true].map(first => '<li>' + linkMarkup({ ...comparisonCardFile(first),
+      title: 'Volunteer card · ' + (first ? 'Calculation first' : 'Summary first') + ' (PDF)' }) + '</li>').join('')}</ul>
     ${linkMarkup(preferencesFile())}
     ${paragraphs([preferenceStudy.credit])}${linkList(preferenceSources)}</details>`;
 }
@@ -1019,6 +1022,15 @@ export function nycResearchHtml(): Plugin {
   }
   const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
   const investingFiles = new Map<string, { contentType: string; render: () => Promise<Uint8Array> }>();
+  for (const calculationFirst of [false, true]) {
+    investingFiles.set(comparisonCardFile(calculationFirst).url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { comparisonCardPdf } = await import('../src/features/entry/screeningExamplePdf.ts');
+        return comparisonCardPdf(calculationFirst);
+      },
+    });
+  }
   for (const borough of pilotLocations) {
     investingFiles.set(paidPilotExcel(borough).url, {
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

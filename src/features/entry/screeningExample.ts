@@ -112,6 +112,28 @@ const sharedExample = {
   sources: backgroundSources,
 } as const;
 
+export const volunteerComparison = {
+  title: 'Two explanations of one result',
+  intro: 'Example Company, its figures and its previous screening result are fictional.',
+  prompt: 'Which explanation would you use first, if either? What led you to that choice?',
+  outcome: 'Example Company fails this debt check.',
+  plain: 'Its debt is too high compared with its average stock market value, even with the allowance for a company that passed the last review.',
+  calculation: '$' + ruleChange.debtBillions + ' billion in debt divided by $' + ruleChange.averageEquityBillions + ' billion in 36-month average equity market value is ' + ruleChangeDebtShare + '%. The rule requires less than ' + ruleChange.updatedThreshold + '%. The result also exceeds the ' + ruleChangeBufferLimit + '% upper limit for a company that passed the last review.',
+  review: sharedExample.status,
+  scope: 'This is one part of the S&P Shariah screening process. Business activity and cash still need separate checks.',
+  sources: ruleChangeSources.slice(1),
+} as const;
+
+export function comparisonCards(calculationFirst = false) {
+  const { plain, calculation } = volunteerComparison;
+  return calculationFirst ? [calculation, plain] : [plain, calculation];
+}
+
+export function comparisonCardFile(calculationFirst = false) {
+  const filename = 'flow-screening-explanations-' + (calculationFirst ? 'calculation' : 'summary') + '-first.pdf';
+  return { title: 'Download both versions (PDF)', url: '/nyc/investing/examples/' + filename, download: filename };
+}
+
 const views = {
   report: {
     heading: 'Example screening report',

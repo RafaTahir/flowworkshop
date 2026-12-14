@@ -12,6 +12,7 @@ import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
+import { comparisonCardFile, comparisonCards, volunteerComparison } from './screeningExample';
 import { dividendPurification } from './dividendPurification';
 import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
@@ -73,6 +74,41 @@ function PreferenceTable({ title, points, total }: {
   </table>;
 }
 
+function VolunteerPreview() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [reversed, setReversed] = useState(false);
+  const file = comparisonCardFile(reversed);
+  const example = volunteerComparison;
+  return <>
+    <button type="button" className="fe-button fe-ink" aria-haspopup="dialog" onClick={() => {
+      dialog.current?.showModal();
+      dialog.current?.scrollTo(0, 0);
+    }}>Show both explanations</button>
+    <dialog className="fi-volunteer" aria-labelledby="fi-volunteer-heading" ref={dialog}>
+      <header>
+        <h3 id="fi-volunteer-heading">{example.title}</h3>
+        <button className="fe-button" type="button" onClick={() => dialog.current?.close()}>Close</button>
+      </header>
+      <p>{example.intro}</p>
+      <div className="fi-volunteer-pair" aria-live="polite" aria-atomic="true">
+        {comparisonCards(reversed).map((body, i) => <section key={i}>
+          <h4>Version {i ? 'B' : 'A'}</h4>
+          <strong>{example.outcome}</strong>
+          <p>{body}</p>
+          <small>{example.review}</small>
+        </section>)}
+      </div>
+      <p className="fi-volunteer-question">{example.prompt}</p>
+      <p>{example.scope}</p>
+      <div className="fi-volunteer-tools">
+        <button className="fe-button" type="button" onClick={() => setReversed(value => !value)}>Switch order</button>
+        <a className="fe-button fe-ink" href={file.url} download={file.download}><Download size={16} aria-hidden="true"/>{file.title}</a>
+      </div>
+      <Sources sources={example.sources}/>
+    </dialog>
+  </>;
+}
+
 function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
   const pdf = preferencesFile(borough);
   return <details className="fi-preferences">
@@ -97,9 +133,13 @@ function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
     <div className="fi-preference-notes">
       <p>{preferenceStudy.caution}</p>
       <p><strong>Try this in {borough === 'bronx' ? 'the Bronx' : boroughGeography.find(row => row.id === borough)?.name ?? 'New York City'}</strong> {preferenceStudy.test}</p>
-      <a className="fe-button fe-ink" href={pdf.url} download={pdf.download}>
-        <Download size={16} aria-hidden="true" /> {pdf.title}
-      </a>
+      <p>Switch the order between conversations. Ask about price separately. Flow saves no answers here.</p>
+      <div className="fi-preference-actions">
+        <VolunteerPreview/>
+        <a className="fe-button" href={pdf.url} download={pdf.download}>
+          <Download size={16} aria-hidden="true" /> {pdf.title}
+        </a>
+      </div>
       <p>{preferenceStudy.credit}</p>
       <Sources sources={preferenceSources} />
     </div>

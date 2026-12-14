@@ -237,9 +237,27 @@
 .fi-preference-table .fi-revenue > span { background: #ebece2; }
 .fi-preference-notes { padding: 0 clamp(1rem, 2vw, 1.6rem) 1rem; font-size: .94rem; overflow-wrap: anywhere; }
 .fi-preference-notes p + p, .fi-preference-notes .fe-button { margin-block-start: .9rem; }
-.fi-preference-notes .fe-button + p { margin-top: 1rem; font-size: .85rem; color: var(--fi-muted); }
+.fi-preference-actions + p { font-size: .85rem; color: var(--fi-muted); }
 .fi-preference-notes strong { display: block; margin-bottom: .2rem; }
 .fi-preference-notes .fe-button { max-width: 100%; white-space: normal; }
+.fi-volunteer { width: min(49rem, calc(100vw - 24px)); padding: clamp(.85rem, 3vw, 1.7rem); max-height: calc(100svh - 28px); margin: auto; background: var(--fi-panel); color: var(--fi-ink); border: 0; border-radius: 1rem; overscroll-behavior: contain; }
+.fi-volunteer::backdrop { background: #081713e8; }
+.fi-volunteer header, .fi-volunteer-tools { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.fi-volunteer header { margin-bottom: .75rem; }
+.fi-volunteer header h3 { margin: 0; font: 400 clamp(1.4rem, 4vw, 2rem)/1.13 Georgia, serif; letter-spacing: -.04em; }
+.fi-volunteer .fe-button { margin-top: 0; }
+.fi-volunteer-tools { flex-wrap: wrap; margin: 1rem 0; }
+.fi-volunteer-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .8rem; margin: 1rem 0; }
+.fi-volunteer-pair section { padding: 1rem; background: var(--fi-tint); border-radius: .65rem; display: flex; flex-direction: column; gap: .55rem; }
+.fi-volunteer-pair h4 { margin: 0; font-size: .85rem; color: var(--fi-link); }
+.fi-volunteer-pair p { margin: 0; }
+.fi-volunteer-pair small { margin-top: auto; color: var(--fi-muted); }
+.fi-volunteer .fi-volunteer-question { font-size: 1.12rem; font-weight: 650; }
+.fi-preference-actions { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: .6rem; }
+.fi-preference-actions > .fe-button { margin-top: 0; }
+@media (max-width: 520px) {
+  .fi-preference-actions > .fe-button, .fi-volunteer-tools .fe-button { width: 100%; }
+}
 .fi-benchmark-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .fi-benchmark-pair > section { --tone: var(--fi-link); display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); padding-bottom: .65rem; border: 1px solid var(--fi-border); border-top: 4px solid var(--tone); border-radius: .7rem; background: var(--fi-panel); }
 .fi-benchmark-pair > section + section { --tone: #875d24; }
