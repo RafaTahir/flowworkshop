@@ -700,6 +700,15 @@ export const pacificEuropeEvidence = {
   berlin: {
     demand: [
       {
+        title: 'Friedrichshain-Kreuzberg recorded 2,031,232 overnight stays',
+        detail: 'District nights rose 1.0% while Berlin’s total fell 2.7% over the same period. Test a hotel referral near the walk. A guest can contribute several nights, and bookings for tours are unknown.',
+        scope: 'Friedrichshain-Kreuzberg district and Berlin city-state · Reporting accommodation',
+        period: 'January–June 2026 compared with January–June 2025',
+        sources: [
+          { title: 'visitBerlin · District accommodation totals, June 2026', url: 'https://about.visitberlin.de/sites/default/files/MAM/asset/2026-09/Bezirke%20Juni%202026.pdf' },
+        ],
+      },
+      {
         title: 'Retail turnover grew 3.8% after inflation',
         detail: 'Berlin retail sales rose 3.8% in real terms compared with 2024, according to the regional statistical office.',
         scope: 'Berlin city-state, annual retail turnover survey',

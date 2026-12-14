@@ -3,6 +3,7 @@ import test from 'node:test';
 import { cityHubDownload, cityHubMarkup } from '../scripts/city-hub-html.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
+import { cityMarketEvidence } from '../src/features/cities/evidence/index.ts';
 import { cityLaunchPilots } from '../src/features/cities/cityLaunchPilots.ts';
 import { marketNumber, marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
@@ -210,6 +211,16 @@ test('East Asian gift and skincare offers preserve pack size, channel and the ma
   assert.match(shanghai.demand.note, /300,000–400,000/);
   assert.ok(shanghai.demand.sources.some(s => s.url.endsWith('#page=27')));
   assert.deepEqual(tokyo.competition.points.map(p => p.value), [3240, 4472]);
+  assert.deepEqual(tokyo.demand.points.map(p => p.value), [7.421, 6.667]);
+  assert.deepEqual(tokyo.spending.points.map(p => p.value), [990.066, 986.064]);
+  assert.equal(tokyo.demand.insight.display, '-10.2%');
+  assert.equal(tokyo.spending.insight.display, '-0.4%');
+  for (const series of [tokyo.demand, tokyo.spending]) {
+    assert.equal(series.insight.label, 'Q1 2026 vs Q1 2025');
+    assert.deepEqual(series.points.map(row => row.label), ['Q1 2025', 'Q1 2026']);
+    assert.match(series.period, /^January–March 2025 and 2026/);
+    assert.deepEqual(series.sources.map(item => item.url.split('/').at(-1)), ['20251015_04_02#page=1', '20261125_04_05#page=1']);
+  }
   assert.match(tokyo.competition.unit, /12-piece/);
   assert.match(tokyo.competition.note, /4,212.*4,472/);
   for (const market of [tokyo, shanghai]) {
@@ -251,6 +262,25 @@ test('Paris and Singapore state party size, residency and ticket inclusions alon
   assert.match(singapore.competition.scope, /Non-resident adult.*including GST/);
   assert.match(singapore.competition.note, /two conservatories.*shuttle/);
   assert.deepEqual(cityPilotMeasures.singapore.setup, ['30-minute walk', '60-minute walk']);
+});
+
+test('Berlin separates the provisional city mix, district trend and historical visitor spending', () => {
+  const { demand, spending, opportunity } = marketSignals.berlin;
+  assert.deepEqual(demand.points.map(row => row.value), [14589791, 9662882]);
+  assert.equal(demand.points.reduce((sum, row) => sum + row.value, 0), 24252673);
+  assert.equal(demand.insight.display, '39.8%');
+  assert.match(demand.period, /January–October 2026.*Provisional/);
+  assert.match(demand.note, /same months in 2025.*5\.2%.*Day visits and tour bookings/);
+  assert.ok(demand.sources[0].url.endsWith('SB_G04-02-00_2026m10_BE.pdf#page=5'));
+  const district = cityMarketEvidence.berlin.demand[0];
+  assert.match(district.title, /Friedrichshain-Kreuzberg.*2,031,232/);
+  assert.match(district.detail, /1\.0%.*fell 2\.7%/);
+  assert.match(district.period, /January–June 2026.*January–June 2025/);
+  assert.equal(spending.period, '2023');
+  assert.match(opportunity.test, /hotel.*90-minute.*three-hour.*paid bookings.*guide hour/);
+  const guide = cityHubDownload('berlin');
+  for (const text of [demand.period, demand.sources[0].url, district.title, district.sources[0].url, opportunity.test])
+    assert.ok(guide.includes(text), text);
 });
 
 test('Berlin and Bangkok compare public tickets and keep prices tied to the right tours', () => {

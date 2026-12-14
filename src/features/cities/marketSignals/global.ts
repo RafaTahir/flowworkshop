@@ -15,14 +15,10 @@ const shanghai2025 = {
   title: 'Shanghai Municipal Statistics Bureau · 2025 statistical communiqué',
   url: 'https://tjj.sh.gov.cn/tjgb/20260330/e0772941e8e041eaaad2df850b44ef98.html',
 };
-const tokyo2024 = {
-  title: 'Tokyo Metropolitan Government · 2024 tourism survey, tables 3 and 4',
-  url: 'https://www.metro.tokyo.lg.jp/documents/d/tosei/20251015_04_01#page=3',
-};
-const tokyo2025 = {
-  title: 'Tokyo Metropolitan Government · 2025 tourism survey, tables 3 and 4',
-  url: 'https://www.sangyo-rodo.metro.tokyo.lg.jp/documents/d/sangyo-rodo/2026-11-24-144403-104#page=3',
-};
+const tokyoQuarters = [
+  { title: 'Tokyo Metropolitan Government · Q1 2025 visitor survey', url: 'https://www.metro.tokyo.lg.jp/documents/d/tosei/20251015_04_02#page=1' },
+  { title: 'Tokyo Metropolitan Government · Q1 2026 visitor survey', url: 'https://www.metro.tokyo.lg.jp/documents/d/tosei/20261125_04_05#page=1' },
+];
 
 const castella = {
   title: 'Isetan · CONGALI Bunmeido, 12 castella',
@@ -365,20 +361,20 @@ export const globalSignals = {
     demand: {
       title: 'International visitor trips to Tokyo',
       unit: 'million trips',
-      period: 'Calendar years 2024 and 2025',
+      period: 'January–March 2025 and 2026',
       scope: 'Tokyo Metropolis, visitors residing outside Japan',
-      note: 'These are survey-based metropolitan trip estimates. They include different reasons for visiting. Measure footfall separately at Shinjuku Station.',
-      points: [{ label: '2024', value: 24.786 }, { label: '2025', value: 28.654 }],
-      sources: [tokyo2024, tokyo2025],
+      note: 'The surveys estimate trips, including repeat visits. Count shoppers at the Shinjuku counter separately to see how many encounter the offer.',
+      points: [{ label: 'Q1 2025', value: 7.421 }, { label: 'Q1 2026', value: 6.667 }],
+      sources: tokyoQuarters,
     },
     spending: {
       title: 'International visitor spending in Tokyo',
       unit: 'JPY billion',
-      period: 'Calendar years 2024 and 2025, current prices',
+      period: 'January–March 2025 and 2026, current prices',
       scope: 'Spending within Tokyo Metropolis by visitors residing outside Japan',
-      note: 'The Tokyo survey estimates visitor spending across shopping and other categories such as accommodation and transport. This is metropolitan spending with no store-level breakdown.',
-      points: [{ label: '2024', value: 3962.487 }, { label: '2025', value: 4553.389 }],
-      sources: [tokyo2024, tokyo2025],
+      note: 'Spending was nearly flat even as trips fell. These estimates include accommodation and transport. Measure both purchases per 100 shoppers approached and average order value at the gift counter.',
+      points: [{ label: 'Q1 2025', value: 990.066 }, { label: 'Q1 2026', value: 986.064 }],
+      sources: tokyoQuarters,
     },
     competition: {
       title: 'Shinjuku confectionery gift boxes',

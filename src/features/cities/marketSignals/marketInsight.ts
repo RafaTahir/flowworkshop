@@ -33,7 +33,7 @@ const demand: Record<ReleasedCityId, Reading> = {
   dubai: change('2025', '2024'),
   shanghai: change('2025', '2024'),
   seoul: change('Jan–Sep 2026', 'Jan–Sep 2025'),
-  tokyo: change('2025', '2024'),
+  tokyo: change('Q1 2026', 'Q1 2025'),
 };
 
 const spending: Record<ReleasedCityId, Reading> = {
@@ -60,7 +60,7 @@ const spending: Record<ReleasedCityId, Reading> = {
   dubai: change('2025', '2024', '2025 vs 2024 · Arrivals sales'),
   shanghai: change('2025', '2024'),
   seoul: change('Jan–Sep 2026', 'Jan–Sep 2025'),
-  tokyo: change('2025', '2024'),
+  tokyo: change('Q1 2026', 'Q1 2025'),
 };
 
 const percent = { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;

@@ -609,14 +609,14 @@ export const westSignals = {
     demand: {
       title: 'Berlin overnight stays by guest origin',
       unit: 'overnight stays',
-      period: '2025',
-      scope: 'Reporting accommodation in the Berlin city-state',
-      note: 'Official accommodation counts track nights. Multiple nights from the same guest are counted and day visitors are outside the survey.',
+      period: 'January–October 2026 · Provisional',
+      scope: 'Berlin city-state · Reporting accommodation and campsites',
+      note: 'Compared with the same months in 2025, domestic nights held steady and international nights fell 5.2%. Guests can stay multiple nights. Day visits and tour bookings are outside this count.',
       points: [
-        { label: 'Guests from Germany', value: 17_341_084 },
-        { label: 'Guests from abroad', value: 12_102_207 },
+        { label: 'Guests from Germany', value: 14_589_791 },
+        { label: 'Guests from abroad', value: 9_662_882 },
       ],
-      sources: [{ title: 'Berlin-Brandenburg Statistics Office, Berlin tourism 2020–2025', url: 'https://www.statistik-berlin-brandenburg.de/tourismus-berlin/' }],
+      sources: [{ title: 'Berlin-Brandenburg Statistics Office · October 2026, table 2', url: 'https://download.statistik-berlin-brandenburg.de/b7784a90d7ba8a54/da24eb42bfc3/SB_G04-02-00_2026m10_BE.pdf#page=5' }],
     },
     spending: {
       title: 'Berlin private visitor spending by trip type',
@@ -669,8 +669,8 @@ export const westSignals = {
       },
     ],
     opportunity: {
-      hypothesis: 'Day visitors around the East Side Gallery may prefer a short Kreuzberg tasting walk with a fixed finish and clear transit directions.',
-      test: 'Offer a 90-minute walk and a three-hour walk. Keep the price, guide, tastings and booking channel the same. Compare visits that lead to bookings and contribution per guide hour.',
+      hypothesis: 'A shorter Kreuzberg food walk may fit hotel guests’ schedules better.',
+      test: 'At one hotel, alternate links to a 90-minute or three-hour walk. Hold price, guide and tastings fixed. Compare paid bookings per 100 visits and contribution per guide hour.',
     },
   },
 } satisfies Partial<Record<ReleasedCityId, MarketSignals>>;
