@@ -27,7 +27,7 @@ export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
     pdf.caption('Cellular-only internet · 2025 ACS · ' + local.share.toFixed(1) + '% of households (90% margin ±' + local.margin.toFixed(1) + ' percentage points).');
     pdf.caption(bankAccessSummary(borough) + ' Both estimates cover all households, regardless of faith.');
     pdf.paragraph(bankAccessNotes.test);
-    pdf.links([local.source, cellularSource, bankAccessReport], false, 'title');
+    pdf.links([local.source, ...(local.filing ? [local.filing] : []), cellularSource, bankAccessReport], false, 'title');
   } else {
     pdf.paragraph('Would New Yorkers pay $5 a month for Shariah stock screening reports and alerts? Use these findings to identify potential partners and test the offer locally.');
     pdf.caption(bankAccessSummary() + ' This estimate covers all households, regardless of faith.');

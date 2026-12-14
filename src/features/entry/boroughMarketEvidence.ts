@@ -3,13 +3,14 @@ import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { getNYCAtlasBrief, NYC_SOURCES } from '../nyc/index.ts';
 import { queensMuseumWorkshop } from '../nyc/queensMuseumWorkshop.ts';
-import { statenIslandInvestHalal } from '../nyc/statenIslandInvestHalal.ts';
+import { statenIslandAdviserFiling, statenIslandInvestHalal } from '../nyc/statenIslandInvestHalal.ts';
 
 type Observation = {
   period: string;
   finding: string;
   check: string;
   source: { title: string; url: string };
+  filing?: { title: string; url: string };
 };
 
 const observations: Record<AtlasBoroughId, Observation> = {
@@ -38,10 +39,11 @@ const observations: Record<AtlasBoroughId, Observation> = {
     source: queensMuseumWorkshop.source,
   },
   'staten-island': {
-    period: 'October 28, 2019',
-    finding: 'Hajdari Group named InvestHalal in its Staten Island branch announcement. Current availability and local customer numbers are unknown.',
+    period: 'October 2019 · March 2026',
+    finding: 'Hajdari Group advertised InvestHalal in 2019. A 2026 filing lists its Staten Island office. The filing gives no InvestHalal customer count or confirmation of current service.',
     check: 'When would volunteers want a person to review a stock screen with them?',
     source: { title: 'Hajdari Group · Branch announcement', url: statenIslandInvestHalal.sources[0].url },
+    filing: statenIslandAdviserFiling,
   },
 };
 

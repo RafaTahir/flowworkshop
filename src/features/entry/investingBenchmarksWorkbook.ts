@@ -307,7 +307,10 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       [profile.name, { text: nycIndexProfile.source.title, hyperlink: nycIndexProfile.source.url }],
       ...bankingExperience.sources.map(source => [bankSurvey.name, { text: source.title, hyperlink: source.url }]),
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
-      ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
+      ...boroughMarketEvidence.flatMap(({ name, source, filing }) => [
+        [name, { text: source.title, hyperlink: source.url }],
+        ...(filing ? [[name, { text: filing.title, hyperlink: filing.url }]] : []),
+      ]),
       ...preferenceSources.map(source => ['NY topics and Product preferences', { text: source.title, hyperlink: source.url }]),
     ],
   };

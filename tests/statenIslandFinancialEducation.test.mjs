@@ -8,12 +8,26 @@ import { investingComparisonText, investingDemandNote, investingResearchText } f
 import { boroughLayerNote, formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { formatNYCAtlasBrief, getNYCAtlasBrief } from '../src/features/nyc/index.ts';
 import { moneySmartSource, statenIslandFinancialEducation } from '../src/features/nyc/statenIslandFinancialEducation.ts';
-import { statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
+import { statenIslandAdviserFiling, statenIslandInvestHalal } from '../src/features/nyc/statenIslandInvestHalal.ts';
 import { formatActionPlan } from '../src/features/entry/actionPlan.ts';
+import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
+import { screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
+
+test('the two-page borough report links the historical announcement and the dated office filing', () => {
+  const pdf = Buffer.from(investingMarketBriefPdf(screeningPilotPath('staten-island'))).toString('latin1');
+  const pages = pdf.match(/\/Type \/Page\b[\s\S]*?endobj/g);
+  assert.equal(pages.length, 2);
+  for (const source of [statenIslandInvestHalal.sources[0], statenIslandAdviserFiling]) {
+    assert.ok(pages[0].includes('/URI (' + source.url + ')'), source.title);
+  }
+});
 
 test('the Staten Island adviser precedent is dated and sourced independently of current product pricing and event counts', async () => {
   const { title, period, finding, sources, question } = statenIslandInvestHalal;
   assert.match(period, /2019/);
+  assert.match(period, /March 20, 2026/);
+  assert.match(finding, /457 accounts.*whole firm.*no InvestHalal breakdown/);
+  assert.ok(sources.some(link => link.url.includes('/ADV/289331/')));
   assert.match(finding, /Current availability, fees and the number of local customers remain unverified/);
   const plan = buildBoroughInvestingPlan('staten-island');
   const row = plan.findings.find(item => item.title === title);
@@ -30,7 +44,7 @@ test('the Staten Island adviser precedent is dated and sourced independently of 
     for (const text of downloads) {
       assert.ok(text.includes(finding) && text.includes(source.url), source.title);
     }
-    assert.ok(catalog.find(entry => entry.url === source.url)?.citations.some(citation => citation.catalog === 'investing research'));
+    assert.ok(catalog.find(entry => entry.url === source.url.split('#')[0])?.citations.some(citation => citation.catalog === 'investing research'), source.title);
     assert.ok(!investingComparisonText('all').includes(source.url));
     assert.ok(!formatBoroughBrief('queens', 'finance').includes(source.url));
   }

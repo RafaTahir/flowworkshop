@@ -23,7 +23,8 @@ test('boroughs link to local plans and dated evidence, with household shares and
   assert.equal(sheet.conditionalFormattings[0].rules[0].cfvo[1].value, 1);
   assert.deepEqual(report.sheets[0].editableColumns, [6]);
   const links = workbook.getWorksheet('Sources').getColumn(2).values;
-  for (const source of [cellularSource, NYC_SOURCES.acsPrecision, ...boroughMarketEvidence.map(item => item.source)]) {
+  for (const source of [cellularSource, NYC_SOURCES.acsPrecision,
+    ...boroughMarketEvidence.flatMap(item => item.filing ? [item.source, item.filing] : [item.source])]) {
     assert.ok(links.some(link => link?.text === source.title && link.hyperlink === source.url), source.title);
   }
   const householdFigures = {

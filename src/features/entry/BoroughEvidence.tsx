@@ -19,7 +19,9 @@ export function BoroughSnapshot({ borough }: { borough: AtlasBoroughId }) {
     <div>
       <p className="fe-overline">{row.name} · {row.period}</p>
       <h2 id="borough-snapshot-title">{row.check}</h2>
-      <p>{row.finding} <a href={row.source.url} aria-label={'Source · ' + row.source.title} target="_blank" rel="noreferrer">Source</a></p>
+      <p>{row.finding} <a href={row.source.url} aria-label={'Source · ' + row.source.title} target="_blank" rel="noreferrer">{row.filing ? 'Branch announcement' : 'Source'}</a>
+        {row.filing && <> · <a href={row.filing.url} target="_blank" rel="noreferrer">SEC filing</a></>}
+      </p>
       <p>{bankAccessSummary(borough)} <a href={bankAccessReport.url} target="_blank" rel="noreferrer">NYC household data</a></p>
     </div>
     <div className="fe-borough-files">

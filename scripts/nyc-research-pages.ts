@@ -582,7 +582,7 @@ function boroughSnapshotMarkup(path: string) {
   if (!row) return '';
   return `<section>
     <h2>${escapeHtml(row.check)}</h2>
-    <p>${escapeHtml(row.period)} · ${escapeHtml(row.finding)} ${linkMarkup(row.source)}</p>
+    <p>${escapeHtml(row.period)} · ${escapeHtml(row.finding)} ${linkMarkup(row.source)}${row.filing ? ' · ' + linkMarkup(row.filing) : ''}</p>
     <p>${escapeHtml(bankAccessSummary(row.id))} ${linkMarkup({ title: 'NYC household data', url: bankAccessReport.url })}</p>
     ${linkList([{ ...marketBriefFile(row.id), title: row.name + ' brief (PDF)' }, { ...marketEvidenceFile, title: 'Compare all five (Excel)' }])}
   </section>`;
