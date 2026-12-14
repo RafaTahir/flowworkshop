@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
-import { compareSavedCities } from '../features/commerce/comparisonLinks';
+import { globeComparisonPath } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
 import type { GlobeHandle } from './GlobeScene';
@@ -136,7 +136,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           aria-label={'Saved cities (' + shortlist.length + ')'} title="Saved cities">
           <Bookmark size={16} fill="currentColor" aria-hidden="true"/><span>Saved</span>{shortlist.length}
         </a>}
-        <a href={compareSavedCities(shortlist) ?? '/pricing'}>Compare cities</a>
+        <a href={globeComparisonPath(shortlist)}>Compare cities</a>
         <a className="gl-pricing" href="/pricing#plans">Pricing</a>
       </nav>
     </header>

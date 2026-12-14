@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../data/cityReleases';
 import { spokenShortlist } from '../features/entry/shortlistSelection';
@@ -24,7 +24,7 @@ function CityPicker({ ids, saved, onChoose, close }: Props & { close: () => void
   const included = saved.filter(isReleasedCity);
   const others = all.filter(id => !saved.includes(id));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = modal.current;
     dialog?.showModal();
     return () => dialog?.close();
@@ -50,12 +50,13 @@ function CityPicker({ ids, saved, onChoose, close }: Props & { close: () => void
     </section>;
   }
 
-  return <dialog className="dc-dialog" aria-labelledby="dc-title" ref={modal} onClose={event => {
-    if (!event.currentTarget.open) close();
+  return <dialog className="dc-dialog" aria-labelledby="dc-title" ref={modal} onCancel={event => {
+    event.preventDefault();
+    close();
   }}>
     <header>
       <h2 id="dc-title">Choose up to four cities</h2>
-      <button type="button" aria-label="Cancel city selection" onClick={() => modal.current?.close()}><X size={20}/></button>
+      <button type="button" aria-label="Cancel city selection" onClick={close}><X size={20}/></button>
     </header>
     <div className="dc-scroll">
       <p>Tap a city again to leave it out of this comparison. It stays in Saved work.</p>
@@ -77,7 +78,7 @@ function CityPicker({ ids, saved, onChoose, close }: Props & { close: () => void
         <button type="button" disabled={speaking || !picked.length} onClick={() => { setPicked([]); setNotice(''); }}>Clear selection</button>
         <button type="button" className="dc-primary" disabled={speaking || !picked.length} onClick={() => {
           onChoose(picked);
-          modal.current?.close();
+          close();
         }}>{additions ? 'Save and compare' : 'Compare'} ({picked.length})</button>
       </div>
     </footer>

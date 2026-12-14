@@ -25,16 +25,29 @@ export function readGuideShortlist(storage: LocalStorageAccess | undefined) {
   return view(record(storage));
 }
 
-// Apply an explicit save/remove intent to the latest list, retaining other tabs' additions and unknown IDs.
 export function setGuideCity(storage: LocalStorageAccess | undefined, id: ReleasedCityId, saved: boolean, before?: ReleasedCityId): GuideShortlist {
+  return updateCities(storage, [id], saved, before);
+}
+
+export function saveGuideCities(storage: LocalStorageAccess | undefined, ids: readonly ReleasedCityId[]): GuideShortlist {
+  return updateCities(storage, ids, true);
+}
+
+// Validate the full selection before changing the latest list. Each action makes at most one write.
+function updateCities(storage: LocalStorageAccess | undefined, ids: readonly ReleasedCityId[], saved: boolean, before?: ReleasedCityId): GuideShortlist {
   const current = record(storage);
-  if (!storage || !current.entries) return view(current);
-  if (!isReleasedCity(id)) return { ...view(current), issue: 'Choose an available city.' };
-  if (current.entries.includes(id) === saved) return view(current);
-  const entries = current.entries.filter(entry => entry !== id);
+  const original = current.entries;
+  if (!storage || !original) return view(current);
+  const pending = new Set<string>();
+  for (const id of ids) {
+    if (!isReleasedCity(id)) return { ...view(current), issue: 'Choose an available city.' };
+    if (original.includes(id) !== saved) pending.add(id);
+  }
+  if (!pending.size) return view(current);
+  const entries = saved ? [...original] : original.filter(entry => !pending.has(entry));
   if (saved) {
     const index = before ? entries.indexOf(before) : -1;
-    entries.splice(index < 0 ? entries.length : index, 0, id);
+    entries.splice(index < 0 ? entries.length : index, 0, ...pending);
   }
   let next: string;
   try { next = encodeShortlistEntries(entries); }

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { cityHubGuide } from '../src/features/cities/cityHubPresentation.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
-import { compareFromGuide, compareSavedCities, guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
+import { compareFromGuide, compareSavedCities, globeComparisonPath, guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
 import { comparisonTopics } from '../src/features/commerce/comparisonResearch.ts';
 
 test('saved pairs retain both choices and a single saved city opens the city picker', () => {
@@ -13,6 +13,8 @@ test('saved pairs retain both choices and a single saved city opens the city pic
   assert.equal(compareSavedCities(['nairobi']), '/pricing?city=nairobi&topic=demand#choose-city');
   assert.equal(compareSavedCities(['tokyo', 'nairobi']), '/pricing?city=tokyo&compare=nairobi');
   assert.equal(compareSavedCities(['berlin', 'dubai', 'london']), null);
+  assert.equal(globeComparisonPath(['berlin', 'dubai', 'london']), '/pricing?city=berlin&topic=demand&list=saved#choose-city');
+  assert.equal(globeComparisonPath([]), '/pricing');
 });
 
 test('each city guide connects all six comparison topics to a real heading or disclosure', () => {

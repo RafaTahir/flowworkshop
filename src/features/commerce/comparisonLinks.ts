@@ -24,3 +24,11 @@ export function compareSavedCities(ids: readonly ReleasedCityId[]) {
   if (ids.length === 2) return marketWorkbookPricingPath({ first: ids[0], second: ids[1] });
   return null;
 }
+
+export function globeComparisonPath(ids: readonly ReleasedCityId[]) {
+  if (ids.length > 2) {
+    const params = new URLSearchParams({ city: ids[0], topic: 'demand', list: 'saved' });
+    return marketWorkbookOffer.path + '?' + params + '#choose-city';
+  }
+  return compareSavedCities(ids) ?? marketWorkbookOffer.path;
+}

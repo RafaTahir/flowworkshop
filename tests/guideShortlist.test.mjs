@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { useGuideShortlist } from '../src/hooks/useGuideShortlist.ts';
 import { CITY_SHORTLIST_KEY, createShortlistSession } from '../src/lib/citySessions.ts';
-import { readGuideShortlist, setGuideCity } from '../src/lib/guideShortlist.ts';
+import { readGuideShortlist, saveGuideCities, setGuideCity } from '../src/lib/guideShortlist.ts';
 
 function store(raw = null) {
   return {
@@ -14,6 +14,51 @@ function store(raw = null) {
     setItem(key, value) { assert.equal(key, CITY_SHORTLIST_KEY); this.writes++; this.raw = value; },
   };
 }
+
+test('saving a comparison appends only missing guides to the latest list in a single write', () => {
+  const storage = store('["future","london"]');
+  assert.deepEqual(readGuideShortlist(storage).ids, ['london']);
+  storage.raw = '["future","london","tokyo"]';
+  const ids = ['london', 'tokyo', 'paris', 'dubai'];
+  assert.deepEqual(saveGuideCities(storage, ['paris', 'tokyo', 'dubai', 'paris']), { ids, issue: '' });
+  assert.equal(storage.writes, 1);
+  assert.deepEqual(JSON.parse(storage.raw), ['future', ...ids]);
+  for (const selection of [[], ['dubai', 'paris'], ['paris', 'paris']]) {
+    assert.deepEqual(saveGuideCities(storage, selection), { ids, issue: '' });
+  }
+  assert.equal(storage.writes, 1);
+  assert.deepEqual(saveGuideCities(storage, ['berlin', 'london']).ids, [...ids, 'berlin']);
+  assert.equal(storage.writes, 2);
+});
+
+test('a comparison cannot be partially saved on invalid input, quota, conflicting writes or either list limit', () => {
+  const pair = ['london', 'tokyo'];
+  const almostFull = JSON.stringify(['x'.repeat(1024 * 1024 - 14)]);
+  for (const raw of ['["paris"]', '["paris",false]', JSON.stringify(Array(9999).fill('future')), almostFull]) {
+    const storage = store(raw);
+    const result = saveGuideCities(storage, raw === '["paris"]' ? ['london', 'unknown'] : pair);
+    assert.ok(result.issue);
+    assert.equal(storage.writes, 0);
+    assert.equal(storage.raw, raw);
+  }
+  const quota = store();
+  quota.setItem = (key, value) => {
+    quota.writes++;
+    quota.attempt = [key, JSON.parse(value)];
+    throw Error('quota');
+  };
+  assert.ok(saveGuideCities(quota, pair).issue);
+  assert.equal(quota.writes, 1);
+  assert.deepEqual(quota.attempt, [CITY_SHORTLIST_KEY, pair]);
+  assert.equal(quota.raw, null);
+  const racing = store();
+  let reads = 0;
+  racing.getItem = () => ++reads === 2 ? (racing.raw = '["sydney"]') : racing.raw;
+  const conflict = saveGuideCities(racing, pair);
+  assert.match(conflict.issue, /changed/);
+  assert.deepEqual(conflict.ids, ['sydney']);
+  assert.equal(racing.writes, 0);
+});
 
 test('the two city views share entry and byte limits without truncating a usable original', () => {
   const limit = 1024 * 1024;
@@ -68,7 +113,8 @@ test('undo restores the former position and keeps later additions from other tab
 
 test('static city guides render without a browser or any saved state', () => {
   function Guide() {
-    const { ids, issue } = useGuideShortlist();
+    const { ids, issue, saveMany } = useGuideShortlist();
+    assert.equal(typeof saveMany, 'function');
     return createElement('span', null, issue || ids.join(','));
   }
   assert.equal(renderToStaticMarkup(createElement(Guide)), '<span></span>');

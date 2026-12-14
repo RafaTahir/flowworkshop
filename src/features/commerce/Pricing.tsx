@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, ListFilter, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Bookmark, ChevronDown, Check, ListFilter, X } from 'lucide-react';
+import { useGuideShortlist } from '../../hooks/useGuideShortlist';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
 import ResearchComparisonView from './ResearchComparisonView';
 import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
@@ -15,10 +16,14 @@ const cities = new Map(releasedCities.map(city => [city.id, city]));
 const regions = [...new Set(releasedCities.map(city => city.region))];
 const sheets = ['Weighted decision scorecard', 'Market evidence with source links', 'Pilot budget and break-even calculator', '90-day plan for both cities'];
 
-function pairFromAddress(): Pair {
+function pairFromAddress(saved: readonly ReleasedCityId[]): Pair {
   const params = new URLSearchParams(location.search);
   const incoming = params.get('city') ?? '';
   const first = isReleasedCity(incoming) ? incoming : 'new-york';
+  if (params.get('list') === 'saved' && !params.has('compare') && !params.has('session_id') && !params.has('checkout')) {
+    const second = saved.find(id => id !== first);
+    if (second) return { first, second };
+  }
   return readMarketWorkbookPair(first, params.get('compare')) ?? { first, second: first === 'london' ? 'new-york' : 'london' };
 }
 
@@ -47,9 +52,13 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   const [feedback, setFeedback] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [showRegions, setShowRegions] = useState(false);
-  const [similarOnly, setSimilarOnly] = useState(false);
+  const { ids: saved } = useGuideShortlist();
+  const savedChoices = saved.filter(city => city !== excluded).map(city => cities.get(city)!);
+  const [filter, setFilter] = useState<'all' | 'related' | 'saved'>(() =>
+    !id && new URLSearchParams(location.search).get('list') === 'saved' && savedChoices.length ? 'saved' : 'all');
   const related = relatedMarkets(excluded, topic);
-  const shortlist = similarOnly && related ? related : null;
+  const shortlist = filter === 'saved' ? { label: 'Saved cities', options: savedChoices }
+    : filter === 'related' ? related : null;
   const groups = shortlist
     ? [{ title: shortlist.label, options: shortlist.options }]
     : regions.map(region => ({ title: region, options: releasedCities.filter(city => city.region === region) }));
@@ -61,15 +70,15 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   }, []);
   function jumpTo(index: number) {
     setShowRegions(false);
-    setSimilarOnly(false);
+    setFilter('all');
     requestAnimationFrame(() => {
       const target = dialog.current?.querySelectorAll('h3')[index];
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: 'start' });
     });
   }
-  function toggleRelated() {
-    setSimilarOnly(!similarOnly);
+  function showList(next: typeof filter) {
+    setFilter(next);
     setFeedback('');
     setShowRegions(false);
     dialog.current?.querySelector('.picker-cities')?.scrollTo(0, 0);
@@ -78,6 +87,13 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
     return !!match && match !== excluded && isReleasedCity(match)
       && (!shortlist || shortlist.options.some(city => city.id === match));
   }
+  useEffect(() => {
+    // If another tab removed the focused option, keep the keyboard inside this picker.
+    const node = dialog.current;
+    if (node?.open && !node.contains(document.activeElement)) {
+      node.querySelector<HTMLButtonElement>('.picker-related button, .picker-jump')?.focus();
+    }
+  }, [saved]);
   function suggestion(text: string) {
     const match = spokenGlobeCity(text, releasedCities);
     return availableCity(match) ? cities.get(match)!.name : null;
@@ -119,16 +135,25 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
         <div id="picker-regions" role="group" aria-label="Jump to region" hidden={!showRegions}>
           {regions.map((region, index) => <button key={region} type="button" onClick={() => jumpTo(index)}>{region}</button>)}
         </div>
-        {!speaking && !showRegions && related && <div className="picker-related">
-          <button type="button" aria-controls="picker-options" onClick={toggleRelated}>
-            {shortlist ? <ArrowLeft size={16} aria-hidden="true"/> : <ListFilter size={16} aria-hidden="true"/>}
-            {shortlist ? 'All cities' : related.label + ' only · ' + related.options.length}
-          </button>
-          {shortlist && <span aria-live="polite">{shortlist.options.length} other cities</span>}
+        {!speaking && !showRegions && (shortlist || related || !!savedChoices.length) && <div className="picker-related">
+          {shortlist ? <>
+            <button type="button" aria-controls="picker-options" onClick={() => showList('all')}>
+              <ArrowLeft size={16} aria-hidden="true"/>All cities
+            </button>
+            <span aria-live="polite">{shortlist.options.length === 1 ? '1 other city' : shortlist.options.length + ' other cities'}</span>
+          </> : <>
+            {related && <button type="button" aria-controls="picker-options" onClick={() => showList('related')}>
+              <ListFilter size={16} aria-hidden="true"/>{related.label + ' only · ' + related.options.length}
+            </button>}
+            {!!savedChoices.length && <button type="button" aria-controls="picker-options" onClick={() => showList('saved')}>
+              <Bookmark size={15} aria-hidden="true"/>Saved ({savedChoices.length})
+            </button>}
+          </>}
         </div>}
         {!speaking && feedback && <p role="status">{feedback}</p>}
       </header>
       <div className="picker-cities" id="picker-options">
+        {filter === 'saved' && !savedChoices.length && <p role="status">No other saved cities. Choose All cities to see the full list.</p>}
         {groups.map(({ title, options }, index) => <section key={title} aria-labelledby={'picker-region-' + index}>
           <h3 tabIndex={-1} id={'picker-region-' + index}>{title}</h3><div className="city-choices">{options.map(city => {
           const preview = cityComparisonPreview(city.id, topic);
@@ -249,8 +274,31 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
   </div>;
 }
 
+function SaveCities({ pair }: { pair: Pair }) {
+  const { ids, issue, saveMany } = useGuideShortlist();
+  const missing = [pair.first, pair.second].filter(id => !ids.includes(id));
+  const savedLink = useRef<HTMLAnchorElement>(null);
+  const saving = useRef(false);
+  useEffect(() => {
+    if (!saving.current) return;
+    saving.current = false;
+    if (!missing.length && document.activeElement === document.body) savedLink.current?.focus({ preventScroll: true });
+  }, [ids, missing.length]);
+  return <div className="pair-save">
+    {!!missing.length && <button type="button" onClick={() => {
+      saving.current = true;
+      saveMany([pair.first, pair.second]);
+    }}>
+      <Bookmark size={16} aria-hidden="true"/>{missing.length === 2 ? 'Save both cities' : 'Save ' + cities.get(missing[0])!.name}
+    </button>}
+    {!!ids.length && <a ref={savedLink} href="/#/saved">Saved cities ({ids.length})<ArrowRight size={15} aria-hidden="true"/></a>}
+    <span role="status">{issue || (!missing.length && <><Check size={16} aria-hidden="true"/>Both saved</>)}</span>
+  </div>;
+}
+
 export default function Pricing() {
-  const [pair, setPair] = useState(pairFromAddress);
+  const { ids: saved } = useGuideShortlist();
+  const [pair, setPair] = useState(() => pairFromAddress(saved));
   const [picker, setPicker] = useState<Picker>(initialPicker);
   const [params, setParams] = useState(() => new URLSearchParams(location.search));
   const session = params.get('session_id');
@@ -279,17 +327,18 @@ export default function Pricing() {
     target?.focus({ preventScroll: true });
   }, [cancelled, session]);
   useEffect(() => {
-    function restore() { setPair(pairFromAddress()); setParams(new URLSearchParams(location.search)); setPicker(initialPicker()); }
+    function restore() { setPair(pairFromAddress(saved)); setParams(new URLSearchParams(location.search)); setPicker(initialPicker()); }
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, []);
+  }, [saved]);
   function finishPicker(id?: ReleasedCityId) {
     if (!picker) return;
     if (id) selectPair({ ...pair, [picker === 'fromGuide' ? 'second' : picker]: id });
     setPicker(null);
     if (picker === 'fromGuide') {
       // The guide opened a fresh page, so there is no local trigger to restore.
-      if (!id) history.replaceState(null, '', location.pathname + location.search);
+      if (!id && params.get('list') === 'saved') selectPair(pair);
+      else if (!id) history.replaceState(null, '', location.pathname + location.search);
       requestAnimationFrame(() => {
         const target = document.querySelector<HTMLElement>(id ? '#preview-title' : '.photo-pair button:last-child');
         target?.focus({ preventScroll: true });
@@ -309,6 +358,7 @@ export default function Pricing() {
         </div>
         <div className="pair-picker" id="city-pair" tabIndex={-1}><div className="pair-heading"><h2>Your city pair</h2><span>Tap a city to change it</span></div>
           <div className="photo-pair"><CityCard id={pair.first} onChoose={() => setPicker('first')} /><CityCard id={pair.second} onChoose={() => setPicker('second')} /></div>
+          <SaveCities key={pair.first + ':' + pair.second} pair={pair}/>
         </div>
       </section>
       <ResearchComparisonView pair={pair} topic={topic} onTopic={selectTopic} />

@@ -31,6 +31,14 @@ h1,h2,h3 { font-family:var(--serif); font-weight:400; }
 .pair-heading h2 { font-family:inherit; font-size:1rem; font-weight:650; }
 .pair-heading span, .small { color:#4a6055; font-size:.83rem; line-height:1.5; }
 .photo-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.pair-save { display:flex; align-items:center; justify-content:space-between; gap:0 10px; flex-wrap:wrap; margin-top:4px; color:#245941; font-size:.9rem; }
+.pair-save :is(a, button, span:not(:empty)) { display:inline-flex; align-items:center; gap:6px; min-height:44px; }
+.pair-save button { padding:0; border:none; color:inherit; background:none; font-weight:650; }
+.pair-save button:hover { text-decoration:underline; text-underline-offset:.2em; }
+.pair-save span { order:-1; font-size:.86rem; }
+.pair-save span:empty { display:none; }
+.pair-save span:not(:has(svg)):not(:empty) { color:#7c4512; width:100%; }
+@media(max-width:440px){ .pair-save { font-size:.84rem; } .picker .picker-related button { font-size:.84rem; gap:4px; } }
 .city-photo { padding:0; border:0; min-width:0; position:relative; isolation:isolate; display:flex; align-items:flex-end; min-height:230px; height:clamp(230px,23vw,332px); overflow:hidden; text-align:left; color:white; background:#18382f; }
 .city-photo:first-child { border-radius:20px 5px 5px 20px; }
 .city-photo:last-child { border-radius:5px 20px 20px 5px; }

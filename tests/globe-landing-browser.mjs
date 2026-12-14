@@ -142,6 +142,19 @@ try {
     await link(page, 'Saved cities (2)').tap();
     await link(page, 'Open Paris guide').waitFor();
     await link(page, 'Open Tokyo guide').waitFor();
+    await page.goto(base + cityHubPath('dubai'));
+    await button(page, 'Save Dubai to Saved work').tap();
+    await page.locator('.city-save [aria-pressed=true]').waitFor();
+    await page.goto(base);
+    await link(page, 'Saved cities (3)').waitFor();
+    await compare.tap();
+    const dialog = page.getByRole('dialog', { name: 'Choose a city' });
+    await dialog.getByRole('heading', { name: 'Saved cities', exact: true }).waitFor();
+    assert.equal(await dialog.locator('.city-choices button').count(), 2);
+    await button(dialog, 'Dubai').tap();
+    await page.waitForURL(base + '/pricing?city=paris&compare=dubai&topic=demand');
+    await button(page, 'Change Paris').waitFor();
+    await button(page, 'Change Dubai').waitFor();
     console.log('320px Canvas, regional filtering, directory, Back focus, imagery, pricing and saved-city shortcuts passed.');
   } finally { await mobile.close(); }
 

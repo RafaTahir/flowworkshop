@@ -129,7 +129,9 @@ export default function SavedCityDownloads({ ids }: Props) {
       setOpen(true);
       modal.current?.showModal();
     }}><Download size={16} aria-hidden="true"/>Download</button>
-    <dialog ref={modal} className="fe-files" aria-labelledby="fe-files-title" onClose={() => setOpen(false)}>
+    <dialog ref={modal} className="fe-files" aria-labelledby="fe-files-title" onClose={event => {
+      if (!event.currentTarget.open) setOpen(false);
+    }}>
       <header>
         <h2 id="fe-files-title">Your shortlist</h2>
         <button type="button" aria-label="Close downloads" onClick={() => modal.current?.close()}><X size={20} aria-hidden="true"/></button>

@@ -50,6 +50,13 @@ try {
     await modal.waitFor({ state: 'hidden' });
     assert.deepEqual(await displayed(), saved.slice(0, 4));
     assert.deepEqual(await read(page), saved);
+    for (let i = 0; i < 3; i++) {
+      await activate(choose);
+      await modal.waitFor();
+      await page.keyboard.press('Escape');
+      await modal.waitFor({ state: 'hidden' });
+      assert.ok(await choose.evaluate(el => document.activeElement === el));
+    }
     await activate(choose);
     await activate(button(modal, 'Say city names'));
     await activate(button(modal, 'Finish speaking'));
