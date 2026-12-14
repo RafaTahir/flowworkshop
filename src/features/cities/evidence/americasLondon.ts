@@ -359,6 +359,15 @@ export const americasLondonEvidence = {
   "sao-paulo": {
     demand: [
       {
+        title: "Visitors and residents spent differently at The Town",
+        detail: "Average event-related spending reached BRL 962.24 for out-of-town visitors and BRL 830.44 for residents. The Carnival survey covers spending across the city, so keep the two events separate.",
+        scope: "The Town festival at Autódromo de Interlagos, São Paulo",
+        period: "September 2023",
+        sources: [
+          { title: "São Paulo municipality and SPTuris · The Town attendee survey", url: "https://prefeitura.sp.gov.br/w/noticia/the-town-90-5-do-publico-diz-que-volta-ao-festival-em-2025-1" },
+        ],
+      },
+      {
         title: "Three districts concentrate 52.1% of technology services jobs",
         detail: "The city counted 221,352 formal technology services jobs. Itaim Bibi, Santo Amaro and Jardim Paulista together accounted for 52.1%, giving a business supplier three places to start interviews.",
         scope: "São Paulo municipality. The Observatory uses its definition of technology services.",

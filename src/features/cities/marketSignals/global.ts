@@ -53,7 +53,7 @@ const mumbaiAnnual2024 = {
 };
 const mumbaiInvestor2024 = {
   title: 'The Phoenix Mills · May 2024 investor presentation, Phoenix Marketcity Mumbai',
-  url: 'https://www.thephoenixmills.com/InvestorFiles/93872e6c-fa3f-4b68-beee-dd47421b5489.pdf#page=51',
+  url: 'https://nsearchives.nseindia.com/corporate/PHOENIXLTD_18052024164522_PMLUpdatedInvestorpresentation18052024.pdf#page=51',
 };
 const mumbaiInvestor2026 = {
   title: 'The Phoenix Mills · April 2026 NSE filing, Phoenix Marketcity Mumbai',
@@ -75,19 +75,18 @@ export const globalSignals = {
       ],
     },
     spending: {
-      title: 'Lagos household spending by food category',
-      unit: 'NGN billion',
-      period: '2019 historical baseline, current prices at the time',
-      scope: 'Lagos State household survey, selected food categories',
-      note: 'The bars compare four reported categories within one survey period. Use this state-level baseline for category context and check current Victoria Island prices in person.',
+      title: 'What households spent on food each month',
+      unit: 'NGN per household per month',
+      period: '2022–23 survey, prices at the time',
+      scope: '2,492 households across four local government areas in Lagos State',
+      note: 'The middle half of households spent NGN 15,000 to 30,000 on all food. Price a single pickup basket at today’s Oniru stores before choosing a fee.',
       points: [
-        { label: 'Food away from home', value: 827.218 },
-        { label: 'Roots, tubers and plantain', value: 175.796 },
-        { label: 'Vegetables', value: 163.458 },
-        { label: 'Baked and processed foods', value: 157.405 },
+        { label: '25th percentile', value: 15000 },
+        { label: 'Median', value: 25000 },
+        { label: '75th percentile', value: 30000 },
       ],
       sources: [
-        { title: 'Nigeria National Bureau of Statistics · 2019 household consumption, Lagos food table', url: 'https://www.nigerianstat.gov.ng/pdfuploads/Consumption%20Expenditure%20Pattern%20in%20Nigeria%202019.pdf#page=120' },
+        { title: 'Wright et al. · PLOS ONE, household spending, table 3', url: 'https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0316814&type=printable#page=7' },
       ],
     },
     competition: {
@@ -111,14 +110,19 @@ export const globalSignals = {
   nairobi: {
     focus: 'Grocery pickup in Westlands',
     demand: {
-      title: 'Where Nairobi households bought fresh fruit',
-      unit: '% of surveyed fruit-buying households', scaleMax: 100,
-      period: 'July 2015 historical survey',
-      scope: 'Nairobi City County, citywide survey of 1,434 households',
-      note: 'Fruit buyers could name several usual outlets. These selected responses show which channels to revisit when testing a Westlands pickup point today.',
-      points: [{ label: 'Small shops', value: 39.4 }, { label: 'Street traders', value: 26.2 }, { label: 'Kiosks', value: 23.5 }, { label: 'Formal markets', value: 21.4 }, { label: 'Supermarkets', value: 8.6 }],
+      title: 'Where nine Westlands residents bought food',
+      unit: 'People out of 9', scaleMax: 9,
+      period: 'August 2023 to January 2024',
+      scope: 'Westlands participants in a study of three Nairobi neighbourhoods',
+      note: 'Each person could name several sources. These counts from a small, deliberately selected group suggest where to test pickup. They cannot establish market share.',
+      points: [
+        { label: 'Supermarkets and hypermarkets', value: 8 },
+        { label: 'Tabletop vendors and stalls', value: 5 },
+        { label: 'Online delivery', value: 3 },
+        { label: 'Wet markets', value: 2 },
+      ],
       sources: [
-        { title: 'University of Nairobi and Hungry Cities Partnership · Household food purchases, table 9', url: 'https://hungrycities.net/wp-content/uploads/2018/07/HCP11.pdf#page=40' },
+        { title: 'Journal of Urban Health · Beyond Proximity, figure 2', url: 'https://link.springer.com/article/10.1007/s11524-026-01149-0#Fig2' },
       ],
     },
     spending: {

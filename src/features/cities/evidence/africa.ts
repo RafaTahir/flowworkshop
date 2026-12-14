@@ -10,6 +10,10 @@ const capeSurvey = { title: 'City of Cape Town · Q4 2025 economic report, touri
 export const africaEvidence = {
   lagos: {
     demand: [
+      finding('Which foods to include in an Oniru basket',
+        'Across Lagos State, households spent NGN 175.8 billion on roots, tubers and plantain and NGN 163.5 billion on vegetables. Use these older category totals to pick ingredients for a fresh price check.',
+        'Lagos State, annual totals across households', '2019 household expenditure survey',
+        { title: 'Nigeria National Bureau of Statistics · Lagos food table', url: 'https://www.nigerianstat.gov.ng/pdfuploads/Consumption%20Expenditure%20Pattern%20in%20Nigeria%202019.pdf#page=120' }),
       finding('More than 9 million Blue Line passenger journeys',
         'LAMATA reports more than 9 million passenger journeys on over 70,000 rail services in the first three years of the Mile 2–Marina corridor. Observe station-exit traffic at the precise time and place you plan to sell.',
         'Lagos Rail Mass Transit, Blue Line Mile 2–Marina corridor', 'September 2023 to September 2026',
@@ -54,6 +58,14 @@ export const africaEvidence = {
   },
   nairobi: {
     demand: [
+      finding('Open-air markets and nearby shops both matter for produce',
+        'In a small survey of lower-income households, 36% reported formal open-air markets and 33% nearby kiosks or shops as sources of fruit and vegetables. Westlands was outside the study. Check both channels locally.',
+        'Embakasi, Kasarani, Makadara and Roysambu, excluding informal settlements', 'November 2023',
+        { title: 'Busara and TechnoServe · NutriSave, produce sources, page 51', url: 'https://www.technoserve.org/wp-content/uploads/2025/04/TechnoServe_NutriSave_DraftReport2-BUSARA-2023-Long-version.pptx.pdf#page=51' }),
+      finding('A citywide baseline for fresh fruit purchases',
+        'Of surveyed fruit buyers, 39.4% cited small shops, 26.2% street traders and 8.6% supermarkets. People could name multiple outlets. The newer Westlands interviews covered all food and a much smaller group.',
+        'Nairobi City County, survey of 1,434 households', 'July 2015',
+        { title: 'University of Nairobi and Hungry Cities Partnership · Household food purchases, table 9', url: 'https://hungrycities.net/wp-content/uploads/2018/07/HCP11.pdf#page=40' }),
       finding('Nairobi–Embakasi rail recorded 77,645 passenger journeys in September',
         'The monthly rail series reported 77,645 passenger journeys on the Nairobi–Embakasi line in September, compared with 67,242 in August. Use the counts as a corridor footfall proxy and observe the precise station or handoff point.',
         'Nairobi–Embakasi metre-gauge rail corridor, passenger counts', 'August and September 2026, provisional',
