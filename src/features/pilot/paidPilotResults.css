@@ -49,6 +49,15 @@
 .pp-alternates { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; }
 .pp-alternates .fe-small-link { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; }
 .pp-table td small { margin-top: .25rem; font-size: .85rem; color: var(--fe-muted); }
+.pp-value { margin-top: 1.5rem; border-top: 3px solid var(--fe-ink); padding-top: 1rem; }
+.pp-value h3 { margin: 0 0 .6rem; font-size: 1.42rem; line-height: 1.2; }
+.pp-value p { color: var(--fe-muted); font-size: .95rem; }
+.pp-value .pp-table { margin-block: 1rem; }
+.pp-value .pp-table tbody tr:last-child { background: #123b31; color: #fffefa; }
+.pp-value .pp-table tbody tr:last-child th { color: #dceba5; }
+.pp-value .pp-table tbody tr:last-child td { border-color: transparent; }
+.pp-value .pp-rate { background: #ebe5d5; }
+.pp-value .pp-rate span { background: #996929; }
 .pp-page .fe-disclosure ul { padding-left: 1.25rem; margin: .6rem 0 0; list-style: disc; }
 .pp-renewal-rehearsal { padding: .8rem; margin-block: .8rem; border: 1px solid var(--fe-line); border-radius: .4rem; }
 .pp-renewal-rehearsal dl { margin-block: .75rem; }

@@ -105,6 +105,9 @@ test('editable pilot workbooks retain actual counts, zero, missing values and li
   assert.equal(rates.B8.v, 0.8);
   assert.equal(rates.C6.v, 'Undefined');
   assert.equal(rates.C7.v, 'Unknown');
+  assert.deepEqual([rates.B9.v, rates.B10.v, rates.B11.v], [40, 20, -40]);
+  assert.deepEqual([rates.C9.v, rates.C10.v, rates.C11.v], ['Unknown', 'Unknown', 'Unknown']);
+  for (const row of [9, 10, 11]) assert.equal(rates['B' + row].z, rates.B7.z);
 
   const privateBook = await capture('private.xlsx', () => downloadPrivatePilotWorkbook('private.txt', privatePilots));
   const pilot = privateBook.Sheets['Calculated measures'];
@@ -115,7 +118,7 @@ test('editable pilot workbooks retain actual counts, zero, missing values and li
   assert.equal(privateBook.Sheets['Cohort inputs'].B7.v, 0.12);
   assert.equal(privateBook.Sheets['Cohort inputs'].B7.z, '0.0%');
 
-  for (const [file, end, metrics] of [[comparison, 13, 3], [privateBook, 17, 6]]) {
+  for (const [file, end, metrics] of [[comparison, 13, 6], [privateBook, 17, 6]]) {
     const inputs = file.Sheets['Cohort inputs'];
     const results = file.Sheets['Calculated measures'];
     assert.equal(inputs['!autofilter'].ref, 'A5:C' + end);

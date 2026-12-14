@@ -11,6 +11,7 @@ import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/An
 import { numericTileValue } from '../voice/spokenValues';
 import { paidPilotCollectionNote, paidPilotExcel, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf } from './paidPilotGuide';
 import { PaidPilotTerms } from './PaidPilotTerms';
+import { hasPrice, paidPilotValue, paidValueKeys, paidValueLabels, paidValueNote, paidValueTitle, showPaidValue } from './paidPilotValue';
 import { PilotLocationPicker } from './PilotLocationPicker';
 import { openPaidPilotSession, savePaidPilotSession } from './paidPilotSession';
 import {
@@ -78,6 +79,35 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
         {paidPilotArms.map(arm => <td key={arm}>{detail.read(results[arm]) ?? 'Unknown'}</td>)}
       </tr>)}</tbody>
   </table>;
+}
+
+function SubscriptionValue({ results }: { results: PaidPilotResults }) {
+  if (!hasPrice(results)) return null;
+  const values = paidPilotArms.map(arm => paidPilotValue(results[arm]));
+  const needsReview = values.some(value => value.first === 'Check inputs');
+  const peak = Math.max(0, ...values.flatMap(({ first, second }) =>
+    [first, second].map(value => typeof value === 'number' ? value : 0)));
+  return <section className="pp-value">
+    <h3 id="pp-value-title">{paidValueTitle}</h3>
+    <p id="pp-value-note">{paidValueNote}</p>
+    <table className="pp-table" aria-labelledby="pp-value-title" aria-describedby="pp-value-note">
+      <thead><tr><th scope="col">Estimate</th>{paidPilotArms.map(arm => <th scope="col" key={arm}>Cohort {arm}</th>)}</tr></thead>
+      <tbody>{paidValueKeys.map(key => <tr key={key}>
+        <th scope="row">{paidValueLabels[key]}</th>
+        {values.map((row, i) => {
+          const value = row[key];
+          return <td key={i}>
+            {typeof value === 'number' ? <strong>{showPaidValue(value)}</strong> : value}
+            {key !== 'afterSpend' && typeof value === 'number' && peak > 0 &&
+              <span className="pp-rate" aria-hidden="true"><span style={{ width: 100 * value / peak + '%' }}/></span>}
+          </td>;
+        })}
+      </tr>)}</tbody>
+    </table>
+    {needsReview && <p className="pp-error">Check the price and payment counts. A paid subscription needs a positive price. Large totals may exceed the workbook limit.</p>}
+    {values.some((v, i) => results[paidPilotArms[i]].price !== undefined && v.afterSpend === 'Unknown') &&
+      <p>To see a total, record first payments, renewals and acquisition spend for that cohort. Leave unobserved amounts blank.</p>}
+  </section>;
 }
 
 export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId }) {
@@ -234,6 +264,14 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
     selectMeasure(next.arm, measures.findIndex(item => item.id === next.metric));
     requestAnimationFrame(() => document.getElementById(amountId(next.field))?.focus());
   }
+  function enterPrice(nextArm: PaidPilotArm) {
+    if (!saveMeasure(false)) return;
+    selectMeasure(nextArm, measureIndex);
+    requestAnimationFrame(() => {
+      if (details.current) details.current.open = true;
+      document.getElementById(amountId('price'))?.focus();
+    });
+  }
   function saveDetail(change: Partial<PaidPilotCohort>) {
     const next = { ...cohort, ...change };
     const issue = paidPilotProblem(next);
@@ -342,6 +380,16 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
       {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results, undefined, borough)}/>}
       <p className="pp-feedback" role="status">{message}</p>
       <CohortComparison results={session.results}/>
+      <SubscriptionValue results={session.results}/>
+      {paidPilotArms.map(key => {
+        const item = session.results[key];
+        if (item.paid === undefined && item.renewed === undefined) return null;
+        const invalidPrice = item.price === 0 && ((item.paid ?? 0) > 0 || (item.renewed ?? 0) > 0);
+        if (!invalidPrice && item.price !== undefined) return null;
+        return <button type="button" className="fe-small-link pp-view" key={key} onClick={() => enterPrice(key)}>
+          {invalidPrice ? 'Check' : 'Add'} Cohort {key} price to estimate subscription value <ArrowRight size={16} aria-hidden="true"/>
+        </button>;
+      })}
       <details className="fe-disclosure"><summary>How the measures are calculated</summary>
         <ul>{paidPilotMethods.map(method => <li key={method}>{method}</li>)}</ul>
         <p>{paidPilotPaymentNote} <a href={paidPilotPaymentSource.url} target="_blank" rel="noopener noreferrer">{paidPilotPaymentSource.title}</a></p>

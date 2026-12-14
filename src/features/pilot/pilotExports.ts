@@ -1,8 +1,7 @@
 import { downloadReportPdf, reportPdfFilename, type TextReport } from '../../lib/textReportPdf.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { freeAlertFollowUp } from '../nyc/halalSh.ts';
-import { collectionLocation } from './screeningPilotRoute.ts';
-import { formatPaidPilotResults, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
+import type { PaidPilotResults } from './paidPilotResults.ts';
 import { metricText, pilotExport, pilotMetrics, type PilotValues } from './pilotMath.ts';
 import { screeningFieldCardFor } from './screeningFieldCards.ts';
 import {
@@ -41,20 +40,12 @@ export function downloadScreeningPdf(filename: string, tally: ScreeningTally, bo
   return downloadReportPdf(filename, screeningTallyReport(tally, borough));
 }
 
-export function downloadPaidPilotPdf(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {
-  const cohortB = paidPilotMetrics(results.B);
-  return downloadReportPdf(filename, {
-    title: 'NYC paid pilot cohort comparison',
-    subtitle: collectionLocation(borough),
-    lines: formatPaidPilotResults(results, undefined, borough).split('\n').slice(2),
-    headings: ['Reading so far', 'Cohort A', 'Cohort B', 'Calculation methods'],
-    table: {
-      title: 'Cohort comparison',
-      columns: ['Measure', 'Cohort A', 'Cohort B'],
-      rows: paidPilotMetrics(results.A).map((metric, index) => [metric.name, metric.value, cohortB[index].value]),
-      widths: [0.44, 0.28, 0.28],
-    },
-  });
+export async function downloadPaidPilotPdf(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {
+  const [{ paidPilotReportPdf }, { downloadFile }] = await Promise.all([
+    import('./paidPilotReportPdf.ts'), import('../../lib/downloadText.ts'),
+  ]);
+  const bytes = new Uint8Array(paidPilotReportPdf(results, borough));
+  downloadFile(reportPdfFilename(filename), new Blob([bytes], { type: 'application/pdf' }));
 }
 
 export function downloadPrivatePilotPdf(filename: string, pilots: readonly PilotValues[]) {

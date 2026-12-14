@@ -1,7 +1,8 @@
 import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
-import { paidPilotFields, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
+import { paidPilotFields, paidPilotIssue, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
+import { paidPilotValue, paidValueKeys, paidValueLabels, paidValueNote } from './paidPilotValue.ts';
 import { fields, pilotCountRules, pilotIssue, pilotMetrics, type PilotKey, type PilotValues } from './pilotMath.ts';
 import { screeningLimit, screeningOptions, tallyTotal, type ScreeningTally } from './screeningTally.ts';
 
@@ -54,7 +55,7 @@ export function downloadScreeningWorkbook(filename: string, tally: ScreeningTall
 }
 
 type Input = typeof fields[number];
-type PilotInput = Partial<Record<PilotKey, number>> & { channel?: string; observedOn?: string; decision?: string };
+type PilotInput = Partial<PilotValues>;
 const money = '"$"#,##0.00';
 const rate = '0.0%';
 const targets = ['conversionTarget', 'costTarget', 'renewalTarget'] as const;
@@ -107,7 +108,8 @@ function cohortCalculator(
     for (const [child, parent] of pilotCountRules) invalid.push(exceeds(child, parent));
     return `IFERROR(IF(OR(${invalid.join(',')}),"Check inputs","OK"),"Check inputs")`;
   };
-  const issues = cohorts.map(pilotIssue);
+  const issues = cohorts.map(cohort => includeTargets ? pilotIssue(cohort) : paidPilotIssue(cohort));
+  const estimates = includeTargets ? [] : cohorts.map(cohort => paidPilotValue(cohort));
   const cached = (index: number, result: number | string) => issues[index] ? 'Check inputs' : result;
   const source = `'${inputs}'!`;
   const checked = (column: string, formula: string) =>
@@ -117,6 +119,24 @@ function cohortCalculator(
     const b = lookup(column, denominator, source);
     const zero = includeTargets ? 'Unknown' : 'Undefined';
     return checked(column, `IF(ISBLANK(${b}),"Unknown",IF(${b}=0,"${zero}",IF(ISBLANK(${a}),"Unknown",${a}/${b})))`);
+  };
+  const amount = (key: typeof paidValueKeys[number], column: string) => {
+    const price = lookup(column, 'price', source);
+    const paid = lookup(column, 'paid', source);
+    const renewed = lookup(column, 'renewed', source);
+    const spend = lookup(column, 'spend', source);
+    const payments = `SUM(${paid},${renewed})`;
+    // Nonnegative counts make the combined total a bound on each month.
+    // Keep all arithmetic in whole cents up to Excel's 15-digit limit.
+    const cents = `ROUND(${price}*100,0)`;
+    const combined = `${cents}*${payments}`;
+    const invalid = `OR(AND(${price}=0,${payments}>0),${combined}>999999999999999)`;
+    const count = key === 'first' ? paid : renewed;
+    const missing = key === 'afterSpend'
+      ? `OR(ISBLANK(${paid}),ISBLANK(${renewed}),ISBLANK(${spend}))`
+      : `ISBLANK(${count})`;
+    const value = key === 'afterSpend' ? `(${combined}-ROUND(${spend}*100,0))/100` : `${cents}*${count}/100`;
+    return checked(column, `IF(ISBLANK(${price}),"Unknown",IF(${invalid},"Check inputs",IF(${missing},"Unknown",${value})))`);
   };
   return {
     title: includeTargets ? 'Private subscription pilot comparison' : 'NYC paid pilot cohort comparison',
@@ -132,7 +152,7 @@ function cohortCalculator(
     }, {
       name: 'Calculated measures',
       description: 'Edit the gold cells on Cohort inputs. Green bars show shares from 0% to 100%. A missing figure leaves a result unknown.' +
-        (includeTargets ? '' : ' Division by zero is undefined.'),
+        (includeTargets ? '' : ' Division by zero is undefined. The final three rows estimate subscription value in USD. ' + paidValueNote),
       columns: ['Measure', ...names],
       rows: [
         ...metricInputs.map((metric, index) => [readings[0][index].name, ...columns.map((column, i) => {
@@ -148,10 +168,12 @@ function cohortCalculator(
             formula: checked(column, `IF(ISBLANK(${x}),"Unknown",${x})`),
             result: cached(i, excelValue(fieldFor(key), cohorts[i]) ?? 'Unknown'),
           };
-        })]) : []),
+        })]) : paidValueKeys.map(key => [paidValueLabels[key], ...columns.map((column, i) => ({
+          formula: amount(key, column), result: estimates[i][key],
+        }))])),
       ],
       rateRows: [0, 2],
-      measureFormats: [rate, money, rate, rate, money, rate],
+      measureFormats: [rate, money, rate, ...(includeTargets ? [rate, money, rate] : [money, money, money])],
       widths: [50, 27, 27],
     }],
   };

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import ExcelJS from 'exceljs';
+import { paidValueLabels, paidValueTitle } from '../src/features/pilot/paidPilotValue.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -19,6 +20,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) => page.getByRole('link', { name, exact: typeof name === 'string' });
 const back = page => link(page, /Back to the screening test/i);
 const blankPdf = page => link(page, /^(?:Blank PDF|Download blank worksheet (?:PDF|\(PDF\)))$/);
+const estimates = page => page.getByRole('table', { name: paidValueTitle, exact: true });
 const browser = await chromium.launch({
   headless: true, ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }),
 });
@@ -68,15 +70,44 @@ async function expectPilot(page, scope, value) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function enterAmount(editor, label, value) {
+  const group = editor.getByRole('group', { name: label, exact: true });
+  await group.getByRole('button', { expanded: false }).tap();
+  for (const digit of String(value)) await button(group, digit).tap();
+  await button(group, 'Use amount').tap();
+}
+
 async function enterPaid(page, people, payers) {
   const editor = page.getByRole('region', { name: 'Enter cohort observations', exact: true });
-  for (const [label, value] of [['Qualified people offered this price', people], ['First-month paying subscribers', payers]]) {
-    const group = editor.getByRole('group', { name: label, exact: true });
-    await group.getByRole('button', { expanded: false }).tap();
-    for (const digit of String(value)) await button(group, digit).tap();
-    await button(group, 'Use amount').tap();
-  }
+  await enterAmount(editor, 'Qualified people offered this price', people);
+  await enterAmount(editor, 'First-month paying subscribers', payers);
   await button(editor, 'Save measure').tap();
+}
+
+async function enterQueensCosts(page) {
+  const editor = page.getByRole('region', { name: 'Enter cohort observations', exact: true });
+  const details = editor.locator('summary').filter({ hasText: /^Cohort details$/ });
+  await button(page, 'Add Cohort A price to estimate subscription value').tap();
+  await page.waitForFunction(() => document.activeElement?.id === 'pp-amount-price');
+  await enterAmount(editor, 'Monthly subscription price (USD)', 5);
+  await details.tap();
+  await button(editor, 'Acquisition cost').tap();
+  await enterAmount(editor, 'Acquisition spend for this cohort (USD)', 30);
+  await button(editor, 'Save measure').tap();
+  await button(editor, 'Month-two renewals').tap();
+  await enterAmount(editor, 'Paid subscribers due for month two', 2);
+  await enterAmount(editor, 'Successful second-month payments', 0);
+  await button(editor, 'Save measure').tap();
+}
+
+const queensValues = [[paidValueLabels.first, '$20.00'], [paidValueLabels.second, '$0.00'], [paidValueLabels.afterSpend, '-$10.00']];
+async function checkQueensValues(page) {
+  for (const [label, value] of queensValues) {
+    const row = estimates(page).getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
+    await row.getByText(value, { exact: true }).waitFor();
+    assert.deepEqual((await row.getByRole('cell').allInnerTexts()).map(text => text.trim()), [value, 'Unknown']);
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 }
 
 async function openFromScreening(page, scope) {
@@ -106,7 +137,7 @@ async function download(page, control, name) {
   return readFile(await file.path());
 }
 
-async function checkExcel(page, scope, people = null, payers = null) {
+async function checkExcel(page, scope, people = null, payers = null, values = ['Unknown', 'Unknown', 'Unknown']) {
   const entered = people !== null;
   const control = entered ? button(page, 'Download editable Excel') : link(page, 'Download blank Excel workbook');
   const name = filename(scope, entered ? 'comparison' : 'worksheet', 'xlsx');
@@ -123,14 +154,31 @@ async function checkExcel(page, scope, people = null, payers = null) {
   assert.equal(results.getCell('B6').numFmt, '0.0%');
   assert.match(results.getCell('B6').formula, /MATCH\("Qualified people offered this price"/);
   assert.match(results.getCell('B7').formula, /MATCH\("Acquisition spend/);
+  for (const [i, value] of values.entries()) {
+    const cell = results.getCell('B' + (9 + i));
+    assert.equal(results.getCell('A' + (9 + i)).value, queensValues[i][0]);
+    assert.equal(cell.result, value, scope + ' ' + queensValues[i][0]);
+    assert.match(cell.formula, /MATCH\("Monthly subscription price/);
+    assert.match(cell.numFmt, /\$/);
+    assert.equal(results.getCell('C' + (9 + i)).result, 'Unknown');
+  }
 }
 
+let skipPdfText = false;
 function pdfPages(bytes) {
+  if (skipPdfText) return null;
   const extract = 'import io,sys; from pypdf import PdfReader; ' +
     'sys.stdout.buffer.write("\\f".join(p.extract_text() for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages).encode("utf-8"))';
-  const result = process.env.FLOW_PDF_PYTHON
-    ? spawnSync(process.env.FLOW_PDF_PYTHON, ['-c', extract], { input: bytes })
-    : spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+  const python = process.env.FLOW_PDF_PYTHON;
+  let result = python && spawnSync(python, ['-c', extract], { input: bytes });
+  if (!result || result.error?.code === 'ENOENT' || result.stderr?.includes("No module named 'pypdf'")) {
+    result = spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+    if (result.error?.code === 'ENOENT') {
+      skipPdfText = true;
+      console.warn('Skipping PDF text assertions only. Install pdftotext or set FLOW_PDF_PYTHON with pypdf.');
+      return null;
+    }
+  }
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr.toString());
   return result.stdout.toString().replace(/\f\s*$/, '').split('\f').map(text => text.replace(/\s+/g, ' '));
@@ -148,7 +196,9 @@ async function checkPdf(page, scope, kind) {
   if (blank) urls.push('https://www.nysenate.gov/legislation/laws/GBS/527-A',
     'https://www.nysenate.gov/legislation/laws/GBS/527', 'https://flowworkshop.vercel.app' + scoped(paid, scope));
   for (const url of urls) assert.ok(bytes.includes('/URI (' + url + ')'), url);
+  if (blank) assert.equal((bytes.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
   const pages = pdfPages(bytes);
+  if (!pages) return null;
   const index = pages[0].indexOf(locationLabel(scope));
   assert.ok(index >= 0 && index < pages[0].indexOf('Cohort A') && index < pages[0].indexOf('Cohort B'));
   assert.equal(pages.join(' ').split('Collection location ·').length - 1, 1);
@@ -192,14 +242,31 @@ try {
     await expectPilot(page, 'Queens', '20%');
     await checkExcel(page, 'Queens', 20, 4);
     const queensReport = await checkPdf(page, 'Queens', 'comparison');
-    assert.ok(queensReport.includes('4 first-month paying subscribers ÷ 20 qualified offers'));
+    if (queensReport !== null) {
+      assert.ok(queensReport.includes('4 first-month paying subscribers ÷ 20 qualified offers'));
+      assert.ok(!queensReport.includes(paidValueTitle));
+    }
+    assert.equal(await estimates(page).count(), 0);
+    await enterQueensCosts(page);
+    await checkQueensValues(page);
+    await checkExcel(page, 'Queens', 20, 4, [20, 0, -10]);
+    const pricedReport = await checkPdf(page, 'Queens', 'comparison');
+    if (pricedReport !== null) {
+      assert.ok(pricedReport.includes(paidValueTitle));
+      for (const [label, value] of queensValues) {
+        const expected = label + ' (est.) ' + value + ' Unknown';
+        assert.ok(pricedReport.replace(/\s/g, '').includes(expected.replace(/\s/g, '')), expected);
+      }
+    }
 
     const shared = await context.newPage();
     await shared.goto(page.url());
     await expectPilot(shared, 'Queens', 'Unknown');
+    assert.equal(await estimates(shared).count(), 0);
     await shared.close();
     await page.reload();
     await expectPilot(page, 'Queens', '20%');
+    await checkQueensValues(page);
     await back(page).tap();
     await page.getByRole('heading', { name: '9 of 10 answers', exact: true }).waitFor();
     await button(page, 'Start an interview').tap();
@@ -216,10 +283,14 @@ try {
     await expectPilot(page, 'Bronx', 'Unknown');
     await enterPaid(page, 8, 2);
     await expectPilot(page, 'Bronx', '25%');
+    assert.equal(await estimates(page).count(), 0, 'A price saved in Queens must stay in Queens');
     await checkExcel(page, 'Bronx', 8, 2);
     const bronxReport = await checkPdf(page, 'Bronx', 'comparison');
-    assert.ok(bronxReport.includes('2 first-month paying subscribers ÷ 8 qualified offers'));
-    assert.ok(!bronxReport.includes('20 qualified offers'));
+    if (bronxReport !== null) {
+      assert.ok(bronxReport.includes('2 first-month paying subscribers ÷ 8 qualified offers'));
+      assert.ok(!bronxReport.includes('20 qualified offers'));
+      assert.ok(!bronxReport.includes(paidValueTitle));
+    }
     const offered = page.getByRole('group', { name: 'Qualified people offered this price', exact: true });
     await offered.getByRole('button', { expanded: false }).tap();
     await button(offered, '9').tap();
@@ -242,7 +313,7 @@ try {
     await expectPilot(page, unspecified, '70%');
     await checkExcel(page, unspecified, 10, 7);
     const genericReport = await checkPdf(page, unspecified, 'comparison');
-    assert.ok(genericReport.includes('7 first-month paying subscribers ÷ 10 qualified offers'));
+    if (genericReport !== null) assert.ok(genericReport.includes('7 first-month paying subscribers ÷ 10 qualified offers'));
 
     await changeScope(page, 'Queens');
     await button(page, 'Reset results').tap();
@@ -252,6 +323,7 @@ try {
     await button(page, 'Clear results').tap();
     await page.reload();
     await expectPilot(page, 'Queens', 'Unknown');
+    assert.equal(await estimates(page).count(), 0);
     await changeScope(page, 'Bronx');
     await expectPilot(page, 'Bronx', '25%');
     await changeScope(page, unspecified);

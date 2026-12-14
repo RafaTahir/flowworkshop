@@ -91,7 +91,7 @@ async function checkKit(page, control, activate, scope) {
   assert.ok(paid.getWorksheet('Cohort inputs').getCell('A3').text.includes(location));
   for (const column of ['B', 'C']) {
     for (let i = 6; i <= 13; i++) assert.equal(paid.getWorksheet('Cohort inputs').getCell(column + i).value, null);
-    for (let i = 6; i <= 8; i++) assert.equal(paid.getWorksheet('Calculated measures').getCell(column + i).result, 'Unknown');
+    for (let i = 6; i <= 11; i++) assert.equal(paid.getWorksheet('Calculated measures').getCell(column + i).result, 'Unknown');
   }
   for (const name of [research, costs]) assert.ok(kit[name], name);
   for (const name of names) {

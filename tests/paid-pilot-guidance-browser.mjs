@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { paidValueLabels, paidValueNote, paidValueTitle } from '../src/features/pilot/paidPilotValue.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const address = new URL('/nyc/investing/paid-pilots', process.env.FLOW_TEST_URL || 'http://127.0.0.1:5173').href;
@@ -52,6 +53,7 @@ async function exercise(width) {
     const editor = page.getByRole('region', { name: 'Enter cohort observations', exact: true });
     const comparison = page.getByRole('region', { name: 'Cohort comparison', exact: true });
     const table = comparison.getByRole('table', { name: 'Paid pilot measures by cohort', exact: true });
+    const estimates = comparison.getByRole('table', { name: paidValueTitle, exact: true });
     const save = button(editor, 'Save measure');
     const view = button(editor, 'View comparison');
 
@@ -69,13 +71,19 @@ async function exercise(width) {
       await group(editor, 'Observed through').getByLabel('Observed through', { exact: true }).fill(date);
       await activate(disclosure);
     }
-    function row(label) {
-      return table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
+    function row(label, within = table) {
+      return within.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
+    }
+    async function estimate(label, expected) {
+      const cells = row(label, estimates).getByRole('cell');
+      await cells.first().waitFor();
+      assert.deepEqual((await cells.allInnerTexts()).map(value => value.trim()), expected, label);
     }
 
     await page.goto(address, { waitUntil: 'domcontentloaded' });
     await activate(view);
     await expectFocus(page, 'pp-comparison');
+    assert.equal(await estimates.count(), 0, 'No estimate before recording a monthly price');
     await activate(button(comparison, /qualified offers.*Cohort A/i));
     await expectFocus(page, 'pp-amount-qualified');
     await details('5', '2025-04-01');
@@ -102,6 +110,7 @@ async function exercise(width) {
     await editor.getByRole('alert').filter({ hasText: /cannot exceed/i }).waitFor();
     await expectFocus(page, 'pp-amount-paid');
     await row('Paid conversion').getByRole('cell').nth(1).getByText('Unknown', { exact: true }).waitFor();
+    await estimate(paidValueLabels.first, ['$20.00', 'Unknown']);
 
     const field = group(editor, paying);
     await activate(field.getByRole('button', { expanded: false }));
@@ -112,6 +121,7 @@ async function exercise(width) {
     await editor.getByRole('alert').filter({ hasText: /Confirm or cancel the spoken amount/i }).waitFor();
     await expectFocus(page, 'pp-amount-paid');
     assert.equal(await review.inputValue(), 'three');
+    await estimate(paidValueLabels.first, ['$20.00', 'Unknown']);
     await activate(button(field, 'Use this answer'));
     await activate(view);
     await expectFocus(page, 'pp-comparison');
@@ -121,6 +131,11 @@ async function exercise(width) {
     assert.match(await conversion.nth(1).innerText(), /30%[\s\S]*3 first-month paying subscribers ÷ 10 qualified offers/);
     assert.deepEqual(await row('Monthly subscription price').getByRole('cell').allInnerTexts(), ['$5.00', '$8.00']);
     assert.deepEqual(await row('Observed through').getByRole('cell').allInnerTexts(), ['2025-04-01', '2025-05-01']);
+    await estimate(paidValueLabels.first, ['$20.00', '$24.00']);
+    await estimate(paidValueLabels.second, ['Unknown', 'Unknown']);
+    await estimate(paidValueLabels.afterSpend, ['Unknown', 'Unknown']);
+    await comparison.getByText(paidValueNote, { exact: true }).waitFor();
+    assert.ok(await estimates.evaluate(el => el.getBoundingClientRect().width <= innerWidth + 1));
     const readingLines = await comparison.locator('.pp-reading p').allInnerTexts();
     const reading = readingLines.join('\n');
     assert.match(reading, /Cohort A[^.]*4 first-month paying subscribers[^.]*20 qualified offers/i);
@@ -130,6 +145,8 @@ async function exercise(width) {
     assert.equal(file.suggestedFilename(), 'flow-paid-pilot-comparison.txt');
     assert.equal(await file.failure(), null);
     const report = await readFile(await file.path(), 'utf8');
+    assert.ok(report.includes(paidValueTitle) && report.includes(paidValueNote));
+    assert.ok(report.includes(paidValueLabels.first + ' · A $20.00 · B $24.00'));
     for (const detail of [...readingLines, '4 first-month paying subscribers ÷ 20 qualified offers', '3 first-month paying subscribers ÷ 10 qualified offers', '2025-04-01', '2025-05-01', '$5.00', '$8.00']) {
       assert.ok(report.includes(detail), 'Include ' + detail + ' in the comparison download');
     }

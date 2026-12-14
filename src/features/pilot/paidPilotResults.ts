@@ -3,6 +3,7 @@ import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { paidPilotCollectionNote, paidPilotPaymentNote, paidPilotPaymentSource } from './paidPilotGuide.ts';
 import { formatPaidPilotTerms } from './paidPilotRenewal.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
+import { hasPrice, paidValueRows, paidValueTitle, paidValueNote } from './paidPilotValue.ts';
 
 export { paidPilotResultFilename, paidPilotWorksheetFilename } from './paidPilotGuide.ts';
 
@@ -236,7 +237,7 @@ export function paidPilotReading(results: PaidPilotResults, today = paidPilotTod
   return { lines, context, next };
 }
 
-function requirePaidPilotResults(value: unknown, today: string): PaidPilotResults {
+export function requirePaidPilotResults(value: unknown, today: string): PaidPilotResults {
   if (!isRecord(value) || !hasExactKeys(value, paidPilotArms)) {
     throw new Error('Expected two aggregate cohorts, A and B.');
   }
@@ -281,6 +282,11 @@ export function formatPaidPilotResults(results: PaidPilotResults, today = paidPi
   return [
     'NYC paid pilot cohort comparison',
     collectionLocation(borough), paidPilotCollectionNote(borough),
+    ...(hasPrice(cohorts) ? [
+      '', paidValueTitle,
+      ...paidValueRows(cohorts).map(([label, a, b]) => label + ' · A ' + a + ' · B ' + b),
+      paidValueNote,
+    ] : []),
     '', 'Reading so far', ...reading.lines, ...reading.context,
     ...(reading.next ? ['Next measure · ' + reading.next.label] : []),
     ...paidPilotArms.flatMap(arm => [
