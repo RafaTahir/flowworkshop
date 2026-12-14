@@ -100,6 +100,7 @@ async function checkKit(page, control, activate, scope) {
   const quotes = new ExcelJS.Workbook();
   await quotes.xlsx.load(Buffer.from(kit['Price choice/Monthly screening prices.xlsx']));
   assert.equal(quotes.getWorksheet('Investing subscriptions').getCell('E6').result, -0.12);
+  assert.equal(quotes.getWorksheet('Screening prices').getCell('G7').result, -40.01);
   const start = kit['01 Start here - ' + (queens ? 'Queens' : 'New York City') + '.pdf'];
   const paidPath = '/nyc/investing/paid-pilots' + (queens ? '/queens' : '');
   assert.ok(Buffer.from(start).includes('/URI (https://flowworkshop.vercel.app' + paidPath + ')'));

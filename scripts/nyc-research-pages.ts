@@ -667,7 +667,8 @@ function annualCostMarkup() {
     <p>${escapeHtml(annualCostNote)}</p>
     ${balances.join('\n')}
     <h3>How does $5 a month compare?</h3>
-    <p>Compare eight monthly offers from four screeners. Enter a checkout price in Excel to see the difference over twelve payments.</p>
+    <p>Compare eight monthly offers from four screeners. In Excel, open Screening prices to change the proposed $5 price and compare annual plans.</p>
+    <p><a href="/cities/new-york#business-finance-costs">See monthly and annual prices side by side</a></p>
     ${linkList(monthlyScreeningFiles)}</details>`;
 }
 

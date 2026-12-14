@@ -1,6 +1,7 @@
 import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, Bookmark, ChevronDown, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
 import { businessLabel } from './businessCatalog.ts';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { screeningBillingPlans } from '../nyc/screeningBilling.ts';
 import { screeningTestPrice, twelveScreeningPayments } from './marketSignals/newYorkInvesting.ts';
 import {
@@ -226,7 +227,11 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
           ),
           el('div', { className: 'city-hub-detail-content city-business-body', id: businessAnchor(priority.id) },
             el('div', { className: 'city-business-start' },
-              el('p', { className: 'city-hub-pilot' }, el('strong', null, 'First test'), priority.test),
+              el('p', { className: 'city-hub-pilot' },
+                el('strong', null, 'First test'), priority.test,
+                priority.id === 'finance' && el('a', { className: 'city-business-test', href: screeningPilotPath() },
+                  'Open the one-question test', el(ArrowRight, { size: 17, 'aria-hidden': true })),
+              ),
               el(BusinessDownloads, { city: guide.id, item: priority }),
             ),
             el(BusinessReadings, { item: priority }),

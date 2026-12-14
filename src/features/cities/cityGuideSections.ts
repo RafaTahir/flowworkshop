@@ -2,6 +2,7 @@ import { cityHubSections } from './cityHubPresentation.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { businessAnchor } from './cityReportSections.ts';
 import { businessLabel } from './businessCatalog.ts';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import { marketTopics } from './evidence/index.ts';
 import { marketSignalSections } from './marketSignals/index.ts';
@@ -81,6 +82,10 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
     .replace(/^(?:jump to|go to|show me|show|open|take me to|let me see|i want to see) /, '')
     .replace(/^the /, '').replace(/ please$/, '').replace(/ section$/, '');
   if (city === 'new-york') {
+    if (['annual plans', 'annual screening prices', 'yearly screening prices', 'monthly vs yearly', 'annual subscription prices'].includes(section)) {
+      return 'business-finance-costs';
+    }
+    if (['customer test', 'screening test', 'stock screening test', 'price test', 'one question test'].includes(section)) return screeningPilotPath();
     const page = newYorkShortcuts.find(link => normalize(link.label) === section || link.aliases.includes(section));
     if (page) return page.href.startsWith('#') ? page.href.slice(1) : page.href;
     const map = boroughMaps.get(section);

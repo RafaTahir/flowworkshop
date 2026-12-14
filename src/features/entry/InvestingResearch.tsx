@@ -849,7 +849,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <p className="fi-note">{investingCostNote}</p>
             {(filter === 'all' || filter === 'screening') && <section className="fi-monthly-offers" aria-labelledby="fi-offer-heading">
               <h3 id="fi-offer-heading">How does $5 a month compare?</h3>
-              <p>Compare eight monthly offers from four screeners. Enter a checkout price in Excel to see the difference over twelve payments.</p>
+              <p>Compare eight monthly offers from four screeners. In Excel, open Screening prices to change the proposed $5 price and compare annual plans.</p>
+              <p><a href="/cities/new-york#business-finance-costs">See monthly and annual prices side by side</a></p>
               <p><a href="#fi-pilot-expenses">Estimate your own pilot expenses</a></p>
               <div className="fi-market-files">
                 {monthlyScreeningFiles.map(file => <a key={file.url} className="fe-button" href={file.url} download={file.download}>

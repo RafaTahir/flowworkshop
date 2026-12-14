@@ -344,6 +344,8 @@
 .city-business-start { display: grid; grid-template-columns: minmax(0, 1fr) 224px; gap: 16px; margin: 4px 0 20px; }
 .city-hub .city-hub-pilot { align-self: center; padding-left: 16px; border-left: 2px solid #b1914d; font-size: .96rem; }
 .city-hub-pilot strong { display: block; margin-bottom: 4px; color: #785922; }
+.city-business-test { display: flex; align-items: center; width: fit-content; gap: 7px; min-height: 44px; font-weight: 670; text-decoration: underline; }
+.city-business-test svg { flex: none; }
 .city-business-downloads {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -579,7 +581,7 @@
   .city-hub details::details-content { display: block; content-visibility: visible; }
   .city-hub details > summary { display: block; padding-inline: 0; min-height: 0; background: transparent; }
   .city-market-topic summary::after, .city-market-topic .city-market-preview, .city-market-count,
-  .city-market-topic summary svg, .city-hub-workbook, .city-business-downloads { display: none; }
+  .city-market-topic summary svg, .city-hub-workbook, .city-business-downloads, .city-business-test { display: none; }
   .city-market-findings > li, .city-hub-evidence, .city-hub-phases li { break-inside: avoid; }
   .city-hub-header, .city-hub-skip, .city-guide-bar { display: none; }
   .city-hub { width: 100%; margin: 0; }

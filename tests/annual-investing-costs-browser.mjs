@@ -189,10 +189,11 @@ async function checkScreeningPrices(page) {
   const bytes = await download(page, 'Test a price (Excel)', 'flow-nyc-monthly-screening-prices.xlsx', 'link');
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes);
-  assert.deepEqual(book.worksheets.map(s => s.name), ['Investing subscriptions', 'Sources']);
+  assert.deepEqual(book.worksheets.map(s => s.name), ['Investing subscriptions', 'Screening prices', 'Sources']);
   assert.equal(book.worksheets[0].getCell('C6').value, null);
   assert.equal(book.worksheets[0].getCell('E13').result, 180);
-  assert.equal(book.worksheets[1].getColumn(1).values.filter(cell => cell?.hyperlink).length, 8);
+  assert.equal(book.getWorksheet('Sources').getColumn(1).values.filter(cell => cell?.hyperlink).length, 8);
+  assert.equal(book.getWorksheet('Screening prices').getCell('G7').result, -40.01);
 }
 
 async function checkPreferences(page, selector, workbook) {

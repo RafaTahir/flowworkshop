@@ -150,7 +150,8 @@ try {
   assert.equal(checkPdf(prices), 1);
   const calculator = new ExcelJS.Workbook();
   await calculator.xlsx.load(await fileFrom(keyboard, () => chart.getByRole('link', { name: 'Test a price (Excel)' }).click(), 'flow-nyc-monthly-screening-prices.xlsx'));
-  assert.deepEqual(calculator.worksheets.map(s => s.name), ['Investing subscriptions', 'Sources']);
+  assert.deepEqual(calculator.worksheets.map(s => s.name), ['Investing subscriptions', 'Screening prices', 'Sources']);
+  assert.equal(calculator.getWorksheet('Screening prices').getCell('A6').value, 5);
   assert.equal(calculator.worksheets[0].getCell('E13').result, 180);
   const specialty = keyboard.getByRole('button', { name: 'Export screening and competition' });
   await specialty.focus();
@@ -159,7 +160,8 @@ try {
   assert.equal(await keyboardDialog.getByRole('button', { pressed: true }).innerText(), 'Competition');
   const competition = new ExcelJS.Workbook();
   await competition.xlsx.load(await fileFrom(keyboard, () => keyboardDialog.getByRole('button', { name: 'Download Excel' }).click(), 'flow-new-york-competition.xlsx'));
-  assert.deepEqual(competition.worksheets.map(s => s.name), ['Benchmark', 'Investing subscriptions', 'Competitors', 'Sources']);
+  assert.deepEqual(competition.worksheets.map(s => s.name), ['Benchmark', 'Investing subscriptions', 'Screening prices', 'Competitors', 'Sources']);
+  assert.equal(competition.getWorksheet('Screening prices').getCell('G7').result, -40.01);
   const investing = competition.getWorksheet('Investing subscriptions');
   assert.equal(investing.getCell('A8').text, 'halal.sh Plus');
   assert.equal(investing.getCell('B8').value, 7);

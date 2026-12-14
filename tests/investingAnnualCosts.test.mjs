@@ -57,6 +57,10 @@ test('NYC lists each monthly screening price once per provider and compares twel
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await buildCityDataWorkbook('new-york', ['competition']));
   const sheet = book.getWorksheet('Investing subscriptions');
+  const annual = book.getWorksheet('Screening prices');
+  assert.equal(annual.getCell('A6').value, 5);
+  assert.equal(annual.getCell('F7').result, -0.12);
+  assert.equal(annual.getCell('G7').result, -40.01);
   assert.match(sheet.getCell('A3').text, /monthly checkout quote.*12 monthly payments.*prepaid discounts/);
   assert.equal(sheet.conditionalFormattings[0].ref, 'B6:B13');
   const payments = [59.88, 83.88, 84, 119.88, 179.88, 179.88, 216, 240];

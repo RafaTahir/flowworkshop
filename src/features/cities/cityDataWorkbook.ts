@@ -5,6 +5,7 @@ import { atlasPopulationByCity, atlasPopulationSource, populationYears } from '.
 import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { marketSignals } from './marketSignals/index.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { screeningBillingSheet } from '../nyc/screeningBillingSheet.ts';
 import { screeningPricesSheet } from '../nyc/screeningPricesWorkbook.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 import { cityDataSections, cityReportOrigin, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
@@ -77,7 +78,7 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
     if (basket) sheets.push(basket);
     if (city === 'sydney') sheets.push(sydneyBreakfastSheet());
     if (city === 'new-york') {
-      sheets.push(screeningPricesSheet());
+      sheets.push(screeningPricesSheet(), screeningBillingSheet());
       for (const source of screeningBenchmark.sources) sources.rows.push([screeningBenchmark.title, { text: source.title, hyperlink: source.url }]);
     }
     sheets.push({
