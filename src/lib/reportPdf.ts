@@ -215,6 +215,10 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   function milestone(step: { day: number; title: string; action: string; outcome: string }, url: string) {
+    actionCard({ ...step, badge: 'Day ' + step.day, link: 'Checklist' }, url);
+  }
+
+  function actionCard(step: { badge: string; link: string; title: string; action: string; outcome: string }, url: string) {
     const left = paper.left + 34;
     const width = paper.right - left - 3;
     font(12, ink.navy, true);
@@ -231,10 +235,11 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     fill(ink.teal, paper.left, top, 1.2, height);
     const center = paper.left + 15;
     font(12, ink.white, true);
-    doc.text('Day ' + step.day, center, top + height / 2 - 1, { align: 'center' });
+    doc.text(step.badge, center, top + height / 2 - 1, { align: 'center' });
     font(8, ink.mint, true);
-    doc.text('Checklist', center, top + height / 2 + 4, { align: 'center' });
-    rule(center - 6, top + height / 2 + 5, center + 6, top + height / 2 + 5, ink.mint, .17);
+    doc.text(step.link, center, top + height / 2 + 4, { align: 'center' });
+    const half = doc.getTextWidth(step.link) / 2;
+    rule(center - half, top + height / 2 + 5, center + half, top + height / 2 + 5, ink.mint, .17);
     doc.link(paper.left, top, 29, height, { url });
     let lineY = top + 7;
     function draw(lines: string[], leading: number) {
@@ -504,5 +509,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, milestone, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, milestone, actionCard, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }

@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import ExcelJS from 'exceljs';
 import { unzipSync } from 'fflate';
+import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
+import { paidPilotRoute } from '../src/features/pilot/paidPilotGuide.ts';
+import { screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -13,7 +17,7 @@ const selected = origin + guide + '?filter=screening&balance=25000';
 const citywide = 'flow-nyc-citywide-investing-kit.zip';
 const research = '04 Competitors and launch checks.pdf';
 const costs = '07 Annual costs.xlsx';
-const comparison = '09 Screening comparison.pdf';
+const comparison = '10 Screening comparison.pdf';
 const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island'];
 const screening = [
   ['Proposed $5 screening plan', 60, null], ['Zoya Pro', 59.99, 119.99],
@@ -29,6 +33,22 @@ function pdfText(bytes) {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr.toString());
   return result.stdout.toString().replace(/\s+/g, ' ');
+}
+
+export function checkKitIndex(kit, { borough, custom, shares = 100 }) {
+  const bytes = kit['00 Your research kit.pdf'];
+  assert.ok(bytes, 'Missing kit index');
+  const pdf = Buffer.from(bytes).toString('latin1');
+  assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1);
+  const links = new Set([...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(match => match[1]));
+  const query = (custom ? '?filter=screening&balance=25000' : '?balance=10000') + '&borough=' + (borough ?? 'citywide');
+  const paths = [guide + query + '#fi-demand', guide + query + '#fi-costs', paidPilotRoute(borough).path,
+    screeningPilotPath(borough), borough ? boroughInvestingPlanPath(borough) : boroughInvestingPlansPath];
+  assert.deepEqual(links, new Set(paths.map(path => 'https://flowworkshop.vercel.app' + path)));
+  const text = pdfText(bytes);
+  assert.ok(text.includes(custom ? '$25,000' : '$10,000'));
+  assert.ok(text.includes(shares + ' shares'));
+  assert.ok(text.includes(custom ? comparison : research));
 }
 
 async function checkCosts(bytes, custom) {
@@ -65,7 +85,8 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 24 : custom ? 33 : 32);
+  assert.equal(names.length, queens ? 25 : custom ? 34 : 33);
+  checkKitIndex(kit, { borough: queens ? 'queens' : undefined, custom });
   assert.match(pdfText(kit['09 Fund check.pdf']), /SPUS[\s\S]*HLAL/);
   assert.ok(pdfText(kit['Dividend examples/Dividend calculations.pdf']).includes('100 shares'));
   const payments = new ExcelJS.Workbook();
@@ -123,8 +144,7 @@ async function checkKit(page, control, activate, scope) {
   assert.doesNotMatch(filtered, /Manzil Trading|Wahed Invest|Robinhood Gold|SPUS/);
 }
 
-const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
-try {
+async function runChecks(browser) {
   for (const mobile of [true, false]) {
     const context = await browser.newContext({
       viewport: { width: mobile ? 320 : 1280, height: 844 }, isMobile: mobile, hasTouch: mobile,
@@ -180,4 +200,9 @@ try {
     } finally { await context.close(); }
   }
   console.log('NYC and Queens standard kits, $25,000 screening PDFs and Excel, and explicit download fallback passed.');
-} finally { await browser.close(); }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
+  try { await runChecks(browser); } finally { await browser.close(); }
+}

@@ -3,6 +3,8 @@ import test from 'node:test';
 import { unzipSync, zipSync } from 'fflate';
 import { personalizeKit } from '../src/features/entry/personalizedKit.ts';
 import { buildInvestingKit, investingKitEntries } from '../src/features/entry/investingKit.ts';
+import { investingKitIndexPdf } from '../src/features/entry/investingKitIndexPdf.ts';
+import { investingFilters } from '../src/features/entry/investingFilters.ts';
 import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
 import { investingDocument } from '../src/features/entry/investingCostReport.ts';
 import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
@@ -111,6 +113,30 @@ test('each exercise has its own cards and matching tally, including all three pr
       '/nyc/investing/examples/flow-screening-explanations-calculation-first.pdf',
       explanationTallyFile(scope).url,
     ]);
+  }
+});
+
+test('each kit starts with a one-page index linking to the selected area, service, tests and launch plan', () => {
+  for (const scope of scopes) {
+    const [index] = investingKitEntries(scope);
+    assert.equal(index.name, '00 Your research kit.pdf');
+    for (const filter of Object.keys(investingFilters)) {
+      const bytes = investingKitIndexPdf(scope, filter, 25000, 500);
+      const pdf = Buffer.from(bytes).toString('latin1');
+      assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 1);
+      const links = [...pdf.matchAll(/\/URI \((https:[^)]+)\)/g)].map(match => new URL(match[1]));
+      assert.equal(links.length, 5);
+      assert.ok(links.every(link => link.origin === 'https://flowworkshop.vercel.app'));
+      for (const [i, hash] of ['#fi-demand', '#fi-costs'].entries()) {
+        assert.equal(links[i].pathname, '/nyc/investing');
+        assert.equal(links[i].hash, hash);
+        assert.equal(links[i].searchParams.get('borough'), scope ?? 'citywide');
+        assert.equal(links[i].searchParams.get('balance'), '25000');
+        assert.equal(links[i].searchParams.get('filter') ?? 'all', filter);
+      }
+      assert.deepEqual(links.slice(2).map(link => link.pathname),
+        ['pilot', 'launch-plans', 'paid-pilots'].map(page => '/nyc/investing/' + page + (scope ? '/' + scope : '')));
+    }
   }
 });
 

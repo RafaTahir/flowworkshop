@@ -8,6 +8,7 @@ import { dividendFile, dividendSummary } from '../src/features/nyc/dividendRetur
 import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
 import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
 import { investingKitFile } from '../src/features/entry/investingBenchmarks.ts';
+import { checkKitIndex } from './investing-kit-browser.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const guide = new URL('/nyc/investing', process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').href;
@@ -172,8 +173,10 @@ try {
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Download Queens research kit (ZIP)').tap()]);
   assert.equal(file.suggestedFilename(), 'flow-nyc-queens-investing-kit-screening-25000-500-shares.zip');
   const members = unzipSync(await readFile(await file.path()));
+  assert.equal(Object.keys(members).length, 26);
+  checkKitIndex(members, { borough: 'queens', custom: true, shares: 500 });
   checkReport(members['04 Competitors and launch checks.pdf'], true);
-  assert.ok(Buffer.from(members['09 Screening comparison.pdf']).includes('/URI (https://flowworkshop.vercel.app/nyc/investing/pilot/queens)'));
+  assert.ok(Buffer.from(members['10 Screening comparison.pdf']).includes('/URI (https://flowworkshop.vercel.app/nyc/investing/pilot/queens)'));
   assert.ok(Buffer.from(members['Dividend examples/Dividend calculations.pdf']).includes('500 shares'));
   for (const bytes of [members['Dividend examples/Change share counts.xlsx'], await readFile(await exampleFile.path())]) {
     const workbook = new ExcelJS.Workbook();

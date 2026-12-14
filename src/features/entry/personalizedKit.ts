@@ -6,8 +6,9 @@ import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { investingKitFile } from './investingBenchmarks.ts';
 import { investingDocument } from './investingCostReport.ts';
 import { investingCostWorkbook } from './investingCostWorkbook.ts';
-import { defaultAnnualBalance, investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
-import { feesMember, guideMember, investingKitEntries, paymentMembers } from './investingKit.ts';
+import { defaultAnnualBalance, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
+import { comparisonMember, feesMember, guideMember, investingKitEntries, kitIndexMember, paymentMembers } from './investingKit.ts';
+import { investingKitIndexPdf } from './investingKitIndexPdf.ts';
 import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 
 export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId | undefined, filter: InvestingFilter, balance: AnnualBalance, shares: ExampleShares = defaultShares) {
@@ -22,6 +23,7 @@ export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId |
       throw new Error('Invalid kit member ' + name);
     }
   }
+  files[kitIndexMember] = investingKitIndexPdf(borough, filter, balance, shares);
   files[feesMember] = await buildSelectionWorkbook(investingCostWorkbook(filter, balance));
   if (shares !== defaultShares) {
     const [{ historicalPaymentsPdf }, { historicalPaymentsWorkbook }] = await Promise.all([
@@ -34,7 +36,7 @@ export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId |
     files[guideMember] = await textReportPdf(investingDocument(undefined, balance, shares, borough));
   }
   if (filter !== 'all') {
-    files['09 ' + investingFilters[filter] + ' comparison.pdf'] = await textReportPdf(investingDocument(filter, balance, shares, borough));
+    files[comparisonMember(filter)] = await textReportPdf(investingDocument(filter, balance, shares, borough));
   }
   return zipSync(files, { level: 0 });
 }

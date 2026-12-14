@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate';
 import { boroughInvestingDownloadPath } from './boroughInvestingRoute.ts';
 import { explanationTallyFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, preferencesFile } from './investingBenchmarks.ts';
-import { defaultAnnualBalance } from './investingFilters.ts';
+import { defaultAnnualBalance, investingFilters, type InvestingFilter } from './investingFilters.ts';
 import { investingGuideFile } from './investingFiles.ts';
 import { comparisonCardFile } from './screeningExample.ts';
 import { paymentFiles } from './historicalPayments.ts';
@@ -15,6 +15,9 @@ import { paidPilotExcel, paidPilotSheetPdf } from '../pilot/paidPilotGuide.ts';
 
 const cardTitles = { en: 'English', ar: 'Arabic', bn: 'Bengali' };
 export const annualCostsPath = '/nyc/investing/flow-nyc-investing-all-' + defaultAnnualBalance + '-annual-costs.xlsx';
+export const kitIndexMember = '00 Your research kit.pdf';
+export const kitIndexPath = (borough?: AtlasBoroughId) => '/nyc/investing/research-kit-guide-' + (borough ?? 'citywide') + '.pdf';
+export const comparisonMember = (filter: Exclude<InvestingFilter, 'all'>) => '10 ' + investingFilters[filter] + ' comparison.pdf';
 export const guideMember = '04 Competitors and launch checks.pdf';
 export const feesMember = '07 Annual costs.xlsx';
 export const paymentMembers = ['Dividend examples/Dividend calculations.pdf', 'Dividend examples/Change share counts.xlsx'] as const;
@@ -23,6 +26,7 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
   const areas = boroughGeography.filter(row => !borough || row.id === borough);
   const label = borough ? areas[0].name : 'New York City';
   return [
+    { name: kitIndexMember, path: kitIndexPath(borough) },
     { name: '01 Start here - ' + label + '.pdf', path: marketBriefFile(borough).url },
     { name: '02 Market data.xlsx', path: marketEvidenceFile.url },
     { name: '03 Customer preferences.pdf', path: preferencesFile(borough).url },

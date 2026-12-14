@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { annualCostsPath, buildInvestingKit } from '../src/features/entry/investingKit.ts';
+import { annualCostsPath, buildInvestingKit, kitIndexPath } from '../src/features/entry/investingKit.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
@@ -1212,6 +1212,13 @@ export function nycResearchHtml(): Plugin {
       async render() {
         const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
         return textReportPdf(investingDocument(undefined, defaultAnnualBalance, undefined, borough));
+      },
+    });
+    investingFiles.set(kitIndexPath(borough), {
+      contentType: 'application/pdf',
+      async render() {
+        const { investingKitIndexPdf } = await import('../src/features/entry/investingKitIndexPdf.ts');
+        return investingKitIndexPdf(borough);
       },
     });
     investingFiles.set(marketBriefFile(borough).url, {
