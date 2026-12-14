@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Play, Code, Download } from 'lucide-react';
 import { supabase, isSupabaseConfigured, SUPABASE_UNAVAILABLE_MESSAGE } from '../services/supabaseClient';
+import { downloadFile } from '../lib/downloadText';
+import { serializeCsv } from '../lib/serializeCsv';
 import WorkbookDownload from './WorkbookDownload';
 
 interface QueryResult {
@@ -92,26 +94,10 @@ LIMIT 15;`
   const exportResults = (format: 'json' | 'csv') => {
     if (!result) return;
 
-    if (format === 'json') {
-      const blob = new Blob([JSON.stringify(result.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `query_results_${Date.now()}.json`;
-      a.click();
-    } else if (format === 'csv') {
-      const headers = result.columns.join(',');
-      const rows = result.data.map(row =>
-        result.columns.map(col => JSON.stringify(row[col] || '')).join(',')
-      ).join('\n');
-      const csv = `${headers}\n${rows}`;
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `query_results_${Date.now()}.csv`;
-      a.click();
-    }
+    const file = format === 'json'
+      ? new Blob([JSON.stringify(result.data, null, 2)], { type: 'application/json' })
+      : new Blob(['\uFEFF', serializeCsv(result.columns, result.data)], { type: 'text/csv;charset=utf-8' });
+    downloadFile(`query_results_${Date.now()}.${format}`, file);
   };
 
   return (
