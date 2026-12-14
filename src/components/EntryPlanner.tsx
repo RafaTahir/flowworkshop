@@ -1,6 +1,6 @@
 import { TileDate, TileNote, TileNumber, TileSelect } from '../features/voice/AnswerTiles';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Info, Layers3, LayoutDashboard, MapPin, Plus, Settings2, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Download, Info, Layers3, LayoutDashboard, MapPin, Plus, Settings2, ShieldCheck, X } from 'lucide-react';
 import { CITIES, FACTORS, METHODOLOGY, createPlannerState, evaluateCity, getProfileContext, parsePlannerState, type CityId, type Evidence, type FactorId, type PlannerState, type Profile } from '../services/entryPlanner';
 import { CityEvidenceMap } from './visual/CityEvidenceMap';
 import { EvidenceComparison } from './visual/EvidenceComparison';
@@ -37,6 +37,17 @@ export default function EntryPlanner() {
   const [storageStatus, setStorageStatus] = useState('Stored on this browser only');
   const [message, setMessage] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const downloads = useRef<HTMLButtonElement>(null);
+
+  function jumpTo(control: HTMLElement | null | undefined) {
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ block: 'center' });
+  }
+  function showDownloads() {
+    const panel = document.getElementById('notebook-downloads');
+    jumpTo(panel?.querySelector<HTMLElement>('[aria-pressed="true"]:enabled')
+      ?? panel?.querySelector<HTMLElement>('.flow-voice :is(textarea,button):enabled') ?? panel);
+  }
   const today = new Date().toISOString().slice(0, 10);
   const evaluations = CITIES.map(city => ({ city, result: evaluateCity(state, city.id, today) }));
   const totalQualified = evaluations.reduce((total, item) => total + item.result.qualifiedCount, 0);
@@ -123,9 +134,13 @@ export default function EntryPlanner() {
     <div className="workspace-content">
       <div className="workspace-titlebar">
         <div><div className="workspace-breadcrumb"><span>SOUTHEAST ASIA</span><ChevronRight size={12} /> CITY RESEARCH</div><h1>{view === 'overview' ? 'Market workspace' : view === 'compare' ? 'Compare cities' : 'Evidence ledger'}</h1></div>
-        <div className="workspace-title-actions"><button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button></div>
+        <div className="workspace-title-actions">
+          <button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button>
+          <button type="button" ref={downloads} className="workspace-export" aria-label="Downloads" aria-controls="notebook-downloads"
+            onClick={showDownloads}><Download size={17} aria-hidden="true"/><span>Downloads</span></button>
+        </div>
       </div>
-      <NotebookDownloads state={state} today={today} beforeExport={confirmSavedExport}/>
+
 
       <div className="workspace-context">
         <button className="profile-switch" aria-label="Edit business profile" onClick={() => openDrawer('profile')}><span className="profile-initial">{segments[state.profile.segment][0]}</span><span><strong>{industryName}</strong><small>{segments[state.profile.segment]} <span>·</span> {phases[state.profile.phase]}</small></span><Settings2 size={14} /></button>
@@ -143,17 +158,32 @@ export default function EntryPlanner() {
       </section>
 
       {view === 'overview' && <>
+        <section className="workspace-next" aria-labelledby="next-title">
+          <div><span className="section-eyebrow">NEXT STEP</span>
+            <h2 id="next-title">{openRows.length ? 'What do you know about ' : 'Review your research on '}{focusedRows[0].city.name}{openRows.length ? '?' : ''}</h2>
+          </div>
+          <div className="workspace-next-actions">
+            {(openRows.length ? openRows : focusedRows).slice(0, 3).map(({ city, factor, evidence, assessment }) => {
+              const started = evidence.rating !== null || evidence.note || evidence.sourceUrl || evidence.observedOn;
+              return <button type="button" key={city.id + '-' + factor.id} onClick={() => openEvidence(city.id, factor.id)}>
+                <span className="next-icon">{assessment.qualified ? <Check size={15}/> : started ? <BookOpen size={15}/> : <Plus size={15}/>}</span>
+                <span><strong>{factorLabels[factor.id]}</strong><small>{city.name} · {started ? 'Review evidence' : 'Add evidence'}</small></span>
+                <ChevronRight size={16} aria-hidden="true"/>
+              </button>;
+            })}
+          </div>
+        </section>
         <div className="workspace-visual-grid">
           <section className="workspace-panel workspace-geography"><CityEvidenceMap state={state} activeCity={focusedCity} onSelectCity={setFocusedCity} today={today} /></section>
           <section className="workspace-panel workspace-factor-chart"><EvidenceComparison state={state} today={today} variant="compact" onSelectFactor={openEvidence} /><div className="workspace-chart-note"><Info size={13} /> Self-reported ratings. Missing checks stay unknown.</div></section>
         </div>
-        <section className="workspace-next" aria-labelledby="next-title"><div><span className="section-eyebrow">NEXT MOVES</span><h2 id="next-title">{openRows.length ? 'Close the next evidence gap' : 'Review your preparation'}</h2></div><div className="workspace-next-actions">{(openRows.length ? openRows : focusedRows).slice(0, 3).map(row => <button key={`${row.city.id}-${row.factor.id}`} onClick={() => openEvidence(row.city.id, row.factor.id)}><span className="next-icon">{row.assessment.qualified ? <Check size={15} /> : <Plus size={15} />}</span><span><strong>{factorLabels[row.factor.id]}</strong><small>{row.city.name} · {row.assessment.qualified ? 'Review source' : row.evidence.rating !== null ? 'Review required' : 'Add evidence'}</small></span><ArrowUpRight size={15} /></button>)}</div></section>
       </>}
 
       {view === 'compare' && <section className="workspace-panel workspace-compare-full"><div className="compare-scope"><span><MapPin size={14} /> Jakarta province ↔ City of Manila</span><button onClick={() => openDrawer('methodology')}>Methodology <Info size={13} /></button></div><EvidenceComparison state={state} today={today} onSelectFactor={openEvidence} /><div className="comparison-footnotes"><span>1 Major obstacles</span><span>5 Documented preparation</span><span>All five checks required for a summary</span></div></section>}
 
       {view === 'evidence' && <section className="workspace-panel evidence-ledger"><div className="ledger-heading"><div><span className="section-eyebrow">SOURCE REGISTER</span><h2>Every check, traceable.</h2></div><button className="workspace-primary" onClick={() => openEvidence(focusedCity, 'demand')}><Plus size={15} /> Add evidence</button></div><div className="ledger-table" role="list" aria-label="Saved city evidence"><div className="ledger-row ledger-table-head" aria-hidden="true"><span>City / factor</span><span>Status</span><span>Observed</span><span>Source</span><span /></div>{rows.map(row => <div role="listitem" key={`${row.city.id}-${row.factor.id}`} ><button className="ledger-row" onClick={() => openEvidence(row.city.id, row.factor.id)} aria-label={`Review ${row.city.name} ${row.factor.label}. ${row.assessment.qualified ? 'Documented' : 'Evidence needed'}`}><span><strong>{factorLabels[row.factor.id]}</strong><small><i className="city-dot" data-city={row.city.id} />{row.city.name}</small></span><span><span className={`record-status ${row.assessment.qualified ? 'documented' : (row.evidence.rating !== null || row.evidence.note || row.evidence.sourceUrl || row.evidence.observedOn) ? 'review' : 'missing'}`}>{row.assessment.qualified ? <CheckCircle2 size={12} /> : null}{row.assessment.qualified ? 'Documented' : (row.evidence.rating !== null || row.evidence.note || row.evidence.sourceUrl || row.evidence.observedOn) ? 'Review' : 'Missing'}</span></span><span className="ledger-date">{row.evidence.observedOn || '—'}</span><span className="ledger-source">{sourceHost(row.evidence.sourceUrl)}</span><ChevronRight size={14} /></button></div>)}</div></section>}
 
+      <NotebookDownloads state={state} today={today} beforeExport={confirmSavedExport} onBack={() => jumpTo(downloads.current)}/>
       <footer className="workspace-footer"><span className="workspace-save-status" title={storageStatus}><span className="workspace-dot" />{storageStatus}</span><button onClick={() => openDrawer('methodology')}><ShieldCheck size={13} /> No verified live feeds <ChevronRight size={12} /></button></footer>
     </div>
 

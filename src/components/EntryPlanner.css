@@ -219,3 +219,45 @@ html:has(.workspace-drawer[open]) { overflow: hidden; }
   .signal-label { font-size: 8px; }
   .city-signal-coverage>span, .signal-preparation>span { font-size: 9px; }
 }
+.workspace-titlebar .workspace-export { min-width: 44px; min-height: 44px; color: var(--ws-accent); font-size: 13px; }
+.workspace-context { padding-block: 6px; }
+.workspace-context :is(.profile-switch,.runway-chip) { min-height: 44px; align-content: center; }
+.profile-switch strong, .runway-chip strong { font-size: 13px; }
+.profile-switch small, .runway-chip { font-size: 11px; }
+.profile-switch > span:nth-child(2) { min-width: 0; }
+.profile-switch > svg { flex-shrink: 0; }
+.workspace-next { padding-top: 0; border-top: none; margin: 0 0 20px; }
+.workspace-next h2 { font-size: 16px; line-height: 1.3; }
+.workspace-next-actions strong { font-size: 14px; }
+.workspace-next-actions small { font-size: 12px; line-height: 1.4; }
+.workspace-next-actions > button:first-child { background: var(--ws-accent-soft); border-color: var(--ws-accent); }
+.workspace-next-actions > button:first-child:hover { box-shadow: inset 0 0 0 1px var(--ws-accent); }
+.city-signal-select { min-height: 44px; margin-block: -10px; }
+.city-signal-select h2 { font-size: 13px; }
+.city-signal-active .city-signal-select h2 { text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 720px) {
+  .workspace-next-actions { margin-top: 10px; }
+  .workspace-next-actions > button:not(:first-child) { display: none; }
+  .workspace-titlebar h1 { font-size: clamp(21px, 6vw, 26px); }
+  .workspace-titlebar .workspace-breadcrumb { font-size: 9px; }
+  .workspace-next h2 { margin-top: 0; }
+  .workspace-next .section-eyebrow { display: none; }
+  .city-signal-select { min-width: 100%; }
+  .workspace-signals { padding: 14px 0; }
+  .workspace-rail nav button { min-height: 44px; font-size: 11px; }
+  .rail-bottom button { min-width: 44px; min-height: 44px; justify-content: center; }
+  .workspace-rail nav button small { display: none; }
+  .workspace-rail nav { justify-content: space-between; }
+  .city-signal-coverage>span, .signal-preparation>span { font-size: 10px; }
+  .workspace-rail { padding-block: 4px; }
+  .workspace-rail nav button > svg { flex-shrink: 0; }
+  .workspace-next-actions > button { min-height: 56px; }
+}
+@media (min-width: 390px) and (max-width: 720px) {
+  .workspace-titlebar .workspace-export { width: auto; gap: 6px; padding-inline: 10px; }
+  .workspace-titlebar .workspace-export span { display: inline; }
+}
+@media (max-width: 389px) {
+  .workspace-rail nav button { padding-inline: 6px; gap: 3px; }
+  .workspace-rail nav button > svg { display: none; }
+}
