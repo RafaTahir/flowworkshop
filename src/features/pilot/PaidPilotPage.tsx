@@ -33,7 +33,8 @@ function amountField(key: PaidPilotKey) {
 }
 
 function amountLimits(key: PaidPilotKey) {
-  return { min: '0', max: '1000000000', step: amountField(key).unit === 'count' ? '1' : '0.01' };
+  const count = amountField(key).unit === 'count';
+  return { min: '0', max: '1000000000', step: count ? '1' : '0.01', quantity: count ? 'count' : 'usd' } as const;
 }
 
 function amountId(key: PaidPilotKey) {

@@ -122,7 +122,7 @@ async function exercise(width) {
     await expectFocus(page, 'pp-amount-paid');
     assert.equal(await review.inputValue(), 'three');
     await estimate(paidValueLabels.first, ['$20.00', 'Unknown']);
-    await activate(button(field, 'Use this answer'));
+    await activate(button(field, 'Use 3'));
     await activate(view);
     await expectFocus(page, 'pp-comparison');
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeVoiceHandler, validWave } from '../supabase/functions/flow-voice/handler.ts';
-import { spokenDate, spokenDigitSuggestion, spokenNumber } from '../src/features/voice/spokenValues.ts';
+import { numericTileSuggestion, numericTileValue, spokenDate, spokenDigitSuggestion, spokenNumber } from '../src/features/voice/spokenValues.ts';
 
 test('spoken amounts and named dates support ordinary dictation and preserve explicit zero', () => {
   assert.equal(spokenNumber('one hundred and twenty five point zero five dollars'), '125.05');
@@ -31,6 +31,66 @@ test('digit suggestions exclude valid numbers, longer speech, repeated punctuati
   }
   assert.equal(spokenNumber('twenty for'), null);
   assert.equal(spokenNumber('too dollars'), null);
+});
+
+test('reviewed USD amounts and counts preserve both units and precision on confirmation', () => {
+  for (const [quantity, input, label, amount] of [
+    ['usd', 'twelve dollars and five cents', '$12.05', 12.05],
+    ['usd', '5 dollars 50 cents.', '$5.50', 5.5],
+    ['usd', 'one cent', '$0.01', 0.01],
+    ['usd', '75 cents', '$0.75', 0.75],
+    ['usd', '125 cents', '$1.25', 1.25],
+    ['usd', '$4 and five cents', '$4.05', 4.05],
+    ['usd', 'six U.S. dollars', '$6.00', 6],
+    ['usd', 'three US dollars and two cents', '$3.02', 3.02],
+    ['usd', 'one hundred and twenty-five point zero five dollars', '$125.05', 125.05],
+    ['usd', '$1,234,567.80', '$1,234,567.80', 1234567.8],
+    ['usd', 'USD 12.5', '$12.50', 12.50],
+    ['usd', 'US$ 0', '$0.00', 0],
+    ['usd', '.29', '$0.29', 0.29],
+    ['count', 'three', '3', 3],
+    ['count', 'one thousand and two', '1,002', 1002],
+    ['count', '1,000,000,000', '1,000,000,000', 1000000000],
+    ['count', 'zero', '0', 0],
+  ]) {
+    const limits = { quantity, min: '0', max: '1000000000' };
+    assert.equal(numericTileValue(input, limits), amount, input);
+    const review = numericTileSuggestion(input, limits);
+    assert.equal(review, label, input);
+    assert.equal(numericTileValue(review, limits), amount, input);
+  }
+  assert.equal(numericTileSuggestion('for', { quantity: 'count' }), '4');
+  assert.equal(numericTileSuggestion('for', { quantity: 'usd' }), '$4.00');
+  assert.equal(numericTileSuggestion('5.', { quantity: 'usd' }), '$5.00');
+});
+
+test('typed numeric tiles reject ambiguous units, grouping, and fractional quantities before applying', () => {
+  const invalid = [
+    '12,50', '1,23,456', '1.200,00', '1,2,3', '12,', '0,005', '€5', '£10', '10 pesos', '5 CAD',
+    '5%', 'six percent', 'five months', 'five or six', '1e2', 'negative ten', '1,000,000,001', '',
+  ];
+  for (const quantity of ['usd', 'count']) {
+    const limits = { quantity, min: '0', max: '1000000000' };
+    const specific = quantity === 'usd'
+      ? ['$12,50', '$2.001', '1,000.0001', 'five point zero zero five dollars', '0.5 cents',
+        'five dollars and 100 cents', '1.5 dollars and 20 cents', '1.1999999999999999999999999']
+      : ['three dollars', '$5', 'five cents', 'USD 2', '2.5', 'one point five', '5.0000000000000000001'];
+    for (const input of [...invalid, ...specific]) {
+      assert.equal(numericTileValue(input, limits), null, input);
+      assert.equal(numericTileSuggestion(input, limits), null, input);
+    }
+  }
+  assert.equal(numericTileValue('65.', { quantity: 'usd' }), null);
+  assert.equal(numericTileSuggestion('zero', { quantity: 'usd', min: '0.01' }), null);
+  assert.equal(numericTileSuggestion('for', { quantity: 'count', max: '3' }), null);
+});
+
+test('untyped numeric tiles retain the existing handling of currencies, units and suggestions', () => {
+  assert.equal(numericTileValue('€1,200.50', {}), 1200.5);
+  assert.equal(numericTileValue('five percent', {}), 5);
+  assert.equal(numericTileValue('18 months', { step: '1' }), 18);
+  assert.equal(numericTileSuggestion('for', {}), '4');
+  assert.equal(numericTileSuggestion('four', {}), null);
 });
 
 const origin = 'https://example.test';

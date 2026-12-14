@@ -31,6 +31,10 @@ function integer(tokens: string[]): number | null {
 /** Preserve explicit zero and reject ambiguous speech instead of guessing a financial input. */
 export function spokenNumber(input: string): string | null {
   const text = input.toLowerCase().trim().replace(/^[£$€]\s*/, '').replace(/\s*(?:months?|percent|dollars?|%)\.?$/, '').replace(/[,.]$/, '').replace(/,/g, '').trim();
+  return bareNumber(text);
+}
+
+function bareNumber(text: string): string | null {
   if (/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return text;
   const words = text.replace(/-/g, ' ').split(/\s+/);
   const negative = ['minus','negative'].includes(words[0]);
@@ -48,11 +52,48 @@ export function spokenNumber(input: string): string | null {
   return (negative ? '-' : '') + whole + decimals;
 }
 
-export function numericTileValue(input: string, { min, max, step }: { min?: string; max?: string; step?: string }): number | null {
-  const numeric = spokenNumber(input);
+export type NumericTileLimits = {
+  min?: string;
+  max?: string;
+  step?: string;
+  quantity?: 'usd' | 'count';
+};
+
+// Validate grouping before removing commas. A decimal comma can change the amount by 100x.
+function quantityPart(text: string, allowCents = false): string | null {
+  if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(text)) text = text.replace(/,/g, '');
+  if (/^and | and$| and and |\.$/.test(text)) return null;
+  const parsed = bareNumber(text);
+  const format = allowCents ? /^(?:\d+|\d*\.\d{1,2})$/ : /^\d+$/;
+  return parsed !== null && format.test(parsed) ? parsed : null;
+}
+
+function spokenQuantity(input: string, quantity: 'usd' | 'count'): string | null {
+  const text = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/([a-z])[.!?]$/, '$1');
+  if (quantity === 'count') return quantityPart(text);
+  const usd = text.replace(/\bu\.s\./g, 'us');
+  const amount = usd.replace(/^(?:us\s*\$|\$|usd\b)\s*/, '');
+  if (/ cents?$/.test(amount)) {
+    // Dictation can produce either “five dollars and ten cents” or “$5 and 10 cents”.
+    const pair = /^(.+?) (?:us )?dollars? (?:and )?(.+) cents?$/.exec(amount)
+      ?? (amount !== usd ? /^([\d,]+) and (.+) cents?$/.exec(amount) : null);
+    if (pair) {
+      const whole = quantityPart(pair[1]);
+      const cents = quantityPart(pair[2]);
+      return whole === null || cents === null || cents.length > 2 ? null : whole + '.' + cents.padStart(2, '0');
+    }
+    const cents = quantityPart(usd.replace(/ cents?$/, ''));
+    return cents === null ? null : (cents.slice(0, -2) || '0') + '.' + cents.slice(-2).padStart(2, '0');
+  }
+  return quantityPart(amount.replace(/ (?:usd|(?:us )?dollars?)$/, ''), true);
+}
+
+export function numericTileValue(input: string, { min, max, step, quantity }: NumericTileLimits): number | null {
+  const numeric = quantity ? spokenQuantity(input, quantity) : spokenNumber(input);
   if (numeric === null || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric)) return null;
   const value = Number(numeric);
   if (!Number.isFinite(value) || (step === '1' && !Number.isInteger(value))) return null;
+  if (quantity && !Number.isSafeInteger(Math.round(value * (quantity === 'usd' ? 100 : 1)))) return null;
   if (min !== undefined && value < Number(min)) return null;
   if (max !== undefined && value > Number(max)) return null;
   return value;
@@ -62,6 +103,20 @@ export function numericTileValue(input: string, { min, max, step }: { min?: stri
 export function spokenDigitSuggestion(input: string): string | null {
   const word = input.trim().toLowerCase().replace(/[.!?]$/, '');
   return digitSuggestions.get(word) ?? null;
+}
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const counts = new Intl.NumberFormat('en-US');
+
+/** The confirmation label is also the value passed back to the tile after review. */
+export function numericTileSuggestion(transcript: string, limits: NumericTileLimits): string | null {
+  const digit = spokenDigitSuggestion(transcript);
+  if (!limits.quantity && digit === null) return null;
+  const input = digit ?? transcript.trim().replace(/(\d)[.!?]$/, '$1');
+  const amount = numericTileValue(input, limits);
+  if (amount === null) return null;
+  if (!limits.quantity) return digit;
+  return (limits.quantity === 'usd' ? dollars : counts).format(amount);
 }
 
 function dayOfMonth(words: string[]) {

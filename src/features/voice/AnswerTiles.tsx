@@ -1,6 +1,6 @@
 import { Children, isValidElement, useRef, useState, type ReactNode, type RefObject } from 'react';
 import SpeakAnswer from './SpeakAnswer';
-import { numericTileValue, spokenDate, spokenDigitSuggestion, spokenNumber } from './spokenValues';
+import { numericTileSuggestion, numericTileValue, spokenDate, spokenNumber, type NumericTileLimits } from './spokenValues';
 
 interface Field {
   value: number | string;
@@ -89,8 +89,7 @@ export type NumberKeypad = {
   onVoiceActivityChange: (active: boolean) => void;
 };
 
-export function TileNumber({ value, onChoose, label, id, min, max, step, localOnly, disabled, keypad, describedBy }: Field & {
-  min?: string; max?: string; step?: string;
+export function TileNumber({ value, onChoose, label, id, min, max, step, quantity, localOnly, disabled, keypad, describedBy }: Field & NumericTileLimits & {
   keypad?: NumberKeypad;
   describedBy?: string;
 }) {
@@ -100,7 +99,7 @@ export function TileNumber({ value, onChoose, label, id, min, max, step, localOn
   const draft = keypad ? keypad.draft : standaloneDraft;
   const open = draft !== null;
   const setDraft = keypad?.onDraftChange ?? setStandaloneDraft;
-  const limits = { min, max, step };
+  const limits = { min, max, step, quantity };
   function editDraft(edit: (previous: string) => string) {
     if (keypad) keypad.onDraftChange(edit(draft ?? ''));
     else setStandaloneDraft(previous => edit(previous ?? ''));
@@ -109,15 +108,14 @@ export function TileNumber({ value, onChoose, label, id, min, max, step, localOn
     setDraft(null);
     setMessage('');
   }
-  function suggestDigit(transcript: string) {
-    const digit = spokenDigitSuggestion(transcript);
-    return digit !== null && numericTileValue(digit, limits) !== null ? digit : null;
-  }
   function apply(input: string) {
     if (disabled) return;
     const number = numericTileValue(input, limits);
     if (number === null) {
-      setMessage('Choose a valid amount' + (min !== undefined ? ' of at least ' + min : '') + (max !== undefined ? ' up to ' + max : '') + '.');
+      const hint = quantity === 'usd' ? 'Use US dollars with up to two decimal places, like 12.50.' : 'Use a whole number.';
+      const range = quantity && min !== undefined && max !== undefined
+        ? ' Enter a value from ' + Number(min).toLocaleString('en-US') + ' to ' + Number(max).toLocaleString('en-US') + '.' : '';
+      setMessage(quantity ? hint + range : 'Choose a valid amount' + (min !== undefined ? ' of at least ' + min : '') + (max !== undefined ? ' up to ' + max : '') + '.');
       return;
     }
     onChoose(String(number));
@@ -128,13 +126,13 @@ export function TileNumber({ value, onChoose, label, id, min, max, step, localOn
       aria-describedby={describedBy} onClick={() => { setDraft(open ? null : ''); setMessage(''); }}>{String(value) || label}</button>
     {open && !disabled && <span className="answer-picker">
       <output aria-label={label + ' draft'}>{draft || 'Choose digits'}</output>
-      <span className="answer-keypad">{['1','2','3','4','5','6','7','8','9','0', ...(step === '1' ? [] : ['.']), ...(min === undefined || Number(min) < 0 ? ['−'] : [])].map(key =>
+      <span className="answer-keypad">{['1','2','3','4','5','6','7','8','9','0', ...(step === '1' || quantity === 'count' ? [] : ['.']), ...(!quantity && (min === undefined || Number(min) < 0) ? ['−'] : [])].map(key =>
         <button key={key} type="button" onClick={() => editDraft(previous => key === '−' ? (previous.startsWith('-') ? previous.slice(1) : '-' + previous) : (previous + key).slice(0, 24))}>{key}</button>)}
         <button type="button" onClick={() => editDraft(previous => previous.slice(0, -1))}>⌫</button></span>
       <span className="answer-choices"><button type="button" disabled={!draft} onClick={() => apply(draft ?? '')}>Use amount</button>
         <button type="button" onClick={() => { onChoose(''); close(); }}>Clear</button>
         {keypad && <button type="button" onClick={() => { close(); summary.current?.focus(); }}>Cancel amount</button>}
-        <SpeakAnswer label="Say amount" localOnly={localOnly} suggestAnswer={suggestDigit} onAnswer={apply}
+        <SpeakAnswer label="Say amount" localOnly={localOnly} suggestAnswer={answer => numericTileSuggestion(answer, limits)} onAnswer={apply}
           onActivityChange={keypad?.onVoiceActivityChange}/></span>
       {message && <span role="status">{message}</span>}
     </span>}
