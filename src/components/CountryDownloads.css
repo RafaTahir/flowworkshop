@@ -1,0 +1,22 @@
+.country-files {
+  --file-edge: var(--mph-border, var(--ex-border));
+  --file-accent: var(--mph-teal, var(--ex-teal));
+  --file-muted: var(--mph-muted, var(--ex-muted));
+  flex: 0 0 auto;
+  width: min(100%, 282px);
+}
+.country-files > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.country-files > div > button {
+  display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px;
+  border: 1px solid var(--file-edge); border-radius: 10px; background: var(--mph-panel, var(--ex-panel));
+  color: var(--mph-text, var(--ex-ink)); font-size: 13px; line-height: 1.4; font-weight: 600;
+  padding: 6px 3px; cursor: pointer;
+}
+.country-files > div > button:first-child { color: var(--file-accent); border-color: var(--file-accent); }
+.country-files > div > button:last-child { color: var(--file-muted); }
+.country-files > div > button:disabled { opacity: .55; cursor: default; }
+.country-files > div > button:is(:focus-visible, :hover):enabled {
+  color: var(--file-accent); border-color: var(--file-accent); background: var(--mph-soft, var(--ex-panel-soft));
+}
+.country-files > small { display: block; margin: 6px 0 0; font-size: .8rem; color: var(--file-muted); line-height: 1.5; }
+.country-files > small:empty { display: none; }

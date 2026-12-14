@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { drawNoteLines } from './pdfNote.ts';
 import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
@@ -160,6 +161,16 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     const lines = wrapped(text, paper.bodyWidth);
     if (index && lines.length <= 5) requireSpace(lines.length * 5.35);
     writeLines(lines, 5.35, set, 2.5);
+  }
+
+  function noteParagraph(text: string) {
+    if (supportsText(text)) return paragraph(text);
+    drawNoteLines(text, paper.bodyWidth, (image, height) => {
+      requireSpace(height);
+      if (image) doc.addImage(image, 'PNG', paper.left, y - 4.5, paper.bodyWidth, height, undefined, 'FAST');
+      y += height;
+    });
+    y += 2.5;
   }
 
   function caption(text: string) {
@@ -529,5 +540,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, milestone, actionCard, paragraph, supportsText, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, milestone, actionCard, paragraph, noteParagraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }
