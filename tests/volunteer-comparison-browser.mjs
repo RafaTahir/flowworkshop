@@ -72,11 +72,16 @@ try {
       const before = await storage();
       await activate(open);
       await dialog.waitFor();
+      const close = button(dialog, 'Close');
+      assert.ok(await close.evaluate(el => el.offsetHeight < 55 && el.scrollWidth <= el.clientWidth));
       assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)));
       assert.equal(await dialog.locator('input, textarea, [contenteditable], a[href*="/pilot"], button[aria-label*="record" i]').count(), 0);
       for (const href of sources) await dialog.locator('a[href="' + href + '"]').waitFor();
       for (const order of orders) {
-        if (order === orders[1]) await activate(button(dialog, 'Switch order'));
+        if (order === orders[1]) {
+          await activate(button(dialog, 'Switch order'));
+          if (width === 320) assert.equal(await dialog.evaluate(el => el.scrollTop), 0);
+        }
         assert.deepEqual(await dialog.locator('section h4').allTextContents(), ['Version A', 'Version B']);
         checkVersions(await dialog.innerText(), order);
         assert.ok(await fit(dialog));

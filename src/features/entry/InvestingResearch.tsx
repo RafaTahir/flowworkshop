@@ -101,7 +101,10 @@ function VolunteerPreview() {
       <p className="fi-volunteer-question">{example.prompt}</p>
       <p>{example.scope}</p>
       <div className="fi-volunteer-tools">
-        <button className="fe-button" type="button" onClick={() => setReversed(value => !value)}>Switch order</button>
+        <button className="fe-button" type="button" onClick={event => {
+          setReversed(value => !value);
+          if (event.detail) dialog.current?.scrollTo(0, 0);
+        }}>Switch order</button>
         <a className="fe-button fe-ink" href={file.url} download={file.download}><Download size={16} aria-hidden="true"/>{file.title}</a>
       </div>
       <Sources sources={example.sources}/>
