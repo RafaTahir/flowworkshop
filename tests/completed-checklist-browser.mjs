@@ -22,6 +22,8 @@ try {
   const button = name => page.getByRole('button', { name, exact: true });
   const finalTask = page.getByRole('checkbox', { name: 'Choose your next move', exact: true });
   const finish = button('Download completed checklist');
+  const finishPdf = button('Download completed checklist PDF');
+  const finishExcel = button('Download completed tracker (Excel)');
   const header = button('Download plan');
   const tracker = page.getByRole('region', { name: 'Your 90-day plan' });
   const fallback = page.getByRole('textbox', { name: 'Plan text for copying' });
@@ -39,6 +41,8 @@ try {
   }
 
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page.locator('#gl-cities > summary').tap();
+  await page.locator('#gl-cities a[data-city="new-york"]').tap();
   await page.getByRole('link', { name: 'Open the New York market-entry plan', exact: true }).tap();
   await page.getByRole('link', { name: 'Change industry', exact: true }).tap();
   await page.getByRole('link', { name: 'Finance and Insurance', exact: true }).tap();
@@ -52,12 +56,14 @@ try {
   await finish.waitFor();
   assert.ok(await expectFocus(finalTask), 'Completing the plan must preserve checkbox focus');
   const lastBounds = await finalTask.boundingBox();
-  const nextBounds = await finish.boundingBox();
+  const nextBounds = await finishPdf.boundingBox();
   assert.ok(nextBounds.y >= lastBounds.y + lastBounds.height && nextBounds.y - (lastBounds.y + lastBounds.height) < 160);
   assert.ok(nextBounds.y >= 0 && nextBounds.y + nextBounds.height <= 844,
     `Download should fit on screen after the last task (top ${nextBounds.y}, height ${nextBounds.height})`);
-  await page.keyboard.press('Tab');
-  assert.ok(await expectFocus(finish), 'The next Tab should reach the completed download');
+  for (const control of [finishPdf, finishExcel, finish]) {
+    await page.keyboard.press('Tab');
+    assert.ok(await expectFocus(control), 'Expected focus on ' + await control.innerText());
+  }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === 320));
 
   const text = await download(finish);
@@ -94,7 +100,7 @@ try {
   await finish.waitFor({ state: 'detached' });
   await finalTask.tap();
   await finish.waitFor();
-  const touchedBounds = await finish.boundingBox();
+  const touchedBounds = await finishPdf.boundingBox();
   assert.ok(touchedBounds.y >= 0 && touchedBounds.y + touchedBounds.height <= 844,
     `Download should fit on screen after a final tap (top ${touchedBounds.y}, height ${touchedBounds.height})`);
   assert.deepEqual(errors, []);
