@@ -103,11 +103,28 @@
 .fi-cost-body .fi-filter { margin: 0 0 .5rem; }
 .fi-cost-heading { margin: 1rem 0 .25rem; }
 .fi-cost-body h3 { font-weight: 700; margin: 0; font-size: 1.2rem; }
-.fi-annual-rows { list-style: none; margin: .75rem 0; padding: 0; }
-.fi-annual-rows > li { border-top: 1px solid var(--fi-border); padding: .8rem 0 .35rem; overflow-wrap: anywhere; }
-.fi-annual-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .1rem 1rem; }
-.fi-annual-head strong:last-child { color: var(--fi-link); font-variant-numeric: tabular-nums; }
-.fi-annual-rows p { margin: .25rem 0 0; color: var(--fi-muted); max-width: 80ch; }
+.fi-annual-rows { list-style: none; margin: .85rem 0; padding: 0; border: 1px solid var(--fi-border); border-radius: .75rem; background: var(--fi-panel); }
+.fi-annual-rows > li { --fee-color: var(--fi-link); padding: 0 clamp(.75rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
+.fi-annual-rows > li + li { border-top: 1px solid var(--fi-border); }
+.fi-annual-rows > .fi-proposed { --fee-color: #82571b; background: #fbf5e6; border-radius: .75rem .75rem 0 0; }
+.fi-annual-rows summary { position: relative; display: block; list-style: none; padding: .85rem 1.7rem .85rem 0; font-variant-numeric: tabular-nums; }
+.fi-annual-rows summary::-webkit-details-marker { display: none; }
+.fi-annual-rows summary > svg { position: absolute; top: calc(50% - 8px); right: 0; }
+.fi-annual-rows details[open] summary > svg { transform: rotate(180deg); }
+.fi-annual-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .15rem 1rem; color: var(--fi-ink); }
+.fi-annual-head strong:last-child { color: var(--fee-color); }
+.fi-annual-measure { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; align-items: center; gap: .75rem; margin-top: .4rem; color: var(--fi-muted); text-align: right; font-size: .83rem; }
+.fi-fee-track { position: relative; display: block; height: .56rem; background: #e6ebe5; border-radius: 2px; }
+.fi-fee-track > span { position: absolute; inset-block: 0; }
+.fi-fee-fill { left: 0; background: var(--fee-color); }
+.fi-fee-upper { background: repeating-linear-gradient(120deg, #77a795 0 3px, #d7e8da 3px 5px); }
+.fi-fee-alternative { border-right: 3px solid var(--fee-color); }
+.fi-annual-rows p { margin: 0; color: var(--fi-muted); max-width: 80ch; }
+.fi-annual-rows .fi-sources { padding-bottom: .45rem; }
+@media (max-width: 480px) {
+  .fi-annual-measure { grid-template-columns: 1fr; gap: .25rem; text-align: left; }
+  .fi-annual-head { flex-direction: column; }
+}
 
 .fi-filter {
   min-inline-size: 0;
@@ -193,6 +210,25 @@
 .fi-sources svg { flex-shrink: 0; }
 
 .fi-evidence-group { border-bottom: 1px solid var(--fi-border); }
+.fi-benchmarks { margin-block: 1.2rem .7rem; }
+.fi-benchmark-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.fi-benchmark-pair > section { --tone: var(--fi-link); display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); padding-bottom: .65rem; border: 1px solid var(--fi-border); border-top: 4px solid var(--tone); border-radius: .7rem; background: var(--fi-panel); }
+.fi-benchmark-pair > section + section { --tone: #875d24; }
+.fi-benchmark-pair .fi-label { color: var(--tone); margin: 0; font-size: .78rem; font-weight: 650; }
+.fi-benchmark-pair h3 { margin: .45rem 0; font: 400 clamp(1.5rem, 2.6vw, 2.1rem)/1.12 Georgia, serif; letter-spacing: -.035em; }
+.fi-benchmark-pair table { width: 100%; border-collapse: collapse; margin-block: .5rem; font-size: .93rem; }
+.fi-benchmark-pair caption { color: var(--fi-muted); text-align: left; padding-bottom: .6rem; font-size: .86rem; }
+.fi-benchmark-pair :is(td, th) { padding-block: .5rem; border-block: 1px solid var(--fi-border); text-align: right; font-variant-numeric: tabular-nums; }
+.fi-benchmark-pair th:first-child { text-align: left; padding-right: .65rem; font-weight: 550; }
+.fi-benchmark-pair td { padding-left: .5rem; font-weight: 700; }
+.fi-revenue { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 9ch; gap: .3rem; }
+.fi-revenue > span { height: .7rem; background: #f3ebdd; }
+.fi-revenue i { display: block; height: 100%; background: var(--tone); }
+.fi-benchmark-pair table + p { color: var(--fi-muted); margin-block: .6rem; font-size: .93rem; }
+.fi-benchmark-pair .fi-sources { margin-top: auto; }
+@media (max-width: 800px) {
+  .fi-benchmark-pair { grid-template-columns: minmax(0, 1fr); }
+}
 .fi-evidence-group > summary {
   min-height: 48px; padding: .7rem .15rem; align-content: center;
   color: var(--fi-link); cursor: pointer; scroll-margin-block-start: 5rem;

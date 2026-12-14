@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { annualBalances, annualCostRows, annualCostsCheckedOn } from '../src/features/entry/investingAnnualCosts.ts';
+import { annualBalances, annualCostRows, annualCostsCheckedOn, annualFeeShare } from '../src/features/entry/investingAnnualCosts.ts';
 import { annualBalances as routeBalances } from '../src/features/entry/investingFilters.ts';
 import { annualComparisonFor, investingFilters, investingProducts } from '../src/features/entry/investingResearchData.ts';
 import { investingCostWorkbook } from '../src/features/entry/investingCostWorkbook.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 import ExcelJS from 'exceljs';
+
+test('fee shares distinguish a pricing range, two options, no monthly fee and an unmet minimum', () => {
+  const at = (balance, name) => annualFeeShare(annualCostRows(balance).find(row => row.name === name), balance);
+  assert.equal(at(25000, 'Wahed Invest'), '0.24%–0.73%');
+  assert.equal(at(1000, 'Musaffa Premium'), '20% or 24%');
+  assert.equal(at(100, 'Robinhood self-directed cash account'), '0%');
+  assert.equal(at(100, 'Musaffa Managed'), '');
+});
 
 test('annual fee exports keep the selection, assumptions and linked sources for each balance', () => {
   for (const balance of annualBalances) {
