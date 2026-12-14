@@ -6,7 +6,7 @@ import {
 export function comparisonCardPdf(calculationFirst = false) {
   const card = volunteerComparison;
   const pdf = createReportPdf({
-    title: card.title, subtitle: 'Flow  /  Volunteer comparison', compactHeader: true,
+    title: card.title, subtitle: 'Volunteer comparison  /  ' + (calculationFirst ? 'Card 02' : 'Card 01'), compactHeader: true,
   });
   pdf.paragraph(card.intro);
   comparisonCards(calculationFirst).forEach((body, i) => {

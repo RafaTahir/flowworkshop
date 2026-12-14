@@ -18,6 +18,10 @@
       "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\"flow-nyc-explanations-:scope.xlsx\"" }]
     },
     {
+      "source": "/nyc/investing/flow-nyc-:scope([a-z-]+)-investing-kit.zip",
+      "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\"flow-nyc-:scope-investing-kit.zip\"" }]
+    },
+    {
       "source": "/nyc/investing/market-evidence.xlsx",
       "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\"flow-nyc-investing-market-evidence.xlsx\"" }]
     },

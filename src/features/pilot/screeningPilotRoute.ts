@@ -17,3 +17,8 @@ export function collectionLocation(borough?: AtlasBoroughId) {
 export function screeningTallyFilename(borough?: AtlasBoroughId) {
   return 'flow-nyc-' + (borough ? borough + '-' : '') + 'screening-test.txt';
 }
+
+export function screeningTallyFile(borough?: AtlasBoroughId) {
+  const download = screeningTallyFilename(borough).replace(/\.txt$/, '.xlsx');
+  return { download, url: pilotBase + '/' + download };
+}

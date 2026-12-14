@@ -21,7 +21,7 @@ import {
   screeningMethodNote, screeningTallyText, spokenScreeningChoice, tallyTotal, undoAnswer, type ScreeningChoice, type ScreeningLanguage, type ScreeningTally,
 } from './screeningTally';
 import { screeningFieldCardFor } from './screeningFieldCards';
-import { collectionLocation, screeningTallyFilename } from './screeningPilotRoute';
+import { collectionLocation, screeningTallyFile, screeningTallyFilename } from './screeningPilotRoute';
 import { paidPilotRoute } from './paidPilotGuide';
 import { PilotLocationPicker } from './PilotLocationPicker';
 import { hasPendingTally, openTally, saveTally, type TallySession } from './screeningSession';
@@ -98,6 +98,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
   const full = total >= screeningLimit;
   const invalid = storage === 'invalid';
   const fieldCard = screeningFieldCardFor(borough);
+  const tallyTemplate = screeningTallyFile(borough);
   const bengaliCard = screeningFieldCardFor(borough, 'bn');
   const arabicCard = screeningFieldCardFor(borough, 'ar');
   const translated = language === 'en' ? undefined : translations[language];
@@ -288,6 +289,7 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       <p>For a practice run, ask a reader of the interview language to explain the terms in their own words before counting volunteers.</p>
       <div className="fs-actions">
         <a className="fe-button fe-ink" href={reportPdfFilename(fieldCard.path)} download={reportPdfFilename(fieldCard.filename)}>Download field card PDF</a>
+        <a className="fe-button" href={tallyTemplate.url} download={tallyTemplate.download}>Get a blank tally (Excel)</a>
         <a className="fe-button fe-ink" lang="bn" href={reportPdfFilename(bengaliCard.path)} download={reportPdfFilename(bengaliCard.filename)}>বাংলা কার্ডের PDF ডাউনলোড করুন</a>
         <a className="fe-button fe-ink" lang="ar" dir="rtl" href={reportPdfFilename(arabicCard.path)} download={reportPdfFilename(arabicCard.filename)}>نزّل البطاقة العربية بصيغة PDF</a>
         <a className="fe-button" href={fieldCard.path} target="_blank" rel="noopener noreferrer">Open the field card</a>

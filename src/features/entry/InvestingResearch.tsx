@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Download, Landmark } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Download, FileArchive, Landmark } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import { savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath, boroughGeography, readAtlasSelection, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
@@ -19,7 +19,7 @@ import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingCostVisuals } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
-import { explanationTallyFile, forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import '../voice/answers.css';
 import {
@@ -338,6 +338,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const atlasReturn = savedMap ?? atlasBasePath;
   const origin = savedMap ? readAtlasSelection(new URL(savedMap, window.location.origin).searchParams) : null;
   const originBorough = origin?.borough;
+  const kit = investingKitFile(originBorough);
   const boroughName = boroughGeography.find(item => item.id === originBorough)?.name;
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
@@ -430,8 +431,12 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         </div>
         <p className="fi-paid-link">Already made a paid offer? <a href={paidPilotRoute(originBorough).path}>{boroughName ? 'Compare ' + boroughName + ' paid pilots' : 'Compare paid pilots'}</a></p>
       </div>
-      <div>
+      <div className="fi-downloads">
         <InvestingDownload key={balance} balance={balance}/>
+        <a className="fe-button" href={kit.url} download={kit.download} aria-describedby="fi-kit-summary">
+          <FileArchive size={17} aria-hidden="true" />{kit.title}
+        </a>
+        <p id="fi-kit-summary">PDFs and Excel files with {boroughName ? 'the ' + boroughName + ' launch plan' : 'all five borough plans'}, market data and separate price and explanation tests. Fees use a ${defaultAnnualBalance.toLocaleString('en-US')} example.</p>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>

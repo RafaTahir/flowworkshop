@@ -1,4 +1,4 @@
-import { downloadSelectionWorkbook, selectionFirstDataRow } from '../../lib/selectionWorkbook.ts';
+import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { paidPilotFields, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
@@ -15,20 +15,24 @@ function filenameAsWorkbook(filename: string): string {
   return filename.replace(/\.txt$/i, '') + '.xlsx';
 }
 
-export function downloadScreeningWorkbook(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
+export function screeningWorkbook(tally: ScreeningTally, borough?: AtlasBoroughId): SelectionWorkbook {
   const countColumn = screeningOptions.map(({ id }) => tally.counts[id]);
+  const total = tallyTotal(tally);
+  if (countColumn.some(count => !Number.isSafeInteger(count) || count < 0) || total > screeningLimit) {
+    throw new RangeError('Check counts before exporting the volunteer tally.');
+  }
   const end = selectionFirstDataRow + countColumn.length - 1;
   const countRange = `$B$${selectionFirstDataRow}:$B$${end}`;
   const countTotal = `SUM(${countRange})`;
-  const total = tallyTotal(tally);
   const invalid = `OR(COUNT(${countRange})<>${countColumn.length},MIN(${countRange})<0,SUMPRODUCT(--(MOD(${countRange},1)<>0))>0,${countTotal}>${screeningLimit})`;
   const shares = countColumn.map((count, index) => ({
     formula: `IFERROR(IF(${invalid},"Check counts",IF(${countTotal}=0,"",B${selectionFirstDataRow + index}/${countTotal})),"Check counts")`,
     result: total ? count / total : '',
   }));
-  return downloadSelectionWorkbook(filenameAsWorkbook(filename), {
+  return {
     title: 'NYC stock screening preference test',
-    subtitle: collectionLocation(borough) + ' · Edit the three counts in gold. Count each volunteer once, up to ' + screeningLimit + ' answers. These choices record preferences only. No payments were collected.',
+    subtitle: collectionLocation(borough) + ' · Use a copy per location. Enter only group totals in gold. Use 0 for unchosen options. Count each volunteer once, up to ' +
+      screeningLimit + ' answers. The $5 plan is a proposal. These are stated preferences. No payments were collected.',
     sheets: [{
       name: 'Volunteer tally',
       columns: ['Option', 'Count', 'Share of recorded answers'],
@@ -37,13 +41,16 @@ export function downloadScreeningWorkbook(filename: string, tally: ScreeningTall
         ['Total answers', { formula: `IFERROR(IF(${invalid},"Check counts",${countTotal}),"Check counts")`, result: total }, null],
       ],
       hasTotalRow: true,
-      widths: [31, 21, 32],
-      barColumn: 1,
-      barMax: screeningLimit,
-      editableColumns: [1],
-      numberFormats: [undefined, '0', '0.0%'],
+      widths: [37, 21, 40],
+      barColumn: 2, barMax: 1,
+      editableColumns: [1], wholeCountColumns: [1],
+      numberFormats: [undefined, 'General', '0.0%'],
     }],
-  });
+  };
+}
+
+export function downloadScreeningWorkbook(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
+  return downloadSelectionWorkbook(filenameAsWorkbook(filename), screeningWorkbook(tally, borough));
 }
 
 type Input = typeof fields[number];

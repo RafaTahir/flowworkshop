@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { buildInvestingKit } from './investing-kit.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
@@ -9,7 +10,7 @@ import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.t
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
-import { explanationTallyFile, forumBenchmarks, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -29,11 +30,11 @@ import { arabicBoroughNames, screeningArabic } from '../src/features/pilot/scree
 import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/screeningBengali.ts';
 import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
-import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
+import { collectionLocation, screeningPilotPath, screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotExcel, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
-import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
+import { freshTally, screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import type { BusinessDynamics } from '../src/features/nyc/businessDynamics.ts';
 import { businessDynamicsHeading, businessDynamicsReading } from '../src/features/nyc/businessDynamicsReading.ts';
@@ -155,7 +156,7 @@ const hubs: readonly ResearchPage[] = [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
       { title: 'Choose a borough investing plan', url: boroughInvestingPlansPath },
-      marketBriefFile(), marketEvidenceFile,
+      investingKitFile(), marketBriefFile(), marketEvidenceFile,
       { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
@@ -194,6 +195,7 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   const location = boroughGeography.find(({ id }) => id === borough);
   const links: Link[] = [
     { title: 'Open the field card', url: fieldCard.path },
+    { title: 'Get a blank tally (Excel)', ...screeningTallyFile(borough) },
     { title: 'See NYC investing evidence', url: '/nyc/investing#fi-demand' },
     { title: 'Compare paid pilots', url: paidPilotRoute(borough).path },
   ];
@@ -1045,6 +1047,14 @@ export function nycResearchHtml(): Plugin {
     });
   }
   for (const borough of pilotLocations) {
+    investingFiles.set(screeningTallyFile(borough).url, {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { screeningWorkbook } = await import('../src/features/pilot/pilotWorkbooks.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(screeningWorkbook(freshTally(), borough));
+      },
+    });
     investingFiles.set(explanationTallyFile(borough).url, {
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       async render() {
@@ -1113,11 +1123,25 @@ export function nycResearchHtml(): Plugin {
     }
     const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
     const [title, ...body] = source.trim().split(/\r?\n/);
+    const boroughPlan = boroughPlanDownloads.find(plan => plan.url.replace(/\.txt$/, '.pdf') === path);
     return textReportPdf({
-      title, subtitle: 'New York City market research', lines: body,
+      title: boroughPlan ? boroughPlan.name + ' halal investing plan' : title,
+      subtitle: boroughPlan ? 'New York City · 90-day checklist · Blank copy' : 'New York City market research',
+      lines: body,
       headings: [/^(?=.*[A-Z])[A-Z0-9 &(),/–-]{3,76}$/],
       ...(path === investingPdfPath && investingCostVisuals('all', defaultAnnualBalance, true)),
     });
+  }
+  const kits = new Map(pilotLocations.map(borough => [investingKitFile(borough).url, { borough }]));
+  const printedCards = new Set(pilotLocations.flatMap(borough => screeningCardLanguages.map(language =>
+    screeningFieldCardFor(borough, language).path.replace(/\.html$/, '.pdf'))));
+  async function readBinary(path: string) {
+    if (printedCards.has(path)) return readFile(new URL('../public' + path, import.meta.url));
+    const file = investingFiles.get(path);
+    if (file) return file.render();
+    const source = companionPdfs.get(path);
+    if (source) return renderResearchPdf(path, source);
+    throw new Error('Missing research file ' + path);
   }
   return {
     name: 'flow-nyc-research-html',
@@ -1132,18 +1156,19 @@ export function nycResearchHtml(): Plugin {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0];
-        const report = path && companionPdfs.get(path);
-        const marketFile = path ? investingFiles.get(path) : undefined;
-        const binary = marketFile?.render() ?? (path && report ? renderResearchPdf(path, report) : undefined);
-        if (binary) {
+        if (!path) return next();
+        const kit = kits.get(path);
+        const marketFile = investingFiles.get(path);
+        if (kit || marketFile || companionPdfs.has(path)) {
+          const binary = kit ? buildInvestingKit(kit.borough, readBinary) : readBinary(path);
           void binary.then(bytes => {
-            response.setHeader('Content-Type', marketFile?.contentType ?? 'application/pdf');
+            response.setHeader('Content-Type', kit ? 'application/zip' : marketFile?.contentType ?? 'application/pdf');
             response.setHeader('Content-Length', bytes.byteLength);
             response.end(request.method === 'HEAD' ? undefined : Buffer.from(bytes));
           }).catch(next);
           return;
         }
-        const file = path && standaloneFiles.get(path);
+        const file = standaloneFiles.get(path);
         if (!file) return next();
         response.setHeader('Content-Type', file.contentType);
         response.setHeader('Content-Length', Buffer.byteLength(file.source));
@@ -1188,11 +1213,21 @@ export function nycResearchHtml(): Plugin {
         for (const { id, fileName } of cityDocuments.values()) {
           this.emitFile({ type: 'asset', fileName, source: renderCityHubPage(template, id) });
         }
-        for (const [path, source] of companionPdfs) {
-          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await renderResearchPdf(path, source) });
+        // Reuse the emitted files so each kit contains byte-for-byte copies of the individual downloads.
+        const rendered = new Map<string, Uint8Array>();
+        for (const path of [...companionPdfs.keys(), ...investingFiles.keys()]) {
+          const source = await readBinary(path);
+          rendered.set(path, source);
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source });
         }
-        for (const [path, file] of investingFiles) {
-          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await file.render() });
+        for (const [path, kit] of kits) {
+          const source = await buildInvestingKit(kit.borough, async member => {
+            if (printedCards.has(member)) return readBinary(member);
+            const bytes = rendered.get(member);
+            if (!bytes) throw new Error('Missing kit file ' + member);
+            return bytes;
+          });
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source });
         }
       },
     },

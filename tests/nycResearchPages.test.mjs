@@ -4,6 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, preview } from 'vite';
+import { unzipSync } from 'fflate';
+import { investingKitEntries } from '../scripts/investing-kit.ts';
 import { nycResearchHtml, nycResearchPages, renderNycResearchPage, renderScreeningFieldCard } from '../scripts/nyc-research-pages.ts';
 import { GLOBE_CITIES } from '../src/data/globeCities.ts';
 import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionPlan.ts';
@@ -32,7 +34,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
-import { marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
+import { investingKitFile, marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
 import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
@@ -1041,12 +1043,20 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
     const investingHtml = documents.get('nyc/investing/index.html');
-    for (const file of [marketBriefFile(), marketEvidenceFile]) {
+    for (const file of [investingKitFile(), marketBriefFile(), marketEvidenceFile]) {
       assert.ok(investingHtml.includes(`href="${file.url}" download="${file.download}"`));
     }
     const book = output.find(file => file.fileName === marketEvidenceFile.url.slice(1));
     assert.equal(Buffer.from(book.source).subarray(0, 2).toString(), 'PK');
     for (const id of [undefined, ...boroughGeography.map(row => row.id)]) {
+      const kit = output.find(file => file.fileName === investingKitFile(id).url.slice(1));
+      const members = unzipSync(kit.source);
+      for (const { path, name } of investingKitEntries(id)) {
+        const original = path.startsWith('/nyc/investing/pilot/field-card')
+          ? await readFile(new URL('../public' + path, import.meta.url))
+          : output.find(file => file.fileName === path.slice(1)).source;
+        assert.equal(Buffer.compare(members[name], original), 0, path);
+      }
       const entry = output.find(file => file.fileName === marketBriefFile(id).url.slice(1));
       const brief = Buffer.from(entry.source).toString('latin1');
       assert.equal((brief.match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
@@ -1183,6 +1193,14 @@ test('Vite development serves exact research downloads and keeps the printable f
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
     await assertFieldCardResponses(base);
+    const kitUrl = base + investingKitFile('queens').url;
+    const kit = await fetch(kitUrl);
+    assert.equal(kit.status, 200);
+    assert.match(kit.headers.get('content-type'), /^application\/zip/);
+    const bytes = new Uint8Array(await kit.arrayBuffer());
+    assert.equal(bytes.length, Number(kit.headers.get('content-length')));
+    assert.deepEqual(Object.keys(unzipSync(bytes)).sort(), investingKitEntries('queens').map(entry => entry.name).sort());
+    assert.equal((await fetch(kitUrl.replace('queens', 'unknown'))).status, 404);
     for (const path of [checklistTextPath, cashSettings.downloadPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
       atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath, scopedPaidPilots[0].worksheetPath]) {
       const post = await fetch(base + path, { method: 'POST' });

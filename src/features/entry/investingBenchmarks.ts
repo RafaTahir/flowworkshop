@@ -1,7 +1,13 @@
 import type { MetricSeries } from '../cities/marketSignals/types.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { preferenceReading } from '../nyc/halalInvestingInterest.ts';
-import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+
+export function investingKitFile(borough?: AtlasBoroughId) {
+  const label = boroughGeography.find(item => item.id === borough)?.name ?? 'NYC';
+  const download = 'flow-nyc-' + (borough ?? 'citywide') + '-investing-kit.zip';
+  return { title: 'Download ' + label + ' research kit (ZIP)', url: '/nyc/investing/' + download, download };
+}
 
 export const marketEvidenceFile = {
   title: 'Download market data (Excel)',

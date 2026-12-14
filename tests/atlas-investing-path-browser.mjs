@@ -48,6 +48,15 @@ async function expectGuideReturn(page, path, selection) {
     await context.waitFor();
     assert.equal(await context.innerText(), selection);
   } else assert.equal(await context.count(), 0);
+  const label = selection?.split(' · ')[0] ?? 'NYC';
+  const scope = new URL(path, origin).searchParams.get('borough') ?? 'citywide';
+  const kit = link(page, 'Download ' + label + ' research kit (ZIP)');
+  const filename = 'flow-nyc-' + scope + '-investing-kit.zip';
+  assert.equal(await kit.getAttribute('href'), guide + '/' + filename);
+  assert.equal(await kit.getAttribute('download'), filename);
+  const description = await page.locator('#fi-kit-summary').innerText();
+  assert.ok(description.includes(selection ? label + ' launch plan' : 'all five borough plans'));
+  assert.ok(description.includes('$10,000'));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 }
 

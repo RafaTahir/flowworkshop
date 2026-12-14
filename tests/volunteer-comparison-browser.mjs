@@ -25,6 +25,7 @@ async function downloadTally(page, study, activate, scope, name) {
   assert.ok(sheet.getCell('B10').formula.includes('B6/B$9'));
   assert.ok(sheet.getCell('C10').formula.includes('C7/C$9'));
   for (const [index, order] of orders.entries()) {
+    assert.ok(sheet.getCell(index ? 'C5' : 'B5').text.startsWith(index ? 'Card 02' : 'Card 01'));
     const cell = sheet.getCell(index ? 'C13' : 'B13');
     assert.equal(cell.hyperlink, 'https://flowworkshop.vercel.app/nyc/investing/examples/flow-screening-explanations-' + order + '.pdf');
   }
@@ -62,6 +63,7 @@ async function download(page, link, activate, order) {
   assert.equal(result.status, 0, result.stderr);
   const [count, text, urls] = JSON.parse(result.stdout);
   assert.equal(count, 1);
+  assert.deepEqual(text.match(/Card 0[12]/g), [order === orders[0] ? 'Card 01' : 'Card 02']);
   checkVersions(text, order);
   assert.deepEqual([...new Set(urls)].sort(), [...sources].sort());
 }

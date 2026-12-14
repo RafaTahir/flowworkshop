@@ -7,6 +7,13 @@ const first = selectionFirstDataRow;
 const total = first + 3;
 const check = 'Check counts';
 
+function cardLink(calculationFirst: boolean) {
+  return {
+    text: calculationFirst ? 'Card 02 · Calculation first (PDF)' : 'Card 01 · Summary first (PDF)',
+    hyperlink: origin + comparisonCardFile(calculationFirst).url,
+  };
+}
+
 function orderColumn(column: 'B' | 'C', calculationFirst: boolean): WorkbookValue[] {
   const counts = column + first + ':' + column + (first + 2);
   const valid = [0, 1, 2].map(i => {
@@ -21,7 +28,7 @@ function orderColumn(column: 'B' | 'C', calculationFirst: boolean): WorkbookValu
     null, null, null,
     { formula: 'IFERROR(IF(COUNTA(' + counts + ')=0,"",IF(AND(' + valid + '),SUM(' + counts + '),"' + check + '")),"' + check + '")' },
     share(calculationFirst ? 1 : 0), share(calculationFirst ? 0 : 1), share(2),
-    { text: calculationFirst ? 'Calculation first (PDF)' : 'Summary first (PDF)', hyperlink: origin + comparisonCardFile(calculationFirst).url },
+    cardLink(calculationFirst),
   ];
 }
 
@@ -39,8 +46,8 @@ export function explanationTallyWorkbook(borough?: AtlasBoroughId): SelectionWor
     subtitle: 'Volunteer preferences by display order',
     sheets: [{
       name: 'Tally', title: 'Which explanation would you use first?',
-      description: 'Enter group totals in gold. Use one column per display order. Enter 0 for choices nobody selected and leave an unused column blank. Skip unanswered questions. The bars compare choices within each column.',
-      columns: ['Volunteer response', 'A · Summary    /    B · Calculation', 'A · Calculation    /    B · Summary'],
+      description: 'Match the printed card number to its column. Enter group totals in gold. Enter 0 for choices nobody selected and leave an unused column blank. Skip unanswered questions. The bars compare choices within each column.',
+      columns: ['Volunteer response', 'Card 01\nA · Summary    /    B · Calculation', 'Card 02\nA · Calculation    /    B · Summary'],
       widths: [37, 45, 45], headerHeight: 38,
       rows: labels.map((label, i) => [label, left[i], right[i]]),
       editableColumns: [1, 2], wholeCountColumns: [1, 2],
@@ -48,12 +55,11 @@ export function explanationTallyWorkbook(borough?: AtlasBoroughId): SelectionWor
       rateRows: [4, 5, 6],
     }, {
       name: 'Field guide', title: 'How to run the comparison in ' + scope,
-      description: 'Keep this file with the facilitator. Show each volunteer just the two explanations on a card. Use a separate workbook for each location.',
+      description: 'Save a separate copy for each location before counting. Keep this workbook with the facilitator. Use a different group for the price exercise. It uses different fictional figures and a separate tally.',
       columns: ['Step', 'What to do', 'Open in your browser'], widths: [23, 70, 36],
       rows: [
-        ['1 · Alternate', 'Start with the summary for one volunteer and the calculation for the next. The fictional company and result are the same on both cards.',
-          { text: 'Summary first (PDF)', hyperlink: origin + comparisonCardFile(false).url }],
-        ['2 · Ask', volunteerComparison.prompt, { text: 'Calculation first (PDF)', hyperlink: origin + comparisonCardFile(true).url }],
+        ['1 · Alternate', 'Show Card 01 to one volunteer and Card 02 to the next. Each volunteer sees one card. Both cards explain the same fictional result in opposite orders.', cardLink(false)],
+        ['2 · Ask', volunteerComparison.prompt, cardLink(true)],
         ['3 · Count once', 'A is the first version on the card. B is the second. Enter only group counts. Count “neither” only when someone explicitly chooses it. Leave out names and personal details.',
           { text: 'NYC investing guide', hyperlink: origin + '/nyc/investing#fi-demand' }],
         ['4 · Compare', 'If a column says “Check counts”, enter three whole numbers of zero or more. A difference between columns may reflect order or who participated. Volunteer preferences cannot establish citywide demand or willingness to pay.',

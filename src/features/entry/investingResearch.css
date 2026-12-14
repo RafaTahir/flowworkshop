@@ -28,6 +28,16 @@
 
 .fi-intro .fe-lede,
 .fi-intro .fe-date { margin-bottom: 0; }
+.fi-intro > div:first-child { flex: 1 1 37rem; }
+.fi-downloads { flex: 1 1 20rem; padding: 1.1rem; border: 1px solid var(--fi-border); border-radius: 1rem; background: var(--fi-tint); }
+.fi-downloads .fe-button { width: 100%; text-align: center; }
+.fi-downloads .fe-button svg { flex-shrink: 0; }
+.fi-downloads > a { margin-top: .6rem; }
+.fi-downloads #fi-kit-summary { font-size: .9rem; color: var(--fi-muted); line-height: 1.45; margin: .65rem 0 0; }
+@media print {
+  .fi-downloads { padding: 0; border: 0; background: transparent; }
+  .fi-downloads > :not(.fe-date) { display: none; }
+}
 .fi-example { margin-block: .5rem; }
 .fi-fund-holdings table { width: 100%; max-width: 36rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .fi-fund-holdings caption { margin-block: .75rem; text-align: left; }
