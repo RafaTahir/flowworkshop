@@ -31,7 +31,7 @@ export const cityPilotMeasures = {
   'sao-paulo': visits('BRL', 'Attendees', ['Event weekend', 'Ordinary weekend']),
   london: visits('GBP', 'Paid seats', ['First departure', 'Second departure']),
   paris: visits('EUR', 'Paid bookings', ['Earlier meeting', 'Later meeting']),
-  berlin: visits('EUR', 'Paid bookings', ['Short walk', 'Longer walk']),
+  berlin: visits('EUR', 'Paid bookings', ['90-minute walk', '3-hour walk']),
 
   lagos: measure('Offers made', 'Offers with paid orders', 'Paid orders', 'NGN', 'offer',
     ['Meal kit', 'Separate ingredients']),
@@ -45,7 +45,7 @@ export const cityPilotMeasures = {
     ['Two-item bundle', 'À la carte']),
 
   bangkok: measure('Offers made', 'Offers with a sale', 'Paid covers', 'THB', 'offer',
-    ['First evening', 'Second evening']),
+    ['6 pm tasting', '8 pm tasting']),
   'kuala-lumpur': measure('Invitations sent', 'Invitations with a sale', 'Attendees', 'MYR', 'invitation',
     ['10 am departure', '3 pm departure']),
   singapore: measure('Referred visitors', 'Visitors with paid bookings', 'Completed visits', 'SGD', 'referred visitor',

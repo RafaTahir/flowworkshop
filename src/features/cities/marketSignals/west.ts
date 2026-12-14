@@ -101,8 +101,13 @@ const parisMuse = {
 };
 
 const forkKreuzberg = {
-  title: 'Fork & Walk Tours Berlin East Meets West',
-  url: 'https://forkandwalktoursberlin.com/tour/inside-berlin-east-meets-west/',
+  title: 'Fork & Walk · East Meets West and booking calendar',
+  url: 'https://forkandwalktoursberlin.com/public-food-tours/',
+};
+
+const eatBerlinRates = {
+  title: 'Eat the World · Berlin tickets by district',
+  url: 'https://www.eat-the-world.com/stadtfuehrung/berlin/',
 };
 
 const adventureKreuzberg = {
@@ -577,42 +582,54 @@ export const westSignals = {
       unit: 'EUR million',
       period: '2023',
       scope: 'Berlin city-state tourism satellite account',
-      note: 'Estimates for private overnight and day trips. Business trips and other tourism consumption are outside the two categories.',
+      note: 'Private day visitors spent an average of EUR 37.30 per person per day across all purchases in 2023. Use that as historical context. It does not measure what visitors would pay for a tour today.',
       points: [
         { label: 'Private overnight trips', value: 5_507.6 },
         { label: 'Private day trips', value: 4_634.3 },
       ],
-      sources: [{ title: 'visitBerlin tourism satellite account, Figure 3-9', url: 'https://about.visitberlin.de/sites/default/files/2025-05/tsa_berlin_2023.pdf#page=27' }],
-    },
-    competition: compareOffers(
-      'Advertised group sizes for Kreuzberg food tours',
-      'maximum guests per tour',
-      'Two public guided food walks in Kreuzberg, Berlin',
-      'These are the maximum group sizes published by the two operators. Actual attendance, departure times and tastings vary.',
-      [
-        { label: 'Fork & Walk Tours', value: 8, source: forkKreuzberg },
-        { label: 'Adventure World Tours', value: 21, source: adventureKreuzberg },
+      sources: [
+        { title: 'visitBerlin · Private travel totals, figure 3-9', url: 'https://about.visitberlin.de/sites/default/files/2025-05/tsa_berlin_2023.pdf#page=27' },
+        { title: 'visitBerlin · Daily spend per visitor, table 3-1', url: 'https://about.visitberlin.de/sites/default/files/2025-05/tsa_berlin_2023.pdf#page=18' },
       ],
-    ),
+    },
+    competition: {
+      title: 'Kreuzberg food walk tickets',
+      unit: 'EUR per person',
+      period: 'Ticket listings checked December 14, 2026',
+      scope: 'Public food walks lasting about three hours in Kreuzberg, Berlin',
+      note: 'Eat the World lists a starting price. Check the date, tour language and tastings before comparing tickets. Fork & Walk shows prices in its calendar.',
+      points: [
+        { label: 'Eat the World · from', value: 44 },
+        { label: 'Adventure World Tours', value: 49 },
+      ],
+      sources: [eatBerlinRates, adventureKreuzberg],
+    },
     rivals: [
       {
-        name: 'Fork & Walk Tours Berlin',
-        offer: 'A small-group Kreuzberg route mixing sit-down restaurants and market-hall tastings. Compare group size and what is included.',
+        name: 'Eat the World',
+        offer: 'Five to six tastings, usually with up to 16 people.',
         channel: 'Direct online booking',
-        scope: 'Kreuzberg, Berlin',
-        source: forkKreuzberg,
+        scope: 'Graefekiez and SO 36, Kreuzberg',
+        source: { title: 'Eat the World · Kreuzberg tastings and group size', url: 'https://www.eat-the-world.com/kulinarische-stadtfuehrung/berlin/kreuzberg/' },
       },
       {
         name: 'Adventure World Tours',
-        offer: 'A public Kreuzberg walk with five food stops and neighborhood history. Compare the stated meeting point, group size and food stops.',
+        offer: 'Five tastings for groups of 2–21. Drinks cost extra.',
         channel: 'Direct online booking',
-        scope: 'Kottbusser Tor to Gräfekiez, Kreuzberg, Berlin',
+        scope: 'Kottbusser Tor to Gräfekiez',
         source: adventureKreuzberg,
+      },
+      {
+        name: 'Fork & Walk Tours Berlin',
+        offer: 'East Meets West visits restaurants and a food hall in 3–3½ hours. Up to eight guests.',
+        channel: 'Select a date for prices',
+        scope: 'Kreuzberg, Berlin',
+        source: forkKreuzberg,
       },
     ],
     opportunity: {
       hypothesis: 'Day visitors around the East Side Gallery may prefer a short Kreuzberg tasting walk with a fixed finish and clear transit directions.',
-      test: 'Run one short and one longer departure with the same guide and channels. Measure paid bookings per qualified visit, tasting costs and contribution per guide hour.',
+      test: 'Offer a 90-minute walk and a three-hour walk. Keep the price, guide, tastings and booking channel the same. Compare visits that lead to bookings and contribution per guide hour.',
     },
   },
 } satisfies Partial<Record<ReleasedCityId, MarketSignals>>;

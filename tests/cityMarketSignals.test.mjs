@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cityHubDownload, cityHubMarkup } from '../scripts/city-hub-html.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
+import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 import { marketNumber, marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import { spendingInsight } from '../src/features/cities/marketSignals/spendingInsight.ts';
@@ -144,6 +145,24 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   for (const item of ['PHP 75', 'PHP 50', 'USD 29', 'PHP 390,200', 'Intramuros Administration', 'Tourism Act']) {
     assert.ok(brief.includes(item), item);
   }
+});
+
+test('Berlin and Bangkok compare public tickets and keep prices tied to the right tours', () => {
+  const { berlin, bangkok } = marketSignals;
+  assert.deepEqual(berlin.competition.points.map(p => p.value), [44, 49]);
+  assert.match(berlin.competition.points[0].label, /from/);
+  assert.match(berlin.competition.scope, /three hours/);
+  assert.match(berlin.spending.note, /37\.30.*2023/);
+  assert.ok(berlin.spending.sources.some(s => s.url.endsWith('#page=18')));
+  assert.deepEqual(cityPilotMeasures.berlin.setup, ['90-minute walk', '3-hour walk']);
+  assert.deepEqual(bangkok.competition.points.map(p => p.value), [1200, 1850]);
+  assert.match(bangkok.competition.scope, /buffet.*7:30 pm/);
+  assert.match(bangkok.competition.unit, /THB per adult/);
+  assert.match(bangkok.competition.note, /promotion.*eligibility.*final charges/);
+  assert.deepEqual(bangkok.competition.points.map(p => bangkok.rivals.find(r => r.name === p.label)?.scope),
+    ['ICONSIAM Pier', 'Yodpiman River Walk']);
+  assert.equal(new URL(bangkok.rivals[1].source.url).searchParams.get('productId'), '913793');
+  assert.deepEqual(cityPilotMeasures.bangkok.setup, ['6 pm tasting', '8 pm tasting']);
 });
 
 test('each city publishes distinct demand and spending charts with the same observations in its downloadable guide', () => {

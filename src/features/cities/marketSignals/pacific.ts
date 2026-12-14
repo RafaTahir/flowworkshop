@@ -109,19 +109,20 @@ export const pacificSignals = {
       points: [{ label: '2024', value: 942.19 }, { label: '2025', value: 899.37 }], sources: [bangkokTourism],
     },
     competition: {
-      title: 'Time guests commit to a dinner cruise', unit: 'scheduled hours', period: 'Dinner schedules checked December 2026',
-      scope: 'Two evening dinner cruises serving the Chao Phraya River',
-      note: 'Chao Phraya Princess lists 7:30–9:30 pm for its international buffet. Saffron lists dinner from 7–10 pm. Both require arrival before departure.',
-      points: [{ label: 'Chao Phraya Princess', value: 2 }, { label: 'Saffron Cruise', value: 3 }],
-      sources: [{ title: 'Chao Phraya Princess · Dinner programme', url: 'https://www.chaophrayaprincess.com/reservations.php' }, { title: 'Banyan Tree · Saffron dinner schedule', url: 'https://www.banyantree.com/thailand/bangkok/dining/saffron-cruise' }],
+      title: 'Chao Phraya dinner cruise fares', unit: 'THB per adult', period: 'Fares checked December 14, 2026',
+      scope: 'International buffet cruises departing at 7:30 pm in Bangkok',
+      note: 'These are advertised adult fares. Princess lists a promotion. Confirm eligibility, sailing date and final charges before booking. Saffron serves a set menu and is separate from this comparison.',
+      points: [{ label: 'Chao Phraya Princess', value: 1_200 }, { label: 'Bangkok Chaophraya Cruise 2', value: 1_850 }],
+      sources: [{ title: 'Bangkok Chaophraya · Adult fares, piers and departure times', url: 'https://www.bangkokchaophraya.com/bookingCheckAll-en.jsp' }],
     },
     rivals: [
-      { name: 'Chao Phraya Princess', offer: 'Evening river cruise with dinner and live music.', channel: 'Direct online reservations', scope: 'Chao Phraya River, Bangkok', source: { title: 'Chao Phraya Princess · Dinner cruises', url: 'https://www.chaophrayaprincess.com/' } },
-      { name: 'Banyan Tree Saffron Cruise', offer: 'Thai dining aboard a river cruise.', channel: 'Banyan Tree Bangkok reservations', scope: 'Chao Phraya River, Bangkok', source: { title: 'Banyan Tree · Saffron Cruise', url: 'https://www.banyantree.com/thailand/bangkok/dining/saffron-cruise' } },
+      { name: 'Chao Phraya Princess', offer: 'International buffet from 7:30 to 9:30 pm.', channel: 'Direct reservations', scope: 'ICONSIAM Pier', source: { title: 'Chao Phraya Princess · Promotional dinner fares', url: 'https://www.chaophrayaprincess.com/reservations.php' } },
+      { name: 'Bangkok Chaophraya Cruise 2', offer: 'International buffet at 7:30 pm. Confirm the return time when booking.', channel: 'Online reservations', scope: 'Yodpiman River Walk', source: { title: 'Bangkok Chaophraya · Cruise 2 from Yodpiman', url: 'https://www.bangkokchaophrayacruise.com/viewProduct.do?clubId=38216&productId=913793&shopCategoryId=182282' } },
+      { name: 'Banyan Tree Saffron Cruise', offer: 'Four-course Thai dinner from 7 to 10 pm.', channel: 'Banyan Tree Bangkok', scope: 'ICONSIAM Pier 2', source: { title: 'Banyan Tree · Saffron Cruise', url: 'https://www.banyantree.com/thailand/bangkok/dining/saffron-cruise' } },
     ],
     opportunity: {
       hypothesis: 'A short riverside tasting could appeal to visitors who want an evening food experience without committing to an entire dinner cruise.',
-      test: 'Offer a fixed-price tasting on two evenings through a riverside venue. Track offers, paid covers and net receipts after venue costs.',
+      test: 'Offer a 45-minute tasting on shore at 6 pm and 8 pm on both evenings. Keep the venue, menu and price fixed. Compare paid covers and contribution per offer after food and venue costs.',
     },
   },
   manila: {
