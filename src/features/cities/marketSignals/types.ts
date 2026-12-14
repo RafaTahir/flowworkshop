@@ -1,7 +1,7 @@
 export type SignalSource = { title: string; url: string };
 
-export type SpendingInsight = {
-  kind: 'change' | 'ratio' | 'share';
+export type MarketInsight = {
+  kind: 'change' | 'ratio' | 'share' | 'points' | 'difference';
   value: number;
   display: string;
   label: string;
@@ -13,7 +13,7 @@ export type MetricSeries = {
   title: string;
   unit: string;
   scaleMax?: number;
-  insight?: SpendingInsight;
+  insight?: MarketInsight;
   period: string;
   scope: string;
   note: string;

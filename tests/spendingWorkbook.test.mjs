@@ -14,11 +14,19 @@ async function openWorkbook(report) {
   return workbook;
 }
 
-function checkSpending(sheet, { points, insight, unit }) {
+const formats = {
+  change: '+0.0%;-0.0%;0.0%', share: '0.0%', ratio: '0.00"×"',
+  points: '+0.0" pp";-0.0" pp";0.0" pp"', difference: '+#,##0;-#,##0;0',
+};
+
+function checkMarket(sheet, { points, insight, unit, scaleMax }) {
   const { numerator, denominator, kind, label } = insight;
   const base = denominator === undefined ? points.reduce((sum, point) => sum + point.value, 0)
     : points.find(point => point.label === denominator).value;
   const last = 5 + points.length;
+  const amounts = `$B$6:$B$${last}`;
+  const match = name => `--(($A$6:$A$${last}&"")="${name.replaceAll('"', '""')}")`;
+  const subtract = kind === 'points' || kind === 'difference';
   assert.equal(sheet.getCell('B5').value, unit);
   assert.equal(sheet.getCell('C5').value, 'Your notes');
   assert.ok(sheet.getCell('D5').text.includes(label), label);
@@ -31,43 +39,47 @@ function checkSpending(sheet, { points, insight, unit }) {
     assert.equal(sheet.getCell('A' + row).value, point.label);
     assert.equal(sheet.getCell('B' + row).value, point.value);
     assert.equal(sheet.getCell('C' + row).value, null);
+    assert.equal(sheet.getCell('C' + row).fill.fgColor.argb, 'FFFFF1CC');
     const cell = sheet.getCell('D' + row);
     if (point.label !== numerator) {
       assert.equal(cell.value, null);
       continue;
     }
-    const expected = point.value / base - (kind === 'change' ? 1 : 0);
+    const expected = subtract ? point.value - base : point.value / base - (kind === 'change' ? 1 : 0);
     assert.ok(Math.abs(cell.result - expected) < 1e-10, sheet.name + ' ' + label);
-    assert.equal(cell.numFmt, { change: '+0.0%;-0.0%;0.0%', share: '0.0%', ratio: '0.00"×"' }[kind]);
+    assert.equal(cell.numFmt, formats[kind]);
     assert.match(cell.formula, /^IFERROR\(.*,"n\.a\."\)$/);
-    assert.ok(cell.formula.includes(`COUNT(B${row})=1`));
-    assert.ok(cell.formula.includes(`B${row}/`));
-    assert.ok(cell.formula.includes(`$B$6:$B$${last}`));
-    if (denominator === undefined) {
-      assert.equal(kind, 'share');
-      assert.ok(cell.formula.includes(`COUNT($B$6:$B$${last})=${points.length}`));
-      assert.ok(cell.formula.includes(`/SUM($B$6:$B$${last})`));
-    } else {
-      assert.ok(cell.formula.includes(`$A$6:$A$${last}`));
-      assert.ok(cell.formula.includes('"' + denominator.replaceAll('"', '""') + '"'));
-      assert.equal(cell.formula.includes('-1,'), kind === 'change');
+    assert.ok(cell.formula.includes(`(A${row}&"")="${numerator.replaceAll('"', '""')}"`));
+    for (const item of points) assert.ok(cell.formula.includes(`SUMPRODUCT(${match(item.label)})=1`));
+    assert.ok(cell.formula.includes(`COUNT(${amounts})=${points.length}`));
+    assert.ok(cell.formula.includes(`MIN(${amounts})>=0`));
+    if (kind === 'points') assert.ok(cell.formula.includes(`MAX(${amounts})<=100`));
+    if (kind === 'difference') {
+      assert.ok(cell.formula.includes(`MAX(${amounts})<=${scaleMax}`));
+      assert.ok(cell.formula.includes(`SUMPRODUCT(--(MOD(${amounts},1)<>0))=0`));
     }
+    const reference = denominator === undefined ? `SUM(${amounts})` : `SUMPRODUCT(${match(denominator)},${amounts})`;
+    assert.equal(cell.formula.includes(reference + '>0'), !subtract);
+    assert.ok(cell.formula.includes(`B${row}${subtract ? '-' : '/'}${reference}${kind === 'change' ? '-1' : ''},`));
   }
 }
 
-test('each spending tab keeps the original points, notes and bars alongside one live comparison', async () => {
+test('all demand and spending tabs keep their points, notes and bars alongside one live comparison', async () => {
   for (const { id } of releasedCities) {
-    const workbook = await openWorkbook(cityDataWorkbook(id, ['spending']));
-    checkSpending(workbook.getWorksheet('Spending'), marketSignals[id].spending);
+    const workbook = await openWorkbook(cityDataWorkbook(id, ['demand', 'spending']));
+    checkMarket(workbook.getWorksheet('Demand'), marketSignals[id].demand);
+    checkMarket(workbook.getWorksheet('Spending'), marketSignals[id].spending);
   }
 });
 
-test('two-city spending calculations use only their own city, even when periods and units differ', async () => {
+test('two-city demand and spending calculations use only their own city, even when periods and units differ', async () => {
   for (let i = 0; i < releasedCities.length; i += 2) {
     const pair = { first: releasedCities[i].id, second: releasedCities[(i + 1) % releasedCities.length].id };
-    const research = comparisonResearch(pair, 'spending');
-    const workbook = await openWorkbook(comparisonWorkbook(research));
-    for (const city of research.cities) checkSpending(workbook.getWorksheet(city.name), city.series);
+    for (const topic of ['demand', 'spending']) {
+      const research = comparisonResearch(pair, topic);
+      const workbook = await openWorkbook(comparisonWorkbook(research));
+      for (const city of research.cities) checkMarket(workbook.getWorksheet(city.name), city.series);
+    }
   }
 });
 
@@ -75,27 +87,30 @@ test('reordered rows use the numerator on its new row and match the comparison l
   const research = comparisonResearch({ first: 'auckland', second: 'london' }, 'spending');
   const city = research.cities[0];
   const { insight, points } = city.series;
+  const numerator = 'Latest "June" ?';
   const denominator = 'Prior "June" *';
   city.series = {
-    ...city.series, insight: { ...insight, denominator },
-    points: [...points].reverse().map(point => point.label === insight.denominator ? { ...point, label: denominator } : point),
+    ...city.series, insight: { ...insight, numerator, denominator },
+    points: [...points].reverse().map(point => ({
+      ...point, label: point.label === insight.denominator ? denominator : point.label === insight.numerator ? numerator : point.label,
+    })),
   };
   const report = comparisonWorkbook(research);
   assert.deepEqual(report.sheets[1].editableColumns, [2]);
   const book = await openWorkbook(report);
-  checkSpending(book.getWorksheet(city.name), city.series);
+  checkMarket(book.getWorksheet(city.name), city.series);
 });
 
-test('demand and competition remain three-column observations in both exports', () => {
+test('competition and population sheets retain their existing columns', () => {
   const pair = { first: 'london', second: 'tokyo' };
-  const city = cityDataWorkbook(pair.first, ['demand', 'competition']);
-  const sheets = city.sheets.slice(0, 2);
-  for (const topic of ['demand', 'competitors']) {
-    sheets.push(...comparisonWorkbook(comparisonResearch(pair, topic)).sheets.slice(1, 3));
-  }
-  for (const sheet of sheets) {
+  const city = cityDataWorkbook(pair.first, ['competition']);
+  const rivals = comparisonWorkbook(comparisonResearch(pair, 'competitors'));
+  for (const sheet of [city.sheets[0], ...rivals.sheets.slice(1, 3)]) {
     assert.equal(sheet.columns.length, 3);
     assert.deepEqual(sheet.editableColumns, [2]);
     assert.ok(sheet.rows.every(row => row.length === 3));
   }
+  const [population] = comparisonWorkbook(comparisonResearch(pair, 'demographics')).sheets;
+  assert.deepEqual(population.columns, ['City', 'Coverage', 'Year', 'Residents', 'Your notes']);
+  assert.deepEqual(population.editableColumns, [4]);
 });

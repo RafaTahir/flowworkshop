@@ -9,7 +9,7 @@ import type { MetricSeries } from './marketSignals/types.ts';
 import { cityDataSections, type CityReportSection } from './cityReportSections.ts';
 import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
 import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
-import { addSpendingCalculation } from './spendingWorkbook.ts';
+import { addMarketCalculation } from './spendingWorkbook.ts';
 import { groceryBasketSheet } from './groceryBasketSheet.ts';
 import { sydneyBreakfastSheet } from './sydneyBreakfastSheet.ts';
 
@@ -64,7 +64,7 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
       columns: ['Observation', series.unit, 'Your notes'], widths: [43, 36, 54], editableColumns: [2], barColumn: 1,
       barMax: series.scaleMax, rows: series.points.map(p => [p.label, p.value, null]),
     };
-    if (name === 'Spending') addSpendingCalculation(sheet, series);
+    if (name === 'Demand' || name === 'Spending') addMarketCalculation(sheet, series);
     sheets.push(sheet);
     for (const source of series.sources) sources.rows.push([series.title, { text: source.title, hyperlink: source.url }]);
   }

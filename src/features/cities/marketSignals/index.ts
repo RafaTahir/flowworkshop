@@ -4,7 +4,7 @@ import { pacificSignals } from './pacific.ts';
 import { globalSignals } from './global.ts';
 import type { MarketSignals } from './types.ts';
 import { screeningBenchmark } from './newYorkInvesting.ts';
-import { spendingInsight } from './spendingInsight.ts';
+import { marketInsight } from './marketInsight.ts';
 
 const published: Record<ReleasedCityId, MarketSignals> = {
   ...westSignals,
@@ -14,8 +14,12 @@ const published: Record<ReleasedCityId, MarketSignals> = {
 
 export const marketSignals: Readonly<Record<ReleasedCityId, MarketSignals>> = Object.fromEntries(
   (Object.keys(published) as ReleasedCityId[]).map(id => {
-    const { spending, ...rest } = published[id];
-    return [id, { ...rest, spending: { ...spending, insight: spendingInsight(id, spending) } }];
+    const { demand, spending, ...rest } = published[id];
+    return [id, {
+      ...rest,
+      demand: { ...demand, insight: marketInsight(id, 'demand', demand) },
+      spending: { ...spending, insight: marketInsight(id, 'spending', spending) },
+    }];
   }),
 ) as Record<ReleasedCityId, MarketSignals>;
 

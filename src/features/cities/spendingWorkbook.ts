@@ -5,6 +5,8 @@ const formats = {
   change: '+0.0%;-0.0%;0.0%',
   share: '0.0%',
   ratio: '0.00"×"',
+  points: '+0.0" pp";-0.0" pp";0.0" pp"',
+  difference: '+#,##0;-#,##0;0',
 };
 
 function literal(label: string) {
@@ -12,7 +14,7 @@ function literal(label: string) {
 }
 
 /** Append the live comparison to the observed amounts, leaving column C for notes. */
-export function addSpendingCalculation(sheet: SelectionSheet, { points, insight }: MetricSeries) {
+export function addMarketCalculation(sheet: SelectionSheet, { points, insight, scaleMax }: MetricSeries) {
   if (!insight) return;
   const { kind, numerator, denominator, label, value } = insight;
   const index = points.findIndex(point => point.label === numerator);
@@ -23,22 +25,24 @@ export function addSpendingCalculation(sheet: SelectionSheet, { points, insight 
   const labels = `$A$${first}:$A$${last}`;
   const amounts = `$B$${first}:$B$${last}`;
 
-  // Match literal labels, including years and month names, without parsing them as dates.
-  // The relative numerator follows its row when the sheet is sorted.
-  const checks = [`(A${row}&"")=${literal(numerator)}`, `COUNT(B${row})=1`, `MIN(${amounts})>=0`];
-  let base: string;
-  if (denominator !== undefined) {
-    const match = `--((${labels}&"")=${literal(denominator)})`;
-    checks.push(`SUMPRODUCT(${match})=1`);
-    base = `SUMPRODUCT(${match},${amounts})`;
-  } else {
-    // A partially filled range would silently inflate the category's share.
-    checks.push(`COUNT(${amounts})=${points.length}`, `COUNTBLANK(${labels})=0`);
-    base = `SUM(${amounts})`;
-  }
-  const calculation = `B${row}/${base}` + (kind === 'change' ? '-1' : '');
+  // Sorting moves the formula with its numerator. Check each original label exactly once,
+  // treating years, dates, quotes and wildcard characters as literal text.
+  const match = (name: string) => `--((${labels}&"")=${literal(name)})`;
+  const checks = [
+    `(A${row}&"")=${literal(numerator)}`,
+    ...points.map(point => `SUMPRODUCT(${match(point.label)})=1`),
+    `COUNT(${amounts})=${points.length}`, `MIN(${amounts})>=0`,
+  ];
+  const subtract = kind === 'points' || kind === 'difference';
+  const maximum = kind === 'points' ? 100 : kind === 'difference' ? scaleMax : undefined;
+  if (maximum !== undefined) checks.push(`MAX(${amounts})<=${maximum}`);
+  if (kind === 'difference') checks.push(`SUMPRODUCT(--(MOD(${amounts},1)<>0))=0`);
+  const base = denominator === undefined ? `SUM(${amounts})` : `SUMPRODUCT(${match(denominator)},${amounts})`;
+  if (!subtract) checks.push(base + '>0');
+  const calculation = subtract ? `B${row}-${base}` : `B${row}/${base}` + (kind === 'change' ? '-1' : '');
   const formula = `IFERROR(IF(AND(${checks.join(',')}),${calculation},"n.a."),"n.a.")`;
-  const heading = kind === 'share' ? label : (kind === 'change' ? 'Change' : 'Ratio') + ' (' + label + ')';
+  const headings = { change: 'Change', ratio: 'Ratio', points: 'Percentage points', difference: 'Difference' };
+  const heading = kind === 'share' ? label : headings[kind] + ' (' + label + ')';
   sheet.columns.push(heading);
   sheet.widths?.push(Math.max(28, Math.ceil(heading.length * .75)));
   sheet.numberFormats ??= [];

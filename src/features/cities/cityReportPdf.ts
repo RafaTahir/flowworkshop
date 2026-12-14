@@ -150,13 +150,13 @@ export async function buildCityReportPdf(
   const guide = cityHubContent[city];
   const signals = marketSignals[city];
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
-  const compact = requested[0] === 'competition' || requested[0] === 'opportunity';
+  const singleChart = requested.length === 1 && (requested[0] === 'demand' || requested[0] === 'spending');
+  const compact = singleChart || requested[0] === 'competition' || requested[0] === 'opportunity';
   const pdf = createReportPdf({
     title: guide.name,
     subtitle: pilotOnly ? 'Pilot worksheet' : compact ? signals.focus : 'Market-entry guide',
     compactHeader: compact,
-    description: pilotOnly || (requested.length === 1 && requested[0] === 'spending') ? signals.focus
-      : compact ? undefined : signals.focus + '. ' + guide.description,
+    description: pilotOnly ? signals.focus : compact ? undefined : signals.focus + '. ' + guide.description,
   });
 
   const chapters = requested.map(id => cityReportSections.find(section => section.id === id)!);

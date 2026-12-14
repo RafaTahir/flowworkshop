@@ -1,5 +1,5 @@
 import type { SelectionSheet, SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
-import { addSpendingCalculation } from '../cities/spendingWorkbook.ts';
+import { addMarketCalculation } from '../cities/spendingWorkbook.ts';
 import { pilotResultSheet } from '../cities/pilotResultSheet.ts';
 import { groceryBasketSheet } from '../cities/groceryBasketSheet.ts';
 import type { ResearchComparison } from './comparisonResearch.ts';
@@ -61,7 +61,7 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
         numberFormats: [undefined, decimals ? '#,##0.' + '0'.repeat(decimals) : '#,##0'],
         rows: series.points.map(point => [point.label, point.value, null]),
       };
-      if (topic === 'spending') addSpendingCalculation(sheet, series);
+      if (topic === 'demand' || topic === 'spending') addMarketCalculation(sheet, series);
       sheets.push(sheet);
     }
   }

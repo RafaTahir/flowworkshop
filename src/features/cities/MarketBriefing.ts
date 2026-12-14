@@ -37,19 +37,28 @@ export function MarketChart({ series, headingId }: { series: MetricSeries; headi
       })));
 }
 
-export function SpendingReading({ series }: { series: MetricSeries }) {
+export function MarketReading({ series }: { series: MetricSeries }) {
   const { insight, points } = series;
   if (!insight) return null;
   const amount = (label: string) => marketNumber.format(points.find(p => p.label === label)!.value);
   const top = amount(insight.numerator);
   const base = insight.denominator ? amount(insight.denominator) : '(' + points.map(p => marketNumber.format(p.value)).join(' + ') + ')';
-  const expression = insight.kind === 'change' ? '(' + top + ' − ' + base + ') ÷ ' + base : top + ' ÷ ' + base;
-  const measure = { share: 'Share of the amounts shown', change: 'Percentage change', ratio: 'Ratio' }[insight.kind];
+  const expression = {
+    change: '(' + top + ' − ' + base + ') ÷ ' + base,
+    share: top + ' ÷ ' + base,
+    ratio: top + ' ÷ ' + base,
+    points: top + '% − ' + base + '%',
+    difference: top + ' − ' + base,
+  }[insight.kind];
+  const measure = {
+    share: 'Share of the amounts shown', change: 'Percentage change', ratio: 'Ratio',
+    points: 'Difference in percentage points (pp)', difference: 'Difference in counts',
+  }[insight.kind];
   return el('details', { className: 'mb-reading', key: series.title },
     el('summary', null, el('strong', null, insight.display), el('span', null, insight.label),
       el(ChevronDown, { size: 16, 'aria-hidden': true })),
     el('p', null, measure + ' based on the published figures, rounded for display.'),
-    el('p', { className: 'mb-expression' }, expression + ' ≈ ' + insight.display));
+    el('p', { className: 'mb-expression' }, expression + (insight.kind === 'difference' ? ' = ' : ' ≈ ') + insight.display));
 }
 
 export function CompareTopic({ city, topic }: { city: ReleasedCityId; topic: ComparisonTopic }) {
@@ -70,8 +79,10 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
     el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
     el(MarketChart, { series, headingId: id }),
     el('div', { className: 'mb-commentary' },
-      series.insight && el(SpendingReading, { series }),
-      el('p', { className: 'mb-note' }, series.note)),
+      series.insight && el(MarketReading, { series }),
+      el('p', { className: 'mb-note' }, series.note),
+      kind === 'benchmark' && city === 'sydney' && el('p', { className: 'mb-workbook-tip' },
+        'In Excel, compare room quotes with breakfast included or priced separately.')),
     el('div', { className: 'mb-chart-links' },
       basket ? el('div', { className: 'mb-basket' },
         el('h4', null, 'Item prices and sources'),
@@ -96,7 +107,8 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
 function Competitors({ rivals, benchmark, city }: { rivals: readonly Rival[]; benchmark?: MetricSeries; city: ReleasedCityId }) {
   return el('article', { className: 'mb-rivals', 'aria-labelledby': 'market-competition' },
     el('h3', { id: 'market-competition', tabIndex: -1 }, 'Competition'),
-    el('p', { className: 'mb-geography' }, 'A sample of competing offers and where customers can buy them.'),
+    benchmark && el(MarketMetric, { series: benchmark, kind: 'benchmark', city }),
+    el('h4', { className: 'mb-offer-heading' }, 'Offers and sales channels'),
     el('table', { className: 'mb-comparison', role: 'table', 'aria-labelledby': 'market-competition' },
       el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
         el('th', { scope: 'col', role: 'columnheader' }, 'Business'), el('th', { scope: 'col', role: 'columnheader' }, 'Offer'), el('th', { scope: 'col', role: 'columnheader' }, 'Sales channel'))),
@@ -104,8 +116,7 @@ function Competitors({ rivals, benchmark, city }: { rivals: readonly Rival[]; be
         el('th', { scope: 'row', role: 'rowheader' },
           el('a', { href: rival.source.url, title: rival.source.title }, rival.name, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true })),
           el('small', null, rival.scope)),
-        el('td', { role: 'cell' }, rival.offer), el('td', { role: 'cell' }, rival.channel))))),
-    benchmark && el(MarketMetric, { series: benchmark, kind: 'benchmark', city }));
+        el('td', { role: 'cell' }, rival.offer), el('td', { role: 'cell' }, rival.channel))))));
 }
 
 export function MarketBriefing({ city, children }: { city: ReleasedCityId; children: ReactNode }) {

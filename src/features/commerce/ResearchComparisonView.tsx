@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Check, FileSpreadsheet, FileText, Link2 } from 'lucide-react';
 import { cityHubPath } from '../../data/cityReleases';
 import { downloadFile } from '../../lib/downloadText';
-import { MarketChart, SpendingReading } from '../cities/MarketBriefing';
+import { MarketChart, MarketReading } from '../cities/MarketBriefing';
 import '../cities/marketBriefing.css';
 import {
   comparisonResearch, comparisonTopics,
@@ -25,7 +25,7 @@ function CityFindings({ city, topic }: { city: ComparisonCity; topic: Comparison
       <p className="small">{series.scope} · {series.period}</p>
       <MarketChart series={series} headingId={titleId} />
       <div>
-        {series.insight && <SpendingReading series={series}/>}
+        {series.insight && <MarketReading series={series}/>}
         <p className="small chart-note">{series.note}</p>
       </div>
     </>}

@@ -25,11 +25,25 @@ test('a selected city PDF embeds its font and only the relevant clickable source
   assert.ok(!structure.includes(marketSignals.london.demand.sources[0].url));
 });
 
-test('each spending-only brief keeps its chart, calculation and all clickable references on one page', async () => {
-  for (const [id, { spending }] of Object.entries(marketSignals)) {
-    const pdf = Buffer.from(await buildCityReportPdf(id, ['spending'])).toString('latin1');
-    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, id);
-    for (const link of spending.sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), id);
+test('each demand or spending brief keeps its chart, calculation and clickable references on one page', async () => {
+  for (const [id, signals] of Object.entries(marketSignals)) {
+    for (const topic of ['demand', 'spending']) {
+      const pdf = Buffer.from(await buildCityReportPdf(id, [topic])).toString('latin1');
+      assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, id + ' ' + topic);
+      for (const link of signals[topic].sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), id);
+    }
+  }
+});
+
+test('paired demand briefs keep both calculations and the longest source lists on one page', () => {
+  for (const [first, second] of [['auckland', 'manila'], ['london', 'auckland'], ['nairobi', 'auckland'], ['jakarta', 'cape-town']]) {
+    const pair = comparisonResearch({ first, second }, 'demand');
+    const pdf = Buffer.from(buildComparisonPdf(pair)).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, first + ' + ' + second);
+    for (const city of pair.cities) {
+      assert.ok(city.series.insight);
+      for (const link of city.sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), link.title);
+    }
   }
 });
 

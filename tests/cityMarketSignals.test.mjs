@@ -5,18 +5,17 @@ import { releasedCities } from '../src/data/cityReleases.ts';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 import { marketNumber, marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
-import { spendingInsight } from '../src/features/cities/marketSignals/spendingInsight.ts';
+import { marketInsight } from '../src/features/cities/marketSignals/marketInsight.ts';
 
 test('spending calculations distinguish time, category shares and ratios, independent of row order', () => {
   const categories = ['new-york', 'berlin', 'ho-chi-minh-city', 'mexico-city', 'london', 'lagos'];
   for (const { id } of releasedCities) {
-    const { spending, demand, competition } = marketSignals[id];
+    const { spending, competition } = marketSignals[id];
     const { insight } = spending;
     assert.ok(insight && Number.isFinite(insight.value), id);
     assert.equal(insight.kind === 'change', !categories.includes(id), id);
-    assert.equal(demand.insight, undefined);
     assert.equal(competition.insight, undefined);
-    assert.deepEqual(spendingInsight(id, { ...spending, points: [...spending.points].reverse() }), insight);
+    assert.deepEqual(marketInsight(id, 'spending', { ...spending, points: [...spending.points].reverse() }), insight);
     assert.ok(cityHubDownload(id).includes(insight.display + ' · ' + insight.label));
   }
   assert.equal(marketSignals.london.spending.insight.display, '30.7%');
@@ -24,6 +23,28 @@ test('spending calculations distinguish time, category shares and ratios, indepe
   assert.equal(marketSignals.lagos.spending.insight.display, '2.00×');
   assert.equal(marketSignals.bangkok.spending.insight.display, '-4.5%');
   assert.equal(marketSignals['san-francisco'].spending.insight.label, '2025 vs 2019, before inflation');
+});
+
+test('demand uses comparable periods, complete shares and explicit gaps for percentage series and multiple responses', () => {
+  for (const { id } of releasedCities) {
+    const { demand } = marketSignals[id];
+    const { insight } = demand;
+    assert.ok(insight && Number.isFinite(insight.value), id);
+    assert.deepEqual(marketInsight(id, 'demand', { ...demand, points: [...demand.points].reverse() }), insight);
+    assert.ok(cityHubDownload(id).includes(insight.display + ' · ' + insight.label));
+  }
+  for (const [id, kind, display] of [
+    ['new-york', 'share', '80.6%'], ['london', 'share', '28.1%'], ['bangkok', 'change', '-3.2%'],
+    ['sydney', 'change', '+5.2%'], ['auckland', 'ratio', '1.19×'], ['nairobi', 'difference', '+5'],
+    ['jakarta', 'points', '+1.3 pp'], ['paris', 'points', '+16 pp'], ['cape-town', 'points', '+0.8 pp'],
+    ['lagos', 'points', '+32 pp'],
+  ]) {
+    assert.equal(marketSignals[id].demand.insight.kind, kind);
+    assert.equal(marketSignals[id].demand.insight.display, display);
+  }
+  const d = marketSignals.jakarta.demand;
+  assert.throws(() => marketInsight('jakarta', 'demand', { ...d, points: d.points.slice(1) }));
+  assert.throws(() => marketInsight('jakarta', 'demand', { ...d, points: [...d.points, d.points[0]] }));
 });
 
 test('Paris and Singapore use operator receipts and Auckland reports two separate retail years', () => {

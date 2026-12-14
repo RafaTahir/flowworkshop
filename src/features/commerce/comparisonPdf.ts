@@ -3,19 +3,23 @@ import type { ResearchComparison } from './comparisonResearch.ts';
 
 export function buildComparisonPdf(comparison: ResearchComparison): Uint8Array {
   const { cities, label, note } = comparison;
+  const demand = comparison.topic === 'demand';
   const pdf = createReportPdf({
     title: cities.map(city => city.name).join(' and '),
     subtitle: label + ' comparison',
-    compactHeader: comparison.topic === 'spending',
-    description: note,
+    compactHeader: demand || comparison.topic === 'spending',
+    description: demand ? undefined : note,
   });
+  // Keep ten bars and five linked sources on one page for the longest demand pairs.
+  if (demand) pdf.caption(note);
 
   // Keep the two plots together, with the scale and unit chosen in the comparison.
   for (const { name, focus, series, finding, sources } of cities) {
     if (!series) continue;
     pdf.barChart({ ...series, title: name + ' · ' + series.title });
-    pdf.caption([focus, series.scope, series.period].filter(Boolean).join(' · '));
-    if (comparison.topic !== 'demographics') pdf.caption(series.note);
+    const context = [focus, series.scope, series.period].filter(Boolean).join(' · ');
+    pdf.caption(demand ? context + '\n' + series.note : context);
+    if (!demand && comparison.topic !== 'demographics') pdf.caption(series.note);
     if (!finding) pdf.links(sources, false, 'title');
   }
 

@@ -20,28 +20,34 @@ try {
     const research = marketSignals[id];
     await page.goto(origin + cityHubPath(id) + '#city-local-market', { waitUntil: 'domcontentloaded' });
     const market = page.getByRole('region', { name: 'The local market', exact: true });
-    const reading = market.locator('.mb-reading');
-    const summary = reading.locator('summary');
-    assert.equal(await summary.locator('strong').textContent(), research.spending.insight.display);
-    assert.equal(await summary.locator('span').textContent(), research.spending.insight.label);
-    await summary.click();
-    assert.equal(await reading.locator('.mb-expression').isVisible(), true);
-    assert.ok((await reading.locator('.mb-expression').textContent()).includes('÷'));
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id);
-    await summary.press('Enter');
-    assert.equal(await reading.locator('.mb-expression').isVisible(), false);
-    for (const width of [801, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
+    assert.ok(await market.locator('.mb-rivals').evaluate(rivals =>
+      rivals.querySelector('.mb-benchmark').getBoundingClientRect().bottom <= rivals.querySelector('.mb-comparison').getBoundingClientRect().top), id);
+    for (const topic of ['demand', 'spending']) {
+      const { insight } = research[topic];
+      const card = market.locator('.mb-' + topic);
+      const reading = card.locator('.mb-reading');
+      const summary = reading.locator('summary');
+      assert.equal(await summary.locator('strong').textContent(), insight.display);
+      assert.equal(await summary.locator('span').textContent(), insight.label);
+      await summary.click();
+      assert.equal(await reading.locator('.mb-expression').isVisible(), true);
+      assert.ok((await reading.locator('.mb-expression').textContent()).includes(['difference', 'points'].includes(insight.kind) ? '−' : '÷'));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id);
       await summary.press('Enter');
-      assert.ok(await market.locator('.mb-spending').evaluate(card => {
-        const bounds = selector => card.querySelector(selector).getBoundingClientRect();
-        return bounds('.mb-reading').bottom <= bounds('.mb-note').top
-          && bounds('.mb-note').bottom <= bounds('.mb-chart-links').top
-          && bounds('.mb-chart-links').bottom <= card.getBoundingClientRect().bottom + 1;
-      }), id + ' keeps the expanded calculation, note and sources apart at ' + width);
-      await summary.press('Enter');
+      assert.equal(await reading.locator('.mb-expression').isVisible(), false);
+      for (const width of [801, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await summary.press('Enter');
+        assert.ok(await card.evaluate(card => {
+          const bounds = selector => card.querySelector(selector).getBoundingClientRect();
+          return bounds('.mb-reading').bottom <= bounds('.mb-note').top
+            && bounds('.mb-note').bottom <= bounds('.mb-chart-links').top
+            && bounds('.mb-chart-links').bottom <= card.getBoundingClientRect().bottom + 1;
+        }), id + ' keeps the expanded calculation, note and sources apart at ' + width);
+        await summary.press('Enter');
+      }
+      await page.setViewportSize({ width: 320, height: 844 });
     }
-    await page.setViewportSize({ width: 320, height: 844 });
     const seriesList = [research.demand, research.spending];
     if (research.competition) seriesList.push(research.competition);
     if (id === 'new-york') {
