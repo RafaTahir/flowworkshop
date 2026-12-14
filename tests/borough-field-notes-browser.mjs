@@ -1,4 +1,4 @@
-/** Verify borough URLs and text downloads against a running Flow preview. */
+/** Verify borough URLs, selected PDF downloads and accessible text against a running Flow preview. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -101,11 +101,26 @@ async function expectSelection(page, borough, layer, search) {
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), canonical);
 }
 
-async function downloadText(page, button, filename, activate) {
+async function readReport(page, button, filename, activate) {
   const [download] = await Promise.all([page.waitForEvent('download'), activate(button)]);
   assert.equal(download.suggestedFilename(), filename);
   assert.equal(await download.failure(), null);
-  return readFile(await download.path(), 'utf8');
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  const pdf = bytes.toString('latin1');
+  const citywide = filename === 'flow-nyc-muslim-markets.pdf';
+  if (citywide) assert.match(pdf, /\/Type \/Outlines/);
+  else assert.ok((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length <= 2);
+  const url = new URL(await button.getAttribute('href'), page.url());
+  assert.equal(url.pathname.split('/').at(-1), filename);
+  url.pathname = url.pathname.replace(/\.pdf$/, '.txt');
+  const text = await page.request.get(url.href);
+  assert.equal(text.status(), 200);
+  const brief = (await text.text()).replaceAll('\r\n', '\n');
+  for (const link of new Set(brief.match(/https?:\/\/\S+/g))) {
+    assert.ok(pdf.includes('/URI (' + link.replace(/[()\\]/g, '\\  return readFile(await download.path(), 'utf8');') + ')'), link);
+  }
+  return brief;
 }
 
 async function checkSchoolCounts(page, table) {
@@ -151,7 +166,7 @@ async function withPage(options, exercise) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.setDefaultTimeout(15_000);
+    page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 15_000);
     page.setDefaultNavigationTimeout(45_000);
     await exercise(page);
     assert.deepEqual(errors, []);
@@ -169,8 +184,8 @@ try {
     await expectSelection(page, 'Manhattan', 'finance', '');
     await expectMapCenters(page, 'finance', 'click');
 
-    const citywide = page.getByRole('link', { name: 'Download citywide brief', exact: true });
-    const citywideBefore = await downloadText(page, citywide, 'flow-nyc-muslim-markets.txt', button => button.press('Enter'));
+    const citywide = page.getByRole('link', { name: 'Download citywide brief (PDF)', exact: true });
+    const citywideBefore = await readReport(page, citywide, 'flow-nyc-muslim-markets.pdf', button => button.press('Enter'));
 
     const queens = mapBorough(page, 'Queens');
     await queens.press('Enter');
@@ -192,9 +207,9 @@ try {
     await page.goForward();
     await expectSelection(page, 'Queens', 'households', '?borough=queens&layer=households');
 
-    const note = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
-    queensText = await downloadText(page, note, 'flow-nyc-queens-households.txt', button => button.press('Enter'));
-    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-households.txt');
+    const note = profile(page).getByRole('link', { name: 'Download Queens notes (PDF)', exact: true });
+    queensText = await readReport(page, note, 'flow-nyc-queens-households.pdf', button => button.press('Enter'));
+    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-households.pdf');
     const read = profile(page).locator('summary').filter({ hasText: 'Read or copy text' });
     await read.press('Enter');
     const textBox = profile(page).getByRole('textbox', { name: 'Queens notes text', exact: true });
@@ -218,16 +233,16 @@ try {
     assert.match(citywideBefore, /Housing finance at the Habibi Tech Summit/);
     assert.ok(citywideBefore.includes(habibiSource));
     assert.ok(citywideBefore.includes(schoolRoster));
-    const citywideAfter = await downloadText(page, citywide, 'flow-nyc-muslim-markets.txt', button => button.press('Enter'));
+    const citywideAfter = await readReport(page, citywide, 'flow-nyc-muslim-markets.pdf', button => button.press('Enter'));
     assert.equal(citywideAfter, citywideBefore);
 
     await layerButton(page, 'schools').press('Enter');
     await expectSelection(page, 'Queens', 'schools', '?borough=queens&layer=schools');
     assert.equal(await textBox.count(), 0);
-    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-schools.txt');
+    assert.equal(await note.getAttribute('href'), path + '/field-notes/flow-nyc-queens-schools.pdf');
     await checkLiveSchoolCounts(page);
     await profile(page).getByText(queensSchoolDate, { exact: true }).waitFor();
-    queensSchoolText = await downloadText(page, note, 'flow-nyc-queens-schools.txt', button => button.press('Enter'));
+    queensSchoolText = await readReport(page, note, 'flow-nyc-queens-schools.pdf', button => button.press('Enter'));
     checkSchoolNote(queensSchoolText, 'Queens');
     await expectMapCenters(page, 'schools', 'click');
   });
@@ -243,8 +258,8 @@ try {
     await map(page).getByRole('button', { name: 'Read Queens details', exact: true }).tap();
     assert.equal(await profile(page).getByRole('heading', { name: 'Queens', exact: true }).evaluate(el => el === document.activeElement), true);
     await profile(page).getByRole('heading', { name: 'Household income and broadband', exact: true }).waitFor();
-    const note = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
-    assert.equal(await downloadText(page, note, 'flow-nyc-queens-households.txt', button => button.tap()), queensText);
+    const note = profile(page).getByRole('link', { name: 'Download Queens notes (PDF)', exact: true });
+    assert.equal(await readReport(page, note, 'flow-nyc-queens-households.pdf', button => button.tap()), queensText);
 
     await layerButton(page, 'schools').tap();
     await expectSelection(page, 'Queens', 'schools', '?borough=queens&layer=schools');
@@ -260,8 +275,8 @@ try {
     await profile(page).getByText('8 listed summer halal meal locations', { exact: true }).waitFor();
     assert.equal(await profile(page).getByText(queensSchoolDate, { exact: true }).count(), 0);
     assert.equal(await profile(page).getByRole('link', { name: 'Explore City buyers', exact: true }).getAttribute('href'), '/nyc/city-buyers');
-    const brooklynNotes = profile(page).getByRole('link', { name: 'Download Brooklyn notes', exact: true });
-    const brooklynSchoolText = await downloadText(page, brooklynNotes, 'flow-nyc-brooklyn-schools.txt', button => button.tap());
+    const brooklynNotes = profile(page).getByRole('link', { name: 'Download Brooklyn notes (PDF)', exact: true });
+    const brooklynSchoolText = await readReport(page, brooklynNotes, 'flow-nyc-brooklyn-schools.pdf', button => button.tap());
     checkSchoolNote(brooklynSchoolText, 'Brooklyn');
     assert.match(brooklynSchoolText, /Kings County \(36047\)/);
 
@@ -293,8 +308,8 @@ try {
     await expectSelection(page, 'Queens', 'finance', '?borough=queens');
     await page.waitForFunction(title => document.activeElement?.textContent.trim() === title, museumTitle);
     const museumCard = profile(page).getByRole('heading', { name: museumTitle, exact: true }).locator('..');
-    const financeDownload = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
-    const financeText = await downloadText(page, financeDownload, 'flow-nyc-queens-finance.txt', button => button.tap());
+    const financeDownload = profile(page).getByRole('link', { name: 'Download Queens notes (PDF)', exact: true });
+    const financeText = await readReport(page, financeDownload, 'flow-nyc-queens-finance.pdf', button => button.tap());
     assert.match(financeText, /2 documented programs in this atlas/);
     for (const source of museumSources) {
       assert.equal(await museumCard.locator('a[href="' + source + '"]').count(), 1);
@@ -333,8 +348,8 @@ try {
     await downloads.locator(':scope > summary').press('Enter');
     const queens = downloads.locator('summary').filter({ hasText: /^Queens$/ });
     await queens.press('Enter');
-    const note = queens.locator('..').getByRole('link', { name: 'Halal school meals', exact: true });
-    const nativeNote = await downloadText(page, note, 'flow-nyc-queens-schools.txt', button => button.press('Enter'));
+    const note = queens.locator('..').getByRole('link', { name: 'Halal school meals (PDF)', exact: true });
+    const nativeNote = await readReport(page, note, 'flow-nyc-queens-schools.pdf', button => button.press('Enter'));
     assert.equal(nativeNote, queensSchoolText);
   });
   console.log('320px JavaScript-free borough table, scopes, sources and native school notes matched the interactive download.');

@@ -231,6 +231,24 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     if (format === 'title') y += 4;
   }
 
+  // Keep a source title and its scope together, even near the bottom of a directory page.
+  function sourceEntry({ title: label, url, scope }: SourceLink & { scope: string }) {
+    if (!/^https?:\/\//i.test(url)) return;
+    font(9.3, ink.darkTeal, true);
+    const lines = wrapped(label, paper.bodyWidth);
+    font(9, ink.slate);
+    requireSpace(lines.length * 4.35 + wrapped(scope, paper.bodyWidth).length * 4.65 + 3);
+    font(9.3, ink.darkTeal, true);
+    for (const line of lines) {
+      doc.textWithLink(line, paper.left, y, { url });
+      rule(paper.left, y + 0.7, paper.left + doc.getTextWidth(line), y + 0.7, ink.teal, 0.16);
+      y += 4.35;
+    }
+    y += 0.8;
+    caption(scope);
+    y += 1.2;
+  }
+
   function table(
     headers: readonly string[],
     rows: readonly (readonly (string | number)[])[],
@@ -373,5 +391,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, paragraph, caption, links, table, barChart, lineChart, finish };
+  return { contents, section, heading, paragraph, caption, links, sourceEntry, table, barChart, lineChart, finish };
 }
