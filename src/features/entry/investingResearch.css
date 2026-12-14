@@ -325,14 +325,20 @@
 .fi-market-files a { max-width: 100%; overflow-wrap: anywhere; }
 @media print { .fi-market-files { display: none; } }
 .fi-benchmark-pair table + p { color: var(--fi-muted); margin-block: .6rem; font-size: .93rem; }
-.fi-bank-access .fi-revenue { grid-template-columns: minmax(0, 1fr) 5.5ch; }
-.fi-bank-access .fi-revenue > span { background: var(--fi-tint); }
-.fi-bank-access .fi-benchmark-pair section:first-child td:first-of-type { width: 45%; }
-.fi-bank-access .fi-benchmark-pair :is(td,th):last-child { padding-left: .42rem; }
-.fi-bank-access .fi-benchmark-pair :is(th, td) { padding-inline: .15rem; font-size: clamp(.82rem, 2.2vw, .93rem); }
-.fi-bank-access .fi-selected-area { background: var(--fi-tint); }
-.fi-bank-access tfoot { color: var(--fi-link); border-top: 2px solid currentColor; }
-.fi-bank-access p + p { margin-top: .65rem; }
+:is(.fi-bank-access, .fi-dividends) .fi-revenue { grid-template-columns: minmax(0, 1fr) 5.5ch; }
+:is(.fi-bank-access, .fi-dividends) .fi-revenue > span { background: var(--fi-tint); }
+:is(.fi-bank-access, .fi-dividends) .fi-benchmark-pair section:first-child td:first-of-type { width: 45%; }
+:is(.fi-bank-access, .fi-dividends) .fi-benchmark-pair :is(td,th):last-child { padding-left: .42rem; }
+:is(.fi-bank-access, .fi-dividends) .fi-benchmark-pair :is(th, td) { padding-inline: .15rem; font-size: clamp(.82rem, 2.2vw, .93rem); }
+:is(.fi-bank-access, .fi-dividends) .fi-selected-area { background: var(--fi-tint); }
+:is(.fi-bank-access, .fi-dividends) tfoot { color: var(--fi-link); border-top: 2px solid currentColor; }
+:is(.fi-bank-access, .fi-dividends) p + p { margin-top: .65rem; }
+.fi-dividends td small { display: block; font-size: .8rem; color: var(--fi-muted); font-weight: 450; white-space: nowrap; }
+.fi-dividends .fi-market-files { margin-block: 1rem; }
+@media (max-width: 400px) {
+  .fi-dividends .fi-revenue { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .fi-dividends .fi-market-files a { width: 100%; }
+}
 .fi-benchmark-pair .fi-sources { margin-top: auto; }
 @media (max-width: 800px) {
   .fi-benchmark-pair { grid-template-columns: minmax(0, 1fr); }

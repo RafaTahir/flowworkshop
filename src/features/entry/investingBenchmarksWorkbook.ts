@@ -1,10 +1,48 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
+import { dividendAreas, dividendCity, dividendNotes, dividendSources } from '../nyc/dividendReturns.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import { investingBenchmarks, ownershipBenchmark, payingCustomers } from './investingBenchmarks.ts';
+
+function dividendReturnSheet(): SelectionSheet {
+  const first = selectionFirstDataRow;
+  const last = first + dividendAreas.length - 1;
+  const range = (column: string) => `$${column}$${first}:$${column}$${last}`;
+  const share = (row: number, data: { returns: number; dividends: number }) => {
+    const all = 'B' + row, part = 'C' + row;
+    const valid = `AND(A${row}<>"",COUNT(${all}:${part})=2,${all}>0,${part}>=0,${part}<=${all},INT(${all})=${all},INT(${part})=${part})`;
+    return { formula: `IFERROR(IF(${valid},${part}/${all},"n.a."),"n.a.")`, result: data.dividends / data.returns };
+  };
+  // Use every validated borough exactly once, even when the visible rows have been sorted or filtered.
+  const complete = [
+    `COUNT(${range('D')})=${dividendAreas.length}`,
+    ...dividendAreas.map(area => `COUNTIF(${range('A')},"${area.name}")=1`),
+  ].join(',');
+  const total = (column: 'B' | 'C', result: number) => ({
+    formula: `IFERROR(IF(AND(${complete}),SUM(${range(column)}),"n.a."),"n.a.")`, result,
+  });
+  return {
+    name: 'Dividend returns',
+    title: dividendNotes.title,
+    description: `${dividendNotes.period}. ${dividendNotes.method} ${dividendNotes.scope} Select the source cells to open the IRS workbook. Changes in gold update the shares.`,
+    columns: ['Borough', 'All returns', 'Returns with ordinary dividends', 'Share of returns', 'County', 'IRS source cells', 'Your notes'],
+    widths: [20, 17, 24, 23, 22, 19, 28], headerHeight: 42,
+    barColumn: 3, barMax: 1, hasTotalRow: true,
+    editableColumns: [1, 2, 6], wholeCountColumns: [1, 2],
+    numberFormats: [undefined, '#,##0', '#,##0', '0.0%'],
+    rows: [
+      ...dividendAreas.map((area, i) => [
+        area.name, area.returns, area.dividends, share(first + i, area), area.county,
+        { text: `C${area.sourceRow} and AB${area.sourceRow}`, hyperlink: dividendSources[0].url }, null,
+      ]),
+      [dividendCity.name, total('B', dividendCity.returns), total('C', dividendCity.dividends),
+        share(last + 2, dividendCity), 'All five counties', { text: 'IRS methods', hyperlink: dividendSources[1].url }, null],
+    ],
+  };
+}
 
 export function investingBenchmarksWorkbook(): SelectionWorkbook {
   const boroughs: SelectionSheet = {
@@ -49,6 +87,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     numberFormats: [undefined, '0%', '#,##0'],
     rows: bankingExperience.points.map(({ label, share, sample }) => [label, share / 100, sample, null]),
   };
+  const dividends = dividendReturnSheet();
   const attribution = `Data released July 2, 2026. ${preferenceStudy.credit}`;
   const topics: SelectionSheet = {
     name: 'NY topics',
@@ -87,6 +126,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     rows: [
       ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
       ['Bank access · NYC DCWP, pp. 1–2', { text: bankAccessReport.title, hyperlink: bankAccessReport.url }],
+      ...dividendSources.map(source => [dividends.name, { text: source.title, hyperlink: source.url }]),
       ...bankingExperience.sources.map(source => [bankSurvey.name, { text: source.title, hyperlink: source.url }]),
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
@@ -149,6 +189,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, dividends, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

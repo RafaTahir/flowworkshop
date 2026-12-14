@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { unzipSync } from 'fflate';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { dividendFile, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
@@ -19,6 +20,10 @@ async function checkArea(page, id) {
   await selected.waitFor();
   assert.equal(await selected.getAttribute('aria-pressed'), 'true');
   const findings = page.locator('#fi-area-findings');
+  const dividends = page.locator('.fi-dividends');
+  assert.ok((await dividends.locator('summary').textContent()).includes(dividendSummary(borough?.id)));
+  assert.equal(await dividends.locator('a[download$="-dividends.pdf"]').getAttribute('href'), dividendFile(borough?.id).url);
+  assert.deepEqual(await dividends.locator('tr.fi-selected-area th').allTextContents(), name ? [name] : []);
   assert.deepEqual(await findings.getByRole('heading').allTextContents(), localInvestingFindings(borough?.id).map(item => item.title));
   const suffix = borough ? '/' + id : '';
   assert.equal(await link(page, 'Run a customer test').getAttribute('href'), '/nyc/investing/pilot' + suffix);

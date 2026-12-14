@@ -242,6 +242,19 @@ async function checkPreferences(page, selector, workbook) {
   await expectWidth(page, 320);
   await bankToggle.tap();
   const comparisons = page.locator(selector.replace('preferences', 'market-study'));
+  const dividends = page.locator(selector.replace('preferences', 'dividends'));
+  await dividends.locator('summary').tap();
+  assert.equal(await dividends.getByRole('row').count(), 7);
+  const overall = dividends.getByRole('row').filter({ hasText: '4,211,700' });
+  assert.match(await overall.textContent(), /20\.3%.*855,450 of 4,211,700/);
+  assert.ok(await dividends.getByText('15.8%', { exact: true }).isVisible());
+  const returns = workbook.getWorksheet('Dividend returns');
+  assert.equal(returns.getCell('D9').result, 188780 / 1193520);
+  assert.equal(returns.getCell('D12').result, 855450 / 4211700);
+  const dividendPage = await downloadPdf(page, 'Dividend chart', 'flow-nyc-citywide-dividends.pdf', 'link');
+  assert.match(dividendPage, /In New York City, 855,450 of 4,211,700.*40\.2%.*15\.8%/);
+  await expectWidth(page, 320);
+  await dividends.locator('summary').tap();
   assert.equal(await comparisons.count(), 2);
   for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818']].entries()) {
     const group = comparisons.nth(index);

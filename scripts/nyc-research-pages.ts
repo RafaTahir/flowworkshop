@@ -11,6 +11,7 @@ import { boroughMarketEvidence, cellularSource } from '../src/features/entry/bor
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
+import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare, dividendSources, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
@@ -777,6 +778,19 @@ function preferenceMarkup() {
     ${paragraphs([preferenceStudy.credit])}${linkList(preferenceSources)}</details>`;
 }
 
+function dividendMarkup() {
+  const rows = [...dividendAreas, dividendCity].map(row =>
+    `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${dividendShare(row)}</td><td>${row.dividends.toLocaleString('en-US')} of ${row.returns.toLocaleString('en-US')}</td></tr>`).join('');
+  return `<details class="flow-dividends"><summary>${escapeHtml(dividendNotes.title)}</summary>
+    ${paragraphs([dividendSummary(), dividendNotes.period])}
+    <table><caption>Returns reporting dividends by borough</caption>
+      <thead><tr><th scope="col">Area</th><th scope="col">Share</th><th scope="col">Returns</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${paragraphs([dividendNotes.method, dividendNotes.scope, dividendNotes.test])}
+    ${linkMarkup({ title: 'See how two funds handle dividends', url: '#fi-purification' })}
+    ${linkList([dividendFile(), { ...marketEvidenceFile, title: 'Borough data (Excel)' }, ...dividendSources])}</details>`;
+}
+
 function bankAccessMarkup() {
   const rows = [...bankAccessReport.boroughs, bankAccessReport.city].map(row =>
     `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.percent.toFixed(1)}%</td><td>${row.households.toLocaleString('en-US')}</td></tr>`).join('');
@@ -823,7 +837,7 @@ function demandEvidenceMarkup() {
       <small>${group.findings.length} ${group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
       <ul>${findings}</ul></details>`;
   }).join('\n');
-  return groups + preferenceMarkup() + bankAccessMarkup() + comparisons;
+  return groups + preferenceMarkup() + dividendMarkup() + bankAccessMarkup() + comparisons;
 }
 
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
@@ -960,7 +974,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
-      :is(.flow-preferences, .flow-bank-access, .flow-market-study) summary { min-height: 44px; font-weight: 650; cursor: pointer; }
+      :is(.flow-preferences, .flow-dividends, .flow-bank-access, .flow-market-study) summary { min-height: 44px; font-weight: 650; cursor: pointer; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
       .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }
@@ -1123,6 +1137,13 @@ export function nycResearchHtml(): Plugin {
         const { paidPilotWorkbook } = await import('../src/features/pilot/pilotWorkbooks.ts');
         const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
         return buildSelectionWorkbook(paidPilotWorkbook({ A: {}, B: {} }, borough));
+      },
+    });
+    investingFiles.set(dividendFile(borough).url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { dividendPdf } = await import('../src/features/nyc/dividendPdf.ts');
+        return dividendPdf(borough);
       },
     });
     investingFiles.set(preferencesFile(borough).url, {

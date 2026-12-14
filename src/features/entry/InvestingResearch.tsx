@@ -23,6 +23,7 @@ import { annualFeeShare } from './investingAnnualCosts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../nyc/bankAccess';
+import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare, dividendSources, dividendSummary } from '../nyc/dividendReturns';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
@@ -112,6 +113,50 @@ function VolunteerPreview() {
       <Sources sources={example.sources}/>
     </dialog>
   </>;
+}
+
+function DividendStudy({ borough }: { borough?: AtlasBoroughId }) {
+  const pdf = dividendFile(borough);
+  function result(row: typeof dividendCity, id?: AtlasBoroughId) {
+    return <tr key={row.name} className={borough && id === borough ? 'fi-selected-area' : ''}>
+      <th scope="row">{id ? row.name : 'NYC'}</th>
+      <td><span className="fi-revenue">
+        <span aria-hidden="true"><i style={{ width: dividendShare(row) }} /></span>
+        {dividendShare(row)}
+      </span></td>
+      <td>{row.dividends.toLocaleString('en-US')} <small>of {row.returns.toLocaleString('en-US')}</small></td>
+    </tr>;
+  }
+  return <details className="fi-study fi-dividends">
+    <summary>
+      <span><strong>{dividendNotes.title}</strong>{dividendSummary(borough)}</span>
+      <ChevronDown size={21} aria-hidden="true" />
+    </summary>
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">{dividendNotes.period}</p>
+        <table>
+          <caption>Returns reporting dividends by borough</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col">Share</th><th scope="col">Returns</th></tr></thead>
+          <tbody>{dividendAreas.map(row => result(row, row.id))}</tbody>
+          <tfoot>{result(dividendCity)}</tfoot>
+        </table>
+        <p>Bars run from 0 to 100%. {dividendNotes.method}</p>
+        <Sources sources={dividendSources} />
+      </section>
+      <section>
+        <p className="fi-label">Reading the figures</p>
+        <h3>What does a return tell us?</h3>
+        <p>{dividendNotes.scope}</p>
+        <p><strong>Test the explanation</strong> {dividendNotes.test}</p>
+        <p><a href="#fi-purification">See how two funds handle dividends</a></p>
+        <div className="fi-market-files">
+          <a className="fe-button fe-ink" href={pdf.url} download={pdf.download}><Download size={16} aria-hidden="true" />{pdf.title}</a>
+          <a className="fe-button" href={marketEvidenceFile.url} download={marketEvidenceFile.download}><Download size={16} aria-hidden="true" />Borough data (Excel)</a>
+        </div>
+      </section>
+    </div>
+  </details>;
 }
 
 function BankAccessStudy({ borough }: { borough?: AtlasBoroughId }) {
@@ -227,6 +272,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
 
   return <div className="fi-benchmarks">
     <PreferenceStudy borough={borough} />
+    <DividendStudy borough={borough} />
     <BankAccessStudy borough={borough} />
     <BenchmarkGroup title="New York investors and industry events">
       <section>

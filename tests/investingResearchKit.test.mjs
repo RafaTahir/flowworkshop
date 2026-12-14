@@ -6,6 +6,7 @@ import { buildInvestingKit, investingKitEntries } from '../src/features/entry/in
 import { boroughInvestingDownloadPath, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { explanationTallyFile, investingKitFile, marketBriefFile, preferencesFile } from '../src/features/entry/investingBenchmarks.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { dividendFile } from '../src/features/nyc/dividendReturns.ts';
 import { screeningCardLanguages, screeningFieldCardFor } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningTallyFile } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotExcel, paidPilotPaymentSource, paidPilotRoute, paidPilotSheetPdf } from '../src/features/pilot/paidPilotGuide.ts';
@@ -26,7 +27,7 @@ test('citywide and borough kits have distinct URLs and include only the requeste
     const paths = investingKitEntries(scope).map(entry => entry.path);
     assert.equal(new Set(paths).size, paths.length);
     assert.ok(paths.includes(annualCosts), file.download);
-    for (const resource of [marketBriefFile, preferencesFile, explanationTallyFile, screeningTallyFile, paidPilotExcel, paidPilotSheetPdf]) {
+    for (const resource of [marketBriefFile, dividendFile, preferencesFile, explanationTallyFile, screeningTallyFile, paidPilotExcel, paidPilotSheetPdf]) {
       const variants = scopes.map(id => resource(id).url);
       assert.deepEqual(paths.filter(path => variants.includes(path)), [resource(scope).url]);
     }

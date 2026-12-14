@@ -65,7 +65,9 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 20 : custom ? 29 : 28);
+  assert.equal(names.length, queens ? 21 : custom ? 30 : 29);
+  const dividends = kit['08 Dividend returns - ' + (queens ? 'Queens' : 'New York City') + '.pdf'];
+  assert.match(pdfText(dividends), queens ? /In Queens, 188,780 of 1,193,520/ : /In New York City, 855,450 of 4,211,700/);
   const prices = kit['Price choice/Monthly screening prices.pdf'];
   assert.equal(Buffer.from(prices).toString('latin1').match(/\/Type\s*\/Page\b/g).length, 1);
   assert.match(pdfText(prices), /Zoya Pro.*Musaffa.*Gap vs \$60/);
