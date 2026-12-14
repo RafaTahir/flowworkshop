@@ -5,6 +5,16 @@ import { globeHomeView, readGlobeLanding, readGlobeView, spokenGlobeCity } from 
 
 const ids = releasedCities.map(city => city.id);
 
+test('Back restores only sectors available in the original city directory', () => {
+  const opener = { source: 'directory', city: 'new-york' };
+  const saved = { directory: true, sector: 'finance', opener };
+  assert.equal(readGlobeLanding(saved, ids).sector, 'finance');
+  for (const invalid of [
+    { ...saved, sector: 'digital-services' }, { ...saved, sector: 'all' }, { ...saved, directory: false },
+    { ...saved, opener: { ...opener, city: 'london' } }, { ...saved, opener: { ...opener, source: 'marker' } },
+  ]) assert.equal(readGlobeLanding(invalid, ids).sector, undefined);
+});
+
 test('the globe restores a finite camera and only a published city focus target', () => {
   const saved = { view: { lat: 38, lng: -68, zoom: 1.8 }, layer: 'night', directory: false, opener: { source: 'marker', city: 'new-york' } };
   assert.deepEqual(readGlobeLanding(saved, ids), saved);

@@ -1,9 +1,11 @@
 import { cityHubPath, cityHubPlanPath, releasedCities } from '../../data/cityReleases.ts';
 import { cityWords, spokenGlobeCity } from '../../lib/globeLandingState.ts';
-import { cityDataSections, cityReportPath, cityReportPresets, cityReportSections, type CityReportFormat } from '../cities/cityReportSections.ts';
+import { businessAliases, businessLabel, businessTopics, cityBusinesses, screeningChoices, type Business } from '../cities/businessCatalog.ts';
+import { businessAnchor, cityDataSections, cityReportPath, cityReportPresets, cityReportSections, type CityReportFormat } from '../cities/cityReportSections.ts';
 import { spokenReportSections } from '../cities/spokenReportSections.ts';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { atlasPath, atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute.ts';
+import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { comparisonSubject, comparisonTopics } from './comparisonTopics.ts';
 import { guideFromComparison } from './comparisonLinks.ts';
 import { marketWorkbookPricingPath } from './offer.ts';
@@ -11,6 +13,51 @@ import { marketWorkbookPricingPath } from './offer.ts';
 function resolveCity(words: string) {
   const id = spokenGlobeCity(words, releasedCities);
   return releasedCities.find(city => city.id === id);
+}
+
+const businessGuides = new Map<string, { business: Business; label: string; href: string }>();
+for (const business of Object.keys(businessAliases) as Business[]) {
+  const label = businessLabel(business);
+  const href = '#' + businessAnchor(business);
+  for (const name of [cityWords(label), ...businessAliases[business]]) {
+    businessGuides.set(name, { business, label, href });
+    for (const topic of businessTopics) {
+      const guide = { business, label: label + ' ' + topic, href: href + '-' + topic };
+      businessGuides.set(name + ' ' + topic, guide);
+      businessGuides.set(topic + ' for ' + name, guide);
+    }
+  }
+}
+// As on the guide, a specific screening shortcut takes precedence over a general finance alias.
+for (const { label, aliases, href } of [
+  { ...screeningChoices.annual, href: '#business-finance-costs' },
+  { ...screeningChoices.test, href: screeningPilotPath() },
+  { ...screeningChoices.prices, href: '#market-screening' },
+]) {
+  for (const name of [cityWords(label), ...aliases]) businessGuides.set(name, { business: 'finance', label, href });
+}
+
+function businessGuide(words: string) {
+  const request = words.replace(/^(?:open|take me to|jump to|go to|show|explore) /, '').replace(/^the /, '');
+  // Use the last preposition so “competition for retail in Toronto” stays intact.
+  const after = request.match(/^(.+) (?:in|for|of) (.+)$/);
+  let location = after?.[2];
+  let guide = after && businessGuides.get(after[1]);
+  if (!guide) {
+    // City first. Try the longest complete subject first, including multiword aliases.
+    for (let i = request.indexOf(' '); i !== -1; i = request.indexOf(' ', i + 1)) {
+      guide = businessGuides.get(request.slice(i + 1));
+      if (guide) {
+        location = request.slice(0, i);
+        break;
+      }
+    }
+  }
+  if (!location || !guide) return null;
+  const city = resolveCity(location);
+  if (!city || !cityBusinesses(city.id).includes(guide.business)) return null;
+  const href = guide.href.startsWith('#') ? cityHubPath(city.id) + guide.href : guide.href;
+  return { city: city.id, label: guide.label + ' in ' + city.name, href };
 }
 
 // Require one named location, on either side of the request. Opening a guide
@@ -110,6 +157,8 @@ export function spokenDestination(answer: string) {
   const report = reportRequest(words) ?? (answer.includes(',') && reportRequest(requestWords(
     answer.replace(/,\s*please[.!?]*$/i, '').replace(/,\s*(?:and\s+)?/gi, ' and '))));
   if (report) return report;
+  const business = businessGuide(words);
+  if (business) return business;
   const compare = words.startsWith('compare ');
   const request = words.replace(/^compare /, '');
   const subject = request.match(/^(.+?) (in|between|for) (.+)$/);

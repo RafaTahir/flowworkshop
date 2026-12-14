@@ -116,7 +116,32 @@
   border: 1px solid var(--gl-line); background: var(--gl-panel); box-shadow: 0 14px 42px #0009;
 }
 .gl-directory-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 0 3px 9px; border-bottom: 1px solid var(--gl-line); }
-.gl-directory-heading strong { font-size: .95rem; letter-spacing: -.02em; }
+.gl-sector-toggle, .gl-sectors button {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 9px;
+  background: #1e372e; color: var(--gl-text); border: 1px solid #597769; border-radius: 10px;
+  font: 600 .9rem/1.25 Inter, system-ui, sans-serif; text-align: left; cursor: pointer;
+}
+.gl-sector-toggle:hover, .gl-sectors button:hover { border-color: var(--gl-accent); }
+.gl-sector-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.gl-sector-toggle span, .gl-sectors span { flex: 1; }
+.gl-sector-toggle svg, .gl-sectors svg { flex-shrink: 0; color: var(--gl-accent); }
+.gl-sector-toggle small, .gl-sectors small { display: block; color: var(--gl-muted); font-size: .76rem; font-weight: 450; }
+.gl-sectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.gl-sectors button { min-height: 66px; padding-inline: 15px; }
+.gl-sectors button:first-child { grid-column: 1 / -1; min-height: 56px; }
+.gl-sectors button[aria-pressed=true] { border-color: var(--gl-accent); background: #2b483b; }
+.gl-city-list nav[data-sector] [data-region] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gl-city-list nav[data-sector=finance] [data-region] { grid-template-columns: 1fr; }
+.gl-city-list nav[data-sector] a { padding-block: 11px; gap: 5px; }
+.gl-city-list nav[data-sector] a small { font-size: .83rem; line-height: 1.36; }
+@media (max-width: 470px) {
+  .gl-sector-toggle { padding: 4px 7px; gap: 4px; font-size: .86rem; max-width: 46%; }
+  .gl-sectors button { padding-inline: 9px; gap: 6px; }
+  .gl-city-list nav[data-sector] [data-region] { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .gl-sectors button[aria-pressed=true] svg:first-child { display: none; }
+}
 .gl-report-toggle {
   display: flex; align-items: center; gap: 7px; width: 100%; min-height: 44px; padding: 6px 3px; border: 0;
   background: transparent; color: var(--gl-accent); border-bottom: 1px solid var(--gl-line);

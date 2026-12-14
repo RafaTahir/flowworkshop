@@ -1,7 +1,7 @@
 import { cityHubSections } from './cityHubPresentation.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { businessAnchor } from './cityReportSections.ts';
-import { businessLabel } from './businessCatalog.ts';
+import { businessAliases, businessLabel, businessTopics, screeningChoices } from './businessCatalog.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import { marketTopics } from './evidence/index.ts';
@@ -22,12 +22,6 @@ export const guideJumps = [
 ];
 
 const names = new Map<string, string>();
-const businessAliases = {
-  finance: ['investing', 'finance and investing', 'stock screening', 'shariah stock screening', 'sharia stock screening'],
-  'digital-services': ['digital', 'digital tools'],
-  retail: ['retail trade', 'retail opportunity'],
-  'food-service': ['food', 'food services', 'foodservice'],
-};
 
 export function businessJumps(city: ReleasedCityId) {
   return cityHubContent[city].priorities.map(({ id, title }) => ({
@@ -49,10 +43,7 @@ export const newYorkShortcuts = [
   { label: 'Borough map', href: atlasBasePath, aliases: [
     'boroughs', 'map of the boroughs', 'muslim markets', 'muslim market map', 'muslim markets by borough',
   ] },
-  { label: 'Screening prices', href: '#market-screening', aliases: [
-    'stock screening prices', 'stock screening costs', 'halal screening prices', 'shariah screening prices',
-    'monthly screening prices', 'screening costs',
-  ] },
+  { ...screeningChoices.prices, href: '#market-screening' },
 ];
 function normalize(text: string) {
   return text.normalize('NFKC').toLowerCase().trim().replace(/[.!?]+$/, '').replace(/[-‐‑–]/g, ' ').replace(/\s+/g, ' ');
@@ -82,10 +73,10 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
     .replace(/^(?:jump to|go to|show me|show|open|take me to|let me see|i want to see) /, '')
     .replace(/^the /, '').replace(/ please$/, '').replace(/ section$/, '');
   if (city === 'new-york') {
-    if (['annual plans', 'annual screening prices', 'yearly screening prices', 'monthly vs yearly', 'annual subscription prices'].includes(section)) {
+    if (section === normalize(screeningChoices.annual.label) || screeningChoices.annual.aliases.includes(section)) {
       return 'business-finance-costs';
     }
-    if (['customer test', 'screening test', 'stock screening test', 'price test', 'one question test'].includes(section)) return screeningPilotPath();
+    if (section === normalize(screeningChoices.test.label) || screeningChoices.test.aliases.includes(section)) return screeningPilotPath();
     const page = newYorkShortcuts.find(link => normalize(link.label) === section || link.aliases.includes(section));
     if (page) return page.href.startsWith('#') ? page.href.slice(1) : page.href;
     const map = boroughMaps.get(section);
@@ -97,7 +88,7 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
       for (const alias of business.aliases) {
         const name = normalize(alias);
         if (section === name) return business.id;
-        for (const topic of ['demand', 'competition', 'costs', 'rules']) {
+        for (const topic of businessTopics) {
           if (section === name + ' ' + topic || section === topic + ' for ' + name) return business.id + '-' + topic;
         }
       }

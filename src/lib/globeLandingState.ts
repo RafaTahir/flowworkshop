@@ -1,10 +1,14 @@
 import type { GlobeView } from './globeGesture.ts';
+import { cityBusinesses, type Business } from '../features/cities/businessCatalog.ts';
+import { isReleasedCity } from '../data/cityReleases.ts';
 
 export const globeHomeView: GlobeView = { lat: 30, lng: -32, zoom: 1 };
 export const globeMarkerMatchesRegion = (city: { region: string }, region: string) =>
   region === 'World' || city.region === region;
 export type GlobeOpener = { city: string; source: 'marker' | 'directory' | 'voice' } | { source: 'business' };
-export type GlobeLandingState = { view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; opener?: GlobeOpener };
+export type GlobeLandingState = {
+  view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; sector?: Business; opener?: GlobeOpener;
+};
 
 export function readGlobeView(value: unknown): GlobeView {
   if (!value || typeof value !== 'object') return { ...globeHomeView };
@@ -20,9 +24,12 @@ export function readGlobeView(value: unknown): GlobeView {
 export function readGlobeLanding(value: unknown, cityIds: readonly string[], regionNames: readonly string[] = []): GlobeLandingState {
   const saved = value && typeof value === 'object' ? value as Partial<GlobeLandingState> : {};
   const opener = saved.opener;
+  const sector = saved.directory === true && opener?.source === 'directory' && cityIds.includes(opener.city) &&
+    isReleasedCity(opener.city) && saved.sector && cityBusinesses(opener.city).includes(saved.sector) ? saved.sector : undefined;
   return {
     view: readGlobeView(saved.view), layer: saved.layer === 'night' ? 'night' : 'day', directory: saved.directory === true,
     ...(saved.region && regionNames.includes(saved.region) ? { region: saved.region } : {}),
+    ...(sector && { sector }),
     ...(opener?.source === 'business' ? { opener: { source: 'business' } } :
       opener && cityIds.includes(opener.city) && (opener.source === 'marker' || opener.source === 'directory' || opener.source === 'voice')
       ? { opener: { city: opener.city, source: opener.source } } : {}),

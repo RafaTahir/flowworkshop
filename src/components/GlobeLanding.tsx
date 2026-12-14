@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 import { RegionDownloads } from './RegionDownloads';
+import { GlobeSectors, CityTiles } from './GlobeSectors';
+import { businessLabel, cityBusinesses, type Business } from '../features/cities/businessCatalog';
 import './regionDownloads.css';
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
 import { globeComparisonPath } from '../features/commerce/comparisonLinks';
@@ -19,11 +21,14 @@ const GlobeScene = lazy(() => import('./GlobeScene'));
 const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
 const cityIds = releasedCities.map(city => city.id);
 const regions = [...new Set(releasedCities.map(city => city.region))];
-const cityGroups = regions.map(name => ({ name, cities: releasedCities.filter(city => city.region === name) }));
 const idle = () => {};
 
-function suggestCity(answer: string) {
-  return spokenDestination(answer)?.label ?? spokenRegionReport(answer)?.label ?? businessDestination(answer)?.label ?? null;
+function suggestCity(answer: string, sector?: Business) {
+  const destination = spokenDestination(answer);
+  if (sector && destination && destination.href === cityHubPath(destination.city) && cityBusinesses(destination.city).includes(sector)) {
+    return businessLabel(sector) + ' in ' + destination.label;
+  }
+  return destination?.label ?? spokenRegionReport(answer)?.label ?? businessDestination(answer)?.label ?? null;
 }
 
 function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
@@ -45,6 +50,9 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const { ids: shortlist } = useGuideShortlist();
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
   const [downloads, setDownloads] = useState<boolean | string>(false);
+  const [sector, setSector] = useState(saved.sector);
+  const [choosing, setChoosing] = useState(false);
+  const sectorToggle = useRef<HTMLButtonElement>(null);
   const reportToggle = useRef<HTMLButtonElement>(null);
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
@@ -64,16 +72,19 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   }), [saved.view, onReady, onUnavailable]);
 
   useEffect(() => {
-    if (directoryOpen) { setDirectory(true); details.current?.querySelector('summary')?.focus(); }
+    if (directoryOpen) {
+      setDirectory(true);
+      if (!restore.current) details.current?.querySelector('summary')?.focus();
+    }
   }, [directoryOpen]);
 
   useEffect(() => {
-    if (!directory || downloads) return;
+    if (!directory || downloads || choosing) return;
     const list = details.current?.querySelector('nav');
     if (!list || list.contains(document.activeElement) || restore.current?.source === 'directory') return;
     const group = list.querySelector<HTMLElement>(`[data-region="${region}"]`);
     list.scrollTop = group?.offsetTop ?? 0;
-  }, [directory, region, downloads]);
+  }, [directory, region, downloads, sector, choosing]);
 
   useEffect(() => {
     if (!directory || typeof downloads !== 'string') return;
@@ -131,11 +142,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     try {
       history.replaceState({ ...history.state, flowGlobe: {
         view: controls.current?.getView() ?? saved.view, layer, region,
-        directory: details.current?.open === true, opener,
+        directory: details.current?.open === true, sector, opener,
       } }, '');
     } catch { /* Native navigation still works when history cannot be written. */ }
   }
   function openSpoken(text: string) {
+    setChoosing(false);
     const destination = spokenDestination(text);
     if (destination) {
       remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice' });
@@ -179,6 +191,15 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   function closeDirectory() {
     setDirectory(false);
     if (details.current) details.current.open = false;
+  }
+  function chooseSector(next?: Business) {
+    setSector(next);
+    setFeedback('');
+    setChoosing(false);
+    requestAnimationFrame(() => {
+      sectorToggle.current?.closest('.gl-city-list')?.scrollTo(0, 0);
+      sectorToggle.current?.focus({ preventScroll: true });
+    });
   }
   function backToCities() {
     setDownloads(false);
@@ -250,23 +271,33 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       <div className="gl-chooser">
         <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
           setDirectory(event.currentTarget.open);
-          if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); }
+          if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); setChoosing(false); setSector(undefined); }
         }} onKeyDown={event => {
           if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
           event.preventDefault();
           if (downloads) { backToCities(); return; }
+          if (choosing) { chooseSector(sector); return; }
           closeDirectory();
           details.current?.querySelector('summary')?.focus();
         }}>
           <summary><List size={18} aria-hidden="true"/>Browse cities<ChevronDown size={16} aria-hidden="true"/></summary>
           {directory && <div className="gl-city-list">
             {!downloads && <div className="gl-directory-heading">
-              <strong>{releasedCities.length} city guides</strong>
+              <button ref={sectorToggle} type="button" className="gl-sector-toggle" aria-expanded={choosing}
+                onClick={() => { setChoosing(!choosing); setFeedback(''); }}>
+                <span>{sector ? businessLabel(sector) : 'All sectors'}
+                  <small>{sector === 'finance' ? 'New York City' :
+                    (sector ? releasedCities.filter(city => cityBusinesses(city.id).includes(sector)).length : releasedCities.length) + ' city guides'}</small>
+                </span>
+                <ChevronDown size={16} aria-hidden="true"/>
+              </button>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
-                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180} suggestAnswer={suggestCity}
-                  listeningHint="Try “London”, “Africa kit” or “Compare hotels”." onAnswer={openSpoken}/></Suspense>
+                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180}
+                  suggestAnswer={answer => suggestCity(answer, sector)}
+                  listeningHint="Try “London”, “Retail costs in London” or “New York screening prices”." onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
             </div>}
+            {choosing ? <GlobeSectors selected={sector} choose={chooseSector}/> : <>
             <div className="gl-file-actions">
             <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={Boolean(downloads)}
               onClick={event => {
@@ -284,20 +315,13 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {downloads ? <RegionDownloads selected={typeof downloads === 'string' ? downloads : undefined}/> : <>
             {feedback && <p role="status">{feedback}</p>}
             {unavailable && <p role="status">Choose a city to open its guide.</p>}
-            <nav aria-label="City guides">{cityGroups.map(group => <div key={group.name} data-region={group.name}>
-              <h2>{group.name}</h2>
-              {group.cities.map(city => <a key={city.id} data-city={city.id} href={cityHubPath(city.id)}
-                aria-labelledby={`gl-city-${city.id}`}
-                aria-describedby={city.name === city.country ? undefined : `gl-country-${city.id}`}>
-                <span id={`gl-city-${city.id}`}>{city.name}{shortlist.includes(city.id) && <Bookmark size={12} fill="currentColor" aria-hidden="true"/>}</span>
-                {city.name !== city.country && <small id={`gl-country-${city.id}`}>{city.country}</small>}
-              </a>)}
-            </div>)}</nav>
+            <CityTiles key={sector ?? 'all'} sector={sector} shortlist={shortlist}/>
             {ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
               <span id="gl-regions-heading">Show on globe</span>
               {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
                 onClick={() => chooseRegion(name)}>{name}</button>)}
             </div>}
+            </>}
             </>}
           </div>}
         </details>
