@@ -73,9 +73,9 @@ const mumbaiAnnual2024 = {
   title: 'The Phoenix Mills · Annual Report 2023–24, Phoenix Marketcity Mumbai',
   url: 'https://nsearchives.nseindia.com/annual_reports/AR_25045_PHOENIXLTD_2023_2024_2108202417458.pdf#page=114',
 };
-const mumbaiInvestor2024 = {
-  title: 'The Phoenix Mills · May 2024 investor presentation, Phoenix Marketcity Mumbai',
-  url: 'https://nsearchives.nseindia.com/corporate/PHOENIXLTD_18052024164522_PMLUpdatedInvestorpresentation18052024.pdf#page=51',
+const kurlaMenu = {
+  title: 'Theobroma · Kurla pickup menu, Phoenix Marketcity',
+  url: 'https://theobroma.in/order/kurla-mumbai',
 };
 const mumbaiInvestor2026 = {
   title: 'The Phoenix Mills · April 2026 NSE filing, Phoenix Marketcity Mumbai',
@@ -221,21 +221,25 @@ export const globalSignals = {
       sources: [mumbaiAnnual2024, mumbaiInvestor2026],
     },
     competition: {
-      title: 'Trading occupancy at Phoenix Marketcity Mumbai',
-      unit: '% average trading occupancy', scaleMax: 100,
-      period: 'Financial years ending March 2023–2026',
-      scope: 'Phoenix Marketcity Mumbai, Kurla, whole mall',
-      note: 'The owner publishes average trading occupancy as a supply proxy for space in use. The mall’s total covers every retail category.',
-      points: [{ label: 'FY 2022–23', value: 88 }, { label: 'FY 2023–24', value: 92 }, { label: 'FY 2024–25', value: 95 }, { label: 'FY 2025–26', value: 92 }],
-      sources: [mumbaiInvestor2024, mumbaiInvestor2026],
+      title: 'Two snack and coffee deals in Kurla',
+      unit: 'INR per combination',
+      period: 'Menu checked December 14, 2026',
+      scope: 'Theobroma, Phoenix Marketcity. One food item and one coffee per order.',
+      note: 'The pastry comes with 200 mL of cold coffee. The spinach, corn and cheese sandwich comes with a 250 mL cappuccino. Check coupons, tax and packaging before setting a pickup price.',
+      points: [{ label: 'Pastry + cold coffee', value: 230 }, { label: 'Sandwich + cappuccino', value: 280 }],
+      sources: [
+        kurlaMenu,
+        { title: 'Theobroma · Pain au chocolat and cold coffee', url: 'https://theobroma.in/products/pain-au-chocolat-1-pc-cold-coffee' },
+        { title: 'Theobroma · Sandwich and cappuccino', url: 'https://theobroma.in/products/spinach-corn-cheese-sandwich-single-cappuccino' },
+      ],
     },
     rivals: [
       { name: 'Starbucks Phoenix Marketcity', offer: 'Coffee, tea and café snacks', channel: 'Dine-in, takeaway and delivery from unit F44', scope: 'Phoenix Marketcity, Kurla West, Mumbai', source: { title: 'Tata Starbucks · Phoenix Marketcity branch', url: 'https://stores.starbucks.in/store-pages/starbucks-mumbai-24/' } },
-      { name: 'Theobroma Phoenix Marketcity', offer: 'Brownies, cakes and other bakery items', channel: 'Mall bakery counter', scope: 'Phoenix Marketcity, Kurla West, Mumbai', source: { title: 'Phoenix Marketcity Mumbai · Theobroma listing', url: 'https://www.phoenixmarketcitymumbai.com/dines/theobroma' } },
+      { name: 'Theobroma Phoenix Marketcity', offer: 'Coffee with a pain au chocolat or sandwich.', channel: 'Pickup at UG 52', scope: 'Kurla West, Mumbai', source: kurlaMenu },
     ],
     opportunity: {
       hypothesis: 'Kurla mall shoppers with a short lunch break may pre-order a fixed drink and bakery snack for quick counter pickup.',
-      test: 'Through a licensed stall, offer a two-item bundle and an à la carte option in four matched lunch windows. Track paid orders per shopper offered the product, median pickup time and margin after packaging.',
+      test: 'With one licensed stall, alternate a snack and coffee bundle with the same items à la carte over four matched lunch periods. Keep the combined price fixed. Track paid orders per shopper approached, pickup time and margin after packaging.',
     },
   },
   dubai: {

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { cityHubDownload, cityHubMarkup } from '../scripts/city-hub-html.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
+import { cityLaunchPilots } from '../src/features/cities/cityLaunchPilots.ts';
 import { marketNumber, marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import { marketInsight } from '../src/features/cities/marketSignals/marketInsight.ts';
@@ -166,6 +167,22 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   const brief = cityHubDownload('manila');
   for (const item of ['PHP 75', 'PHP 50', 'USD 29', 'PHP 390,200', 'Intramuros Administration', 'Tourism Act']) {
     assert.ok(brief.includes(item), item);
+  }
+});
+
+test('the first experiment in each local retail guide matches its field worksheet', () => {
+  const { mumbai } = marketSignals;
+  assert.deepEqual(mumbai.competition.points.map(p => p.value), [230, 280]);
+  assert.match(mumbai.competition.note, /200 mL.*250 mL.*coupons/);
+  assert.equal(mumbai.competition.sources[0].url, mumbai.rivals.find(r => r.name.startsWith('Theobroma')).source.url);
+  for (const [city, phrase] of [
+    ['seoul', '55 mL'], ['tokyo', 'translated ingredient card'], ['shanghai', 'butterfly crackers'],
+    ['lagos', 'meal kit'], ['nairobi', 'prepaid basket'], ['mumbai', 'à la carte'],
+  ]) {
+    const { introduction, action } = cityLaunchPilots[city];
+    assert.ok(marketSignals[city].opportunity.test.toLowerCase().includes(phrase.toLowerCase()) ||
+      marketSignals[city].opportunity.hypothesis.toLowerCase().includes(phrase.toLowerCase()), city);
+    assert.ok((introduction + ' ' + action).toLowerCase().includes(phrase.toLowerCase()), city);
   }
 });
 
