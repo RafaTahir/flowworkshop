@@ -8,6 +8,7 @@ import { paymentFiles } from './historicalPayments.ts';
 import { atlasDownload, atlasWorkbookFile } from '../nyc/atlasDownloads.ts';
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { dividendFile } from '../nyc/dividendReturns.ts';
+import { fundCheckFile } from '../nyc/planAssets.ts';
 import { screeningCardLanguages, screeningFieldCardFor } from '../pilot/screeningFieldCards.ts';
 import { screeningTallyFile } from '../pilot/screeningPilotRoute.ts';
 import { paidPilotExcel, paidPilotSheetPdf } from '../pilot/paidPilotGuide.ts';
@@ -30,6 +31,7 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
     { name: '06 Compare boroughs.xlsx', path: atlasWorkbookFile('finance').path },
     { name: feesMember, path: annualCostsPath },
     { name: '08 Dividend returns - ' + label + '.pdf', path: dividendFile(borough).url },
+    { name: '09 Fund check.pdf', path: fundCheckFile.url },
     ...paymentFiles().map((file, index) => ({ name: paymentMembers[index], path: file.url })),
     { name: 'Price choice/Monthly screening prices.pdf', path: monthlyScreeningFiles[0].url },
     { name: 'Price choice/Monthly screening prices.xlsx', path: monthlyScreeningFiles[1].url },

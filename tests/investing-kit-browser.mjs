@@ -65,7 +65,8 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 23 : custom ? 32 : 31);
+  assert.equal(names.length, queens ? 24 : custom ? 33 : 32);
+  assert.match(pdfText(kit['09 Fund check.pdf']), /SPUS[\s\S]*HLAL/);
   assert.ok(pdfText(kit['Dividend examples/Dividend calculations.pdf']).includes('100 shares'));
   const payments = new ExcelJS.Workbook();
   await payments.xlsx.load(Buffer.from(kit['Dividend examples/Change share counts.xlsx']));

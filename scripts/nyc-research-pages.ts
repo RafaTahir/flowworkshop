@@ -18,6 +18,7 @@ import { cashSettings, formatCashSettings } from '../src/features/entry/cashSett
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { exampleShares, paymentFiles } from '../src/features/entry/historicalPayments.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
+import { assetComparison, assetReading, fundCheckFile, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -795,6 +796,29 @@ function dividendMarkup() {
     ${linkList([dividendFile(), { ...marketEvidenceFile, title: 'Borough data (Excel)' }, ...dividendSources])}</details>`;
 }
 
+function fundCheckMarkup() {
+  const rows = assetComparison.map(row =>
+    `<tr><th scope="row">${row.year}</th><td>${row.balance}</td><td>${row.share}</td></tr>`).join('');
+  const examples = fundHoldings.rows.map(row =>
+    `<tr><th scope="row">${escapeHtml(row.company)}</th><td>${row.spus}</td><td>${row.hlal}</td></tr>`).join('');
+  return `<details class="flow-plan-assets flow-fund-holdings"><summary id="fi-plan-assets">${escapeHtml(planAssetInfo.title)}</summary>
+    ${paragraphs([assetReading.summary, planAssetInfo.scope])}
+    <table><caption>${escapeHtml(assetReading.caption)}</caption>
+      <thead><tr><th scope="col">Year</th><th scope="col">Balance</th><th scope="col">Share</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${paragraphs([assetReading.note, planAssetInfo.limit])}${linkList(planAssetSources)}
+    <h3>Can they spot the overlap?</h3>
+    ${paragraphs([assetReading.example])}
+    <table><caption>${escapeHtml(fundHoldings.period)}</caption>
+      <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+      <tbody>${examples}</tbody></table>
+    ${paragraphs([assetReading.question])}
+    <details><summary>Show answer</summary>
+      ${paragraphs(['SPUS held ' + fundHoldings.combined.spus + ' and HLAL held ' + fundHoldings.combined.hlal + '.', fundHoldings.note, assetReading.check])}
+    </details>
+    ${linkList([...fundHoldings.sources, fundCheckFile, { ...marketEvidenceFile, title: 'Plan and fund data (Excel)' }])}</details>`;
+}
+
 function bankAccessMarkup() {
   const rows = [...bankAccessReport.boroughs, bankAccessReport.city].map(row =>
     `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.percent.toFixed(1)}%</td><td>${row.households.toLocaleString('en-US')}</td></tr>`).join('');
@@ -841,7 +865,7 @@ function demandEvidenceMarkup() {
       <small>${group.findings.length} ${group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
       <ul>${findings}</ul></details>`;
   }).join('\n');
-  return groups + preferenceMarkup() + dividendMarkup() + bankAccessMarkup() + comparisons;
+  return groups + preferenceMarkup() + dividendMarkup() + bankAccessMarkup() + fundCheckMarkup() + comparisons;
 }
 
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
@@ -1224,6 +1248,13 @@ export function nycResearchHtml(): Plugin {
       const { screeningPricesWorkbook } = await import('../src/features/nyc/screeningPricesWorkbook.ts');
       const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
       return buildSelectionWorkbook(screeningPricesWorkbook());
+    },
+  });
+  investingFiles.set(fundCheckFile.url, {
+    contentType: 'application/pdf',
+    async render() {
+      const { fundCheckPdf } = await import('../src/features/nyc/fundCheckPdf.ts');
+      return fundCheckPdf();
     },
   });
   investingFiles.set(marketEvidenceFile.url, {

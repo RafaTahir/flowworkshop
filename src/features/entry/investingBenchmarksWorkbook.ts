@@ -2,9 +2,11 @@ import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } fr
 import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendAreas, dividendCity, dividendNotes, dividendSources } from '../nyc/dividendReturns.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
+import { planAssetInfo, planAssetRows, planAssetSources } from '../nyc/planAssets.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
+import { fundHoldings, fundPositions, hlalNetAssets, spusNetAssets } from './fundHoldings.ts';
 import { investingBenchmarks, ownershipBenchmark, payingCustomers } from './investingBenchmarks.ts';
 
 function dividendReturnSheet(): SelectionSheet {
@@ -88,6 +90,54 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     rows: bankingExperience.points.map(({ label, share, sample }) => [label, share / 100, sample, null]),
   };
   const dividends = dividendReturnSheet();
+  const planAssets: SelectionSheet = {
+    name: 'NYC plan assets',
+    title: planAssetInfo.title,
+    description: [
+      planAssetInfo.period + '.', planAssetInfo.scope,
+      'Bars show self-directed balances in thousands of US dollars. Each share uses all investments in that plan on that date.',
+      planAssetInfo.limit, planAssetInfo.test,
+    ].join(' '),
+    columns: ['Year (Dec 31)', 'Plan', 'Self-directed brokerage (USD thousands)', 'All plan investments (USD thousands)', 'Self-directed share of plan investments', 'Review notes'],
+    widths: [18, 14, 27, 28, 26, 36], headerHeight: 46,
+    barColumn: 2, editableColumns: [5],
+    numberFormats: ['0', undefined, '#,##0', '#,##0', '0.000%'],
+    rows: planAssetRows.map(({ year, plan, selfDirected, investments }, index) => {
+      const n = selectionFirstDataRow + index;
+      const valid = `AND(A${n}=${year},(B${n}&"")="${plan}",COUNT(C${n}:D${n})=2,C${n}>=0,D${n}>0,C${n}<=D${n})`;
+      return [year, plan, selfDirected, investments, {
+        formula: `IFERROR(IF(${valid},C${n}/D${n},"n.a."),"n.a.")`,
+        result: selfDirected / investments,
+      }, null];
+    }),
+  };
+  const holdings: SelectionSheet = {
+    name: 'Fund holdings',
+    title: fundHoldings.heading,
+    description: [
+      fundHoldings.period + '.',
+      'These historical snapshots of SPUS and HLAL do not describe NYC retirement plans or establish Shariah status.',
+      'The percentage is the position’s market value divided by the fund’s total net assets. Select a fund ticker to open its SEC filing.',
+    ].join(' '),
+    columns: ['Company', 'Fund ticker', 'Equity position (USD)', 'Fund net assets (USD)', 'Share of net assets', 'Field notes'],
+    widths: [21, 16, 24, 26, 28, 34], headerHeight: 38,
+    barColumn: 4, barMax: 1, editableColumns: [5],
+    numberFormats: [undefined, undefined, '"$"#,##0', '"$"#,##0', '0.00%'],
+    rows: [],
+  };
+  for (const { company, spus, hlal } of fundPositions) {
+    for (const [ticker, value, assets, source] of [
+      ['SPUS', spus, spusNetAssets, fundHoldings.sources[0]],
+      ['HLAL', hlal, hlalNetAssets, fundHoldings.sources[1]],
+    ] as const) {
+      const n = selectionFirstDataRow + holdings.rows.length;
+      const valid = `AND(A${n}="${company}",B${n}="${ticker}",COUNT(C${n}:D${n})=2,C${n}>=0,D${n}>0,C${n}<=D${n})`;
+      holdings.rows.push([company, { text: ticker, hyperlink: source.url }, value, assets, {
+        formula: `IFERROR(IF(${valid},C${n}/D${n},"n.a."),"n.a.")`,
+        result: value / assets,
+      }, null]);
+    }
+  }
   const attribution = `Data released July 2, 2026. ${preferenceStudy.credit}`;
   const topics: SelectionSheet = {
     name: 'NY topics',
@@ -127,6 +177,8 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
       ['Bank access · NYC DCWP, pp. 1–2', { text: bankAccessReport.title, hyperlink: bankAccessReport.url }],
       ...dividendSources.map(source => [dividends.name, { text: source.title, hyperlink: source.url }]),
+      ...planAssetSources.map(source => [planAssets.name, { text: source.title, hyperlink: source.url }]),
+      ...fundHoldings.sources.map(source => [holdings.name, { text: source.title, hyperlink: source.url }]),
       ...bankingExperience.sources.map(source => [bankSurvey.name, { text: source.title, hyperlink: source.url }]),
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
@@ -189,6 +241,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, dividends, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

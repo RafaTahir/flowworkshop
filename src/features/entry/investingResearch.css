@@ -335,6 +335,19 @@
 :is(.fi-bank-access, .fi-dividends) p + p { margin-top: .65rem; }
 .fi-dividends td small { display: block; font-size: .8rem; color: var(--fi-muted); font-weight: 450; white-space: nowrap; }
 .fi-dividends .fi-market-files { margin-block: 1rem; }
+.fi-plan-assets .fi-benchmark-pair section > p:not(.fi-label) { margin-block: .65rem; }
+.fi-plan-assets .fi-revenue { grid-template-columns: minmax(0, 1fr) 7.5ch; }
+.fi-plan-assets .fi-revenue > span { background: var(--fi-tint); }
+.fi-plan-assets .fi-benchmark-pair section:first-child td:first-of-type { width: 65%; }
+.fi-plan-assets .fi-market-files { margin: 1rem; }
+.fi-plan-assets .fi-benchmark-pair section > button { align-self: start; margin-bottom: .7rem; }
+.fi-plan-assets tfoot { color: var(--fi-link); }
+.fi-plan-assets #fi-fund-answer p { font-size: .92rem; margin: .3rem 0 .8rem; }
+@media (max-width: 440px) {
+  .fi-plan-assets .fi-revenue { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .fi-plan-assets .fi-benchmark-pair :is(th, td) { font-size: .85rem; padding-inline: .2rem; }
+  .fi-plan-assets .fi-market-files a { width: 100%; }
+}
 @media (max-width: 400px) {
   .fi-dividends .fi-revenue { display: flex; flex-direction: column-reverse; align-items: stretch; }
   .fi-dividends .fi-market-files a { width: 100%; }

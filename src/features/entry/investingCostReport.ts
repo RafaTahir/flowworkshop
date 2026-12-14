@@ -1,6 +1,7 @@
 import type { TextReport } from '../../lib/textReportPdf.ts';
 import { bankAccessNotes, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendNotes } from '../nyc/dividendReturns.ts';
+import { planAssetInfo } from '../nyc/planAssets.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
@@ -63,7 +64,7 @@ export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBal
       { title: 'What to check before launch', label: 'Launch checks' },
       { title: 'Preview the proposed $5 screening plan', label: '$5 screening plan' },
     );
-    headings.push(dividendNotes.title, bankAccessNotes.title, bankingExperience.title,
+    headings.push(dividendNotes.title, planAssetInfo.title, bankAccessNotes.title, bankingExperience.title,
       ...investingEvidence.flatMap(group => [group.title, ...group.findings.map(finding => finding.title)]),
       ...investingChecks.map(check => check.title));
   }

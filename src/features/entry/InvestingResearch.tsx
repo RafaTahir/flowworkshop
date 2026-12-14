@@ -18,6 +18,7 @@ import { comparisonCardFile, comparisonCards, volunteerComparison } from './scre
 import { dividendExamples } from './dividendPurification';
 import { defaultShares, exampleShares, historicalPayments, paymentFiles, spokenExampleShares, type ExampleShares } from './historicalPayments';
 import { fundHoldings } from './fundHoldings';
+import { assetComparison, assetReading, fundCheckFile, planAssetInfo, planAssetSources } from '../nyc/planAssets';
 import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
@@ -160,6 +161,59 @@ function DividendStudy({ borough }: { borough?: AtlasBoroughId }) {
   </details>;
 }
 
+function FundCheck() {
+  const [showTotals, setShowTotals] = useState(false);
+  return <details className="fi-study fi-plan-assets">
+    <summary id="fi-plan-assets">
+      <span><strong>{planAssetInfo.title}</strong>{assetReading.summary}</span>
+      <ChevronDown size={21} aria-hidden="true" />
+    </summary>
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">NYC employee plans</p>
+        <h3>How much was self-directed?</h3>
+        <p>{planAssetInfo.scope}</p>
+        <table>
+          <caption>{assetReading.caption}</caption>
+          <thead><tr><th scope="col">Year</th><th scope="col">Balance</th><th scope="col">Share</th></tr></thead>
+          <tbody>{assetComparison.map(row => <tr key={row.year}>
+            <th scope="row">{row.year}</th>
+            <td><span className="fi-revenue"><span aria-hidden="true"><i style={{ width: row.percent + '%' }}/></span>{row.balance}</span></td>
+            <td>{row.share}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>{assetReading.note} {planAssetInfo.limit}</p>
+        <Sources sources={planAssetSources}/>
+      </section>
+      <section>
+        <p className="fi-label">Try with a volunteer</p>
+        <h3>Can they spot the overlap?</h3>
+        <p>{assetReading.example}</p>
+        <table>
+          <caption>{fundHoldings.period}</caption>
+          <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
+          <tbody>{fundHoldings.rows.map(row => <tr key={row.company}>
+            <th scope="row">{row.company}</th><td>{row.spus}</td><td>{row.hlal}</td>
+          </tr>)}</tbody>
+          {showTotals && <tfoot><tr><th scope="row">Combined</th><td>{fundHoldings.combined.spus}</td><td>{fundHoldings.combined.hlal}</td></tr></tfoot>}
+        </table>
+        <p>{assetReading.question}</p>
+        <button type="button" aria-expanded={showTotals} aria-controls="fi-fund-answer"
+          className="fe-button" onClick={() => setShowTotals(!showTotals)}>{showTotals ? 'Hide answer' : 'Show answer'}</button>
+        <div id="fi-fund-answer" role="status">{showTotals && <>
+          <p><strong>SPUS held {fundHoldings.combined.spus} and HLAL held {fundHoldings.combined.hlal}.</strong> {fundHoldings.note}</p>
+          <p>{assetReading.check}</p>
+        </>}</div>
+        <Sources sources={fundHoldings.sources}/>
+      </section>
+    </div>
+    <div className="fi-market-files">
+      <a className="fe-button fe-ink" href={fundCheckFile.url} download={fundCheckFile.download}><Download size={16} aria-hidden="true"/>{fundCheckFile.title}</a>
+      <a className="fe-button" href={marketEvidenceFile.url} download={marketEvidenceFile.download}><Download size={16} aria-hidden="true"/>Plan and fund data (Excel)</a>
+    </div>
+  </details>;
+}
+
 function BankAccessStudy({ borough }: { borough?: AtlasBoroughId }) {
   return <details className="fi-study fi-bank-access">
     <summary>
@@ -275,6 +329,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
     <PreferenceStudy borough={borough} />
     <DividendStudy borough={borough} />
     <BankAccessStudy borough={borough} />
+    <FundCheck/>
     <BenchmarkGroup title="New York investors and industry events">
       <section>
         <p className="fi-label">Household survey · {ownershipBenchmark.period}</p>
@@ -639,7 +694,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       setRecovery(null);
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
       const id = window.location.hash.slice(1);
-      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== cashSettings.id) return;
+      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== 'fi-plan-assets' && id !== cashSettings.id) return;
       const heading = document.getElementById(id);
       const disclosure = heading?.closest('details');
       if (disclosure) disclosure.open = true;

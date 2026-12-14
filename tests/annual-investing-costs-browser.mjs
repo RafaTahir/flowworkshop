@@ -255,6 +255,20 @@ async function checkPreferences(page, selector, workbook) {
   assert.match(dividendPage, /In New York City, 855,450 of 4,211,700.*40\.2%.*15\.8%/);
   await expectWidth(page, 320);
   await dividends.locator('summary').tap();
+  const plans = page.locator(selector.replace('preferences', 'plan-assets'));
+  const prompt = plans.locator('#fi-plan-assets');
+  await prompt.tap();
+  const totals = plans.getByRole('table', { name: /457 and 401/ });
+  assert.deepEqual(await totals.getByRole('cell').allTextContents(), ['$112.3m', '0.34%', '$145.0m', '0.40%']);
+  assert.equal(workbook.getWorksheet('NYC plan assets').getCell('E8').result, 117085 / 29323125);
+  assert.equal(workbook.getWorksheet('Fund holdings').getCell('E6').result, 433028840 / 3135924601);
+  const show = selector === '.fi-preferences' ? plans.getByRole('button', { name: 'Show answer' }) : plans.locator('details > summary').filter({hasText:'Show answer'});
+  await show.tap();
+  await plans.getByText(/SPUS held 35\.56% and HLAL held 33\.96%/).waitFor();
+  await expectWidth(page, 320);
+  const fundPage = await downloadPdf(page, 'Fund check', 'flow-nyc-fund-check.pdf', 'link');
+  for (const fact of ['35.56%', '33.96%', '2024', '2025', '0.34%', '0.40%']) assert.ok(fundPage.includes(fact), fact);
+  await prompt.tap();
   assert.equal(await comparisons.count(), 2);
   for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818']].entries()) {
     const group = comparisons.nth(index);

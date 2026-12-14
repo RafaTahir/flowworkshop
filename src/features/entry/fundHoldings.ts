@@ -5,7 +5,8 @@ const positions = [
   { company: 'NVIDIA', spus: 433_028_840, hlal: 120_886_764 },
   { company: 'Apple', spus: 376_849_667, hlal: 109_655_765 },
   { company: 'Microsoft', spus: 305_161_822, hlal: 90_213_917 },
-];
+] as const;
+export { positions as fundPositions, spusNetAssets, hlalNetAssets };
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fundHoldings = {

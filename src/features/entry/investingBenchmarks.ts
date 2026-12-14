@@ -1,5 +1,6 @@
 import type { MetricSeries } from '../cities/marketSignals/types.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { assetComparison, assetReading, planAssetInfo, planAssetSources } from '../nyc/planAssets.ts';
 import { bankAccessReading } from '../nyc/bankAccess.ts';
 import { dividendAreas, dividendNotes, dividendSources, dividendSummary } from '../nyc/dividendReturns.ts';
 import { preferenceReading } from '../nyc/halalInvestingInterest.ts';
@@ -140,6 +141,10 @@ export function benchmarkText() {
     ...ownershipBenchmark.points.map(p => p.label + ' · ' + p.value + '%'),
     ownershipBenchmark.note,
     ...ownershipBenchmark.sources.map(source => source.title + ' · ' + source.url),
+    '', planAssetInfo.title, planAssetInfo.scope, assetReading.caption,
+    ...assetComparison.map(row => row.year + ' · ' + row.balance + ' self-directed · ' + row.share + ' of investments'),
+    assetReading.note, planAssetInfo.limit, planAssetInfo.test,
+    ...planAssetSources.map(source => source.title + ' · ' + source.url),
     '', payingCustomers.title, payingCustomers.scope, payingCustomers.period,
     ...payingCustomers.points.map(p => p.label + ' · Over ' + p.value.toLocaleString('en-US')),
     payingCustomers.note,
