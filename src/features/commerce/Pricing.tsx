@@ -36,8 +36,21 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState('');
   const [speaking, setSpeaking] = useState(false);
+  const [showRegions, setShowRegions] = useState(false);
   const other = cities.get(excluded)!.name;
   const subject = comparisonTopics.find(item => item.key === topic)!.label;
+  const updateVoice = useCallback((active: boolean) => {
+    setSpeaking(active);
+    if (active) { setShowRegions(false); setFeedback(''); }
+  }, []);
+  function jumpTo(index: number) {
+    setShowRegions(false);
+    requestAnimationFrame(() => {
+      const target = dialog.current?.querySelectorAll('h3')[index];
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'start' });
+    });
+  }
   function suggestion(text: string) {
     const match = spokenGlobeCity(text, releasedCities);
     return match && match !== excluded && isReleasedCity(match) ? cities.get(match)!.name : null;
@@ -57,7 +70,7 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
     node.showModal();
     const selected = node.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
     selected?.focus({ preventScroll: true });
-    selected?.scrollIntoView({ block: 'center' });
+    selected?.scrollIntoView({ block: 'start' });
     return () => { node.close(); trigger?.focus({ preventScroll: true }); };
   }, []);
   return <dialog ref={dialog} className="picker" aria-labelledby="choose-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === dialog.current) onClose(); }}>
@@ -67,13 +80,21 @@ function CityPicker({ id, excluded, topic, onChoose, onClose }: {
         <button type="button" className="close" aria-label="Close city picker" onClick={onClose}><X size={20} /></button>
         <p>{subject} · Compare with {other}</p>
         <div className="picker-voice" data-active={speaking}>
+          {!speaking && <button type="button" className="picker-jump" aria-expanded={showRegions}
+            aria-controls="picker-regions" onClick={() => { setShowRegions(!showRegions); setFeedback(''); }}>
+            Regions <ChevronDown size={16} aria-hidden="true"/>
+          </button>}
           <SpeakAnswer localOnly label="Speak a city" maxLength={100} suggestAnswer={suggestion}
-            onActivityChange={setSpeaking} onAnswer={chooseByVoice}/>
+            onActivityChange={updateVoice} onAnswer={chooseByVoice}/>
+        </div>
+        <div id="picker-regions" role="group" aria-label="Jump to region" hidden={!showRegions}>
+          {regions.map((region, index) => <button key={region} type="button" onClick={() => jumpTo(index)}>{region}</button>)}
         </div>
         {!speaking && feedback && <p role="status">{feedback}</p>}
       </header>
       <div className="picker-cities">
-        {regions.map(region => <section key={region}><h3>{region}</h3><div className="city-choices">{releasedCities.filter(city => city.region === region).map(city => {
+        {regions.map((region, index) => <section key={region} aria-labelledby={'picker-region-' + index}>
+          <h3 tabIndex={-1} id={'picker-region-' + index}>{region}</h3><div className="city-choices">{releasedCities.filter(city => city.region === region).map(city => {
           const preview = cityComparisonPreview(city.id, topic);
           const key = 'picker-' + city.id;
           return <button key={city.id} type="button" disabled={city.id === excluded} aria-pressed={id === city.id}

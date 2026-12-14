@@ -112,6 +112,14 @@ async function exercise(width) {
     const before = page.url();
     assert.equal(new URL(before).searchParams.get('topic'), 'spending');
     await open('spending');
+    for (const region of ['Oceania', 'Americas', 'Middle East']) {
+      await activate(button(dialog, 'Regions'));
+      await activate(button(dialog, region));
+      const heading = dialog.getByRole('heading', { name: region, exact: true });
+      await page.waitForFunction(name => document.activeElement?.textContent === name, region);
+      assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >= el.closest('dialog').querySelector('header').getBoundingClientRect().bottom - 1));
+      assert.equal(page.url(), before);
+    }
     async function dictate(transcript, confirmation) {
       await activate(button(dialog, 'Speak a city'));
       const editor = dialog.getByRole('textbox', { name: 'Review your spoken answer', exact: true });
