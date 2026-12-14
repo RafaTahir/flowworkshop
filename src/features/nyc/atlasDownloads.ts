@@ -13,6 +13,11 @@ export function boroughNoteDownload(borough: AtlasBoroughId, layer: AtlasLayer) 
   return { path: `${atlasBasePath}/field-notes/${filename}`, filename };
 }
 
+export function atlasWorkbookFile(layer: AtlasLayer) {
+  const filename = 'flow-nyc-boroughs-' + layer + '.xlsx';
+  return { path: atlasBasePath + '/' + filename, filename };
+}
+
 export const atlasLayerLabels = {
   finance: 'Islamic finance programs',
   affiliation: 'Muslim affiliation',
