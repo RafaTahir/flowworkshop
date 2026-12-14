@@ -1,5 +1,6 @@
 import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { annualCostsCheckedOn } from './investingAnnualCosts.ts';
+import { screeningPriceCheck } from '../nyc/screeningPlans.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { pennyPro } from '../nyc/pennyPro.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
@@ -16,6 +17,7 @@ export function investingCostWorkbook(filter: InvestingFilter, balance: AnnualBa
   const costs = annualComparisonFor(filter, balance);
   const updates = [pennyPro, halalSh].filter(product => costs.some(row => row.name === product.name))
     .map(product => product.name + ' checked ' + product.checkedOn + '.');
+  if (costs.some(row => row.kind === 'screening')) updates.push('Zoya and Musaffa monthly prices checked ' + screeningPriceCheck + '.');
   const usd = '"$"#,##0.00';
   const title = 'New York investing · ' + investingFilters[filter] + ' · ' + annualFeeHeading(balance);
   return {

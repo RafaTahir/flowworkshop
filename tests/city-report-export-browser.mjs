@@ -153,6 +153,10 @@ try {
   const investing = competition.getWorksheet('Investing subscriptions');
   assert.equal(investing.getCell('A8').text, 'halal.sh Plus');
   assert.equal(investing.getCell('B8').value, 7);
+  assert.equal(investing.getCell('D9').result, 119.88);
+  assert.equal(investing.getCell('E6').result, -0.12);
+  assert.deepEqual(investing.getColumn('B').values.slice(9), [9.99, 14.99, 14.99, 18, 20]);
+  assert.equal(investing.getCell('E13').result, 180);
   assert.ok(competition.getWorksheet('Sources').getColumn('B').values.some(value => value?.hyperlink === 'https://halal.sh/plans'));
   await keyboard.keyboard.press('Escape');
   assert.ok(await specialty.evaluate(el => document.activeElement === el));

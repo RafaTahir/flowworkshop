@@ -7,6 +7,8 @@ import { investingCostWorkbook } from '../src/features/entry/investingCostWorkbo
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+import { buildCityDataWorkbook } from '../src/features/cities/cityDataWorkbook.ts';
+import { musaffaPremium, zoyaPro } from '../src/features/nyc/screeningPlans.ts';
 import ExcelJS from 'exceljs';
 
 test('fee shares distinguish a pricing range, two options, no monthly fee and an unmet minimum', () => {
@@ -48,9 +50,38 @@ test('Penny’s two published quotes retain their source and billing interval in
   assert.ok(penny.sources.some(({ url }) => url === 'https://www.getpenny.org/methodology'));
 });
 
+test('NYC lists each monthly screening price once per provider and compares twelve payments with the proposed $60', async () => {
+  assert.equal(zoyaPro.storeMonthly[1], zoyaPro.standardMonthly);
+  assert.deepEqual(screeningBenchmark.points.filter(row => row.label.startsWith('Zoya')).map(row => row.value), [9.99, 14.99]);
+  assert.deepEqual(screeningBenchmark.points.filter(row => row.label.startsWith('Musaffa')).map(row => row.value), [14.99, 18, 20]);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildCityDataWorkbook('new-york', ['competition']));
+  const sheet = book.getWorksheet('Investing subscriptions');
+  assert.match(sheet.getCell('A3').text, /monthly checkout quote.*12 monthly payments.*prepaid discounts/);
+  assert.equal(sheet.conditionalFormattings[0].ref, 'B6:B13');
+  const payments = [59.88, 83.88, 84, 119.88, 179.88, 179.88, 216, 240];
+  const gaps = [-0.12, 23.88, 24, 59.88, 119.88, 119.88, 156, 180];
+  for (const [i, { label, value }] of screeningBenchmark.points.entries()) {
+    const n = 6 + i;
+    assert.equal(sheet.getCell('A' + n).text, label);
+    assert.equal(sheet.getCell('B' + n).value, value);
+    assert.equal(sheet.getCell('C' + n).value, null);
+    const total = sheet.getCell('D' + n);
+    for (const expr of [`ISNUMBER(B${n})`, `ISNUMBER(C${n})`, `ISBLANK(C${n})`, 'Check price', '*12']) assert.ok(total.formula.includes(expr));
+    assert.equal(total.result, payments[i]);
+    assert.ok(sheet.getCell('E' + n).formula.includes(`D${n}-60`));
+    assert.equal(sheet.getCell('E' + n).result, gaps[i]);
+  }
+  const links = book.getWorksheet('Sources').getColumn(2).values;
+  for (const { url } of [zoyaPro.storeSource, zoyaPro.standardSource, musaffaPremium.storeSource, musaffaPremium.feeSource]) {
+    assert.ok(links.some(cell => cell?.hyperlink === url));
+    assert.ok(investingProducts.some(product => product.sources.some(source => source.url === url)));
+  }
+});
+
 test('halal.sh Plus compares one prepaid year with twelve monthly payments and excludes the trial', () => {
   assert.match(screeningBenchmark.scope, /Four providers/);
-  assert.deepEqual(screeningBenchmark.points.map(point => point.value), [4.99, 6.99, 7, 14.99, 20]);
+  assert.deepEqual(screeningBenchmark.points.map(point => point.value), [4.99, 6.99, 7, 9.99, 14.99, 14.99, 18, 20]);
   assert.equal(screeningBenchmark.points[2].label, 'halal.sh Plus');
   assert.match(screeningBenchmark.note, /free alerts for three stocks/);
   assert.ok(screeningBenchmark.sources.some(source => source.url === 'https://halal.sh/plans'));

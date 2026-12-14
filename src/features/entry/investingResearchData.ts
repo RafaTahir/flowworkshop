@@ -3,6 +3,7 @@ import { spokenNumber } from '../voice/spokenValues.ts';
 import { benchmarkText } from './investingBenchmarks.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 import { freeAlertQuestion, halalSh } from '../nyc/halalSh.ts';
+import { screeningPriceCheck, zoyaPro } from '../nyc/screeningPlans.ts';
 import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
@@ -32,7 +33,7 @@ export interface InvestingSource {
   url: string;
 }
 
-export const investingReview = { date: pennyPro.checkedOn, label: 'December 3–14, 2026' };
+export const investingReview = { date: screeningPriceCheck, label: 'December 3–15, 2026' };
 export const investingResearchFilename = 'flow-nyc-halal-investing-research.txt';
 export const investingResearchDownloadPath = '/nyc/investing/' + investingResearchFilename;
 export const nycInvestingTakeaway = 'Baruch students practice Shariah stock screening in a simulated portfolio. Test whether NYC investors would pay $5 a month for reports and alerts.';
@@ -102,13 +103,13 @@ export const investingDemandNote = 'Local programs show what organizers offered 
 
 export const investingProducts: InvestingProduct[] = [
   {
-    name: 'Zoya Pro', kind: 'screening', price: '$9.99 or $14.99 for one month', period: 'US iPhone listing',
+    name: 'Zoya Pro', kind: 'screening', price: `$${zoyaPro.storeMonthly[0]} or $${zoyaPro.storeMonthly[1]} for one month`, period: 'US iPhone listing',
     summary: 'Stock status is free. Pro adds screening reports, alerts and order entry through supported brokers. A standard Robinhood connection is read-only.',
     service: 'Free users can check a stock’s status under AAOIFI. Pro adds detailed reports, more screening rulebooks, email alerts when a status changes, and screening across all fund holdings. Zoya’s ratings reflect its independent interpretation of each standard. Its read-only AI assistant connector launched November 12, 2026. With paid Pro, consumers can look up business and financial screening reasons and the filing dates behind them. Free trials exclude the connector. In the Zoya app, Pro users can submit buy and sell orders through a supported linked broker. The broker executes the trades, and assets stay in the brokerage account.',
     cost: 'The U.S. App Store lists one-year plans from $59.99 to $119.99. Twelve monthly payments total $119.88 or $179.88 before tax. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout and any separate broker charges.',
     renewal: 'In Zoya, open Explore → Settings and check “Billing via.” Tap “Subscribed until…” to manage renewal through Apple, Google Play or Stripe. Paid access runs through the current billing cycle. To request a refund, contact the original app store or, for Stripe payments, Zoya.',
     question: 'Want to place Robinhood orders from Zoya? Link a dedicated Robinhood Agentic Trading account from a desktop browser first. Once it syncs, select that account when entering an order in the Zoya phone app.',
-    sources: [source('US App Store prices', 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610'), zoyaStandardPriceSource,
+    sources: [source('US App Store prices', zoyaPro.storeSource.url), zoyaStandardPriceSource,
       screeningSource, source('How Zoya interprets screening standards', 'https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance'),
       source('Zoya supported brokers and order routing', 'https://help.zoya.finance/en/articles/8272337-can-i-invest-using-zoya'),
       source('Zoya · Which Robinhood account can place orders?', 'https://help.zoya.finance/en/articles/17570250-how-do-i-trade-with-my-robinhood-account-in-zoya'),

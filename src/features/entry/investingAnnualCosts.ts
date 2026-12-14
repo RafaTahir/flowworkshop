@@ -1,6 +1,7 @@
 import { annualBalances, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
+import { musaffaPremium, zoyaPro } from '../nyc/screeningPlans.ts';
 
 export { annualBalances, type AnnualBalance } from './investingFilters.ts';
 
@@ -21,19 +22,8 @@ export type AnnualCostRow = {
   proposed?: true;
 };
 
-export const musaffaPremium = {
-  monthly: 20,
-  prepaidAnnual: 200,
-  storePrices: 'The U.S. App Store lists Premium offers at $14.99 or $18 per month and $89.99 or $144.99 per year. Check which offer appears at checkout.',
-  storeSource: { title: 'Musaffa U.S. App Store purchases', url: 'https://apps.apple.com/us/app/musaffa-halal-investing-app/id1614624968' },
-  feeSource: { title: 'Musaffa U.S. Premium fee in Form ADV, Item 5C', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13' },
-  featureSource: { title: 'Musaffa app features and Premium FAQ', url: 'https://musaffa.com/halal-investing-app/#faq' },
-};
-
-export const zoyaStandardPriceSource = {
-  title: 'Zoya’s published U.S. Pro prices',
-  url: 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost',
-};
+export { musaffaPremium };
+export const zoyaStandardPriceSource = zoyaPro.standardSource;
 
 export const robinhoodOutboundTransfer = {
   fee: 100,
@@ -122,8 +112,8 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: 'Zoya Pro', kind: 'screening',
       ...feePair(59.99, 119.99, '–', ' yearly'),
-      basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $9.99 or $14.99 total ${dollars(9.99 * 12)} or ${dollars(14.99 * 12)}, respectively. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout. Tax may apply.`,
-      source: { title: 'Zoya U.S. App Store purchases', url: 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610' },
+      basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $${zoyaPro.storeMonthly[0]} or $${zoyaPro.storeMonthly[1]} total ${dollars(zoyaPro.storeMonthly[0] * 12)} or ${dollars(zoyaPro.storeMonthly[1] * 12)}, respectively. Zoya’s help center lists $${zoyaPro.standardMonthly}/month or $119.99/year for the U.S. Check your offer at checkout. Tax may apply.`,
+      source: zoyaPro.storeSource,
       references: [zoyaStandardPriceSource],
     },
     {

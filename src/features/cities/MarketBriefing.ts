@@ -81,6 +81,8 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
     el('div', { className: 'mb-commentary' },
       series.insight && el(MarketReading, { series }),
       el('p', { className: 'mb-note' }, series.note),
+      kind === 'screening' && el('p', { className: 'mb-workbook-tip' },
+        'Enter a monthly checkout price in Excel to compare twelve payments with the proposed $60 a year.'),
       kind === 'benchmark' && city === 'sydney' && el('p', { className: 'mb-workbook-tip' },
         'In Excel, compare room quotes with breakfast included or priced separately.')),
     el('div', { className: 'mb-chart-links' },

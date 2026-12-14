@@ -9,7 +9,7 @@ import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.
 import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { marketSignals, pilotSources } from './marketSignals/index.ts';
-import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { screeningBenchmark, screeningPriceGap, twelveScreeningPayments } from './marketSignals/newYorkInvesting.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
@@ -183,12 +183,22 @@ export async function buildCityReportPdf(
       const links = [...competition.sources, ...rivals.map(rival => rival.source)];
       pdf.links(links.filter((link, i) => i === links.findIndex(other => other.url === link.url)), 'Sources', 'title');
       if (city === 'new-york') {
-        pdf.heading('Shariah-compliant investing in New York', 105 + 19 * screeningBenchmark.points.length);
-        metric(pdf, screeningBenchmark);
-        pdf.links([
-          { title: 'Compare annual fees and download the investing kit', url: publicOrigin + '/nyc/investing?filter=screening' },
+        pdf.heading('Shariah-compliant investing in New York', 220);
+        pdf.caption(screeningBenchmark.period + ' · ' + screeningBenchmark.scope);
+        pdf.barChart(screeningBenchmark);
+        pdf.table(['Offer', 'Monthly', '12 payments', 'Gap vs $60'],
+          screeningBenchmark.points.map(({ label, value }) => {
+            const gap = screeningPriceGap(value);
+            return [label, '$' + value.toFixed(2), '$' + twelveScreeningPayments(value).toFixed(2),
+              (gap < 0 ? '−' : gap > 0 ? '+' : '') + '$' + Math.abs(gap).toFixed(2)];
+          }), [42, 17, 22, 19]);
+        pdf.caption('Positive gaps cost more than $5/month. Figures exclude tax, trials and prepaid discounts.');
+        pdf.caption(screeningBenchmark.note);
+        pdf.pairedLinks([
+          ...screeningBenchmark.sources,
+          { title: 'Annual fees and investing kit', url: publicOrigin + '/nyc/investing?filter=screening' },
           { title: 'Explore local programs by borough', url: publicOrigin + '/nyc/muslim-markets' },
-        ], 'Next steps', 'title');
+        ], 'Sources and next steps');
       }
     },
     opportunity: () => opportunity(pdf, city),

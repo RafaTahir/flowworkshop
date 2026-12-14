@@ -1,10 +1,10 @@
 import { isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
-import { buildSelectionWorkbook, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClimate.ts';
 import { atlasPopulationByCity, atlasPopulationSource, populationYears } from './atlasPopulation.ts';
 import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { marketSignals } from './marketSignals/index.ts';
-import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { screeningBenchmark, screeningPriceGap, screeningTestPrice, twelveScreeningPayments } from './marketSignals/newYorkInvesting.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 import { cityDataSections, type CityReportSection } from './cityReportSections.ts';
 import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
@@ -12,6 +12,31 @@ import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
 import { addMarketCalculation } from './spendingWorkbook.ts';
 import { groceryBasketSheet } from './groceryBasketSheet.ts';
 import { sydneyBreakfastSheet } from './sydneyBreakfastSheet.ts';
+
+function investingPrices(): SelectionSheet {
+  const usd = '"$"#,##0.00;[Red]("$"#,##0.00);"$"0.00';
+  const baseline = twelveScreeningPayments(screeningTestPrice);
+  return {
+    name: 'Investing subscriptions', title: screeningBenchmark.title,
+    description: `${screeningBenchmark.period}. Use the gold column for a monthly checkout quote or leave it blank to use the list price. The gap compares 12 monthly payments with $5/month ($${baseline}). Positive means the provider costs more. Excludes tax, trials and prepaid discounts.`,
+    columns: ['Offer and channel', 'List / month', 'Your quote / month', '12 payments', 'Gap vs $60', 'Your notes'],
+    widths: [34, 18, 20, 19, 19, 26], barColumn: 1, editableColumns: [2, 5],
+    numberFormats: [undefined, usd, usd, usd, usd],
+    rows: screeningBenchmark.points.map(({ label, value }, index) => {
+      const n = selectionFirstDataRow + index;
+      const price = `IF(ISBLANK(C${n}),B${n},C${n})`;
+      const annual = {
+        formula: `IFERROR(IF(AND(IF(ISBLANK(C${n}),ISNUMBER(B${n}),ISNUMBER(C${n})),${price}>=0,ROUND(${price},2)=${price}),ROUND(${price}*12,2),"Check price"),"Check price")`,
+        result: twelveScreeningPayments(value),
+      };
+      const gap = {
+        formula: `IFERROR(IF(ISNUMBER(D${n}),ROUND(D${n}-${baseline},2),"Check price"),"Check price")`,
+        result: screeningPriceGap(value),
+      };
+      return [label, value, null, annual, gap, null];
+    }),
+  };
+}
 
 function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet[] {
   return atlasMeasures.map(({ key, label }) => {
@@ -75,7 +100,10 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
     const basket = groceryBasketSheet(city);
     if (basket) sheets.push(basket);
     if (city === 'sydney') sheets.push(sydneyBreakfastSheet());
-    if (city === 'new-york') observations('Investing subscriptions', screeningBenchmark);
+    if (city === 'new-york') {
+      sheets.push(investingPrices());
+      for (const source of screeningBenchmark.sources) sources.rows.push([screeningBenchmark.title, { text: source.title, hyperlink: source.url }]);
+    }
     sheets.push({
       name: 'Competitors', columns: ['Business', 'Offer', 'Channel', 'Coverage', 'Your notes'],
       widths: [32, 62, 38, 35, 40], editableColumns: [4], rows: research.rivals.map(r => [

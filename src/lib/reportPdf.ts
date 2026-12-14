@@ -214,6 +214,30 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     writeLines(wrapped(text, paper.bodyWidth), 6.3, set, 1.5);
   }
 
+  function pairedLinks(sources: readonly SourceLink[], label: string) {
+    const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
+    if (!urls.length) return;
+    const gap = 6;
+    const width = (paper.bodyWidth - gap) / 2;
+    heading(label, 7);
+    for (let i = 0; i < urls.length; i += 2) {
+      font(9.3, ink.darkTeal, true);
+      const row = urls.slice(i, i + 2).map(link => ({ ...link, lines: wrapped(link.title, width) }));
+      const height = Math.max(...row.map(link => link.lines.length)) * 4.35 + 2;
+      requireSpace(height);
+      font(9.3, ink.darkTeal, true);
+      row.forEach(({ url, lines }, col) => {
+        const x = paper.left + col * (width + gap);
+        lines.forEach((line, n) => {
+          const top = y + 4.35 * n;
+          doc.textWithLink(line, x, top, { url });
+          rule(x, top + 0.7, x + doc.getTextWidth(line), top + 0.7, ink.teal, 0.16);
+        });
+      });
+      y += height;
+    }
+  }
+
   function links(sources: readonly SourceLink[], label: string | false = 'Sources', format: 'full' | 'title' = 'full') {
     const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
     if (!urls.length) return;
@@ -441,5 +465,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, paragraph, caption, links, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }
