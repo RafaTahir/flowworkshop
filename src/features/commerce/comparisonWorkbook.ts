@@ -1,6 +1,7 @@
 import type { SelectionSheet, SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { addSpendingCalculation } from '../cities/spendingWorkbook.ts';
 import { pilotResultSheet } from '../cities/pilotResultSheet.ts';
+import { groceryBasketSheet } from '../cities/groceryBasketSheet.ts';
 import type { ResearchComparison } from './comparisonResearch.ts';
 
 export function comparisonWorkbook({ topic, cities, label, note }: ResearchComparison): SelectionWorkbook {
@@ -66,6 +67,10 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
   }
 
   if (topic === 'competitors') {
+    for (const city of cities) {
+      const basket = groceryBasketSheet(city.id);
+      if (basket) sheets.push(basket);
+    }
     sheets.push({
       name: 'Offers',
       title: 'Competing offers',

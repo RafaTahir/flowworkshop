@@ -2,7 +2,7 @@ import { releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts'
 import { atlasPopulationByCity, atlasPopulationSource, populationYears } from '../cities/atlasPopulation.ts';
 import { cityMarketEvidence } from '../cities/evidence/index.ts';
 import type { MarketFinding } from '../cities/evidence/types.ts';
-import { marketSignals } from '../cities/marketSignals/index.ts';
+import { marketSignals, pilotSources } from '../cities/marketSignals/index.ts';
 import type { MarketSignals, MetricSeries, Rival, SignalSource } from '../cities/marketSignals/types.ts';
 import type { MarketWorkbookPair } from './offer.ts';
 
@@ -90,7 +90,7 @@ function cityResearch(id: ReleasedCityId, topic: ComparisonTopic): ComparisonCit
     ...(city.series?.sources ?? []),
     ...(city.rivals ?? []).map(rival => rival.source),
     ...(city.finding?.sources ?? []),
-    ...(city.pilot ? [...signals.demand.sources, ...signals.spending.sources, ...signals.competition.sources] : []),
+    ...(city.pilot ? pilotSources(id) : []),
   ];
   city.sources = [...new Map(sources.map(source => [source.url, source])).values()];
   return city;

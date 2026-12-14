@@ -4,6 +4,7 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
 import { compareFromGuide } from '../commerce/comparisonLinks.ts';
 import type { ComparisonTopic } from '../commerce/comparisonResearch.ts';
@@ -60,6 +61,7 @@ export function CompareTopic({ city, topic }: { city: ReleasedCityId; topic: Com
 function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyof typeof metricLabels; city: ReleasedCityId }) {
   const id = 'market-' + kind;
   const { label, icon } = metricLabels[kind];
+  const basket = kind === 'benchmark' ? groceryBaskets[city] : undefined;
   return el('article', { className: 'mb-metric mb-' + kind, 'aria-labelledby': id },
     el('div', { className: 'mb-kicker' },
       el(icon, { size: 17, strokeWidth: 1.6, 'aria-hidden': true }), label),
@@ -70,6 +72,14 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
       series.insight && el(SpendingReading, { series }),
       el('p', { className: 'mb-note' }, series.note)),
     el('div', { className: 'mb-chart-links' },
+      basket ? el('div', { className: 'mb-basket' },
+        el('h4', null, 'Item prices and sources'),
+        el('ul', { 'aria-label': label + ' sources' }, basket.items.map((item, i) =>
+          el('li', { key: item.url }, el('a', { href: item.url, 'aria-label': series.sources[i].title },
+            el('span', null, item.product, el('small', null, item.unit)),
+            el('strong', null, basket.currency + ' ' + marketNumber.format(item.price)),
+            el(ArrowUpRight, { size: 14, 'aria-hidden': true }))))),
+        el('p', null, 'Use the basket sheet in Excel to compare your own quotes.')) :
       el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
         series.sources.map(source => el('li', { key: source.url },
           el('a', { href: source.url }, source.title, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true }))))),

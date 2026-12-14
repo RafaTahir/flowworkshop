@@ -3,14 +3,13 @@ import type { SelectionSheet } from '../../lib/selectionWorkbook.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { cityHubPlanPath } from './cityHubPresentation.ts';
 import { pilotResultSheet } from './pilotResultSheet.ts';
-import { marketSignals } from './marketSignals/index.ts';
+import { marketSignals, pilotSources } from './marketSignals/index.ts';
 
 const publicOrigin = 'https://flowworkshop.vercel.app';
 
 export function opportunitySheet(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet {
-  const { demand, spending, rivals, focus } = marketSignals[city];
-  const evidence = [...demand.sources, ...spending.sources, ...rivals.map(rival => rival.source)];
-  for (const { title, url } of new Map(evidence.map(source => [source.url, source])).values()) {
+  const { focus } = marketSignals[city];
+  for (const { title, url } of pilotSources(city)) {
     sources.rows.push(['Opportunity · ' + focus, { text: title, hyperlink: url }]);
   }
   return pilotResultSheet(city);

@@ -1,5 +1,6 @@
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import type { MarketSignals } from './types.ts';
+import { basketBenchmark } from './groceryBaskets.ts';
 
 const seoul = {
   title: 'Seoul Metropolitan Government · November 2026 visitor and card-spending brief',
@@ -89,18 +90,11 @@ export const globalSignals = {
         { title: 'Wright et al. · PLOS ONE, household spending, table 3', url: 'https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0316814&type=printable#page=7' },
       ],
     },
-    competition: {
-      title: 'Advertised opening hours at two Oniru grocers',
-      unit: 'hours open per day, Monday–Saturday',
-      period: 'Operator listings checked December 12, 2026',
-      scope: 'Prince Ebeano Oniru and Feebees Oniru, Lagos',
-      note: 'Both stores list an 8 a.m. opening. Prince Ebeano lists 9:30 p.m. closing and Feebees 9 p.m. closing. Sunday hours differ. Timing a pickup against these hours can test convenience.',
-      points: [{ label: 'Prince Ebeano Oniru', value: 13.5 }, { label: 'Feebees Oniru', value: 13 }],
-      sources: [princeOniru, feebeesOniru],
-    },
+    competition: basketBenchmark('lagos'),
     rivals: [
-      { name: 'Prince Ebeano Oniru', offer: 'Supermarket groceries and a late evening closing time', channel: 'Store on T.F. Kuboye Street', scope: 'Oniru, Lagos', source: princeOniru },
-      { name: 'Feebees Oniru', offer: 'Fresh food, pantry products and household essentials', channel: 'Store at 28 Chief Yesufu Abiodun Oniru Road', scope: 'Oniru, Victoria Island, Lagos', source: feebeesOniru },
+      { name: 'Prince Ebeano Oniru', offer: 'Groceries from 8 am to 9:30 pm Monday through Saturday. Sunday hours differ.', channel: 'Store on T.F. Kuboye Street', scope: 'Oniru, Lagos', source: princeOniru },
+      { name: 'Feebees Oniru', offer: 'Groceries from 8 am to 9 pm Monday through Saturday. Sunday hours differ.', channel: 'Store at 28 Chief Yesufu Abiodun Oniru Road', scope: 'Oniru, Victoria Island, Lagos', source: feebeesOniru },
+      { name: 'Karis Supermarket', offer: 'Karis lists same-day delivery to Victoria Island for orders before noon. Check the exact fee for your address.', channel: 'Store pickup or delivery', scope: 'Lekki Phase II, Lagos', source: { title: 'Karis · Delivery areas and cutoffs', url: 'https://www.karismart.com/help/delivery' } },
     ],
     opportunity: {
       hypothesis: 'People leaving work around Oniru may pre-order an evening meal kit with vegetables and plantain for a single pickup.',
@@ -137,17 +131,7 @@ export const globalSignals = {
         { title: 'Kenya National Bureau of Statistics · 2022 Poverty Report, table 3.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2024/10/The-Kenya-Poverty-Report-2022.pdf#page=37' },
       ],
     },
-    competition: {
-      title: 'Retail-space occupancy in Westlands',
-      unit: 'percent occupancy', scaleMax: 100,
-      period: 'Third quarters of 2025 and 2026',
-      scope: 'Westlands retail properties covered by Cytonn Research',
-      note: 'The same report publishes both quarters of the Westlands retail submarket. The published occupancy figures give context for finding retail premises. It does not count grocers or measure pickup demand.',
-      points: [{ label: 'Q3 2025', value: 82.2 }, { label: 'Q3 2026', value: 84.7 }],
-      sources: [
-        { title: 'Cytonn Research · Q3 2026 Markets Review, retail submarket table', url: 'https://cytonnreport.com/research/cytonn-q3-2026' },
-      ],
-    },
+    competition: basketBenchmark('nairobi'),
     rivals: [
       { name: 'Naivas Westlands', offer: 'Fresh produce, bakery items and prepared café food', channel: 'Foodmarket on Waiyaki Way', scope: 'Westlands, Nairobi', source: { title: 'Naivas · Westlands Foodmarket', url: 'https://naivas.info/naivas-westlands/' } },
       { name: 'Cilantro Sprouts', offer: 'Fresh fruit, vegetables, juices and weekly essentials', channel: 'Sarit Centre store and Nairobi delivery', scope: 'Westlands, Nairobi', source: { title: 'Cilantro Sprouts · Westlands shop and catalogue', url: 'https://cilantrosprouts.ke/' } },

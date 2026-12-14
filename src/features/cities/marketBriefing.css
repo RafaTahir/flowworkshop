@@ -68,6 +68,18 @@
 .mb-decision { margin-top: clamp(16px, 2vw, 30px); grid-template-columns: minmax(0, 1.6fr) minmax(0, .85fr); align-items: start; }
 .mb-rivals { min-width: 0; padding-block: 12px; }
 .mb-benchmark { margin-top: 20px; }
+.mb-basket { flex: 0 0 100%; min-width: 0; margin-block: .65rem; padding: .85rem; background: #f6f3e9; border-radius: .6rem; }
+.mb-basket h4 { color: var(--mb-brass); font-size: .84rem; margin: 0 0 .5rem; }
+.mb-basket ul { list-style: none; padding: 0; margin: 0; }
+.mb-basket li { border-top: 1px solid var(--mb-grid); }
+.mb-basket a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem;
+  padding-block: .55rem; min-height: 44px; font-size: .86rem; line-height: 1.4;
+  color: var(--city-link); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.mb-basket a:is(:hover,:focus-visible) span { text-decoration: underline; }
+.mb-basket small { display: block; color: var(--city-muted); font-size: .78rem; }
+.mb-basket p { margin: .35rem 0 0; font-size: .8rem; color: var(--city-muted); line-height: 1.45; }
 .mb-comparison thead th:first-child { width: 33%; }
 .mb-comparison thead th:last-child { width: 25%; }
 .mb-comparison :is(th,td) { padding-inline: 0 12px; vertical-align: top; }

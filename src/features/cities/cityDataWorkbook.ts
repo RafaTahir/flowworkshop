@@ -10,6 +10,7 @@ import { cityDataSections, type CityReportSection } from './cityReportSections.t
 import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
 import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
 import { addSpendingCalculation } from './spendingWorkbook.ts';
+import { groceryBasketSheet } from './groceryBasketSheet.ts';
 
 function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet[] {
   return atlasMeasures.map(({ key, label }) => {
@@ -70,6 +71,8 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
   if (sections.includes('spending')) observations('Spending', research.spending);
   if (sections.includes('competition')) {
     observations('Benchmark', research.competition);
+    const basket = groceryBasketSheet(city);
+    if (basket) sheets.push(basket);
     if (city === 'new-york') observations('Investing subscriptions', screeningBenchmark);
     sheets.push({
       name: 'Competitors', columns: ['Business', 'Offer', 'Channel', 'Coverage', 'Your notes'],

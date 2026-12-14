@@ -19,6 +19,13 @@ export const marketSignals: Readonly<Record<ReleasedCityId, MarketSignals>> = Ob
   }),
 ) as Record<ReleasedCityId, MarketSignals>;
 
+/** Include the figures used to design the pilot as well as the competing offers. */
+export function pilotSources(city: ReleasedCityId) {
+  const { demand, spending, competition, rivals } = marketSignals[city];
+  const sources = [...demand.sources, ...spending.sources, ...competition.sources, ...rivals.map(rival => rival.source)];
+  return sources.filter((item, index) => sources.findIndex(other => other.url === item.url) === index);
+}
+
 export const marketSignalSections = [
   { id: 'market-demand', label: 'Demand' },
   { id: 'market-spending', label: 'Spending' },

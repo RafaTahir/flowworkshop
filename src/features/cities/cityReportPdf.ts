@@ -7,7 +7,7 @@ import { cityHubContent } from './cityHubContent.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
 import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
-import { marketSignals } from './marketSignals/index.ts';
+import { marketSignals, pilotSources } from './marketSignals/index.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 
@@ -157,8 +157,7 @@ export async function buildCityReportPdf(
       pdf.paragraph(signals.opportunity.hypothesis);
       pdf.heading('First test');
       pdf.paragraph(signals.opportunity.test);
-      const sources = [...signals.demand.sources, ...signals.spending.sources, ...signals.rivals.map(rival => rival.source)];
-      pdf.links([...new Map(sources.map(source => [source.url, source])).values()], 'Evidence behind the test');
+      pdf.links(pilotSources(city), 'Evidence behind the test');
     },
     atlas: () => atlas(pdf, city),
     evidence: () => evidence(pdf, city),
