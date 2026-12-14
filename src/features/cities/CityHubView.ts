@@ -1,6 +1,8 @@
 import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, Bookmark, ChevronDown, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
 import { businessLabel } from './businessCatalog.ts';
+import { screeningBillingPlans } from '../nyc/screeningBilling.ts';
+import { screeningTestPrice, twelveScreeningPayments } from './marketSignals/newYorkInvesting.ts';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
@@ -44,20 +46,43 @@ function BusinessDownloads({ city, item }: { city: ReleasedCityId; item: CityHub
         key: format, href: path, download: filename, 'aria-label': 'Download ' + label + ' for ' + item.title,
       },
       el(pdf ? FileText : Sheet, { size: 20, 'aria-hidden': true }),
-      el('span', null, el('strong', null, label), el('small', null, pdf ? '1 page with sources' : '4 editable rounds')),
+      el('span', null, el('strong', null, label), el('small', null,
+        pdf ? '1 page with sources' : item.id === 'finance' ? 'Test prices and results' : '4 editable rounds')),
       el(Download, { size: 16, 'aria-hidden': true }));
     }),
   );
 }
 
-function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: string }) {
+function ScreeningBillingTable() {
+  const dollars = (value: number) => '$' + value.toFixed(2);
+  const file = businessDownload('new-york', 'finance', 'xlsx');
+  return el('div', { className: 'city-screening-billing' },
+    el('p', null, 'At $' + screeningTestPrice + ' a month, twelve payments would cost ',
+      el('strong', null, '$' + twelveScreeningPayments(screeningTestPrice)), '. Both Penny Pro annual quotes are lower.'),
+    el('table', null,
+      el('caption', null, 'Published offers in USD'),
+      el('thead', null, el('tr', null,
+        el('th', { scope: 'col' }, 'Plan and source'), el('th', { scope: 'col' }, 'Monthly'), el('th', { scope: 'col' }, 'Yearly'))),
+      el('tbody', null, screeningBillingPlans.map(plan => el('tr', { key: plan.name },
+        el('th', { scope: 'row' }, el('a', { href: plan.source.url }, plan.name)),
+        el('td', null, dollars(plan.monthly)), el('td', null, dollars(plan.annual))))),
+    ),
+    el('p', { className: 'city-hub-note' }, 'Penny’s app description matches its website. Apple’s purchase list shows different prices. Check your renewal price at checkout.'),
+    el('a', { href: file.path, download: file.filename, className: 'city-billing-file' },
+      el(Sheet, { size: 18, 'aria-hidden': true }), 'Test your price in Excel',
+    ),
+    el('p', { className: 'city-hub-note' }, 'Open Screening prices and change the gold $5 cell to compare a full year.'),
+  );
+}
+
+function Evidence({ evidence, label, billing }: { evidence: CityHubEvidence; label?: string; billing?: boolean }) {
   return el('div', { className: 'city-hub-evidence' },
     label && el('p', { className: 'city-hub-kicker' }, label),
     el('h3', null, evidence.title),
-    el('p', null, evidence.reading),
+    billing ? el(ScreeningBillingTable) : el('p', null, evidence.reading),
     el('p', { className: 'city-hub-meta' }, `${evidence.scope} · ${evidence.period}`),
     evidence.limit && el('p', { className: 'city-hub-note' }, evidence.limit),
-    sourceLinks(evidence.sources),
+    !billing && sourceLinks(evidence.sources),
   );
 }
 
@@ -74,7 +99,9 @@ function BusinessReadings({ item }: { item: CityHubPriority }) {
           }),
           label,
         ),
-        el('div', { key: id, id, className: 'city-business-reading' }, el(Evidence, { label, evidence })),
+        el('div', { key: id, id, className: 'city-business-reading' }, el(Evidence, {
+          label, evidence, billing: item.id === 'finance' && evidence === item.cost,
+        })),
       ];
     }),
   );

@@ -3,6 +3,7 @@ import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet } fr
 import { cityHubContent, type CityHubPriority } from './cityHubContent.ts';
 import { cityHubPriorityEvidence } from './cityHubPresentation.ts';
 import { businessAnchor, cityReportOrigin } from './cityReportSections.ts';
+import { screeningBillingSheet } from '../nyc/screeningBillingSheet.ts';
 
 function fieldTest(priority: CityHubPriority): SelectionSheet {
   return {
@@ -70,6 +71,7 @@ export async function buildBusinessWorkbook(city: ReleasedCityId, priorityId: st
           ])),
         ],
       },
+      ...(priority.id === 'finance' ? [screeningBillingSheet()] : []),
     ],
   });
 }

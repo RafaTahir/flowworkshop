@@ -11,7 +11,8 @@ async function open(city, priority) {
   assert.ok(bytes instanceof Uint8Array);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes);
-  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Field test', 'Local evidence', 'Sources']);
+  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Field test', 'Local evidence', 'Sources',
+    ...(priority === 'finance' ? ['Screening prices'] : [])]);
   return book.worksheets;
 }
 

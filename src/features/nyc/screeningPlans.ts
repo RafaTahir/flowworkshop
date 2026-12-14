@@ -5,6 +5,7 @@ export const screeningPriceCheck = '2026-12-15';
 export const zoyaPro = {
   storeMonthly: [9.99, 14.99],
   standardMonthly: 14.99,
+  standardAnnual: 119.99,
   storeSource: { title: 'Zoya U.S. App Store purchases', url: 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610' },
   standardSource: { title: 'Zoya’s published U.S. Pro prices', url: 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost' },
 } as const;

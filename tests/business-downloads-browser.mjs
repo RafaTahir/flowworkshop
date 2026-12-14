@@ -27,6 +27,14 @@ async function checkDownloads(page, card, city, priority, mobile) {
     const panel = await choice.getAttribute('aria-controls');
     assert.equal(await card.locator('#' + panel).isVisible(), true);
     if (mobile) assert.equal(new URL(page.url()).hash, '#' + panel);
+    if (topic === 'Costs' && priority.id === 'finance') {
+      const table = card.getByRole('table', { name: 'Published offers in USD' });
+      assert.equal(await table.getByRole('link').count(), 5);
+      assert.deepEqual(await table.locator('tbody td').allTextContents(), [
+        '$4.99', '$19.99', '$6.99', '$29.99', '$7.00', '$70.00', '$14.99', '$119.99', '$20.00', '$200.00',
+      ]);
+      assert.ok(await table.evaluate(el => el.getBoundingClientRect().right <= innerWidth && document.body.scrollWidth <= innerWidth));
+    }
   }
   const group = card.getByRole('group', { name: 'Downloads for ' + priority.title, exact: true });
   async function download(ext) {
@@ -46,7 +54,8 @@ async function checkDownloads(page, card, city, priority, mobile) {
   assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 1, city + ' single page');
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await download('xlsx'));
-  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Field test', 'Local evidence', 'Sources']);
+  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Field test', 'Local evidence', 'Sources',
+    ...(priority.id === 'finance' ? ['Screening prices'] : [])]);
   assert.match(book.getWorksheet('Field test').getCell('F6').formula, /E6\/D6/);
   const sources = book.getWorksheet('Sources').getColumn('C').values.map(value => value?.hyperlink);
   for (const [i, { evidence }] of cityHubPriorityEvidence(priority).entries()) {

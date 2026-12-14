@@ -5,12 +5,13 @@ import { procurementReport } from '../resources/procurement.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 import { halalSh } from '../nyc/halalSh.ts';
+import { musaffaPremium, zoyaPro } from '../nyc/screeningPlans.ts';
 import type { CityHubContent, CityHubEvidence, CityHubSource } from './cityHubTypes.ts';
 
 const quickFacts: CityHubSource = { title: 'New York City QuickFacts', publisher: 'U.S. Census Bureau', url: 'https://www.census.gov/quickfacts/fact/table/newyorkcitynewyork/BPS030223' };
 const foodPermit: CityHubSource = { title: 'Food Service Establishment Permit', publisher: 'NYC Department of Health and Mental Hygiene', url: 'https://nyc-business.nyc.gov/nycbusiness/description/food-service-establishment-permit' };
-const zoyaPrice: CityHubSource = { title: 'Zoya Pro pricing by country', publisher: 'Zoya', url: 'https://help.zoya.finance/en/articles/8307704-how-much-does-zoya-pro-cost' };
-const musaffaPrice: CityHubSource = { title: 'Musaffa U.S. brochure, Item 5C', publisher: 'Musaffa', url: 'https://musaffa.com/assets/Form-ADV-Part-2A.pdf#page=13' };
+const zoyaPrice: CityHubSource = { ...zoyaPro.standardSource, publisher: 'Zoya' };
+const musaffaPrice: CityHubSource = { ...musaffaPremium.feeSource, publisher: 'Musaffa' };
 
 function industryEvidence(code: '44-45' | '72'): Pick<CityHubContent['priorities'][number], 'demand' | 'competition'> {
   const sector = getNYCSectorBrief(code);
@@ -73,14 +74,16 @@ export const newYorkCityHub: CityHubContent = {
         sources: [{ ...investorParticipation.summary, publisher: investorParticipation.publisher }],
       },
       competition: {
-        title: 'Compare paid stock research', reading: 'Zoya Pro explains results and sends alerts. Musaffa Premium covers stocks and ETFs. Penny offers a free web portfolio check. After signup, halal.sh sends free alerts for three stocks. Ask which features could justify a paid subscription.',
-        scope: 'Stock screening websites and apps', period: 'Published terms checked December 6–14, 2026',
-        limit: 'Confirm NYC eligibility with each provider. Published offers cannot establish local market share or conversion.',
-        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }, { ...halalSh.home, publisher: 'halal.sh' }],
+        title: 'What would make an investor pay?', reading: 'Zoya Pro explains screens. Musaffa Premium covers stocks and ETFs. Penny has free web tools and halal.sh offers free alerts for three stocks. For general research, NYPL cardholders can use Morningstar remotely. Brooklyn Public Library offers Value Line stock screens.',
+        scope: 'U.S. services and NYC library databases', period: 'Checked December 2026',
+        limit: 'Library listings do not establish Shariah coverage or local usage. Ask which tools people already use and what an alert would add.',
+        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }, { ...halalSh.home, publisher: 'halal.sh' },
+          { title: 'NYPL · Remote access to Morningstar', publisher: 'NYPL', url: 'https://libguides.nypl.org/Morningstar_Database_User_Guide/Getting_started' },
+          { title: 'Brooklyn Public Library · Value Line Research Center', publisher: 'Brooklyn Public Library', url: 'https://www.bklynlibrary.org/online-resources/value-line-research' }],
       },
       cost: {
         title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') +
-          ' halal.sh Plus lists US$' + halalSh.monthly + ' monthly or US$' + halalSh.annual + ' yearly. Zoya lists US$14.99 monthly or US$119.99 yearly. Musaffa lists US$20 monthly or US$200 prepaid for one year.',
+          ' halal.sh Plus lists US$' + halalSh.monthly + ' monthly or US$' + halalSh.annual + ' yearly. Zoya lists US$' + zoyaPro.standardMonthly + ' monthly or US$' + zoyaPro.standardAnnual + ' yearly. Musaffa lists US$' + musaffaPremium.monthly + ' monthly or US$' + musaffaPremium.prepaidAnnual + ' prepaid for one year.',
         scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 6–14, 2026',
         limit: 'Compare features and billing periods. Budget for data, licensing, support and any brokerage partner separately.',
         sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' },

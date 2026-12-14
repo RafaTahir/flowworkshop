@@ -40,7 +40,7 @@ for (const { id, name } of [{ id: undefined, name: 'NYC' }, ...boroughGeography]
 
     const local = boroughMarketEvidence.find(item => item.id === id);
     if (id) assert.ok(local, 'Missing evidence for ' + name);
-    const expected = local ? [local.source.url, cellularSource.url, ...sharedSources] : sharedSources;
+    const expected = local ? [local.source.url, ...(local.filing ? [local.filing.url] : []), cellularSource.url, ...sharedSources] : sharedSources;
     const links = [...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(match => match[1]);
     assert.deepEqual(links.splice(-2), [path, paidPilotRoute(id).path].map(route => 'https://flowworkshop.vercel.app' + route));
     assert.deepEqual(links.sort(), [...expected].sort());
