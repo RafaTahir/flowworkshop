@@ -23,6 +23,8 @@ const sydneyTourism = [
   { title: 'Destination NSW · Sydney statistics and reports', url: 'https://www.destinationnsw.com.au/insights/sydney-statistics' },
 ];
 
+const libertyMeeting = { title: 'Liberty Central Saigon Centre · Four-hour lunch package', url: 'https://www.libertycentralsaigoncentre.com/en/meetings-and-events/' };
+const lachateauMeeting = { title: 'Lachateau Hotel · Half-day meeting with lunch', url: 'https://mice.lachateauhotel.com/en/' };
 export const pacificSignals = {
   singapore: {
     focus: 'Ticketed nature attractions in Singapore',
@@ -160,35 +162,35 @@ export const pacificSignals = {
   },
   jakarta: jakartaHotels,
   'ho-chi-minh-city': {
-    focus: 'Hotel meeting venues in central Ho Chi Minh City',
+    focus: 'Half-day meetings with lunch in Ho Chi Minh City',
     demand: {
-      title: 'Domestic and international tourist arrivals', unit: 'million arrivals, reported lower bounds', period: 'January–September 2025',
-      scope: 'Ho Chi Minh City, as reported by its tourism department for the nine-month period',
-      note: 'The department reported over 29 million domestic and over 5.8 million international arrivals. Figures are rounded lower bounds. The city expanded in July 2025.',
-      points: [{ label: 'Domestic', value: 29 }, { label: 'International', value: 5.8 }],
-      sources: [{ title: 'City People’s Council · Tourism Department’s nine-month visitor figures', url: 'https://hdnd.hochiminhcity.gov.vn/tin-tuc/tin-tong-hop/sau-9-thang-du-khach-den-tp-hcm-tieu-gan-185-000-ti-dong' }],
+      title: 'Domestic and international visits', unit: 'million visits', period: 'January–November 2026, estimates',
+      scope: 'Ho Chi Minh City · Tourism Department',
+      note: 'The city estimates nearly 47.58 million domestic visits and over 10.23 million international visits. Both include many reasons for travel. Count requests from meeting organizers separately.',
+      points: [{ label: 'Domestic', value: 47.58 }, { label: 'International', value: 10.23 }],
+      sources: [{ title: 'Vietnam Government Portal · Eleven-month visitor estimates', url: 'https://tphcm.chinhphu.vn/ban-le-va-dich-vu-tieu-dung-tren-dia-ban-tang-238-trong-thang-11-101261202225127914.htm' }],
     },
     spending: {
-      title: 'Revenue from food service and accommodation', unit: 'VND trillion', period: 'Calendar year 2025, estimates',
-      scope: 'Ho Chi Minh City, 2025 city statistical-office reporting boundary',
-      note: 'These are businesses’ receipts from all customers. The food-service figure includes local diners, and neither figure isolates event bookings.',
-      points: [{ label: 'Food service', value: 196.78 }, { label: 'Accommodation', value: 31.98 }],
-      sources: [{ title: 'City statistics office · 2025 trade and services, section 8', url: 'https://thongke.cesti.gov.vn/images/Ket_qua_thong_ke/2026-01-Thong-ke-KTXH-2025/Thong-cao-bao-chi-TPHCM-2025.pdf#page=5' }],
+      title: 'Food service and accommodation receipts', unit: 'VND billion', period: 'January–November 2026, estimates',
+      scope: 'Ho Chi Minh City · All customers',
+      note: 'Food service includes spending by residents and visitors. The two categories total VND 232,095 billion across the city. Neither isolates meeting packages.',
+      points: [{ label: 'Food service', value: 208983 }, { label: 'Accommodation', value: 23112 }],
+      sources: [{ title: 'Ho Chi Minh City Statistics · November 2026, table 11', url: 'https://thongkehochiminh.nso.gov.vn/uploads/02.%20So%20lieu_bc_ktxhtphcm_T11_2026_20261201083543_4e628ecd7a20404d8545610a43fcba15.pdf#page=11' }],
     },
     competition: {
-      title: 'Floor area of two hotel ballrooms', unit: 'square metres', period: 'Venue specifications checked December 2026',
-      scope: 'One named event room in each of two central hotels',
-      note: 'Floor area allows a comparison across room layouts. Seating, staging and catering change the number of guests a room can serve.',
-      points: [{ label: 'Rex Sunflower Ballroom', value: 182 }, { label: 'Caravelle Ballroom', value: 300 }],
-      sources: [{ title: 'Rex · Sunflower Ballroom specifications', url: 'https://www.rexhotelsaigon.com/meeting-and-wedding/meetings-and-conferences/' }, { title: 'Caravelle · Ballroom specifications', url: 'https://www.caravellehotel.com/meeting-events/' }],
+      title: 'Four-hour meeting with lunch', unit: 'VND per guest', period: 'Listed December 14, 2026',
+      scope: 'Two Ho Chi Minh City hotels · One tea break included',
+      note: 'Both hotels mark prices ++. Confirm taxes, service fees, group minimums and weekday availability before quoting a total. These listings show asking prices.',
+      points: [{ label: 'Liberty Central Saigon Centre', value: 489000 }, { label: 'Lachateau Hotel', value: 750000 }],
+      sources: [libertyMeeting, lachateauMeeting],
     },
     rivals: [
-      { name: 'Rex Hotel Saigon', offer: 'Meeting spaces including the Sunflower Ballroom.', channel: 'Direct venue inquiries', scope: 'Central Ho Chi Minh City', source: { title: 'Rex Hotel · Meetings and conferences', url: 'https://www.rexhotelsaigon.com/meeting-and-wedding/meetings-and-conferences/' } },
-      { name: 'Caravelle Saigon', offer: 'Divisible ballroom and smaller Opera Rooms for meetings.', channel: 'Direct hotel event inquiries', scope: 'Central Ho Chi Minh City', source: { title: 'Caravelle Saigon · Meeting venues', url: 'https://www.caravellehotel.com/meeting-events/' } },
+      { name: 'Liberty Central Saigon Centre', offer: 'The lunch package requires at least 30 guests. It includes meeting facilities and a tea break.', channel: 'Hotel meetings team', scope: 'Ho Chi Minh City', source: libertyMeeting },
+      { name: 'Lachateau Hotel', offer: 'Standard room setup, one tea break and a custom set lunch. The package lists no minimum headcount.', channel: 'Hotel events team', scope: 'Ho Chi Minh City', source: lachateauMeeting },
     ],
     opportunity: {
-      hypothesis: 'A small meeting with a local meal could suit groups that need less space than a city-centre hotel ballroom.',
-      test: 'Quote a fixed-price lunch meeting to visiting group organizers for two dates. Track qualified inquiries, paid deposits, covers and venue cost.',
+      hypothesis: 'Organizers of 15-person meetings may pay for a room and lunch without a 30-guest minimum.',
+      test: 'Get a written all-in quote for 15 guests. With a willing venue, offer the same four-hour lunch package on a Tuesday and a Thursday. Track paid deposits per inquiry, covers and contribution after venue costs.',
     },
   },
   sydney: {

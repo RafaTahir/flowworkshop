@@ -57,6 +57,25 @@ test('Jakarta pairs the same hotel quarters and keeps hotel credits separate fro
   assert.doesNotMatch(cityHubDownload('jakarta'), /Monthly consumption per resident|November 2025 tourism/);
 });
 
+test('Ho Chi Minh City uses the same eleven months for visits and receipts and explains group pricing', () => {
+  const { demand, spending, competition, rivals, opportunity } = marketSignals['ho-chi-minh-city'];
+  assert.equal(demand.period, spending.period);
+  assert.match(spending.period, /January–November 2026/);
+  assert.deepEqual(demand.points.map(p => p.value), [47.58, 10.23]);
+  assert.match(demand.note, /nearly 47.58.*over 10.23/);
+  assert.deepEqual(spending.points.map(p => p.value), [208983, 23112]);
+  assert.equal(spending.points.reduce((sum, p) => sum + p.value, 0), 232095);
+  assert.equal(spending.unit, 'VND billion');
+  assert.equal(spending.insight.display, '9.04×');
+  assert.equal(new URL(spending.sources[0].url).hostname, 'thongkehochiminh.nso.gov.vn');
+  assert.deepEqual(competition.points.map(p => p.value), [489000, 750000]);
+  assert.deepEqual(competition.sources.map(s => s.url), rivals.map(r => r.source.url));
+  assert.match(competition.note, /\+\+.*taxes.*fees/);
+  assert.match(rivals[0].offer, /at least 30/);
+  assert.match(rivals[1].offer, /no minimum/);
+  assert.match(opportunity.test, /written all-in quote.*15 guests.*Tuesday and a Thursday/);
+});
+
 test('Kuala Lumpur compares separate Malaysian weekend tickets and preserves the age overlap', () => {
   const { competition, rivals, opportunity } = marketSignals['kuala-lumpur'];
   assert.deepEqual(competition.points.map(p => [p.label, p.value]), [
