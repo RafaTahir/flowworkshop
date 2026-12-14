@@ -132,6 +132,10 @@
 .fi-cost-body .fi-filter { margin: 0 0 .5rem; }
 .fi-cost-heading { margin: 1rem 0 .25rem; }
 .fi-cost-body h3 { font-weight: 700; margin: 0; font-size: 1.2rem; }
+.fi-monthly-offers { margin-top: 1rem; border-radius: .8rem; padding: 1rem 1.15rem; background: var(--fi-tint); }
+.fi-monthly-offers p { margin: .5rem 0 .8rem; max-width: 70ch; }
+.fi-monthly-offers .fe-button { background: var(--fi-panel); border: 1px solid var(--fi-border); }
+.fi-monthly-offers .fe-button:first-child { background: var(--fi-link); color: #fff; }
 .fi-annual-rows { list-style: none; margin: .85rem 0; padding: 0; border: 1px solid var(--fi-border); border-radius: .75rem; background: var(--fi-panel); }
 .fi-annual-rows > li { --fee-color: var(--fi-link); padding: 0 clamp(.75rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
 .fi-annual-rows > li + li { border-top: 1px solid var(--fi-border); }

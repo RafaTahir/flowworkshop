@@ -65,7 +65,13 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 18 : custom ? 27 : 26);
+  assert.equal(names.length, queens ? 20 : custom ? 29 : 28);
+  const prices = kit['Price choice/Monthly screening prices.pdf'];
+  assert.equal(Buffer.from(prices).toString('latin1').match(/\/Type\s*\/Page\b/g).length, 1);
+  assert.match(pdfText(prices), /Zoya Pro.*Musaffa.*Gap vs \$60/);
+  const quotes = new ExcelJS.Workbook();
+  await quotes.xlsx.load(Buffer.from(kit['Price choice/Monthly screening prices.xlsx']));
+  assert.equal(quotes.getWorksheet('Investing subscriptions').getCell('E6').result, -0.12);
   const start = kit['01 Start here - ' + (queens ? 'Queens' : 'New York City') + '.pdf'];
   const paidPath = '/nyc/investing/paid-pilots' + (queens ? '/queens' : '');
   assert.ok(Buffer.from(start).includes('/URI (https://flowworkshop.vercel.app' + paidPath + ')'));

@@ -35,7 +35,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
-import { investingKitFile, marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
+import { investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles } from '../src/features/entry/investingBenchmarks.ts';
 import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
@@ -1070,7 +1070,7 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       assert.equal(Buffer.from(workbooks.get(file.url)).subarray(0, 2).toString(), 'PK');
       assert.ok(documents.get(page.path.slice(1) + '/index.html').includes(`href="${file.url}" download="${file.download}"`));
     }
-    for (const file of [investingKitFile(), marketBriefFile(), marketEvidenceFile]) {
+    for (const file of [investingKitFile(), marketBriefFile(), marketEvidenceFile, ...monthlyScreeningFiles]) {
       assert.ok(investingHtml.includes(`href="${file.url}" download="${file.download}"`));
     }
     const book = output.find(file => file.fileName === marketEvidenceFile.url.slice(1));

@@ -11,7 +11,7 @@ import { boroughMarketEvidence, cellularSource } from '../src/features/entry/bor
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
-import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -648,7 +648,10 @@ function annualCostMarkup() {
   });
   return `<details class="flow-annual-costs"><summary id="fi-costs">Compare annual costs</summary>
     <p>${escapeHtml(annualCostNote)}</p>
-    ${balances.join('\n')}</details>`;
+    ${balances.join('\n')}
+    <h3>How does $5 a month compare?</h3>
+    <p>Compare eight monthly offers from four screeners. Enter a checkout price in Excel to see the difference over twelve payments.</p>
+    ${linkList(monthlyScreeningFiles)}</details>`;
 }
 
 function screeningExampleMarkup() {
@@ -1163,6 +1166,21 @@ export function nycResearchHtml(): Plugin {
       const { investingCostWorkbook } = await import('../src/features/entry/investingCostWorkbook.ts');
       const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
       return buildSelectionWorkbook(investingCostWorkbook('all', defaultAnnualBalance));
+    },
+  });
+  investingFiles.set(monthlyScreeningFiles[0].url, {
+    contentType: 'application/pdf',
+    async render() {
+      const { screeningPricesPdf } = await import('../src/features/nyc/screeningPricesPdf.ts');
+      return screeningPricesPdf();
+    },
+  });
+  investingFiles.set(monthlyScreeningFiles[1].url, {
+    contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    async render() {
+      const { screeningPricesWorkbook } = await import('../src/features/nyc/screeningPricesWorkbook.ts');
+      const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+      return buildSelectionWorkbook(screeningPricesWorkbook());
     },
   });
   investingFiles.set(marketEvidenceFile.url, {

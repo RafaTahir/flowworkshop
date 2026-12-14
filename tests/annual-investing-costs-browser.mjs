@@ -183,6 +183,18 @@ async function download(page, name, filename, role = 'button') {
   return readFile(await file.path());
 }
 
+async function checkScreeningPrices(page) {
+  const report = await downloadPdf(page, 'Monthly prices', 'flow-nyc-monthly-screening-prices.pdf', 'link');
+  assert.match(report, /Gap vs \$60.*\$59\.88.*\$240\.00/);
+  const bytes = await download(page, 'Test a price (Excel)', 'flow-nyc-monthly-screening-prices.xlsx', 'link');
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes);
+  assert.deepEqual(book.worksheets.map(s => s.name), ['Investing subscriptions', 'Sources']);
+  assert.equal(book.worksheets[0].getCell('C6').value, null);
+  assert.equal(book.worksheets[0].getCell('E13').result, 180);
+  assert.equal(book.worksheets[1].getColumn(1).values.filter(cell => cell?.hyperlink).length, 8);
+}
+
 async function checkPreferences(page, selector, workbook) {
   const study = page.locator(selector);
   const toggle = study.locator('summary');
@@ -464,9 +476,11 @@ try {
     await panel(page).getByText(feeScope).waitFor();
     await expectCategory(page, 'all');
     await expectWidth(page, 390);
+    await checkScreeningPrices(page);
 
     await page.getByRole('button', { name: 'Fund', exact: true }).press('Enter');
     await expectCategory(page, 'fund');
+    assert.equal(await page.locator('.fi-monthly-offers').count(), 0);
     await expectBalance(page, 10000);
     await expectFundCosts(page, 10000);
     const hlal = cards(page).filter({ has: page.getByRole('heading', { name: 'HLAL', exact: true }) });
@@ -607,6 +621,7 @@ try {
     assert.equal(response?.status(), 200);
     assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Use a built preview for native fee comparisons');
     await summary(page).tap();
+    await checkScreeningPrices(page);
     for (const balance of balances) {
       const example = panel(page).locator('summary').filter({ hasText: `Annual fees at ${money.format(balance)}` });
       await example.tap();

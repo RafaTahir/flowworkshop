@@ -20,7 +20,7 @@ import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
-import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../nyc/bankAccess';
 import '../voice/answers.css';
@@ -633,6 +633,15 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           <p className="fi-note">{annualCostNote}</p>
           <AnnualFees filter={filter} balance={balance} />
           <p className="fi-note">{investingCostNote}</p>
+            {(filter === 'all' || filter === 'screening') && <section className="fi-monthly-offers" aria-labelledby="fi-offer-heading">
+              <h3 id="fi-offer-heading">How does $5 a month compare?</h3>
+              <p>Compare eight monthly offers from four screeners. Enter a checkout price in Excel to see the difference over twelve payments.</p>
+              <div className="fi-market-files">
+                {monthlyScreeningFiles.map(file => <a key={file.url} className="fe-button" href={file.url} download={file.download}>
+                  <Download size={16} aria-hidden="true"/>{file.title}
+                </a>)}
+              </div>
+            </section>}
         </div>
       </details>
       {(filter === 'all' || filter === 'fund') && <details className="fi-launch-detail fi-fund-holdings">

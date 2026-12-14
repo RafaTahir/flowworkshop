@@ -223,7 +223,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     for (let i = 0; i < urls.length; i += 2) {
       font(9.3, ink.darkTeal, true);
       const row = urls.slice(i, i + 2).map(link => ({ ...link, lines: wrapped(link.title, width) }));
-      const height = Math.max(...row.map(link => link.lines.length)) * 4.35 + 2;
+      const height = Math.max(...row.map(link => link.lines.length)) * 4.35 + 1.5;
       requireSpace(height);
       font(9.3, ink.darkTeal, true);
       row.forEach(({ url, lines }, col) => {

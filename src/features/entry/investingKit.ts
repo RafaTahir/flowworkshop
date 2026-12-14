@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate';
 import { boroughInvestingDownloadPath } from './boroughInvestingRoute.ts';
-import { explanationTallyFile, marketBriefFile, marketEvidenceFile, preferencesFile } from './investingBenchmarks.ts';
+import { explanationTallyFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, preferencesFile } from './investingBenchmarks.ts';
 import { defaultAnnualBalance } from './investingFilters.ts';
 import { investingResearchDownloadPath } from './investingResearchData.ts';
 import { comparisonCardFile } from './screeningExample.ts';
@@ -26,6 +26,8 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
     { name: '05 Borough atlas.pdf', path: atlasDownload.path.replace(/\.txt$/, '.pdf') },
     { name: '06 Compare boroughs.xlsx', path: atlasWorkbookFile('finance').path },
     { name: feesMember, path: annualCostsPath },
+    { name: 'Price choice/Monthly screening prices.pdf', path: monthlyScreeningFiles[0].url },
+    { name: 'Price choice/Monthly screening prices.xlsx', path: monthlyScreeningFiles[1].url },
     ...areas.flatMap(row => ['.pdf', '.xlsx'].map(extension => ({
       name: 'Launch plans/' + row.name + extension,
       path: boroughInvestingDownloadPath(row.id).replace(/\.txt$/, extension),

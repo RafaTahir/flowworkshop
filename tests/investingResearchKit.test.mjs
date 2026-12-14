@@ -67,6 +67,8 @@ test('each exercise has its own cards and matching tally, including all three pr
     const entries = investingKitEntries(scope);
     const inFolder = folder => entries.filter(item => item.name.startsWith(folder + '/')).map(item => item.path);
     assert.deepEqual(inFolder('Price choice').sort(), [
+      '/nyc/investing/monthly-prices.pdf',
+      '/nyc/investing/monthly-prices.xlsx',
       ...screeningCardLanguages.map(language => screeningFieldCardFor(scope, language).path.replace(/\.html$/, '.pdf')),
       screeningTallyFile(scope).url,
     ].sort());

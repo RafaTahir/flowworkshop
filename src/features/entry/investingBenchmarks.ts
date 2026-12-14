@@ -16,6 +16,11 @@ export const marketEvidenceFile = {
   download: 'flow-nyc-investing-market-evidence.xlsx',
 };
 
+export const monthlyScreeningFiles = [
+  { title: 'Monthly prices (PDF)', url: '/nyc/investing/monthly-prices.pdf', download: 'flow-nyc-monthly-screening-prices.pdf' },
+  { title: 'Test a price (Excel)', url: '/nyc/investing/monthly-prices.xlsx', download: 'flow-nyc-monthly-screening-prices.xlsx' },
+] as const;
+
 export function marketBriefFile(borough?: AtlasBoroughId) {
   const scope = borough ? '-' + borough : '';
   return {
