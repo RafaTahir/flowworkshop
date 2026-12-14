@@ -23,6 +23,8 @@ for (const total of [0, 1, 3, 10]) {
     assert.equal(report.lines[0], screeningFinding(tally));
     assert.ok(!report.lines.includes(progress) && !report.lines.includes(screeningScope));
     assert.equal(report.lines.includes(screeningPaidTest), total === 10);
+    assert.equal(report.lines.some(line => line.includes('https://halal.sh/')), total === 10);
+    assert.equal(report.lines.some(line => line.includes('Ask a separate group')), total === 10);
     assert.ok(report.subtitle.includes(total ? 'Queens' : 'Borough unspecified'));
     assert.match(report.subtitle, /Exported [A-Z][a-z]{2} \d{1,2}, \d{4}/);
 

@@ -1,5 +1,6 @@
 import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { annualCostsCheckedOn } from './investingAnnualCosts.ts';
+import { halalSh } from '../nyc/halalSh.ts';
 import { pennyPro } from '../nyc/pennyPro.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { annualComparisonFor, annualCostNote, annualFeeHeading } from './investingResearchData.ts';
@@ -13,6 +14,8 @@ function feeShare(cell: string, fee: number | null | undefined, balance: AnnualB
 
 export function investingCostWorkbook(filter: InvestingFilter, balance: AnnualBalance): SelectionWorkbook {
   const costs = annualComparisonFor(filter, balance);
+  const updates = [pennyPro, halalSh].filter(product => costs.some(row => row.name === product.name))
+    .map(product => product.name + ' checked ' + product.checkedOn + '.');
   const usd = '"$"#,##0.00';
   const title = 'New York investing · ' + investingFilters[filter] + ' · ' + annualFeeHeading(balance);
   return {
@@ -41,7 +44,7 @@ export function investingCostWorkbook(filter: InvestingFilter, balance: AnnualBa
       rows: costs.map(cost => [cost.name, investingFilters[cost.kind], cost.amount, cost.basis]),
     }, {
       name: 'Sources',
-      description: 'Sources checked ' + annualCostsCheckedOn + (costs.some(row => row.name === pennyPro.name) ? '. Penny Pro checked ' + pennyPro.checkedOn : '') + '. Select a source to open it.',
+      description: ['Sources checked ' + annualCostsCheckedOn + '.', ...updates, 'Select a source to open it.'].join(' '),
       columns: ['Product', 'Source'],
       widths: [38, 86],
       rows: costs.flatMap(cost => [cost.source, ...(cost.references ?? [])].map(source => [

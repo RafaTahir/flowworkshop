@@ -1,4 +1,5 @@
 import { annualBalances, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
+import { halalSh } from '../nyc/halalSh.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 
 export { annualBalances, type AnnualBalance } from './investingFilters.ts';
@@ -140,6 +141,14 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
         + ' or ' + dollars(pennyPro.advertised.monthly * 12) + '. The two yearly figures are separate published quotes.',
       source: pennyPro.apple,
       references: [pennyPro.website, pennyPro.method],
+    },
+    {
+      name: halalSh.name, kind: 'screening',
+      ...feePair(halalSh.annual, halalSh.monthly * 12, ' or '),
+      basis: `Regular website prices in USD before tax. One annual payment costs ${dollars(halalSh.annual)}. Twelve monthly payments of ${dollars(halalSh.monthly)} total ${dollars(halalSh.monthly * 12)}. `
+        + `Both totals exclude the 14-day trial described in section 15 of the terms. Only the Plus subscription is counted. Free monitoring covers up to ${halalSh.freeLimit} stocks after signup.`,
+      source: halalSh.plans,
+      references: [halalSh.terms, halalSh.home],
     },
     {
       name: 'Musaffa Self-Directed', kind: 'selfDirected',

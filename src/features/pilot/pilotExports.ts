@@ -1,5 +1,6 @@
 import { downloadReportPdf, reportPdfFilename, type TextReport } from '../../lib/textReportPdf.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+import { freeAlertFollowUp } from '../nyc/halalSh.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { formatPaidPilotResults, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
 import { metricText, pilotExport, pilotMetrics, type PilotValues } from './pilotMath.ts';
@@ -26,7 +27,7 @@ export function screeningTallyReport(tally: ScreeningTally, borough?: AtlasBorou
     description: screeningScope,
     lines: [finding, locationNote, ...details.filter(line => line !== screeningScope), ...languageCards],
     headings: ['English reference wording', 'Optional example available', 'Earlier version',
-      'Optional example · English reference wording', 'Interview language', 'Next paid test'],
+      'Optional example · English reference wording', 'Interview language', freeAlertFollowUp.title, 'Next paid test'],
     chart: {
       title: progress,
       unit: 'Answers per option',

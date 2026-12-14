@@ -48,6 +48,29 @@ test('Penny’s two published quotes retain their source and billing interval in
   assert.ok(penny.sources.some(({ url }) => url === 'https://www.getpenny.org/methodology'));
 });
 
+test('halal.sh Plus compares one prepaid year with twelve monthly payments and excludes the trial', () => {
+  const shares = ['70% or 84%', '7% or 8.4%', '0.7% or 0.84%', '0.28% or 0.34%'];
+  for (const [index, balance] of annualBalances.entries()) {
+    const rows = annualComparisonFor('screening', balance);
+    assert.equal(rows.length, 5);
+    assert.equal(rows[3].name, 'Penny Pro');
+    const plus = rows[4];
+    assert.equal(plus.name, 'halal.sh Plus');
+    assert.equal(plus.secondFeeKind, 'alternative');
+    assert.match(plus.basis, /USD before tax.*annual payment costs \$70.*Twelve monthly payments of \$7 total \$84/);
+    assert.match(plus.basis, /exclude the 14-day trial.*section 15.*3 stocks after signup/);
+    assert.equal(plus.source.url, 'https://halal.sh/plans');
+    assert.deepEqual(plus.references.map(link => link.url), ['https://halal.sh/terms', 'https://halal.sh/']);
+    const { table, chart } = investingCostVisuals('screening', balance);
+    assert.deepEqual(table.rows[4], ['halal.sh Plus', '$70 or $84', shares[index], 'Prepaid or monthly · trial excluded']);
+    assert.deepEqual(chart.points.slice(-2), [
+      { label: 'halal.sh Plus · prepaid', value: 70 }, { label: 'halal.sh Plus · 12 payments', value: 84 },
+    ]);
+  }
+  assert.match(investingCostWorkbook('screening', 100).sheets[2].description, /halal\.sh Plus checked 2026-12-14/);
+  assert.doesNotMatch(investingCostWorkbook('fund', 100).sheets[2].description, /halal\.sh/);
+});
+
 test('annual fee Excel cells distinguish alternatives, ranges, zero fees and unavailable accounts', async () => {
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await buildSelectionWorkbook(investingCostWorkbook('all', 100)));
@@ -61,6 +84,11 @@ test('annual fee Excel cells distinguish alternatives, ranges, zero fees and una
   assert.deepEqual(prices.get('Zoya Pro'), [59.99, 119.99]);
   assert.deepEqual(prices.get('Musaffa Premium'), [200, 240]);
   assert.deepEqual(prices.get('Penny Pro'), [19.99, 29.99]);
+  assert.deepEqual(prices.get('halal.sh Plus'), [70, 84]);
+  assert.equal(fees.getCell('A10').value, 'halal.sh Plus');
+  assert.equal(fees.getCell('E10').result, 0.7);
+  assert.equal(fees.getCell('G10').result, 0.84);
+  assert.match(book.getWorksheet('Assumptions').getCell('D10').value, /exclude the 14-day trial/);
   assert.deepEqual(prices.get('Wahed Invest'), [60, 60.49]);
   assert.equal(fees.getCell('E6').result, 0.6);
   assert.match(fees.getCell('E6').formula, /D6\/100/);

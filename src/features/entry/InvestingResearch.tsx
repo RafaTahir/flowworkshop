@@ -323,8 +323,10 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   }
 
   return <div className="fi-export">
-    <button type="button" className={'fe-button' + (filter ? '' : ' fe-ink')} onClick={download}>
-      <Download size={16} aria-hidden="true"/> Download {title.toLowerCase()} (PDF)
+    <button type="button" className={'fe-button' + (filter ? '' : ' fe-ink')} onClick={download}
+      aria-label={'Download ' + title.toLowerCase() + ' (PDF)'}>
+      <Download size={16} aria-hidden="true"/>
+      <span><span className="fi-wide-label">Download </span>{title.toLowerCase()} (PDF)</span>
     </button>
     <p className="fi-export-status" role="status">{result && (result.text ? 'The download could not start. Copy the text below.' : title + ' sent to downloads.')}</p>
     {result?.text && <textarea className="fi-export-text" readOnly ref={output}
@@ -427,16 +429,16 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p className="fe-lede">{nycInvestingTakeaway}</p>
         <div className="fi-run-test">
           <a className="fe-button fe-ink" href={screeningPilotPath(originBorough)}>Run a customer test</a>
-          <span>Ask one question. See how many choose free screening, $5 monthly or neither.</span>
+          <a className="fi-paid-link" href={paidPilotRoute(originBorough).path}>{boroughName ? 'Compare ' + boroughName + ' paid pilots' : 'Compare paid pilots'}</a>
         </div>
-        <p className="fi-paid-link">Already made a paid offer? <a href={paidPilotRoute(originBorough).path}>{boroughName ? 'Compare ' + boroughName + ' paid pilots' : 'Compare paid pilots'}</a></p>
+        <p className="fi-test-cue">One question. Free, $5 a month or neither?</p>
       </div>
       <div className="fi-downloads">
         <InvestingDownload key={balance} balance={balance}/>
-        <a className="fe-button" href={kit.url} download={kit.download} aria-describedby="fi-kit-summary">
-          <FileArchive size={17} aria-hidden="true" />{kit.title}
+        <a className="fe-button" href={kit.url} download={kit.download} aria-label={kit.title} aria-describedby="fi-kit-summary">
+          <FileArchive size={17} aria-hidden="true" /><span><span className="fi-wide-label">Download </span>{boroughName ?? 'NYC'} research kit (ZIP)</span>
         </a>
-        <p id="fi-kit-summary">PDFs and Excel files with {boroughName ? 'the ' + boroughName + ' launch plan' : 'all five borough plans'}, market data and separate price and explanation tests. Fees use a ${defaultAnnualBalance.toLocaleString('en-US')} example.</p>
+        <p id="fi-kit-summary">Includes {boroughName ? 'the ' + boroughName + ' launch plan' : 'all five borough plans'}, data and two volunteer tests in PDF and Excel. Fees use a ${defaultAnnualBalance.toLocaleString('en-US')} example.</p>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>

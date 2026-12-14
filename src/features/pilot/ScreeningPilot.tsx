@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { downloadText } from '../../lib/downloadText';
 import { reportPdfFilename } from '../../lib/textReportPdf';
+import { freeAlertFollowUp } from '../nyc/halalSh';
 import { downloadScreeningPdf } from './pilotExports';
 import { downloadScreeningWorkbook } from './pilotWorkbooks';
 import { boroughPlanTitle } from '../entry/planBookmarks';
@@ -257,6 +258,12 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
           </button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
         </div>
+        {full && <section className="fs-next-test" aria-labelledby="fs-free-title">
+          <h3 id="fs-free-title">{freeAlertFollowUp.title}</h3>
+          <p>{freeAlertFollowUp.context}</p>
+          <p><strong>“{freeAlertFollowUp.question}”</strong></p>
+          <a href={freeAlertFollowUp.source.url} target="_blank" rel="noreferrer">{freeAlertFollowUp.source.title}</a>
+        </section>}
         {full && <section className="fs-next-test" aria-labelledby="fs-next-title">
           <h3 id="fs-next-title">Next paid test</h3><p>{screeningPaidTest}</p>
           <div className="fs-actions">

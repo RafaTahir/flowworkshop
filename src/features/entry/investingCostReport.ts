@@ -1,4 +1,5 @@
 import type { TextReport } from '../../lib/textReportPdf.ts';
+import { halalSh } from '../nyc/halalSh.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { annualComparisonFor, annualFeeHeading, investingChecks, investingEvidence, investingProductsFor } from './investingResearchData.ts';
@@ -6,6 +7,7 @@ import { annualComparisonFor, annualFeeHeading, investingChecks, investingEviden
 function feeBasis(row: AnnualCostRow) {
   if (row.proposed) return 'Screening price test';
   if (row.secondFeeKind === 'listings') return 'App Store or website';
+  if (row.name === halalSh.name) return 'Prepaid or monthly · trial excluded';
   if (row.secondFeeKind === 'alternative') return 'Prepaid or monthly';
   if (row.secondFeeKind === 'upper') return row.kind === 'screening' ? 'Annual listings' : 'Holdings range';
   return investingFilters[row.kind];

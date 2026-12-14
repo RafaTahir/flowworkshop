@@ -2,6 +2,7 @@ import { defaultAnnualBalance, investingFilters, readAnnualBalance, type AnnualB
 import { spokenNumber } from '../voice/spokenValues.ts';
 import { benchmarkText } from './investingBenchmarks.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
+import { freeAlertQuestion, halalSh } from '../nyc/halalSh.ts';
 import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
@@ -142,6 +143,17 @@ export const investingProducts: InvestingProduct[] = [
     question: 'At $5 a month, what would make a new screener worth choosing over Penny’s free web check or its yearly plan?',
     sources: [pennyPro.apple, pennyPro.website, pennyPro.method,
       source('Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428')],
+  },
+  {
+    name: halalSh.name, kind: 'screening',
+    price: '$' + halalSh.monthly + '/month or $' + halalSh.annual + '/year',
+    period: 'Website in USD · December 14, 2026',
+    summary: 'After signup, halal.sh offers free email alerts for three stocks and explains status changes. Plus covers every stock on your watchlist.',
+    service: 'Plus can read positions from supported brokers, including Robinhood. It cannot place trades or move money. The screener measures debt against market capitalization. Flow’s fictional example uses assets, so the two methods can give different results.',
+    cost: 'Twelve monthly payments total $' + (halalSh.monthly * 12) + ' before tax. The first website trial lasts 14 days, requires a card and renews at the selected rate. Check the currency and tax at checkout. NYC availability and adoption have not been verified.',
+    renewal: 'For web billing, open Subscription in your account. Cancel before the trial ends to avoid the first charge. Access continues through the trial or paid period. For store purchases, use Apple or Google subscription settings.',
+    question: freeAlertQuestion,
+    sources: [halalSh.home, halalSh.plans, halalSh.terms, halalSh.method, halalSh.brokers],
   },
   {
     name: 'Musaffa Self-Directed', kind: 'selfDirected', price: '$5/month below $24,000 advised', period: 'Direct account pricing',

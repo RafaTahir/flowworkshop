@@ -64,6 +64,8 @@ async function expectTally(page, counts) {
   const next = page.getByRole('link', { name: 'Compare paid pilots', exact: true });
   assert.equal(await next.count(), 1);
   assert.equal(await page.locator('.fs-next-test').getByRole('link', { name: 'Compare paid pilots' }).count(), total === 10 ? 1 : 0);
+  assert.equal(await page.getByRole('heading', { name: 'Would free alerts change the answer?' }).count(), total === 10 ? 1 : 0);
+  assert.equal(await page.locator('.fs-next-test a[href="https://halal.sh/"]').count(), total === 10 ? 1 : 0);
   if (total < 10) {
     assert.ok(await page.getByText(/hypothetical.*collects no payments/).isVisible());
     assert.equal(await button(page, 'Start an interview').getAttribute('aria-describedby'), 'fs-scope');

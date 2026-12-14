@@ -37,6 +37,9 @@ const robinhoodProducts = [
 const namedProviderProducts = [
   { product: 'Zoya Pro', filter: 'screening', aliases: ['zoya', 'zoya pro'] },
   { product: 'Penny Pro', filter: 'screening', aliases: ['penny', 'penny pro', 'penny halal portfolio tracker'] },
+  { product: 'halal.sh Plus', filter: 'screening', aliases: [
+    'halal.sh', 'halal.sh plus', 'halal dot sh', 'halal dot sh plus', 'halal sh', 'halal sh plus',
+  ] },
   { product: 'Musaffa Premium', filter: 'screening', aliases: ['musaffa premium'] },
   ...robinhoodProducts,
 ] as const satisfies readonly { product: string; filter: InvestingFilter; aliases: readonly string[] }[];

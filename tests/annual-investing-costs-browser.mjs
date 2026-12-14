@@ -32,8 +32,15 @@ const pennySources = [
   'https://www.getpenny.org/',
   'https://www.getpenny.org/methodology',
 ];
+const plusName = 'halal.sh Plus';
+const plusCost = '$70 or $84';
+const plusSources = ['https://halal.sh/plans', 'https://halal.sh/terms', 'https://halal.sh/'];
+const screenerExamples = [
+  { index: 3, name: pennyName, cost: pennyCost, sources: pennySources, first: 19.99, second: 29.99 },
+  { index: 4, name: plusName, cost: plusCost, sources: plusSources, first: 70, second: 84 },
+];
 const providers = {
-  screening: ['Zoya Pro', 'Musaffa Premium', pennyName],
+  screening: ['Zoya Pro', 'Musaffa Premium', pennyName, plusName],
   selfDirected: ['Musaffa Self-Directed', 'Manzil Trading', 'Robinhood self-directed cash account'],
   managed: ['Wahed Invest', 'Musaffa Managed'],
   fund: Object.keys(funds),
@@ -97,9 +104,9 @@ async function expectCategory(page, category) {
   if (category === 'all' || category === 'screening') {
     const headings = await cards(page).getByRole('heading').allTextContents();
     const feeNames = await rows(page).locator('.fi-annual-head > strong:first-child').allTextContents();
-    assert.deepEqual(headings.slice(0, 3), providers.screening);
-    assert.deepEqual(feeNames.slice(0, 4), [proposal, ...providers.screening]);
-    await feeRow(page, pennyName).getByText(pennyCost, { exact: true }).waitFor();
+    assert.deepEqual(headings.slice(0, providers.screening.length), providers.screening);
+    assert.deepEqual(feeNames.slice(0, providers.screening.length + 1), [proposal, ...providers.screening]);
+    for (const { name, cost } of screenerExamples) await feeRow(page, name).getByText(cost, { exact: true }).waitFor();
   }
   await holdings(page).waitFor({ state: ['all', 'fund'].includes(category) ? 'visible' : 'detached' });
 }
@@ -234,7 +241,7 @@ async function checkFundWorkbook(page, balance) {
   }
 }
 
-async function checkPennyComparison(page) {
+async function checkScreeningComparison(page) {
   await speakService(page, 'Penny');
   await expectCategory(page, 'screening');
   await expectBalance(page, 25000);
@@ -245,28 +252,42 @@ async function checkPennyComparison(page) {
   await row.locator('summary').tap();
   await row.getByText(/Twelve monthly payments would total \$59\.88 or \$83\.88/).waitFor();
   for (const url of pennySources) await row.locator(`a[href="${url}"]`).waitFor();
+  await speakService(page, 'halal dot sh');
+  await page.waitForFunction(name => document.activeElement?.textContent?.trim() === name, plusName);
+  await expectBalance(page, 25000);
+  const plus = feeRow(page, plusName);
+  await plus.getByText('0.28% or 0.34%', { exact: true }).waitFor();
+  await plus.locator('summary').tap();
+  await plus.getByText(/Twelve monthly payments of \$7 total \$84.*exclude the 14-day trial/).waitFor();
+  for (const url of plusSources) await plus.locator(`a[href="${url}"]`).waitFor();
   await expectWidth(page, 320);
 
   const pdf = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
   assert.ok(pdf.includes(pennyName + ' · ' + pennyCost));
   assert.ok(pdf.includes('Penny Pro · App Store list') && pdf.includes('Penny Pro · website'));
+  assert.ok(pdf.includes(plusName + ' · ' + plusCost));
+  assert.ok(pdf.includes('halal.sh Plus · prepaid') && pdf.includes('halal.sh Plus · 12 payments'));
+  assert.ok(pdf.includes('exclude the 14-day trial'));
   assert.doesNotMatch(pdf, /Manzil Trading|Wahed Invest|Robinhood Gold/);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await download(page, 'Download costs (Excel)', 'flow-nyc-investing-screening-25000-annual-costs.xlsx'));
   const fees = book.getWorksheet('Annual costs');
-  assert.equal(fees.rowCount, 9);
-  assert.equal(fees.getCell('A9').value, pennyName);
-  assert.equal(fees.getCell('C9').value, pennyCost);
-  for (const [amount, share, price] of [['D9', 'E9', 19.99], ['F9', 'G9', 29.99]]) {
-    assert.equal(fees.getCell(amount).value, price);
-    assert.equal(fees.getCell(share).result, price / 25000);
-    assert.ok(fees.getCell(share).formula.includes(amount + '/25000'));
+  assert.equal(fees.rowCount, 6 + providers.screening.length);
+  for (const { index, name, cost, first, second, sources } of screenerExamples) {
+    const number = 6 + index;
+    assert.equal(fees.getCell('A' + number).value, name);
+    assert.equal(fees.getCell('C' + number).value, cost);
+    for (const [amount, share, price] of [['D', 'E', first], ['F', 'G', second]]) {
+      assert.equal(fees.getCell(amount + number).value, price);
+      assert.equal(fees.getCell(share + number).result, price / 25000);
+      assert.ok(fees.getCell(share + number).formula.includes(amount + number + '/25000'));
+    }
+    const links = [];
+    book.getWorksheet('Sources').eachRow(row => {
+      if (row.getCell(1).value === name) links.push(row.getCell(2).hyperlink);
+    });
+    assert.deepEqual(links, sources);
   }
-  const links = [];
-  book.getWorksheet('Sources').eachRow(row => {
-    if (row.getCell(1).value === pennyName) links.push(row.getCell(2).hyperlink);
-  });
-  assert.deepEqual(links, pennySources);
 }
 
 function speakWithFixture(page) {
@@ -489,8 +510,9 @@ try {
       checkFundExport(text, 25000);
       checkHoldingsExport(text);
     }
-    assert.doesNotMatch(comparison, /Penny Pro|Wahed Invest|Musaffa Managed|Robinhood Gold/);
+    assert.doesNotMatch(comparison, /Penny Pro|halal\.sh Plus|Wahed Invest|Musaffa Managed|Robinhood Gold/);
     assert.ok(research.includes(pennyName + ' · ' + pennyCost));
+    assert.ok(research.includes(plusName + ' · ' + plusCost));
     assert.match(research, /Wahed Invest/);
     const shared = page.url();
     assert.equal(new URL(shared).search, '?filter=fund&balance=25000');
@@ -500,7 +522,7 @@ try {
     await expectCategory(page, 'fund');
     await expectFundCosts(page, 25000);
 
-    await checkPennyComparison(page);
+    await checkScreeningComparison(page);
     await speakService(page, 'pick my own stocks');
     await expectCategory(page, 'selfDirected');
     await expectBalance(page, 25000);
@@ -509,7 +531,7 @@ try {
     const direct = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
     assert.ok(direct.includes('Manzil Trading · $148'));
     assert.ok(direct.includes('Alpaca Securities LLC') && direct.includes('https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf'));
-    assert.doesNotMatch(direct, /Penny Pro|Musaffa Managed|Robinhood Gold/);
+    assert.doesNotMatch(direct, /Penny Pro|halal\.sh Plus|Musaffa Managed|Robinhood Gold/);
     assert.ok(!direct.includes(holdingsHeading));
 
     await checkVoiceRecovery(page, {
@@ -558,10 +580,12 @@ try {
       const example = panel(page).locator('summary').filter({ hasText: `Annual fees at ${money.format(balance)}` });
       await example.tap();
       const nativeRows = example.locator('..').locator('.flow-annual-rows > li');
-      assert.equal(await nativeRows.count(), 12);
-      const penny = nativeRows.nth(3);
-      await penny.getByText(pennyName + ' · ' + pennyCost, { exact: true }).waitFor();
-      for (const url of pennySources) await penny.locator(`a[href="${url}"]`).waitFor();
+      assert.equal(await nativeRows.count(), Object.values(providers).flat().length + 1);
+      for (const { index, name, cost, sources } of screenerExamples) {
+        const exampleRow = nativeRows.nth(index);
+        await exampleRow.getByText(name + ' · ' + cost, { exact: true }).waitFor();
+        for (const url of sources) await exampleRow.locator(`a[href="${url}"]`).waitFor();
+      }
       for (const [name, { amounts, ratio, prospectus }] of Object.entries(funds)) {
         const row = nativeRows.filter({
           has: page.getByText(`${name} · $${amounts[balance]}`, { exact: true }),
@@ -583,6 +607,7 @@ try {
     const nativeResearch = await downloadPdf(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.pdf', 'link');
     checkFundExport(nativeResearch, 10000);
     assert.ok(nativeResearch.includes(pennyName + ' · ' + pennyCost));
+    assert.ok(nativeResearch.includes(plusName + ' · ' + plusCost));
     checkHoldingsExport(nativeResearch);
 
     await summary(page).tap();
