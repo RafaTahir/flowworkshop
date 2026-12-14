@@ -167,17 +167,17 @@ try {
     assert.deepEqual(await cityLinks(page).evaluateAll(links => links.map(item => item.getAttribute('href'))), releasedCities.map(city => cityHubPath(city.id)));
     await link(page, 'Singapore').press('Enter'); await page.waitForURL(base + cityHubPath('singapore')); await page.goBack();
     await page.waitForFunction(() => document.activeElement?.matches('nav a[data-city="singapore"]'));
-    async function say(text, confirm = true) {
+    async function say(text, action = 'Use this answer') {
       await page.evaluate(words => { window.fixtureCity = words; }, text);
       await button(page, 'Speak a city').press('Enter'); await button(page, 'Finish speaking').press('Enter');
       const review = page.getByRole('textbox', { name: 'Review your spoken answer' });
       assert.equal(await review.inputValue(), text);
       assert.equal(new URL(page.url()).pathname, '/');
-      await button(page, confirm ? 'Use this answer' : 'Cancel').press('Enter');
+      await button(page, action).press('Enter');
     }
-    await say('NYC', false); await say('Singapore or New York');
+    await say('NYC', 'Cancel'); await say('Singapore or New York');
     assert.equal(new URL(page.url()).pathname, '/'); assert.equal(await cityLinks(page).count(), releasedCities.length);
-    await say('K L'); await page.waitForURL(base + cityHubPath('kuala-lumpur'));
+    await say('K L', 'Use Kuala Lumpur'); await page.waitForURL(base + cityHubPath('kuala-lumpur'));
     await page.goto(base + '/#city-directory'); await cityLinks(page).first().waitFor();
     assert.equal(await page.locator('details#gl-cities').getAttribute('open'), '');
     console.log('Desktop no-graphics links, keyboard Back, reviewed/cancelled/ambiguous voice choices and directory alias passed.');

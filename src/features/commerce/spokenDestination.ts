@@ -1,5 +1,7 @@
 import { cityHubPath, cityHubPlanPath, releasedCities } from '../../data/cityReleases.ts';
 import { cityWords, spokenGlobeCity } from '../../lib/globeLandingState.ts';
+import { cityDataSections, cityReportPath, cityReportPresets, cityReportSections, type CityReportFormat } from '../cities/cityReportSections.ts';
+import { spokenReportSections } from '../cities/spokenReportSections.ts';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { atlasPath, atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute.ts';
 import { comparisonSubject, comparisonTopics } from './comparisonTopics.ts';
@@ -46,13 +48,51 @@ function planOrMap(words: string) {
   return null;
 }
 
-// Only return published destinations. The transcript never becomes part of a URL.
-export function spokenDestination(answer: string) {
-  const words = cityWords(answer.replace(/&/g, ' and '))
+const fileLabels = { pdf: 'PDF', excel: 'Excel', zip: 'PDF and Excel' };
+
+function reportRequest(words: string) {
+  const request = words.replace(/^(?:open|download|give me|prepare|make|show) /, '').replace(/^(?:the|a|an) /, '');
+  const after = request.match(/^(.+?) (?:in|for|of) (.+)$/);
+  const before = after ? null : request.match(/^(.+?) (pdf|excel|spreadsheet|workbook|zip|market brief|pilot kit|full report)$/);
+  const location = after?.[2] ?? before?.[1];
+  let action = after?.[1] ?? before?.[2];
+  if (!action || !location) return null;
+  const file = action.match(/^(pdf and excel|excel and pdf|pdf|excel|spreadsheet|workbook|zip)(?: |$)/);
+  let format: CityReportFormat | undefined;
+  if (file) {
+    format = file[1] === 'pdf' ? 'pdf' : /^(excel|workbook|spreadsheet)$/.test(file[1]) ? 'excel' : 'zip';
+    action = action.slice(file[0].length).replace(/^(?:report|workbook|file|guide)$/, '');
+  }
+  // Keep single topics on the guide unless the speaker explicitly asked for a file.
+  if (!format && !/ and |^(?:market brief|pilot kit|full report)$/.test(action)) return null;
+  const sections = action ? spokenReportSections(action) : cityDataSections;
+  if (!sections?.length || (!format && sections.length < 2)) return null;
+  const city = resolveCity(location);
+  if (!city) return null;
+  const preset = cityReportPresets.find(option => option.sections.join() === sections.join());
+  const subjects = cityReportSections.filter(section => sections.includes(section.id))
+    .map(section => section.label.toLowerCase()).join(' and ');
+  const topic = sections.length === cityDataSections.length ? 'Full report'
+    : preset?.label ?? subjects[0].toUpperCase() + subjects.slice(1);
+  const label = format ? fileLabels[format] + (sections.length === cityDataSections.length ? '' : ' ' + topic.toLowerCase()) + ' for '
+    : topic + ' in ';
+  return { city: city.id, label: label + city.name, href: cityReportPath(city.id, sections, format) };
+}
+
+function requestWords(answer: string) {
+  return cityWords(answer.replace(/&/g, ' and '))
     .replace(/^please /, '').replace(/ please$/, '')
     .replace(/^(?:can|could) you (?:please )?/, '').replace(/^show me /, '');
+}
+
+// Only return published destinations. The transcript never becomes part of a URL.
+export function spokenDestination(answer: string) {
+  const words = requestWords(answer);
   const shortcut = planOrMap(words);
   if (shortcut) return shortcut;
+  const report = reportRequest(words) ?? (answer.includes(',') && reportRequest(requestWords(
+    answer.replace(/,\s*please[.!?]*$/i, '').replace(/,\s*(?:and\s+)?/gi, ' and '))));
+  if (report) return report;
   const compare = words.startsWith('compare ');
   const request = words.replace(/^compare /, '');
   const subject = request.match(/^(.+?) (in|between|for) (.+)$/);

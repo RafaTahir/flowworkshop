@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useSta
 import { CityExportContext } from './CitySectionExport';
 import { Check, Download, FileArchive, FileSpreadsheet, Link2, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
-import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSections, cityReportShareLink, readCityReportFragment, type CityReportSection } from './cityReportSections';
+import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSections, cityReportShareLink, readCityReportRequest, type CityReportFormat, type CityReportSection } from './cityReportSections';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
@@ -33,6 +33,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const pairRequest = useRef<AbortController | null>(null);
   const cached = useRef<Partial<Record<FileFormat, string>>>({});
   const [selected, setSelected] = useState<readonly CityReportSection[]>(allSections);
+  const [requested, setRequested] = useState<CityReportFormat | null>(null);
   const [working, setWorking] = useState<FileFormat | null>(null);
   const [notice, setNotice] = useState('');
   const [retry, setRetry] = useState<{ format: FileFormat; url: string } | null>(null);
@@ -102,8 +103,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     });
   }
 
-  const show = useCallback((trigger: HTMLButtonElement, sections: readonly CityReportSection[]) => {
+  const show = useCallback((trigger: HTMLButtonElement, sections: readonly CityReportSection[], format: CityReportFormat | null = null) => {
     opener.current = trigger;
+    setRequested(format);
     changeSelection(sections);
     if (!dialog.current?.open) dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -111,8 +113,8 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
 
   useEffect(() => {
     function openFromLink() {
-      const sections = readCityReportFragment(window.location.hash);
-      if (sections && mainTrigger.current) show(mainTrigger.current, sections);
+      const request = readCityReportRequest(window.location.hash);
+      if (request && mainTrigger.current) show(mainTrigger.current, request.sections, request.format);
       else if (dialog.current?.open) dialog.current.close();
     }
     openFromLink();
@@ -183,7 +185,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     </button>
     <dialog className="city-report-dialog" ref={dialog} aria-labelledby="city-report-title" onClose={() => {
       if (dialog.current?.open) return;
-      if (readCityReportFragment(window.location.hash)) {
+      if (readCityReportRequest(window.location.hash)) {
         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       }
       setVoiceSession(null);
@@ -193,7 +195,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     }}>
       <div className="city-report-panel">
         <div className="city-report-heading">
-          <h2 id="city-report-title">Customize PDF or Excel</h2>
+          <h2 id="city-report-title">{requested ? 'Customize ' + (requested === 'excel' ? 'Excel' : requested.toUpperCase()) : 'Customize PDF or Excel'}</h2>
           <button className="city-report-close" type="button" aria-label="Close download options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
         </div>
         <p className="city-report-intro" aria-live="polite" aria-atomic="true">
@@ -224,13 +226,13 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           </div>}
         </div>
         <div className="city-report-downloads" role="group" aria-label="Download selection">
-          <button className="city-report-save" type="button" aria-label="Download PDF" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('pdf')}>
+          <button className={!requested || requested === 'pdf' ? 'city-report-save' : 'city-report-sheet'} type="button" aria-label="Download PDF" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('pdf')}>
             <Download size={18} aria-hidden="true"/>PDF
           </button>
-          <button className="city-report-sheet" type="button" aria-label="Download Excel" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('xlsx')}>
+          <button className={requested === 'excel' ? 'city-report-save' : 'city-report-sheet'} type="button" aria-label="Download Excel" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('xlsx')}>
             <FileSpreadsheet size={18} aria-hidden="true" />Excel
           </button>
-          <button className="city-report-sheet city-report-pair" type="button" aria-label="Download both (ZIP)" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('zip')}>
+          <button className={requested === 'zip' ? 'city-report-save' : 'city-report-sheet city-report-pair'} type="button" aria-label="Download both (ZIP)" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('zip')}>
             <FileArchive size={18} aria-hidden="true" />Both (ZIP)
           </button>
         </div>

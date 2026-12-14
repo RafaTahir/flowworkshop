@@ -27,8 +27,8 @@ function suggestCity(answer: string) {
 function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
   const [active, setActive] = useState(false);
   return <div className="gl-quick-voice" data-active={active}>
-    <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={100} suggestAnswer={suggestCity}
-      listeningHint="Try “London” or “Compare spending in London and Paris”."
+    <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={180} suggestAnswer={suggestCity}
+      listeningHint="Try “London”, “Excel for Lagos” or “Compare spending in London and Paris”."
       onActivityChange={setActive} onAnswer={choose}/>
   </div>;
 }
@@ -226,7 +226,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {!downloads && <div className="gl-directory-heading">
               <strong>{releasedCities.length} city guides</strong>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
-                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
+                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180} suggestAnswer={suggestCity} onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
             </div>}
             <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={downloads}

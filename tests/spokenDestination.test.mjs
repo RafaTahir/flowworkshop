@@ -6,6 +6,47 @@ import { comparisonTopics } from '../src/features/commerce/comparisonTopics.ts';
 import { guideFromComparison } from '../src/features/commerce/comparisonLinks.ts';
 import { marketWorkbookPricingPath } from '../src/features/commerce/offer.ts';
 import { boroughGeography, atlasPath } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { cityDataSections, cityReportSections, readCityReportRequest } from '../src/features/cities/cityReportSections.ts';
+
+test('every city can open each nonempty report selection by reviewed voice without a download URL', () => {
+  for (const city of releasedCities) {
+    for (let mask = 1; mask < 2 ** cityDataSections.length; mask++) {
+      const picks = cityReportSections.filter((_, i) => mask & (1 << i));
+      const subjects = picks.map(item => item.label).join(' and ');
+      const words = 'Excel ' + subjects + ' for ' + city.name;
+      const request = spokenDestination(words);
+      assert.equal(request?.city, city.id, words);
+      const url = new URL(request.href, 'https://example.org');
+      assert.equal(url.pathname, cityHubPath(city.id));
+      assert.deepEqual(readCityReportRequest(url.hash), { format: 'excel', sections: picks.map(item => item.id) });
+      assert.ok(request.label.length <= 180);
+      assert.deepEqual(spokenDestination(request.label), request, words);
+    }
+  }
+});
+
+test('files, report presets and multiple topics open a preview and preserve the confirmed choice', () => {
+  for (const [words, href, label] of [
+    ['PDF for NYC', '/cities/new-york#city-report-pdf', 'PDF for New York City'],
+    ['Download an Excel workbook for Lagos', '/cities/lagos#city-report-excel', 'Excel for Lagos'],
+    ['London pilot kit', '/cities/london#city-report-competition-opportunity', 'Pilot kit in London'],
+    ['Demand and spending in Dubai', '/cities/dubai#city-report-demand-spending', 'Demand and spending in Dubai'],
+    ['PDF and Excel for KL', '/cities/kuala-lumpur#city-report-zip', 'PDF and Excel for Kuala Lumpur'],
+    ['Excel and PDF spending for Tokyo', '/cities/tokyo#city-report-zip-spending', 'PDF and Excel spending for Tokyo'],
+    ['Demand, customer spending, and competitors in Paris, please.', '/cities/paris#city-report-demand-spending-competition', 'Market brief in Paris'],
+    ['PDF local demand for Sydney', '/cities/sydney#city-report-pdf-demand', 'PDF demand for Sydney'],
+  ]) {
+    const action = spokenDestination(words);
+    assert.equal(action?.href, href, words);
+    assert.equal(action.label, label);
+    assert.deepEqual(spokenDestination(label), action);
+  }
+  for (const words of ['Excel', 'PDF for NYC and LA', 'Demand and unknown in London', 'PDF except demand for London',
+    'PDF in Lagos or Dubai', 'PDF and charts for Paris', 'Demand and spending in Berlin vs Paris', 'Not a PDF for NYC'])
+    assert.equal(spokenDestination(words), null, words);
+  for (const hash of ['#city-report-pdf-', '#city-report-zip-pdf', '#city-report-excel-demand-demand', '#city-report-excel-private'])
+    assert.equal(readCityReportRequest(hash), null);
+});
 
 test('a named plan opens the same checklist as the city guide, with no automatic download', () => {
   for (const city of releasedCities) {

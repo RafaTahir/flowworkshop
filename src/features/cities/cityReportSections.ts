@@ -17,19 +17,33 @@ export const cityDataSections: readonly CityReportSection[] = cityReportSections
 const reportPrefix = '#city-report-';
 export const cityReportOrigin = 'https://flowworkshop.vercel.app';
 
-export function readCityReportFragment(hash: string): CityReportSection[] | null {
-  if (!hash.startsWith(reportPrefix) || hash.length > reportPrefix.length + cityDataSections.join('-').length) return null;
+export type CityReportFormat = 'pdf' | 'excel' | 'zip';
+
+export function readCityReportRequest(hash: string) {
+  if (!hash.startsWith(reportPrefix) || hash.length > reportPrefix.length + 6 + cityDataSections.join('-').length) return null;
   const names = hash.slice(reportPrefix.length).split('-');
+  const first = names[0];
+  const format: CityReportFormat | null = first === 'pdf' || first === 'excel' || first === 'zip' ? first : null;
+  if (format) names.shift();
+  if (!names.length) return { format, sections: [...cityDataSections] };
   const ordered = cityDataSections.filter(section => names.includes(section));
-  return ordered.length === names.length ? ordered : null;
+  return ordered.length === names.length ? { format, sections: ordered } : null;
+}
+
+export function readCityReportFragment(hash: string): CityReportSection[] | null {
+  return readCityReportRequest(hash)?.sections ?? null;
+}
+
+export function cityReportPath(city: ReleasedCityId, sections: readonly CityReportSection[], format?: CityReportFormat) {
+  const ordered = cityDataSections.filter(section => sections.includes(section));
+  if (!ordered.length) return cityHubPath(city);
+  const topics = format && ordered.length === cityDataSections.length ? [] : ordered;
+  return cityHubPath(city) + reportPrefix + (format ? [format, ...topics] : topics).join('-');
 }
 
 export function cityReportShareLink(origin: string, city: ReleasedCityId, sections: readonly CityReportSection[]) {
   // A link contains only the public guide and known section IDs, never the current query or speech text.
-  const ordered = cityDataSections.filter(section => sections.includes(section));
-  const url = new URL(cityHubPath(city), origin);
-  if (ordered.length) url.hash = reportPrefix + ordered.join('-');
-  return url.href;
+  return new URL(cityReportPath(city, sections), origin).href;
 }
 
 export const cityReportPresets: readonly {
