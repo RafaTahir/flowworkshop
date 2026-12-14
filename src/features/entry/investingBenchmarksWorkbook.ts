@@ -2,7 +2,7 @@ import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } fr
 import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendAreas, dividendCity, dividendNotes, dividendSources } from '../nyc/dividendReturns.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
-import { planAssetInfo, planAssetRows, planAssetSources } from '../nyc/planAssets.ts';
+import { nycIndexProfile, planAssetInfo, planAssetRows, planAssetSources } from '../nyc/planAssets.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
@@ -43,6 +43,48 @@ function dividendReturnSheet(): SelectionSheet {
       [dividendCity.name, total('B', dividendCity.returns), total('C', dividendCity.dividends),
         share(last + 2, dividendCity), 'All five counties', { text: 'IRS methods', hyperlink: dividendSources[1].url }, null],
     ],
+  };
+}
+
+function nycFundSheet(): SelectionSheet {
+  const { title, period, description, note, positions, topTen, source } = nycIndexProfile;
+  const first = selectionFirstDataRow;
+  const last = first + positions.length - 1;
+  const names = `$A$${first}:$A$${last}`;
+  const weights = `$B$${first}:$B$${last}`;
+  // The reported top ten include the three positions. Keep that figure outside the filter.
+  const ten = `$B$${last + 2}`;
+  const three = `SUM(${weights})`;
+  const complete = [
+    ...positions.map(({ company }) => `COUNTIF(${names},"${company}")=1`),
+    `COUNT(${weights})=${positions.length}`, `MIN(${weights})>=0`,
+    `COUNT(${ten})=1`, `${ten}<=1`, `${three}<=${ten}`,
+  ].join(',');
+  const share = (expression: string, percent: number) => ({
+    formula: `IFERROR(IF(AND(${complete}),ROUND(${expression},4),"n.a."),"n.a.")`,
+    result: Number((percent / 100).toFixed(4)),
+  });
+  const topThree = positions.reduce((sum, item) => sum + item.percent, 0);
+  return {
+    name: 'NYC fund profile', title, singlePage: true,
+    description: `${period}. ${description} ${note}`,
+    columns: ['Three largest positions', 'Share of portfolio', 'Field notes'],
+    widths: [36, 34, 55], barColumn: 1, barMax: 1, editableColumns: [2],
+    numberFormats: [undefined, '0.00%'], hasTotalRow: true,
+    rows: [
+      ...positions.map(({ company, percent }) => [company, percent / 100, null]),
+      [{ text: 'Top ten · Open NYC profile', hyperlink: source.url }, topTen / 100, 'Includes the three companies above.'],
+    ],
+    summary: {
+      title: 'How concentrated was the portfolio?',
+      description: `These groups use the rounded NYC weights from ${period}. See Fund holdings for separate SPUS and HLAL figures dated ${fundHoldings.period.split(' · ')[0]}.`,
+      columns: ['Portfolio group', 'Share of portfolio', 'Calculation'],
+      rows: [
+        ['Three largest', share(three, topThree), 'Sum of the three positions above'],
+        ['Next seven', share(`${ten}-${three}`, topTen - topThree), 'Top ten less the three largest'],
+        ['Outside the top ten', share(`1-${ten}`, 100 - topTen), 'Full portfolio less the top ten'],
+      ],
+    },
   };
 }
 
@@ -90,6 +132,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     rows: bankingExperience.points.map(({ label, share, sample }) => [label, share / 100, sample, null]),
   };
   const dividends = dividendReturnSheet();
+  const profile = nycFundSheet();
   const planAssets: SelectionSheet = {
     name: 'NYC plan assets',
     title: planAssetInfo.title,
@@ -179,6 +222,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       ...dividendSources.map(source => [dividends.name, { text: source.title, hyperlink: source.url }]),
       ...planAssetSources.map(source => [planAssets.name, { text: source.title, hyperlink: source.url }]),
       ...fundHoldings.sources.map(source => [holdings.name, { text: source.title, hyperlink: source.url }]),
+      [profile.name, { text: nycIndexProfile.source.title, hyperlink: nycIndexProfile.source.url }],
       ...bankingExperience.sources.map(source => [bankSurvey.name, { text: source.title, hyperlink: source.url }]),
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
@@ -241,6 +285,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, profile, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

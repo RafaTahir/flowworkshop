@@ -1,6 +1,6 @@
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import { fundHoldings } from '../entry/fundHoldings.ts';
-import { planAssetInfo, planAssetSources, planAssetTotals } from './planAssets.ts';
+import { nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources, planAssetTotals } from './planAssets.ts';
 
 export function fundCheckPdf(): Uint8Array {
   const pdf = createReportPdf({
@@ -23,13 +23,16 @@ export function fundCheckPdf(): Uint8Array {
   });
   pdf.caption(planAssetInfo.scope + ' Each share uses the plans’ combined investments. ' + planAssetInfo.limit);
 
-  pdf.section('Volunteer exercise', 'Use two real fund filings for a hypothetical test. The NYC figures do not show whether either plan offered or held SPUS or HLAL.');
+  pdf.heading('Volunteer exercise');
+  pdf.caption('A hypothetical test. NYC figures do not show whether either plan offered or held SPUS or HLAL.');
+  pdf.heading(nycIndexProfile.title);
+  pdf.caption(nycIndexProfile.period + ' · ' + nycIndexReading.holdings);
+  pdf.caption(nycIndexProfile.description + ' The SRI label alone cannot establish Shariah compliance.');
   pdf.caption(fundHoldings.heading + ' · ' + fundHoldings.period);
   pdf.table(['Company', 'SPUS', 'HLAL'], [...fundHoldings.rows, fundHoldings.combined].map(row =>
     [row.company, row.spus, row.hlal]), [48, 26, 26]);
-  pdf.heading('Ask the volunteer');
-  pdf.paragraph('Which stocks appear in both funds? What do the totals mean, and what date do they describe? What else would show if a stock passed a Shariah screen, who checked it and when?');
+  pdf.paragraph(nycIndexReading.question + ' Which stocks appear in both funds? What do the totals mean, and what date do they describe? How could you tell if a stock passed a Shariah screen?');
   pdf.caption(fundHoldings.note + ' A holdings date alone cannot establish a screening result or review date.');
-  pdf.links([...planAssetSources, ...fundHoldings.sources], 'Sources', 'title');
+  pdf.pairedLinks([...planAssetSources, ...fundHoldings.sources, nycIndexProfile.source], 'Sources');
   return pdf.finish();
 }

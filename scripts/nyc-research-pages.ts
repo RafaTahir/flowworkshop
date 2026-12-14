@@ -19,7 +19,7 @@ import { cashSettings, formatCashSettings } from '../src/features/entry/cashSett
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { exampleShares, paymentFiles } from '../src/features/entry/historicalPayments.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
-import { assetComparison, assetReading, fundCheckFile, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
+import { assetComparison, assetReading, fundCheckFile, nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, brokerIdentityCheck, investingChecks, investingCostNote,
@@ -808,14 +808,17 @@ function fundCheckMarkup() {
       <thead><tr><th scope="col">Year</th><th scope="col">Balance</th><th scope="col">Share</th></tr></thead>
       <tbody>${rows}</tbody></table>
     ${paragraphs([assetReading.note, planAssetInfo.limit])}${linkList(planAssetSources)}
+    <h3>${escapeHtml(nycIndexProfile.title)}</h3>
+    ${paragraphs([nycIndexProfile.period, nycIndexProfile.description, nycIndexReading.holdings, nycIndexProfile.note])}
+    ${linkList([nycIndexProfile.source])}
     <h3>Can they spot the overlap?</h3>
     ${paragraphs([assetReading.example])}
     <table><caption>${escapeHtml(fundHoldings.period)}</caption>
       <thead><tr><th scope="col">Company</th><th scope="col">SPUS</th><th scope="col">HLAL</th></tr></thead>
       <tbody>${examples}</tbody></table>
-    ${paragraphs([assetReading.question])}
+    ${paragraphs([nycIndexReading.question, assetReading.question])}
     <details><summary>Show answer</summary>
-      ${paragraphs(['SPUS held ' + fundHoldings.combined.spus + ' and HLAL held ' + fundHoldings.combined.hlal + '.', fundHoldings.note, assetReading.check])}
+      ${paragraphs(['SPUS held ' + fundHoldings.combined.spus + ' and HLAL held ' + fundHoldings.combined.hlal + '.', fundHoldings.note, nycIndexReading.answer, assetReading.check])}
     </details>
     ${linkList([...fundHoldings.sources, fundCheckFile, { ...marketEvidenceFile, title: 'Plan and fund data (Excel)' }])}</details>`;
 }

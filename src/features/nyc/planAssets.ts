@@ -11,6 +11,32 @@ export const planAssetSources = [
   { title: 'NYC Deferred Compensation Plan · Brokerage option, p. 27', url: report + '#page=27' },
 ];
 
+// Page 1 gives the benchmark. Page 4 reports percentages of the full
+// portfolio at quarter end. This is a different series from the two ETFs.
+export const nycIndexProfile = {
+  title: 'NYC Global Socially Responsible Index Fund',
+  period: 'June 30, 2026',
+  description: 'The NYC fund follows the MSCI ACWI SRI Index. Its profile lists 573 stocks. The ten largest accounted for 30.12% of the portfolio.',
+  note: 'A socially responsible label alone cannot establish Shariah compliance. Ask for the screening criteria and review date.',
+  stocks: 573,
+  topTen: 30.12,
+  positions: [
+    { company: 'NVIDIA', percent: 7.33 },
+    { company: 'Tesla', percent: 4.35 },
+    { company: 'AMD', percent: 3.72 },
+  ],
+  source: {
+    title: 'NYC · Fund profile, pp. 1 and 4',
+    url: 'https://www.nyc.gov/assets/olr/downloads/pdf/shared/socially-responsible-fund-profile.pdf#page=4',
+  },
+} as const;
+
+export const nycIndexReading = {
+  holdings: nycIndexProfile.positions.map(row => row.company + ' ' + row.percent.toFixed(2) + '%').join(' · '),
+  question: 'Which company appears in all three snapshots?',
+  answer: 'NVIDIA appears in the June NYC profile and both August filings. The dates differ, so these are separate snapshots.',
+};
+
 // Both dollar columns are in thousands in the fiduciary net position statements.
 export const planAssetRows = [
   { year: 2024, plan: '457', selfDirected: 90_779, investments: 26_637_286 },

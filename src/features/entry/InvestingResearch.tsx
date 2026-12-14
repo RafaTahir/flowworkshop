@@ -18,7 +18,7 @@ import { comparisonCardFile, comparisonCards, volunteerComparison } from './scre
 import { dividendExamples } from './dividendPurification';
 import { defaultShares, exampleShares, historicalPayments, paymentFiles, spokenExampleShares, type ExampleShares } from './historicalPayments';
 import { fundHoldings } from './fundHoldings';
-import { assetComparison, assetReading, fundCheckFile, planAssetInfo, planAssetSources } from '../nyc/planAssets';
+import { assetComparison, assetReading, fundCheckFile, nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources } from '../nyc/planAssets';
 import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
 import { investingGuideFile } from './investingFiles';
@@ -184,7 +184,20 @@ function FundCheck() {
           </tr>)}</tbody>
         </table>
         <p>{assetReading.note} {planAssetInfo.limit}</p>
-        <Sources sources={planAssetSources}/>
+        <div className="fi-nyc-index">
+          <p className="fi-label">{nycIndexProfile.period} · Separate fund</p>
+          <h4>{nycIndexProfile.title}</h4>
+          <p>{nycIndexProfile.description}</p>
+          <ul aria-label="Three largest holdings by portfolio weight">{nycIndexProfile.positions.map(row =>
+            <li key={row.company}>
+              <span>{row.company}</span>
+              <span aria-hidden="true"><i style={{ width: row.percent / nycIndexProfile.positions[0].percent * 100 + '%' }}/></span>
+              <strong>{row.percent.toFixed(2)}%</strong>
+            </li>)}
+          </ul>
+          <p>{nycIndexProfile.note}</p>
+        </div>
+        <Sources sources={[...planAssetSources, nycIndexProfile.source]}/>
       </section>
       <section>
         <p className="fi-label">Try with a volunteer</p>
@@ -198,12 +211,12 @@ function FundCheck() {
           </tr>)}</tbody>
           {showTotals && <tfoot><tr><th scope="row">Combined</th><td>{fundHoldings.combined.spus}</td><td>{fundHoldings.combined.hlal}</td></tr></tfoot>}
         </table>
-        <p>{assetReading.question}</p>
+        <p>{nycIndexReading.question} {assetReading.question}</p>
         <button type="button" aria-expanded={showTotals} aria-controls="fi-fund-answer"
           className="fe-button" onClick={() => setShowTotals(!showTotals)}>{showTotals ? 'Hide answer' : 'Show answer'}</button>
         <div id="fi-fund-answer" role="status">{showTotals && <>
           <p><strong>SPUS held {fundHoldings.combined.spus} and HLAL held {fundHoldings.combined.hlal}.</strong> {fundHoldings.note}</p>
-          <p>{assetReading.check}</p>
+          <p>{nycIndexReading.answer} {assetReading.check}</p>
         </>}</div>
         <Sources sources={fundHoldings.sources}/>
       </section>
@@ -880,7 +893,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         </details>;
       })}
       <InvestingBenchmarks borough={originBorough} />
-      <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
+      <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with {boroughName ?? 'NYC'} volunteers</a>
     </section>
 
     <section className="fi-findings" aria-labelledby={launch.id}>

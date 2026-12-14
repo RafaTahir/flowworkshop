@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { jsPDF } from 'jspdf';
 import { fundCheckPdf } from '../src/features/nyc/fundCheckPdf.ts';
-import { planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
+import { nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
 
 test('the one-page fund exercise separates employee plan balances from the two example funds', () => {
@@ -23,15 +23,16 @@ test('the one-page fund exercise separates employee plan balances from the two e
   assert.doesNotMatch(context, /SPUS|HLAL/);
   for (const item of [
     'hypothetical test', 'do not show whether either plan offered or held SPUS or HLAL',
+    nycIndexProfile.title, nycIndexProfile.period, nycIndexReading.holdings, nycIndexReading.question,
+    '573 stocks', '30.12%', 'SRI label alone cannot establish Shariah compliance',
     'August 31, 2026 · Share of each fund’s net assets', 'Company SPUS HLAL',
     'NVIDIA 13.81% 12.80%', 'Apple 12.02% 11.61%', 'Microsoft 9.73% 9.55%',
     'Three stocks combined 35.56% 33.96%', fundHoldings.note,
     'Which stocks appear in both funds?', 'What do the totals mean, and what date do they describe?',
     'passed a Shariah screen', 'cannot establish a screening result or review date',
   ]) assert.ok(exercise.includes(item), item);
-  const sources = [...planAssetSources, ...fundHoldings.sources];
+  const sources = [...planAssetSources, ...fundHoldings.sources, nycIndexProfile.source];
   const links = [...pdf.matchAll(/\/URI \(([^)]+)\)/g)].map(match => match[1]);
-  assert.equal(links.length, 4);
-  assert.deepEqual(links, sources.map(source => source.url));
+  assert.deepEqual([...new Set(links)], sources.map(source => source.url));
   for (const source of sources) assert.ok(exercise.includes(source.title));
 });

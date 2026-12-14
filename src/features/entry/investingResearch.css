@@ -340,6 +340,15 @@
 .fi-plan-assets .fi-revenue > span { background: var(--fi-tint); }
 .fi-plan-assets .fi-benchmark-pair section:first-child td:first-of-type { width: 65%; }
 .fi-plan-assets .fi-market-files { margin: 1rem; }
+.fi-nyc-index { margin: .65rem 0; padding-top: 1rem; border-top: 1px solid var(--fe-line); }
+.fi-nyc-index h4 { margin: .45rem 0; font-size: 1.08rem; line-height: 1.3; }
+.fi-nyc-index > p:not(.fi-label) { margin-block: .5rem; font-size: .91rem; }
+.fi-nyc-index ul { list-style: none; margin: .9rem 0; padding: 0; }
+.fi-nyc-index li { display: grid; grid-template-columns: 7ch minmax(0, 1fr) 6.5ch; gap: .5rem; align-items: center; font-size: .9rem; }
+.fi-nyc-index li + li { margin-top: .45rem; }
+.fi-nyc-index li > span:nth-child(2) { height: .55rem; background: #ebe7d8; }
+.fi-nyc-index li i { display: block; height: 100%; background: #926b27; }
+.fi-nyc-index li strong { text-align: end; font-variant-numeric: tabular-nums; }
 .fi-plan-assets .fi-benchmark-pair section > button { align-self: start; margin-bottom: .7rem; }
 .fi-plan-assets tfoot { color: var(--fi-link); }
 .fi-plan-assets #fi-fund-answer p { font-size: .92rem; margin: .3rem 0 .8rem; }

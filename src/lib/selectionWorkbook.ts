@@ -18,6 +18,8 @@ export type SelectionSheet = {
   choices?: Record<number, readonly string[]>;
   widths?: number[];
   headerHeight?: number;
+  /** For a compact worksheet whose summary must print beside the observations. */
+  singlePage?: boolean;
   /** A read-only summary below the filter. It can show a rate separate from the editable data above. */
   summary?: {
     title: string; description: string; columns: string[]; rows: WorkbookValue[][];
@@ -124,7 +126,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
     const sheet = workbook.addWorksheet(data.name, {
       properties: { tabColor: { argb: data.barColumn === undefined ? colors.gold : colors.ink } },
       views: [{ state: 'frozen', ySplit: selectionFirstDataRow - 1, showGridLines: false }],
-      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '5:5' },
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: data.singlePage ? 1 : 0, printTitlesRow: '5:5' },
     });
     const widths = data.columns.map((label, index) => data.widths?.[index] ??
       Math.max(16, Math.min(54, Math.max(label.length, ...data.rows.slice(0, 300).map(row => displayed(row[index]).length)) + 4)));

@@ -5,7 +5,7 @@ import { nycResearchPages, renderNycResearchPage } from '../scripts/nyc-research
 import { investingResearchText } from '../src/features/entry/investingResearchData.ts';
 import { investingKitEntries } from '../src/features/entry/investingKit.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
-import { fundCheckFile, planAssetInfo, planAssetSources, planAssetTotals } from '../src/features/nyc/planAssets.ts';
+import { fundCheckFile, nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources, planAssetTotals } from '../src/features/nyc/planAssets.ts';
 
 test('the brokerage share is weighted by plan dollars, using both fiscal statements in USD thousands', () => {
   assert.deepEqual(planAssetTotals, [
@@ -24,6 +24,10 @@ test('the static page, guide and kits preserve the dates, dollar scope and resea
     assert.ok(text.includes(fact), fact);
   }
   assert.ok(panel.includes(fundCheckFile.url));
+  for (const fact of [nycIndexProfile.title, nycIndexProfile.period, nycIndexProfile.source.url,
+    nycIndexProfile.note, nycIndexReading.holdings, '30.12%', '573 stocks']) {
+    assert.ok(panel.includes(fact) && text.includes(fact), fact);
+  }
   for (const id of [undefined, ...boroughGeography.map(row => row.id)]) {
     assert.deepEqual(investingKitEntries(id).filter(row => row.path === fundCheckFile.url), [{ name: '09 Fund check.pdf', path: fundCheckFile.url }]);
   }

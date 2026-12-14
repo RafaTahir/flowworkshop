@@ -10,7 +10,7 @@ import { halalInvestingInterest, preferenceSources, productPreferences } from '.
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { dividendSources } from '../src/features/nyc/dividendReturns.ts';
-import { planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
+import { nycIndexProfile, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
 test('boroughs link to local plans and dated evidence, with household shares and margins in distinct units', async () => {
@@ -272,6 +272,42 @@ test('fund holdings use six issuer-specific positions and each fund’s own net 
   assert.deepEqual(links, fundHoldings.sources.map(({ title, url }) => ({ text: title, hyperlink: url })));
 });
 
+test('NYC fund profile separates three dated positions from the reported top ten and splits the portfolio once', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
+  const sheet = book.getWorksheet('NYC fund profile');
+  assert.equal(sheet.pageSetup.fitToHeight, 1);
+  assert.equal(sheet.pageSetup.fitToWidth, 1);
+  assert.equal(sheet.getCell('A2').text, nycIndexProfile.title);
+  assert.match(sheet.getCell('A3').text, /June 30, 2026.*MSCI ACWI SRI.*573 stocks.*30\.12%.*cannot establish Shariah compliance/);
+  assert.match(sheet.getCell('A12').text, /rounded NYC weights.*June 30, 2026.*SPUS and HLAL.*August 31, 2026/);
+  assert.equal(sheet.autoFilter, 'A5:C8');
+  assert.deepEqual(sheet.conditionalFormattings.map(rule => rule.ref).sort(), ['B14:B16', 'B6:B8']);
+  for (const { rules } of sheet.conditionalFormattings) assert.deepEqual(rules[0].cfvo.map(stop => stop.value), [0, 1]);
+  for (const [row, company, weight] of [[6, 'NVIDIA', 7.33], [7, 'Tesla', 4.35], [8, 'AMD', 3.72]]) {
+    assert.equal(sheet.getCell('A' + row).text, company);
+    assert.equal(sheet.getCell('B' + row).value, weight / 100);
+    assert.equal(sheet.getCell('C' + row).value, null);
+    assert.equal(sheet.getCell('C' + row).fill.fgColor.argb, 'FFFFF1CC');
+  }
+  assert.equal(sheet.getCell('B9').value, null);
+  assert.equal(sheet.getCell('B10').value, 30.12 / 100);
+  const { title, url } = nycIndexProfile.source;
+  assert.equal(sheet.getCell('A10').hyperlink, url);
+  assert.ok(book.getWorksheet('Sources').getColumn(2).values.some(link => link?.text === title && link.hyperlink === url));
+  for (const n of [6, 7, 8, 10, 14, 15, 16]) assert.equal(sheet.getCell('B' + n).numFmt, '0.00%');
+  for (const [row, share, expression] of [
+    [14, .154, 'SUM($B$6:$B$8)'], [15, .1472, '$B$10-SUM($B$6:$B$8)'], [16, .6988, '1-$B$10'],
+  ]) {
+    const cell = sheet.getCell('B' + row);
+    assert.equal(cell.result, share);
+    assert.match(cell.formula, /^IFERROR\(.*"n\.a\."/);
+    for (const fragment of ['COUNT($B$6:$B$8)=3', 'MIN($B$6:$B$8)>=0', 'COUNT($B$10)=1', '$B$10<=1',
+      'SUM($B$6:$B$8)<=$B$10', 'ROUND(' + expression + ',4)']) assert.ok(cell.formula.includes(fragment), fragment);
+    for (const item of nycIndexProfile.positions) assert.ok(cell.formula.includes(`COUNTIF($A$6:$A$8,"${item.company}")=1`));
+  }
+});
+
 test('national bank experiences retain weighted survey percentages, overlapping sample sizes and methodology', async () => {
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
@@ -294,7 +330,7 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
-    ['NYC boroughs', 'Bank access', 'Dividend returns', 'NYC plan assets', 'Fund holdings', 'US bank survey', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
+    ['NYC boroughs', 'Bank access', 'Dividend returns', 'NYC plan assets', 'Fund holdings', 'NYC fund profile', 'US bank survey', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
       'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {

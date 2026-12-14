@@ -262,12 +262,16 @@ async function checkPreferences(page, selector, workbook) {
   assert.deepEqual(await totals.getByRole('cell').allTextContents(), ['$112.3m', '0.34%', '$145.0m', '0.40%']);
   assert.equal(workbook.getWorksheet('NYC plan assets').getCell('E8').result, 117085 / 29323125);
   assert.equal(workbook.getWorksheet('Fund holdings').getCell('E6').result, 433028840 / 3135924601);
+  await plans.getByText(/573 stocks.*30\.12%/).waitFor();
+  assert.equal(workbook.getWorksheet('NYC fund profile').getCell('B6').value, 7.33 / 100);
+  assert.ok(Math.abs(workbook.getWorksheet('NYC fund profile').getCell('B14').result - .154) < 1e-9);
   const show = selector === '.fi-preferences' ? plans.getByRole('button', { name: 'Show answer' }) : plans.locator('details > summary').filter({hasText:'Show answer'});
   await show.tap();
   await plans.getByText(/SPUS held 35\.56% and HLAL held 33\.96%/).waitFor();
+  await plans.getByText(/NVIDIA appears in the June NYC profile/).waitFor();
   await expectWidth(page, 320);
   const fundPage = await downloadPdf(page, 'Fund check', 'flow-nyc-fund-check.pdf', 'link');
-  for (const fact of ['35.56%', '33.96%', '2024', '2025', '0.34%', '0.40%']) assert.ok(fundPage.includes(fact), fact);
+  for (const fact of ['35.56%', '33.96%', '2024', '2025', '0.34%', '0.40%', '573 stocks', '30.12%', '7.33%']) assert.ok(fundPage.includes(fact), fact);
   await prompt.tap();
   assert.equal(await comparisons.count(), 2);
   for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818']].entries()) {
