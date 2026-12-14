@@ -46,7 +46,7 @@ export const cityPilotMeasures = {
   'kuala-lumpur': measure('Invitations sent', 'Invitations with a sale', 'Attendees', 'MYR', 'invitation'),
   singapore: measure('Referred visitors', 'Visitors with paid bookings', 'Completed visits', 'SGD', 'referred visitor'),
   jakarta: measure('Inquiries', 'Inquiries with paid bookings', 'Paid room nights', 'IDR', 'inquiry',
-    ['Local', 'Out of town']),
+    ['Room only', 'With breakfast']),
   manila: measure('Groups invited', 'Paying groups', 'Attendees', 'PHP', 'group invited'),
   'ho-chi-minh-city': measure('Qualified inquiries', 'Inquiries with paid deposits', 'Covers', 'VND', 'qualified inquiry'),
   shanghai: measure('Visitors approached', 'Paying visitors', 'Paid baskets', 'CNY', 'visitor approached',

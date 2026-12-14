@@ -11,6 +11,17 @@ import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 const single = id => cityDataWorkbook(id, ['opportunity']).sheets;
 const pair = (first, second) => comparisonWorkbook(comparisonResearch({ first, second }, 'opportunity'));
 
+test('Jakarta compares the same breakfast offers in standalone and paired workbooks', () => {
+  const offers = ['Room only', 'With breakfast', 'Room only', 'With breakfast'];
+  const standalone = single('jakarta')[0];
+  const comparison = pair('jakarta', 'singapore').sheets.find(sheet => sheet.title?.endsWith('· IDR'));
+  for (const sheet of [standalone, comparison]) {
+    assert.deepEqual(sheet.rows.map(row => row[1]), offers);
+    assert.equal(sheet.columns[8], 'Direct costs');
+    assert.equal(sheet.columns[10], 'Contribution per inquiry');
+  }
+});
+
 test('each city measures conversion separately from volume and contribution in local currency', () => {
   assert.deepEqual(Object.keys(cityPilotMeasures).sort(), releasedCities.map(c => c.id).sort());
   for (const { id } of releasedCities) {

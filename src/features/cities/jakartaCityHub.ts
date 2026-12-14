@@ -33,7 +33,7 @@ export const jakartaCityHub: CityHubContent = {
   id: 'jakarta',
   name: 'Jakarta',
   heading: 'Jakarta market-entry guide',
-  description: 'Compare a digital service for traders, a market stall and a prepared-food offer. Use DKI Jakarta evidence to choose a 90-day test.',
+  description: 'Compare hotel occupancy, room rates and weekend offers. Explore digital services, retail and food in DKI Jakarta and choose a 90-day test.',
   boundary: 'Local figures cover the DKI Jakarta province, including its five administrative cities and the Thousand Islands regency. Bekasi, Depok, Tangerang and the wider Jabodetabek market extend beyond that boundary.',
   overview: [
     {
