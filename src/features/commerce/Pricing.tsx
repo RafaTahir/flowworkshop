@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, ExternalLink, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronDown, Check, X } from 'lucide-react';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
-import { cityMarketEvidence, marketTopics } from '../cities/evidence';
+import ResearchComparisonView from './ResearchComparisonView';
+import { comparisonTopics, type ComparisonTopic } from './comparisonResearch';
 import { marketWorkbookOffer as offer, marketWorkbookPricingPath, readMarketWorkbookPair, type MarketWorkbookPair as Pair, type MarketWorkbookStatus } from './offer';
 
 const samplePath = '/pricing/flow-workbook-sample.xlsx';
@@ -116,58 +117,35 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
   </div>;
 }
 
-function Comparison({ pair }: { pair: Pair }) {
-  const [topic, setTopic] = useState<typeof marketTopics[number]['key']>('demand');
-  const [pdfStatus, setPdfStatus] = useState('');
-  async function downloadComparison() {
-    const topicName = marketTopics.find(item => item.key === topic)!.label;
-    const names = [cities.get(pair.first)!.name, cities.get(pair.second)!.name];
-    try {
-      const { downloadReportPdf } = await import('../../lib/textReportPdf');
-      const lines = [pair.first, pair.second].flatMap((id, i) => {
-        const finding = cityMarketEvidence[id][topic][0];
-        return [names[i], finding.title, finding.detail, finding.scope + ' · ' + finding.period,
-          ...finding.sources.map(src => src.title + ' — ' + src.url), ''];
-      });
-      await downloadReportPdf('flow-' + pair.first + '-' + pair.second + '-' + topic + '.pdf', {
-        title: names.join(' and '), subtitle: topicName + ' comparison', lines, headings: names,
-      });
-      setPdfStatus('Comparison PDF sent to downloads.');
-    } catch { setPdfStatus('The PDF could not download. Try again.'); }
-  }
-  return <section className="comparison" aria-labelledby="preview-title">
-    <div className="section-head"><h2 id="preview-title">Compare the evidence</h2>
-      <p>One finding per city, taken from its guide.</p></div>
-    <div className="topics" role="group" aria-label="Comparison topic">{marketTopics.map(({key,label}) => <button type="button" key={key} aria-pressed={topic === key} onClick={() => setTopic(key)}>{label}</button>)}</div>
-    <div className="evidence-pair" aria-live="polite">{[pair.first, pair.second].map(id => {
-      const finding = cityMarketEvidence[id][topic][0];
-      return <article key={id}><a className="city-link" href={cityHubPath(id)}>{cities.get(id)!.name} <ArrowRight size={14} /></a>
-        <h3>{finding.title}</h3><p>{finding.detail}</p><p className="small">{finding.scope} · {finding.period}</p>
-        <ul>{finding.sources.map(source => <li key={source.url}><a href={source.url}>{source.title} <ExternalLink size={12} /></a></li>)}</ul>
-      </article>;
-    })}</div>
-    <button className="button outline" type="button" onClick={downloadComparison}><ArrowDownToLine size={16} />Download this comparison (PDF)</button>
-    <span className="small" role="status">{pdfStatus}</span>
-  </section>;
-}
-
 export default function Pricing() {
   const [pair, setPair] = useState(pairFromAddress);
   const [picker, setPicker] = useState<keyof Pair | null>(null);
   const [params, setParams] = useState(() => new URLSearchParams(location.search));
   const session = params.get('session_id');
+  const cancelled = params.get('checkout') === 'cancelled';
+  const topic = comparisonTopics.find(item => item.key === params.get('topic'))?.key ?? 'demand';
   const selectPair = useCallback((next: Pair) => {
-    history.replaceState(null, '', marketWorkbookPricingPath(next));
-    setPair(next); setParams(new URLSearchParams(location.search));
+    const url = new URL(marketWorkbookPricingPath(next), location.origin);
+    const selectedTopic = new URLSearchParams(location.search).get('topic');
+    if (selectedTopic && comparisonTopics.some(item => item.key === selectedTopic)) url.searchParams.set('topic', selectedTopic);
+    history.replaceState(null, '', url);
+    setPair(next);
+    setParams(url.searchParams);
   }, []);
+  function selectTopic(key: ComparisonTopic) {
+    const url = new URL(location.href);
+    url.searchParams.set('topic', key);
+    history.replaceState(null, '', url);
+    setParams(url.searchParams);
+  }
   const returnRef = useRef<HTMLElement>(null);
   useEffect(() => {
     // The receipt opens where the file can be collected, also on a narrow screen.
-    if (session || params.get('checkout') === 'cancelled') {
+    if (session || cancelled) {
       returnRef.current?.scrollIntoView({block: 'start'});
       returnRef.current?.focus({preventScroll:true});
     }
-  }, [params, session]);
+  }, [cancelled, session]);
   useEffect(() => {
     function restore() { setPair(pairFromAddress()); setParams(new URLSearchParams(location.search)); setPicker(null); }
     window.addEventListener('popstate', restore);
@@ -183,29 +161,29 @@ export default function Pricing() {
     <header className="site-head"><a className="wordmark" href="/" aria-label="Flow home">flow<span>.</span></a><a href="/#city-directory"><ArrowLeft size={15} />City guides</a></header>
     <main>
       <section className="intro" aria-labelledby="pricing-title">
-        <div className="intro-copy"><p className="eyebrow">Market Decision Workbook</p>
+        <div className="intro-copy"><p className="eyebrow">City comparison</p>
           <h1 id="pricing-title">Choose your<br /><em>next market.</em></h1>
-          <p>Compare two cities, weigh the evidence and put a budget behind your first 90 days.</p>
+          <p>Pick two cities and a topic. Take the research with you as a PDF or an editable Excel file.</p>
           <a href="#plans" className="intro-link">See pricing <ArrowRight size={16} /></a>
         </div>
         <div className="pair-picker"><div className="pair-heading"><h2>Your city pair</h2><span>Tap a city to change it</span></div>
           <div className="photo-pair"><CityCard id={pair.first} onChoose={() => setPicker('first')} /><CityCard id={pair.second} onChoose={() => setPicker('second')} /></div>
         </div>
       </section>
+      <ResearchComparisonView pair={pair} topic={topic} onTopic={selectTopic} />
       <section className="plans" id="plans" aria-labelledby="plans-heading">
         <div className="section-head"><h2 id="plans-heading">Pricing</h2></div>
         <div className="plan-grid">
           <article className="plan free"><h3>City explorer</h3><p className="price">Free</p><p>Explore all 24 markets at your own pace.</p>
-            <ul className="included">{['City guides and original sources', 'Local competitors, rules and demographics', '90-day checklists and guide downloads'].map(t=><li key={t}><Check />{t}</li>)}</ul>
+            <ul className="included">{['City guides and original sources', 'Two-city research in PDF and Excel', '90-day checklists and guide downloads'].map(t=><li key={t}><Check />{t}</li>)}</ul>
             <a className="button outline" href={cityHubPath(pair.first)}>Explore {cities.get(pair.first)!.name}<ArrowRight size={17} /></a></article>
           <article className="plan paid" ref={returnRef} tabIndex={-1} aria-labelledby="paid-name"><h3 id="paid-name">{offer.name}</h3>
             <p className="price">{offer.priceLabel}<small>once per city pair</small></p><p>One editable Excel file for {cities.get(pair.first)!.name} and {cities.get(pair.second)!.name}.</p>
             <ul className="included">{sheets.map(t=><li key={t}><Check />{t}</li>)}</ul>
-            <Purchase key={marketWorkbookPricingPath(pair)+session} pair={pair} session={session} cancelled={params.get('checkout') === 'cancelled'} recoverAny={!session && !params.has('city') && !params.has('compare')} selectPair={selectPair} />
+            <Purchase key={marketWorkbookPricingPath(pair)+session} pair={pair} session={session} cancelled={cancelled} recoverAny={!session && !params.has('city') && !params.has('compare')} selectPair={selectPair} />
           </article>
         </div>
       </section>
-      <Comparison pair={pair} />
       <footer><a href={samplePath} download><ArrowDownToLine size={15} />Sample evidence sheet · New York City and London</a><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
     </main>
     {picker && <CityPicker id={pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} onChoose={choose} onClose={() => setPicker(null)} />}

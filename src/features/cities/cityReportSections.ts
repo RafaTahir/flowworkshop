@@ -12,6 +12,8 @@ export const cityReportSections = [
 
 export type CityReportSection = typeof cityReportSections[number]['id'];
 
+export const cityDataSections: readonly CityReportSection[] = ['demand', 'spending', 'competition', 'atlas'];
+
 export function cityReportPdfPath(city: ReleasedCityId) {
   return '/cities/' + city + '/guide.pdf';
 }

@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 import { releasedCities, type ReleasedCityId } from '../src/data/cityReleases.ts';
-import { cityReportPdfFilename, cityReportPdfPath } from '../src/features/cities/cityReportSections.ts';
+import { cityDataSections, cityReportPdfFilename, cityReportPdfPath } from '../src/features/cities/cityReportSections.ts';
 
 export function cityReportPdfs(): Plugin {
   const cities = new Map(releasedCities.map(({ id }) => [cityReportPdfPath(id), id]));
@@ -54,5 +54,5 @@ export function cityReportPdfs(): Plugin {
 async function cityWorkbook(id: ReleasedCityId) {
   const { cityDataWorkbook } = await import('../src/features/cities/cityDataWorkbook.ts');
   const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
-  return buildSelectionWorkbook(cityDataWorkbook(id, ['demand', 'spending', 'competition']));
+  return buildSelectionWorkbook(cityDataWorkbook(id, cityDataSections));
 }

@@ -51,6 +51,9 @@ try {
     assert.equal(xlsx.status(), 200, id);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await xlsx.body());
+    for (const sheet of ['Population', 'Density', 'Climate']) {
+      assert.equal(typeof book.getWorksheet(sheet).getCell('B6').value, 'number', id + ' ' + sheet);
+    }
     for (const [name, metric] of [['Demand', research.demand], ['Spending', research.spending], ['Benchmark', research.competition]]) {
       const sheet = book.getWorksheet(name);
       assert.deepEqual(metric.points.map((_,i) => sheet.getCell(i + 6, 2).value), metric.points.map(p => p.value), id + ' ' + name);
