@@ -1,30 +1,43 @@
-import { downloadReportPdf, reportPdfFilename } from '../../lib/textReportPdf.ts';
+import { downloadReportPdf, reportPdfFilename, type TextReport } from '../../lib/textReportPdf.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { formatPaidPilotResults, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
 import { metricText, pilotExport, pilotMetrics, type PilotValues } from './pilotMath.ts';
 import { screeningFieldCardFor } from './screeningFieldCards.ts';
-import { screeningOptions, screeningTallyText, type ScreeningTally } from './screeningTally.ts';
+import {
+  screeningLimit, screeningOptions, screeningScope, screeningTallyText, type ScreeningTally,
+} from './screeningTally.ts';
 
-export function downloadScreeningPdf(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
+export function screeningTallyReport(tally: ScreeningTally, borough?: AtlasBoroughId): TextReport {
   const languageCards = (['bn', 'ar'] as const).flatMap(language => {
     if (!tally.languageCounts?.[language]) return [];
     const card = screeningFieldCardFor(borough, language);
     const languageName = language === 'ar' ? 'Arabic' : 'Bengali';
     return [languageName + ' interview wording · https://flowworkshop.vercel.app' + reportPdfFilename(card.path)];
   });
-  const lines = screeningTallyText(tally, borough, { inlineTranslations: false }).split('\n').slice(2);
-  return downloadReportPdf(filename, {
-    title: 'NYC stock screening preference test',
-    subtitle: collectionLocation(borough),
-    lines: [...lines, ...languageCards],
-    headings: ['English reference wording', 'Optional example available', 'Earlier version', 'Interview language', 'Next paid test'],
+  const [title, location, locationNote, progress, finding, ...details] =
+    screeningTallyText(tally, borough, { inlineTranslations: false })
+      .replace(/\n(https?:\/\/\S+)/g, ' · $1') // Pair each source title with its link.
+      .split('\n');
+  return {
+    title,
+    compactHeader: true,
+    subtitle: location + ' · Exported ' + new Date().toLocaleDateString('en-US', { dateStyle: 'medium' }),
+    description: screeningScope,
+    lines: [finding, locationNote, ...details.filter(line => line !== screeningScope), ...languageCards],
+    headings: ['English reference wording', 'Optional example available', 'Earlier version',
+      'Optional example · English reference wording', 'Interview language', 'Next paid test'],
     chart: {
-      title: 'What volunteers chose',
-      unit: 'answers',
+      title: progress,
+      unit: 'Answers per option',
+      scaleMax: screeningLimit,
       points: screeningOptions.map(({ id, label }) => ({ label, value: tally.counts[id] })),
     },
-  });
+  };
+}
+
+export function downloadScreeningPdf(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
+  return downloadReportPdf(filename, screeningTallyReport(tally, borough));
 }
 
 export function downloadPaidPilotPdf(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {

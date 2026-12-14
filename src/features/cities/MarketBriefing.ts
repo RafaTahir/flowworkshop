@@ -94,6 +94,8 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('p', { className: 'mb-focus' }, 'Featured market · ', data.focus)),
       el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.map(item =>
         el('a', { key: item.id, href: '#' + item.id }, item.label)),
+        city === 'new-york' && el('a', { className: 'mb-investing', href: '/nyc/investing#fi-demand' },
+          'Halal investing research', el(ArrowRight, { size: 14, 'aria-hidden': true })),
         el('a', { className: 'mb-compare', href: '/pricing?city=' + city }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
       el(MarketMetric, { series: data.demand, kind: 'demand' }), el(MarketMetric, { series: data.spending, kind: 'spending' })),

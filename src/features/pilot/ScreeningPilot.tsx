@@ -222,17 +222,29 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
     <a href="/nyc/investing" className="fe-back">‹ Investing guide</a>
     <p className="fs-location" id="fs-location">{collectionLocation(borough)}</p>
     <h1 ref={heading} tabIndex={-1} aria-describedby="fs-location">{full ? 'Screening test results' : 'Test a $5 screening subscription'}</h1>
-    <p className="fe-lede">{total ? screeningFinding(tally) : 'Invite up to ten NYC volunteers, one at a time. Each person can tap or say which stock screening option they’d choose. You get a tally you can download.'}</p>
-    {!invalid && !full && <div className="fs-actions">
-      <button type="button" className="fe-button fe-ink" onClick={() => show('interview')}>Start an interview</button>
-      <button type="button" className="fe-button" lang="bn" onClick={() => show('interview', 'bn')}>{screeningBengali.ui.start}</button>
-      <button type="button" className="fe-button" lang="ar" dir="rtl" onClick={() => show('interview', 'ar')}>{screeningArabic.ui.start}</button>
-    </div>}
+    <p className="fe-lede">{total ? screeningFinding(tally) : 'Invite up to ten NYC volunteers. Each person can tap or say one choice. Download the anonymous tally as a PDF or Excel sheet.'}</p>
+    {!invalid && !full && <section className="fs-start" aria-label="Start a volunteer interview">
+      <p id="fs-scope">The $5 monthly price is hypothetical. This test records preferences and collects no payments.</p>
+      <div className="fs-actions">
+        <button type="button" className="fe-button fe-ink" aria-describedby="fs-scope" onClick={() => show('interview')}>Start an interview</button>
+        <button type="button" className="fe-button" aria-describedby="fs-scope" lang="bn" onClick={() => show('interview', 'bn')}>{screeningBengali.ui.start}</button>
+        <button type="button" className="fe-button" aria-describedby="fs-scope" lang="ar" dir="rtl" onClick={() => show('interview', 'ar')}>{screeningArabic.ui.start}</button>
+      </div>
+    </section>}
     <PilotLocationPicker kind="screening" borough={borough}/>
     {invalid ? <p role="alert">This location’s saved tally could not be read. Start a new tally to replace it.</p> : <>
       <section className="fs-summary" aria-labelledby="fs-totals">
         <h2 id="fs-totals">{total} of {screeningLimit} answers</h2>
-        <dl>{screeningOptions.map(option => <div key={option.id}><dt>{option.label}</dt><dd>{tally.counts[option.id]}</dd></div>)}</dl>
+        <dl>{screeningOptions.map(option => <div key={option.id}>
+          <dt>{option.label}</dt>
+          <dd>
+            <span className="fs-answer-marks" aria-hidden="true">
+              {Array.from({ length: screeningLimit }, (_, index) =>
+                <span key={index} className={index < tally.counts[option.id] ? 'counted' : undefined}/>)}
+            </span>
+            {tally.counts[option.id]}
+          </dd>
+        </div>)}</dl>
         {total > 0 && <><p>{screeningMethodNote(tally)}</p><p>{screeningScope} <a href={screeningReportingSource.url} target="_blank" rel="noreferrer">{screeningReportingSource.title}</a></p></>}
         <div className="fs-actions">
           <button type="button" className="fe-button fe-ink" disabled={!total || exporting} onClick={() => void download('pdf')}>
@@ -244,9 +256,13 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
           </button>
           <button type="button" className="fe-button" disabled={!tally.last} onClick={() => update(undoAnswer(tally), 'Last answer removed.')}>Undo last answer</button>
         </div>
-        {full && <div className="fs-next-test"><h3>Next paid test</h3><p>{screeningPaidTest}</p>
-          <a className="fe-button" href="/nyc/investing#fi-example-report">View the sample screening report</a>
-        </div>}
+        {full && <section className="fs-next-test" aria-labelledby="fs-next-title">
+          <h3 id="fs-next-title">Next paid test</h3><p>{screeningPaidTest}</p>
+          <div className="fs-actions">
+            <a className="fe-button" href="/nyc/investing#fi-example-report">View the sample screening report</a>
+            <a className="fe-button fe-ink" href={paidPilotRoute(borough).path}>Compare paid pilots</a>
+          </div>
+        </section>}
       </section>
     </>}
     <p className="fs-feedback" role="status">{message}</p>
@@ -294,7 +310,8 @@ export default function ScreeningPilot({ borough }: { borough?: AtlasBoroughId }
       </ul>
     </details>
     <nav aria-label="Next research steps" className="fe-crosslinks">
-      <a href={paidPilotRoute(borough).path}>Compare paid pilots</a>
+      {!full && <a href={paidPilotRoute(borough).path}>Compare paid pilots</a>}
+      <a href="/nyc/investing#fi-demand">See NYC investing evidence</a>
       <a href="/nyc/investing?filter=screening">Compare screening services</a>
       {borough ? <a href={boroughInvestingPlanPath(borough) + '?day=90'}>Open the {boroughPlanTitle(borough)}</a> :
         <a href={boroughInvestingPlansPath}>Choose a borough for your launch plan</a>}

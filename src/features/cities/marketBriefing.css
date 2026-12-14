@@ -16,6 +16,8 @@
 .mb-heading a, .mb-sources a, .mb-comparison a, .mb-opportunity a { text-underline-offset: .18em; }
 .mb-heading a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 2px; font-size: .86rem; color: var(--city-link); text-decoration: underline; }
 .mb-heading .mb-compare { gap: 6px; font-weight: 650; }
+.mb-heading .mb-investing { gap: 6px; padding-inline: 12px; border-radius: 7px; color: #f3f6ed; background: #1c473a; font-weight: 650; text-decoration: none; }
+.mb-heading .mb-investing:hover { background: #265f4e; }
 .mb-metrics, .mb-decision { display: grid; gap: clamp(12px, 1.8vw, 26px); }
 .mb-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mb-metric { min-width: 0; display: flex; flex-direction: column; padding: clamp(17px, 2.3vw, 34px); background: var(--city-surface); border: 1px solid var(--city-line); border-top: 3px solid var(--mb-green); border-radius: 9px; }

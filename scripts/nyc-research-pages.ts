@@ -194,6 +194,7 @@ function screeningPilotPage(borough?: AtlasBoroughId) {
   const location = boroughGeography.find(({ id }) => id === borough);
   const links: Link[] = [
     { title: 'Open the field card', url: fieldCard.path },
+    { title: 'See NYC investing evidence', url: '/nyc/investing#fi-demand' },
     { title: 'Compare paid pilots', url: paidPilotRoute(borough).path },
   ];
   if (location) {
@@ -486,6 +487,7 @@ function boroughPlanChooserMarkup() {
   });
   return `<nav class="flow-borough-choices" aria-label="Borough plans"><ul>${boroughs.join('\n')}</ul></nav>
     <nav class="flow-guide-nav" aria-label="Compare investing options">
+      ${linkMarkup({ title: 'See NYC investing evidence', url: '/nyc/investing#fi-demand' })}
       ${linkMarkup({ title: 'Compare investing products', url: '/nyc/investing#fi-products' })}
       ${linkMarkup({ title: 'Compare boroughs on the atlas', url: atlasBasePath })}
     </nav>
