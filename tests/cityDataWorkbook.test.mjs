@@ -103,6 +103,9 @@ test('Excel keeps editable fields, conversion formulas, milestone dropdowns and 
     assert.equal(pct.numFmt, '0.0%');
   }
   assert.equal(pilot.conditionalFormattings[0].ref, 'E6:E9');
+  const bar = pilot.conditionalFormattings[0].rules[0];
+  assert.deepEqual(bar.cfvo, [{ type: 'num', value: 0 }, { type: 'num', value: 1 }]);
+  assert.deepEqual([bar.minLength, bar.maxLength], [0, 100], 'A 0% conversion should have a zero-width bar');
   const plan = excel.getWorksheet('90-day plan');
   for (let row = 6; row <= 8; row++) {
     assert.equal(plan.getCell('F' + row).dataValidation.type, 'list');

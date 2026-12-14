@@ -78,7 +78,6 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
   if (sections.includes('opportunity')) sheets.push(opportunitySheet(city, sources));
   if (sections.includes('atlas')) {
     sheets.push(...atlasSheets(city, sources));
-    sources.description = 'Open a link to check the source data, methods and licences for each measure.';
   }
   if (sections.includes('evidence')) sheets.push(...addCityEvidenceSheets(city, sources));
   if (sections.includes('plan')) sheets.push(launchPlanSheet(city, sources));

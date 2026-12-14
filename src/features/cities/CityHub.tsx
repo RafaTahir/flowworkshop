@@ -1,4 +1,5 @@
-import { useEffect, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
+import { CityExportContext, type OpenCityExport } from './CitySectionExport';
 import CityFlyover from './CityFlyover';
 import { cityHubGuide, cityHubMainId, cityHubSections } from './cityHubPresentation';
 import { CityHubView } from './CityHubView';
@@ -40,6 +41,7 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
 }
 
 export default function CityHub({ cityId }: { cityId: string }) {
+  const openReport = useRef<OpenCityExport>(null);
   useEffect(() => {
     let frame = 0;
     function focusSection() {
@@ -70,6 +72,8 @@ export default function CityHub({ cityId }: { cityId: string }) {
   }, [cityId]);
   const page = cityHubGuide(cityId);
   if (!page) return null;
-  return <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
-    reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>;
+  return <CityExportContext.Provider value={openReport}>
+    <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
+      reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>
+  </CityExportContext.Provider>;
 }

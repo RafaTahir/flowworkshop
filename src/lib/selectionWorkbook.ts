@@ -99,7 +99,8 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         const col = sheet.getColumn(data.barColumn + 1).letter;
         const numbers = data.rows.map(r => r[data.barColumn!]).filter((x): x is number => typeof x === 'number');
         const rule = {
-          type: 'dataBar' as const, priority: 1, color: { argb: 'FF82BEA1' }, gradient: true,
+          // Solid bars let ExcelJS write explicit bounds. Excel's legacy default draws a bar even at zero.
+          type: 'dataBar' as const, priority: 1, color: { argb: 'FFA9D8BF' }, gradient: false, minLength: 0, maxLength: 100,
           cfvo: [numbers.some(n => n < 0) ? { type: 'min' as const } : { type: 'num' as const, value: 0 },
             data.barMax !== undefined ? { type: 'num' as const, value: data.barMax } : { type: 'max' as const }],
         };

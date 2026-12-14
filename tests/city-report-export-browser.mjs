@@ -96,6 +96,26 @@ try {
   assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
   await dialog.getByRole('button', { name: 'Close download options' }).tap();
   assert.ok(await open.evaluate(el => document.activeElement === el));
+  const shortcuts = ['demand', 'spending', 'competition', 'opportunity', 'city atlas', 'local evidence', '90-day plan'];
+  for (const section of shortcuts) {
+    const button = page.getByRole('button', { name: 'Export ' + section, exact: true });
+    await button.tap();
+    const checked = tiles.getByRole('button', { pressed: true });
+    assert.equal(await checked.count(), 1);
+    assert.equal((await checked.innerText()).toLowerCase(), section);
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    if (section === 'spending') {
+      const singleBook = new ExcelJS.Workbook();
+      await singleBook.xlsx.load(await fileFrom(page, () => xlsx.tap(), xlsxName));
+      assert.deepEqual(singleBook.worksheets.map(s => s.name), ['Spending', 'Sources']);
+    }
+    await dialog.getByRole('button', { name: 'Close download options' }).tap();
+    await page.waitForFunction(el => document.activeElement === el, await button.elementHandle());
+    assert.ok(await button.evaluate(el => document.activeElement === el));
+  }
+  await open.tap();
+  assert.equal(await tiles.getByRole('button', { pressed: true }).count(), cityReportSections.length);
+  await dialog.getByRole('button', { name: 'Close download options' }).tap();
   await touch.close();
 
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -119,6 +139,17 @@ try {
   assert.equal(await demand.getAttribute('aria-pressed'), 'false');
   await keyboard.keyboard.press('Escape');
   assert.ok(await trigger.evaluate(el => document.activeElement === el));
+  await keyboard.locator('.mb-specialty summary').click();
+  const specialty = keyboard.getByRole('button', { name: 'Export screening and competition' });
+  await specialty.focus();
+  await keyboard.keyboard.press('Enter');
+  await keyboardDialog.getByText(/Local competitors and Shariah screening subscriptions/).waitFor();
+  assert.equal(await keyboardDialog.getByRole('button', { pressed: true }).innerText(), 'Competition');
+  const competition = new ExcelJS.Workbook();
+  await competition.xlsx.load(await fileFrom(keyboard, () => keyboardDialog.getByRole('button', { name: 'Download Excel' }).click(), 'flow-new-york-market-data.xlsx'));
+  assert.deepEqual(competition.worksheets.map(s => s.name), ['Benchmark', 'Investing subscriptions', 'Competitors', 'Sources']);
+  await keyboard.keyboard.press('Escape');
+  assert.ok(await specialty.evaluate(el => document.activeElement === el));
   await desktop.close();
   console.log(`City report exports passed at 320px and 1280px; full ${pages} pages, selected ${selectedPages} pages, selected workbook and sources verified.`);
 } finally {

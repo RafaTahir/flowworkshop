@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { CityExportContext } from './CitySectionExport';
 import { Check, Download, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
 import { cityDataSections, cityReportPdfFilename, cityReportPdfPath, cityReportSections, type CityReportSection } from './cityReportSections';
@@ -16,7 +17,8 @@ function requestDownload(url: string, filename: string) {
 
 export default function CityReportExport({ cityId, cityName }: { cityId: ReleasedCityId; cityName: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const openReport = useContext(CityExportContext);
   const version = useRef(0);
   const cached = useRef<Partial<Record<FileFormat, string>>>({});
   const [selected, setSelected] = useState<readonly CityReportSection[]>(allSections);
@@ -25,6 +27,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const [retry, setRetry] = useState<{ format: FileFormat; url: string } | null>(null);
   const [failed, setFailed] = useState<FileFormat | null>(null);
   const full = selected.length === allSections.length;
+  const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
   const pdfFilename = cityReportPdfFilename(cityId);
   const names = {
     pdf: full ? pdfFilename : pdfFilename.replace(/\.pdf$/, '-selected.pdf'),
@@ -55,6 +58,15 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     resetFeedback();
     setSelected(next);
   }
+
+  function show(trigger: HTMLButtonElement, sections: readonly CityReportSection[]) {
+    opener.current = trigger;
+    changeSelection(sections);
+    dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  }
+
+  useImperativeHandle(openReport, () => (section, trigger) => show(trigger, [section]));
 
   function toggle(id: CityReportSection) {
     changeSelection(allSections.filter(section => section === id ? !selected.includes(id) : selected.includes(section)));
@@ -93,7 +105,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   }
 
   return <>
-    <button className="city-report-opener" type="button" ref={opener} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+    <button className="city-report-opener" type="button" aria-haspopup="dialog" onClick={event => show(event.currentTarget, allSections)}>
       <SlidersHorizontal size={15} aria-hidden="true"/> Customize PDF or Excel
     </button>
     <dialog className="city-report-dialog" ref={dialog} aria-labelledby="city-report-title" onClose={() => {
@@ -105,7 +117,10 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <h2 id="city-report-title">Customize PDF or Excel</h2>
           <button className="city-report-close" type="button" aria-label="Close download options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
         </div>
-        <p className="city-report-intro">Choose sections from the {cityName} guide. Both formats include source links.</p>
+        <p className="city-report-intro" aria-live="polite">{single
+          ? <><strong>{cityName} · {single.label}</strong><br/>{cityId === 'new-york' && single.id === 'competition'
+            ? 'Local competitors and Shariah screening subscriptions' : single.description}.</>
+          : <>Choose sections from the {cityName} guide. Both formats include source links.</>}</p>
         {cityId === 'new-york' && <a className="city-report-specialty" href="/nyc/investing#fi-costs">Compare Shariah investing fees in Excel</a>}
         <div className="city-report-selection">
           <span aria-live="polite">{selected.length} of {allSections.length} selected</span>
