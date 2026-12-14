@@ -95,7 +95,7 @@ async function checkHandoff(page) {
       'The download and borough switch must precede the next task');
   } else {
     await page.getByRole('link', { name: '‹ Home', exact: true }).focus();
-    for (const control of [page.getByRole('button', { name: 'Download plan PDF', exact: true }), download, page.getByRole('button', { name: 'Save plan' }),
+    for (const control of [page.getByRole('button', { name: 'Download plan PDF', exact: true }), page.getByRole('button', { name: 'Track in Excel', exact: true }), download, page.getByRole('button', { name: 'Save plan' }),
       page.getByRole('button', { name: 'Copy public link' }), change, jump]) {
       await page.keyboard.press('Tab');
       assert.ok(await control.evaluate(node => node === document.activeElement), 'Expected keyboard focus on ' + await control.innerText());

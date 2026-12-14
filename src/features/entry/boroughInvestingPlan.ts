@@ -62,17 +62,21 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     action: 'Test a text-first demo over cellular data and see whether volunteers can resume after a connection drops.',
     source: NYC_SOURCES.acsBroadband.title, url: NYC_SOURCES.acsBroadband.url,
   });
+  const origin = 'https://flowworkshop.vercel.app';
+  const tools = [
+    { title: 'Compare products and fees', url: guide + '#fi-products' },
+    { title: 'Check registration, broker identity and Shariah methodology', url: guide + '#fi-checks' },
+    { title: screeningRuleChangeLink.title, url: origin + screeningRuleChangeLink.url },
+    { title: 'Check uninvested cash', url: guide + '#' + cashSettings.id },
+    { title: 'Run the one-question volunteer test', url: origin + screeningPilotPath(borough) },
+    { title: 'Printable interview card in English', url: origin + screeningFieldCardFor(borough).path },
+    { title: 'Printable interview card in Bengali', url: origin + screeningFieldCardFor(borough, 'bn').path },
+    { title: 'Printable interview card in Arabic', url: origin + screeningFieldCardFor(borough, 'ar').path },
+    { title: 'Compare paid pilot results', url: origin + paidPilotRoute(borough).path },
+  ];
   const planLinks = [
     'TOOLS FOR THIS PILOT',
-    'Compare products and fees · ' + guide + '#fi-products',
-    'Check registration, broker identity and Shariah methodology · ' + guide + '#fi-checks',
-    screeningRuleChangeLink.title + ' · https://flowworkshop.vercel.app' + screeningRuleChangeLink.url,
-    'Check uninvested cash · ' + guide + '#' + cashSettings.id,
-    'Run the one-question volunteer test · https://flowworkshop.vercel.app' + screeningPilotPath(borough),
-    'Printable interview card in English · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough).path,
-    'Printable interview card in Bengali · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'bn').path,
-    'Printable interview card in Arabic · https://flowworkshop.vercel.app' + screeningFieldCardFor(borough, 'ar').path,
-    'Compare paid pilot results · https://flowworkshop.vercel.app' + paidPilotRoute(borough).path,
+    ...tools.map(tool => tool.title + ' · ' + tool.url),
     '',
     'PRIMARY SOURCES',
     ...[screeningSource, ...investingServiceChecks.flatMap(check => check.sources), ...nycBankingBarriers.sources].map(source => source.title + ' · ' + source.url),
@@ -81,6 +85,6 @@ export function buildBoroughInvestingPlan(borough: AtlasBoroughId) {
     ...affiliation.localEvidence.flatMap(local => ['', local.title, local.period, local.finding,
       ...local.sources.map(source => source.title + ' · ' + source.url)]),
   ].join('\n');
-  return { city: name + ', New York City', industry: 'Halal investing launch plan', phases, findings,
+  return { city: name + ', New York City', industry: 'Halal investing launch plan', phases, findings, tools,
     contextCredits: ['Borough finance map · https://flowworkshop.vercel.app' + atlasPath({ borough, layer: 'finance' })], sectorDetail };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, Bookmark, Building2, Check, Download, Link2, MapPinned, Sheet, SlidersHorizontal } from 'lucide-react';
 import type { GlobeCity } from '../../data/globeCities';
 import { downloadText } from '../../lib/downloadText';
 import { downloadPlanPdf } from './actionPlanPdf';
@@ -21,7 +21,7 @@ import { entryHref, industryChoices } from './selection';
 import './actionProgress.css';
 
 type DownloadLocation = 'header' | 'checklist';
-type PlanDownload = { location: DownloadLocation; copyText?: string };
+type PlanDownload = { location: DownloadLocation; copyText?: string; tracker?: boolean };
 
 export default function ActionBrief({ city, industry, day, borough }: { city: GlobeCity; industry: string; day?: string | null; borough?: AtlasBoroughId }) {
   const option = industryChoices(city).find(item => item.id === industry);
@@ -69,7 +69,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
       : 'Saved on this device.');
   }
 
-  async function download(location: DownloadLocation, format: 'pdf' | 'text') {
+  async function download(location: DownloadLocation, format: 'pdf' | 'text' | 'xlsx') {
     const filename = borough ? boroughInvestingFilename(borough) : actionPlanFilename(city.id, chosen);
     setMessage('');
     setPlanDownload(null);
@@ -78,10 +78,15 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
       if (format === 'pdf') {
         const title = borough ? boroughPlanTitle(borough) : city.name + ' 90-day launch plan';
         await downloadPlanPdf(filename, plan, completed, title);
+      } else if (format === 'xlsx') {
+        const [{ actionPlanWorkbook }, { downloadSelectionWorkbook }] = await Promise.all([
+          import('./actionPlanWorkbook'), import('../../lib/selectionWorkbook'),
+        ]);
+        await downloadSelectionWorkbook(filename.replace(/\.txt$/, '.xlsx'), actionPlanWorkbook(plan, completed, publicLink));
       } else {
         downloadText(filename, formatActionPlan(plan, completed));
       }
-      setPlanDownload({ location });
+      setPlanDownload({ location, tracker: format === 'xlsx' });
     } catch {
       setPlanDownload({ location, copyText: formatActionPlan(plan, completed) });
     } finally {
@@ -93,6 +98,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     const result = planDownload?.location === location ? planDownload : null;
     let notice = location === 'header' ? message : '';
     if (result) notice = result.copyText ? 'The download could not start. Copy the plan text below.' : 'Download requested.';
+    if (result?.tracker) notice = 'Open Tasks in Excel to assign owners, set dates and update progress. Changes stay in your workbook.';
     return <>
       <p className="fe-feedback" role="status">{notice}</p>
       {result?.copyText && <textarea ref={copyText} className="fe-copyable-text" rows={8} readOnly
@@ -137,8 +143,11 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     </header>
     {!borough && nextTask}
     <div className="fe-actions">
-      <button className="fe-button fe-ink" type="button" disabled={exporting} onClick={() => void download('header', 'pdf')}>
-        <Download size={17} aria-hidden="true"/>Download plan PDF
+      <button className="fe-button fe-ink fe-plan-download" aria-label="Download plan PDF" type="button" disabled={exporting} onClick={() => void download('header', 'pdf')}>
+        <Download size={17} aria-hidden="true"/><span><span className="fe-plan-verb">Download </span>plan PDF</span>
+      </button>
+      <button className="fe-button fe-plan-download" type="button" disabled={exporting} onClick={() => void download('header', 'xlsx')}>
+        <Sheet size={17} aria-hidden="true"/>Track in Excel
       </button>
       <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting} onClick={() => void download('header', 'text')}>
         Download plan<span aria-hidden="true"> (.txt)</span>
@@ -203,6 +212,9 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
       {!next && <div className="fe-completed-export">
         <button type="button" className="fe-button fe-ink" disabled={exporting} onClick={() => void download('checklist', 'pdf')}>
           <Download size={17} aria-hidden="true"/>Download completed checklist PDF
+        </button>
+        <button className="fe-button" type="button" disabled={exporting} onClick={() => void download('checklist', 'xlsx')}>
+          <Sheet size={17} aria-hidden="true"/>Download completed tracker (Excel)
         </button>
         <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting} onClick={() => void download('checklist', 'text')}>
           Download completed checklist<span aria-hidden="true"> (.txt)</span>
