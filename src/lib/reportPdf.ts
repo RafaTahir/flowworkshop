@@ -4,7 +4,7 @@ import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 type SourceLink = { title: string; url: string };
 export type ReportChapter = { title: string; label: string };
 type ChartPoint = { label: string; value: number };
-type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; insight?: { display: string; label: string } };
+type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; valueSuffix?: string; insight?: { display: string; label: string } };
 type Ink = readonly [number, number, number];
 
 const paper = {
@@ -279,7 +279,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     y += 5;
   }
 
-  function barChart({ title: chartTitle, unit, points, scaleMax, insight }: Chart) {
+  function barChart({ title: chartTitle, unit, points, scaleMax, valueSuffix = '', insight }: Chart) {
     if (!points.length) return;
     const barRows = 14;
     for (let i = 0; i < points.length; i += barRows) {
@@ -291,7 +291,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
       const rowHeights = labels.map(label => Math.max(9, label.length * 4.1 + 2.6));
       requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23 + (insight ? 14 : 0));
       heading(i ? chartTitle + ' (continued)' : chartTitle);
-      caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax));
+      caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax) + valueSuffix);
       const baseline = Math.min(0, ...points.map(({ value }) => value));
       const peak = Math.max(0, scaleMax ?? 0, ...points.map(({ value }) => value));
       const plotLeft = paper.left + 55;
@@ -305,7 +305,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
         if (value) fill(ink.teal, Math.min(zero, zero + value * multiplier), y - 3.7,
           Math.abs(value * multiplier), 4.5);
         font(9, ink.navy, true);
-        doc.text(figures.format(value), paper.right, y, { align: 'right' });
+        doc.text(figures.format(value) + valueSuffix, paper.right, y, { align: 'right' });
         font(9, ink.navy);
         labels[index].forEach((line, lineIndex) => doc.text(line, paper.left, y + lineIndex * 4.1));
         y += height;

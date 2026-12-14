@@ -47,7 +47,8 @@ import { FLOW_DEFAULT_DESCRIPTION, getNycResearchHeadTags, getNycResearchMetadat
 import { updateNycResearchHead } from '../src/lib/nycResearchHead.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
-const checklistFilename = 'flow-new-york-all-plan.txt';
+const checklistTextPath = '/nyc/flow-new-york-all-plan.txt';
+const checklistFilename = 'flow-new-york-all-plan.pdf';
 const checklistPath = '/nyc/' + checklistFilename;
 const defaultPlan = buildActionPlan(GLOBE_CITIES.find(city => city.id === 'new-york'), 'all', 'All industries');
 const defaultChecklist = formatActionPlan(defaultPlan, []);
@@ -109,7 +110,7 @@ const targets = ['/nyc/investing', '/nyc/muslim-markets', '/nyc/industries', '/n
   ...NYC_SECTORS.map(sector => '/nyc/industries/' + sector.code), ...boroughPlans.map(({ documentPath }) => documentPath),
   ...scopedPilots.map(({ path }) => path), ...scopedPaidPilots.map(({ path }) => path), boroughPlanDirectory];
 const textDownloads = [
-  [checklistPath, defaultChecklist],
+  [checklistTextPath, defaultChecklist],
   ...screeningExampleViews.map(view => [screeningExampleDownloadPath(view), formatScreeningExample(view)]),
   [paidPilotWorksheetPath, formatPaidPilotWorksheet()],
   ...scopedPaidPilots.map(({ borough, worksheetPath }) => [worksheetPath, formatPaidPilotWorksheet(borough)]),
@@ -1092,11 +1093,16 @@ test('Vite emits public research documents, full notes and the built SPA entry a
       assert.ok(downloads.get(cityHubBriefPath(id))?.includes(name));
     }
     const newYork = documents.get('cities/new-york/index.html');
-    for (const path of [checklistPath, '/nyc/investing/launch-plans', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) {
+    for (const path of ['/nyc/investing/launch-plans', '/nyc/muslim-markets', '/nyc/industries', buyerBriefPath]) {
       assert.ok(newYork.includes(`href="${path}"`), path);
     }
+    assert.ok(newYork.includes(`href="${checklistPath}" download="${checklistFilename}">Download the unfilled citywide NYC checklist (PDF)</a>`));
+    assert.ok(!newYork.includes(`href="${checklistTextPath}"`));
+    const pdf = output.find(file => file.type === 'asset' && file.fileName === checklistPath.slice(1));
+    assert.ok(pdf, 'The linked NYC starter checklist must be published');
+    assert.equal(Buffer.from(pdf.source).subarray(0, 5).toString(), '%PDF-');
     assert.deepEqual(releasedCities.map(city => city.id), GLOBE_CITIES.map(city => city.id));
-    const checklist = downloads.get(checklistPath);
+    const checklist = downloads.get(checklistTextPath);
     assert.match(checklist, /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
     assert.equal((checklist.match(/^\[ \]/gm) || []).length, 6);
     assert.doesNotMatch(checklist, /^\[x\]/m);
@@ -1177,7 +1183,7 @@ test('Vite development serves exact research downloads and keeps the printable f
     const base = 'http://127.0.0.1:' + server.httpServer.address().port;
     await assertTextDownloads(base);
     await assertFieldCardResponses(base);
-    for (const path of [checklistPath, cashSettings.downloadPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
+    for (const path of [checklistTextPath, cashSettings.downloadPath, ...screeningExampleViews.map(screeningExampleDownloadPath), sectorBriefs[0].path, boroughPlans[0].path,
       atlasBriefPath, boroughNotes[0].path, scopedPilots[0].cardPath, scopedPaidPilots[0].worksheetPath]) {
       const post = await fetch(base + path, { method: 'POST' });
       assert.equal(post.status, 404);
