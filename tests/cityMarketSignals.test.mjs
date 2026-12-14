@@ -147,6 +147,20 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   }
 });
 
+test('Paris and Singapore state party size, residency and ticket inclusions alongside the rates', () => {
+  const { paris, singapore } = marketSignals;
+  assert.deepEqual(paris.competition.points.map(p => p.value), [169, 210]);
+  assert.match(paris.competition.scope, /Three adults aged 26\+.*2½-hour/);
+  assert.match(paris.competition.note, /include entry.*315.*470 total for two/);
+  assert.match(paris.rivals.find(r => r.name === 'Musée du Louvre').offer, /12.*separate museum admission/);
+  assert.deepEqual(cityPilotMeasures.paris.setup, ['9 am meeting', '1 pm meeting']);
+  assert.deepEqual(singapore.competition.points.map(p => [p.label, p.value]),
+    [['Flower Dome + Cloud Forest', 46], ['Bird Paradise', 49]]);
+  assert.match(singapore.competition.scope, /Non-resident adult.*including GST/);
+  assert.match(singapore.competition.note, /two conservatories.*shuttle/);
+  assert.deepEqual(cityPilotMeasures.singapore.setup, ['30-minute walk', '60-minute walk']);
+});
+
 test('Berlin and Bangkok compare public tickets and keep prices tied to the right tours', () => {
   const { berlin, bangkok } = marketSignals;
   assert.deepEqual(berlin.competition.points.map(p => p.value), [44, 49]);

@@ -45,19 +45,22 @@ export const pacificSignals = {
       ],
     },
     competition: {
-      title: 'Daily opening window at two attractions', unit: 'scheduled hours per day', period: 'Operator schedules checked December 2026',
-      scope: 'Cloud Forest and Bird Paradise on a regular operating day',
-      note: 'Cloud Forest lists 9 am–9 pm and Bird Paradise 9 am–6 pm. Last admission is earlier. Check maintenance closures before planning a visit.',
-      points: [{ label: 'Cloud Forest', value: 12 }, { label: 'Bird Paradise', value: 9 }],
-      sources: [{ title: 'Gardens by the Bay · Opening hours and closures', url: 'https://www.gardensbythebay.com.sg/en/plan-your-visit/opening-hours.html' }, { title: 'Mandai · Bird Paradise operating hours', url: 'https://www.mandai.com/en/bird-paradise.html' }],
+      title: 'Nature attraction tickets', unit: 'SGD per adult', period: 'Ticket listings checked December 14, 2026',
+      scope: 'Non-resident adult admission in Singapore, including GST',
+      note: 'The Gardens ticket covers two conservatories, including Jurassic World at Cloud Forest. Bird Paradise covers one park and its shuttle. Neither price measures demand for a guided walk.',
+      points: [{ label: 'Flower Dome + Cloud Forest', value: 46 }, { label: 'Bird Paradise', value: 49 }],
+      sources: [
+        { title: 'Gardens by the Bay · Two-conservatory ticket', url: 'https://www.gardensbythebay.com.sg/en/things-to-do/attractions/cloud-forest.html' },
+        { title: 'Mandai · Bird Paradise non-resident admission', url: 'https://www.mandai.com/en/tickets-and-passes/single-attractions/bird-paradise.html' },
+      ],
     },
     rivals: [
-      { name: 'Cloud Forest', offer: 'Ticketed visits to a cooled conservatory with elevated walkways.', channel: 'Gardens by the Bay ticket site', scope: 'Marina Bay, Singapore', source: { title: 'Gardens by the Bay · Cloud Forest', url: 'https://www.gardensbythebay.com.sg/en/things-to-do/attractions/cloud-forest.html' } },
-      { name: 'Bird Paradise', offer: 'Ticketed access to walk-through aviaries.', channel: 'Mandai Wildlife Reserve ticket site', scope: 'Mandai, Singapore', source: { title: 'Mandai · Bird Paradise', url: 'https://www.mandai.com/en/bird-paradise.html' } },
+      { name: 'Flower Dome + Cloud Forest', offer: 'Last entry at 8 pm for Cloud Forest and 8:30 pm for Flower Dome. Check monthly closures.', channel: 'Gardens by the Bay', scope: 'Marina Bay, Singapore', source: { title: 'Gardens by the Bay · Hours and closures', url: 'https://www.gardensbythebay.com.sg/en/plan-your-visit/opening-hours.html' } },
+      { name: 'Bird Paradise', offer: 'Walk-through aviaries open from 9 am to 6 pm. Last entry at 5 pm.', channel: 'Mandai Wildlife Reserve', scope: 'Mandai, Singapore', source: { title: 'Mandai · Bird Paradise operating hours', url: 'https://www.mandai.com/en/bird-paradise.html' } },
     ],
     opportunity: {
       hypothesis: 'Visitors choosing between ticketed nature attractions may value a shorter guided nature activity they can fit between bookings.',
-      test: 'Offer two fixed-length sessions through one visitor accommodation. Record referred visitors, paid bookings and completed visits for each session.',
+      test: 'Ask one hotel to offer a 30-minute or 60-minute guided walk from its lobby at the same price. Alternate which option guests see first. Track referred visitors, paid bookings and completed visits.',
     },
   },
   'kuala-lumpur': {
