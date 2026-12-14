@@ -1,6 +1,7 @@
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import type { MarketSignals } from './types.ts';
 import { basketBenchmark } from './groceryBaskets.ts';
+import { kurlaHalfYears, mumbaiAnnual2024 } from './mumbaiRetail.ts';
 
 const seoul = {
   title: 'Seoul Metropolitan Government · November 2026 visitor and card-spending brief',
@@ -69,17 +70,9 @@ const capeCityWalk = {
   url: 'https://capehikesandtours.co.za/tours/city-walk',
 };
 
-const mumbaiAnnual2024 = {
-  title: 'The Phoenix Mills · Annual Report 2023–24, Phoenix Marketcity Mumbai',
-  url: 'https://nsearchives.nseindia.com/annual_reports/AR_25045_PHOENIXLTD_2023_2024_2108202417458.pdf#page=114',
-};
 const kurlaMenu = {
   title: 'Theobroma · Kurla pickup menu, Phoenix Marketcity',
   url: 'https://theobroma.in/order/kurla-mumbai',
-};
-const mumbaiInvestor2026 = {
-  title: 'The Phoenix Mills · April 2026 NSE filing, Phoenix Marketcity Mumbai',
-  url: 'https://nsearchives.nseindia.com/corporate/PHOENIXLTD_27042026202829_PML_investorpresentation_27042026.pdf#page=55',
 };
 
 export const globalSignals = {
@@ -211,15 +204,7 @@ export const globalSignals = {
       points: [{ label: 'FY 2022–23', value: 11654454 }, { label: 'FY 2023–24', value: 16075428 }],
       sources: [mumbaiAnnual2024],
     },
-    spending: {
-      title: 'Phoenix Marketcity Mumbai retail consumption',
-      unit: 'INR crore',
-      period: 'Financial years ending March 2023–2026, current prices',
-      scope: 'Phoenix Marketcity Mumbai, Kurla, tenant sales across the mall',
-      note: 'The mall owner’s investor presentation labels this proxy Mall Consumption. The figures cover the mall’s retail mix, including food. One crore is 10 million rupees.',
-      points: [{ label: 'FY 2022–23', value: 1026 }, { label: 'FY 2023–24', value: 1136 }, { label: 'FY 2024–25', value: 1215 }, { label: 'FY 2025–26', value: 1350 }],
-      sources: [mumbaiAnnual2024, mumbaiInvestor2026],
-    },
+    spending: kurlaHalfYears,
     competition: {
       title: 'Two snack and coffee deals in Kurla',
       unit: 'INR per combination',

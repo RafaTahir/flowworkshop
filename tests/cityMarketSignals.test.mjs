@@ -170,6 +170,17 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   }
 });
 
+test('Mumbai compares matching April–September sales and keeps the annual figures separate', () => {
+  const { spending } = marketSignals.mumbai;
+  assert.deepEqual(spending.points.map(p => [p.label, p.value]), [['2023', 540], ['2024', 590], ['2025', 619], ['2026', 747]]);
+  assert.equal(spending.insight.display, '+20.7%');
+  assert.match(spending.insight.label, /April to September 2026.*2025/);
+  assert.deepEqual(spending.sources.map(source => new URL(source.url).hash), ['#page=51', '#page=60']);
+  const brief = cityHubDownload('mumbai');
+  assert.match(brief, /1,026 crore in 2022–23.*1,136 crore in 2023–24.*1,215 crore in 2024–25.*1,350 crore in 2025–26/);
+  assert.ok(brief.includes('Financial years ending March 2023–2026'));
+});
+
 test('the first experiment in each local retail guide matches its field worksheet', () => {
   const { mumbai } = marketSignals;
   assert.deepEqual(mumbai.competition.points.map(p => p.value), [230, 280]);

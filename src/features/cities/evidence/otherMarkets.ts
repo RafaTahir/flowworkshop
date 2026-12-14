@@ -1,5 +1,6 @@
 import type { CityMarketEvidence, MarketFinding } from './types.ts'
 import { aucklandLunch } from '../marketSignals/aucklandLunch.ts'
+import { kurlaFullYears } from '../marketSignals/mumbaiRetail.ts'
 
 const finding = (title: string, detail: string, scope: string, period: string, ...sources: MarketFinding['sources']): MarketFinding =>
   ({ title, detail, scope, period, sources })
@@ -22,6 +23,7 @@ const aucklandHospo = {
 export const otherMarketEvidence = {
   mumbai: {
     demand: [
+      kurlaFullYears,
       finding('200 million journeys on western suburban Metro lines',
         'Maha Mumbai Metro logged 200 million passenger journeys on lines 2A and 7 over their first 39 months. Use this as a corridor-level footfall signal and count weekday passers-by at the specific sales or pickup point.',
         'Mumbai Metro lines 2A and 7, cumulative passenger journeys', 'Through 4 August 2025',

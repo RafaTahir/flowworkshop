@@ -56,7 +56,7 @@ const spending: Record<ReleasedCityId, Reading> = {
   lagos: { kind: 'ratio', numerator: '75th percentile', denominator: '25th percentile', label: '75th vs 25th percentile of monthly food spending' },
   nairobi: change('2022', '2021'),
   'cape-town': change('Mar 2026', 'Mar 2025', 'March 2026 vs March 2025 · Room rate'),
-  mumbai: change('FY 2025–26', 'FY 2024–25'),
+  mumbai: change('2026', '2025', 'April to September 2026 vs the same months in 2025'),
   dubai: change('2025', '2024', '2025 vs 2024 · Arrivals sales'),
   shanghai: change('2025', '2024'),
   seoul: change('Jan–Sep 2026', 'Jan–Sep 2025'),
