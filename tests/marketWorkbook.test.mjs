@@ -89,18 +89,59 @@ test('scorecard and budget result cues are native Excel rules tied to live outpu
   await workbook.xlsx.load(await buildMarketWorkbook('new-york', 'london'));
   const score = workbook.getWorksheet('Decision scorecard');
   const budget = workbook.getWorksheet('Pilot budget');
-  const rules = sheet => new Map(sheet.model.conditionalFormattings.map(({ ref, rules }) => [ref, rules[0]]));
+  const rules = sheet => new Map(sheet.model.conditionalFormattings.map(({ ref, rules }) => [ref, rules.find(rule => rule.priority === 2) ?? rules[0]]));
   const scoreRules = rules(score);
   const budgetRules = rules(budget);
-  assert.equal(scoreRules.get('B10').formulae[0], 'ABS(B10-1)>0.00001');
+  assert.match(scoreRules.get('B10').formulae[0], /ISNUMBER\(\$B\$10\),ROUND\(\$B\$10,6\)=1/);
   assert.match(scoreRules.get('C10:D10').formulae[0], /COUNT\(\$C\$10:\$D\$10\)<>2,FALSE,ROUND\(C10,2\)/);
   assert.equal(budgetRules.get('B10:C10').formulae[0], 'AND(ISNUMBER(B10),B10<0)');
-  assert.match(budgetRules.get('B11:C11').formulae[0], /B11="No positive margin".*B11>B6/);
+  assert.match(budgetRules.get('B11:C11').formulae[0], /B11="No positive margin".*B11>INDEX\(.*MATCH\("Trial units sold"/);
   for (const rule of [...scoreRules.values(), ...budgetRules.values()]) {
     assert.equal(rule.type, 'expression');
     assert.match(rule.style.fill.fgColor.argb, /^FF[\dA-F]{6}$/);
+    assert.equal(rule.style.fill.bgColor.argb, rule.style.fill.fgColor.argb);
   }
   assert.equal(score.getCell('C5').value, null);
+  assert.equal(score.getCell('B5').numFmt, '0.00##%');
   assert.equal(score.getCell('C5').dataValidation.type, 'whole');
   assert.match(budget.getCell('C11').value.formula, /ROUNDUP/);
+});
+
+test('pasted scores and weights have to pass the same limits as direct entry', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildMarketWorkbook('london', 'tokyo'));
+  const score = book.getWorksheet('Decision scorecard');
+  const total = score.getCell('B10').formula;
+  for (const fragment of ['COUNT(B5:B9)=5', 'MIN(B5:B9)>=0', 'MAX(B5:B9)<=1', 'SUM(B5:B9)']) {
+    assert.ok(total.includes(fragment));
+  }
+  for (const col of ['C','D']) {
+    const range = col + '5:' + col + '9';
+    const formula = score.getCell(col + '10').formula;
+    for (const fragment of ['ROUND($B$10,6)=1', 'Check weights', 'Check scores', 'COUNT(' + range + ')=5',
+      'MIN(' + range + ')>=1', 'MAX(' + range + ')<=5', 'MOD(' + range + ',1)=0', 'SUMPRODUCT(B5:B9,' + range + ')']) {
+      assert.ok(formula.includes(fragment), fragment);
+    }
+  }
+});
+
+test('pilot budgets follow sorted inputs, reject mismatched currencies and work before projected sales', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildMarketWorkbook('nairobi', 'tokyo'));
+  const sheet = book.getWorksheet('Pilot budget');
+  for (const col of ['B','C']) {
+    const profit = sheet.getCell(col + '10').formula;
+    const target = sheet.getCell(col + '11').formula;
+    for (const formula of [profit, target]) {
+      for (const row of [5,7,8,9]) {
+        const label = sheet.getCell('A' + row).text;
+        assert.ok(formula.includes('INDEX(' + col + '$5:' + col + '$9,MATCH("' + label + '",$A$5:$A$9,0))'), label);
+      }
+      assert.match(formula, /Check currency.*ISNUMBER.*>=0.*<=1000000000.*Check costs/);
+      assert.ok(formula.includes('INDEX(' + (col === 'B' ? 'C' : 'B') + '$5:'), 'cross-check currency column');
+      assert.ok(formula.length < 8192);
+    }
+    assert.match(profit, /Trial units sold.*Enter units.*MOD\(INDEX.*Check units/);
+    assert.doesNotMatch(target, /Trial units sold/);
+  }
 });

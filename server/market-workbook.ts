@@ -24,15 +24,55 @@ function resultRow(row: ExcelJS.Row, lastColumn: number) {
 }
 
 function markResult(page: Sheet, ref: string, formula: string, color: typeof leadingResult, priority: number) {
+  const shade = { argb: 'FF' + color.background };
   page.addConditionalFormatting({
     ref,
     rules: [{
       type: 'expression',
       priority,
       formulae: [formula],
-      style: { fill: fill(color.background), font: { bold: true, color: { argb: 'FF' + color.foreground } } },
+      style: { fill: { type: 'pattern', pattern: 'solid', fgColor: shade, bgColor: shade }, font: { bold: true, color: { argb: 'FF' + color.foreground } } },
     }],
   });
+}
+
+const budgetInputs = [
+  ['Currency', 'Use the same currency in both columns, such as USD.'],
+  ['Trial units sold', 'Expected number of paid orders. Use a whole number, including zero.'],
+  ['Price per unit', 'Expected receipts per order before costs.'],
+  ['Variable cost per unit', 'Include fulfillment and payment fees.'],
+  ['Fixed pilot costs', 'Include setup, local permissions and promotion. Use zero when none applies.'],
+] as const;
+const budgetMax = 1_000_000_000;
+
+// Look up the label after a sort. INDEX preserves the distinction between a blank and an entered zero.
+function budgetEntry(col: string, index: number) {
+  return `INDEX(${col}$5:${col}$9,MATCH("${budgetInputs[index][0]}",$A$5:$A$9,0))`;
+}
+
+function budgetResult(col: 'B' | 'C', contribution: boolean) {
+  const [currency, units, price, variable, fixed] = budgetInputs.map((_, index) => budgetEntry(col, index));
+  const other = budgetEntry(col === 'B' ? 'C' : 'B', 0);
+  const currencyOK = `AND(ISTEXT(${currency}),LEN(TRIM(${currency}))>0,OR(ISBLANK(${other}),TRIM(${currency})=TRIM(${other})))`;
+  const valid = (cell: string) => `ISNUMBER(${cell}),${cell}>=0,${cell}<=${budgetMax}`;
+  const margin = `(${price}-${variable})`;
+  const result = contribution
+    ? `IF(ISBLANK(${units}),"Enter units",IF(AND(${valid(units)},MOD(${units},1)=0),${units}*${margin}-${fixed},"Check units"))`
+    : `IF(${margin}<=0,"No positive margin",ROUNDUP(${fixed}/${margin},0))`;
+  const costsOK = [price, variable, fixed].map(valid).join(',');
+  return `IFERROR(IF(COUNTA(${col}$5:${col}$9)=0,"",IF(NOT(${currencyOK}),"Check currency",IF(AND(${costsOK}),${result},"Check costs"))),"Check inputs")`;
+}
+
+const validWeights = 'AND(COUNT(B5:B9)=5,MIN(B5:B9)>=0,MAX(B5:B9)<=1)';
+const totalOK = 'AND(ISNUMBER($B$10),ROUND($B$10,6)=1)';
+
+function weighted(col: 'C' | 'D') {
+  const scores = col + '5:' + col + '9';
+  const valid = `AND(COUNT(${scores})=5,MIN(${scores})>=1,MAX(${scores})<=5,SUMPRODUCT(--(MOD(${scores},1)=0))=5)`;
+  return {
+    formula: `IFERROR(IF(COUNTA(${scores})=0,"",IF(NOT(IFERROR(${totalOK},FALSE)),"Check weights",IF(${valid},SUMPRODUCT(B5:B9,${scores}),"Check scores"))),"Check scores")`,
+    result: '',
+  };
 }
 
 export async function buildMarketWorkbook(first: ReleasedCityId, second: ReleasedCityId): Promise<Buffer> {
@@ -52,44 +92,41 @@ export async function buildMarketWorkbook(first: ReleasedCityId, second: Release
   ] as const;
   for (const [criterion, weight, question] of criteria) {
     const row = line(score, [criterion, weight, null, null, question], [2, 3, 4]);
-    row.getCell(2).numFmt = '0.###%';
+    row.getCell(2).numFmt = '0.00##%';
     numeric(row.getCell(2), 'decimal', 0, 1);
     for (const n of [3, 4]) numeric(row.getCell(n), 'whole', 1, 5);
   }
-  const weighted = (col: string) => ({
-    formula: `IF(OR(COUNT(${col}5:${col}9)<>5,ABS(SUM(B5:B9)-1)>0.00001),"",SUMPRODUCT(B5:B9,${col}5:${col}9))`,
-    result: '',
-  });
-  const total = line(score, ['Weighted score / 5', { formula: 'SUM(B5:B9)', result: 1 }, weighted('C'), weighted('D'),
-    'Amber flags a weight total other than 100%. Blue marks the higher score when both are complete. Review the evidence before deciding.']);
+  const weightTotal = { formula: `IFERROR(IF(${validWeights},SUM(B5:B9),"Check"),"Check")`, result: 1 };
+  const total = line(score, ['Weighted score / 5', weightTotal, weighted('C'), weighted('D'),
+    'Use five whole scores from 1 to 5. Amber flags missing or invalid entries. Blue marks the higher score when both are complete.']);
   resultRow(total, 4);
   total.getCell(2).numFmt = '0.00##%';
   total.getCell(3).numFmt = total.getCell(4).numFmt = '0.00';
-  markResult(score, 'B10', 'ABS(B10-1)>0.00001', checkResult, 1);
+  markResult(score, 'B10', `NOT(IFERROR(${totalOK},FALSE))`, checkResult, 1);
+  markResult(score, 'C10:D10', 'LEFT(C10,5)="Check"', checkResult, 3);
   markResult(score, 'C10:D10', 'IF(COUNT($C$10:$D$10)<>2,FALSE,ROUND(C10,2)>ROUND(MIN($C$10:$D$10),2))', leadingResult, 2);
   line(score, ['Decision and rationale', null, null, null, null], [5]);
   line(score, ['Next owner and review date', null, null, null, null], [5]);
   addEvidence(book, ids, false);
-  const budget = sheet(book, 'Pilot budget', 'Use one currency for both cities and note it beside your inputs. Green cells are editable. Totals appear once every required input is filled.',
+  const budget = sheet(book, 'Pilot budget', 'Enter a currency, price and both costs in green to see break-even units. Add projected sales to see profit or loss. Use the same currency for both cities.',
     ['Input or result', a, b, 'Notes and assumptions'], [38, 26, 26, 68]);
-  for (const [label, note] of [
-    ['Currency', 'Use the same currency in both columns.'], ['Trial units sold', 'Expected number of paid orders.'],
-    ['Price per unit', 'Expected receipts per order before costs.'], ['Variable cost per unit', 'Include fulfillment and payment fees.'],
-    ['Fixed pilot costs', 'Include setup, local permissions and promotion. Use zero when none applies.'],
-  ]) {
+  for (const [label, note] of budgetInputs) {
     const row = line(budget, [label, null, null, note], [2, 3, 4]);
-    if (row.number > 5) for (const i of [2, 3]) numeric(row.getCell(i), row.number === 6 ? 'whole' : 'decimal', 0, 1000000000);
+    if (row.number > 5) for (const i of [2, 3]) numeric(row.getCell(i), row.number === 6 ? 'whole' : 'decimal', 0, budgetMax);
   }
-  for (const [label, formula, note] of [
-    ['Pilot contribution after costs', (c: string) => `IF(COUNT(${c}6:${c}9)=4,${c}6*(${c}7-${c}8)-${c}9,"")`, 'Projected receipts less variable and fixed costs. Red marks a projected loss.'],
-    ['Break-even units', (c: string) => `IF(COUNT(${c}7:${c}9)<>3,"",IF(${c}7<=${c}8,"No positive margin",ROUNDUP(${c}9/(${c}7-${c}8),0)))`, 'Amber flags a non-positive unit margin or required orders above projected sales.'],
+  for (const [label, contribution, note] of [
+    ['Pilot contribution after costs', true, 'Projected receipts less variable and fixed costs. Red marks a projected loss.'],
+    ['Break-even units', false, 'Amber flags a non-positive unit margin or required orders above projected sales.'],
   ] as const) {
-    const row = line(budget, [label, { formula: formula('B'), result: '' }, { formula: formula('C'), result: '' }, note]);
+    const value = (col: 'B' | 'C') => ({ formula: budgetResult(col, contribution), result: '' });
+    const row = line(budget, [label, value('B'), value('C'), note]);
     resultRow(row, 3);
-    row.getCell(2).numFmt = row.getCell(3).numFmt = row.number === 10 ? '#,##0.00;(#,##0.00);0.00' : '#,##0';
+    row.getCell(2).numFmt = row.getCell(3).numFmt = contribution ? '#,##0.00;(#,##0.00);0.00' : '#,##0';
   }
   markResult(budget, 'B10:C10', 'AND(ISNUMBER(B10),B10<0)', lossResult, 1);
-  markResult(budget, 'B11:C11', 'OR(B11="No positive margin",AND(ISNUMBER(B11),ISNUMBER(B6),B11>B6))', checkResult, 2);
+  const projected = budgetEntry('B', 1);
+  markResult(budget, 'B11:C11', `IFERROR(OR(B11="No positive margin",AND(ISNUMBER(B11),ISNUMBER(B10),B11>${projected})),FALSE)`, checkResult, 2);
+  markResult(budget, 'B10:C11', 'LEFT(B10,5)="Check"', checkResult, 3);
   const plan = sheet(book, '90-day pilot', 'Choose an owner and a measurable success threshold before the trial. Record observed results at the end of each phase.',
     ['City', 'By day', 'Milestone', 'Local action', 'Outcome to record', 'Owner', 'Target or result'], [20, 12, 34, 65, 52, 22, 35]);
   for (const id of ids) for (const phase of cityHubContent[id].phases) {
