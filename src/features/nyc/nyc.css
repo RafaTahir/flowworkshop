@@ -128,22 +128,20 @@ html.light .nyc-research {
 .nyc-directory-tiles a:hover strong { text-decoration: underline; }
 .nyc-directory-tiles a span { color: var(--nyc-muted); }
 .nyc-message { width: 100%; color: var(--nyc-muted); }
-.nyc-sector-summary, .nyc-pilot, .nyc-affiliation, .nyc-investing-intro {
+.nyc-sector-summary, .nyc-pilot, .nyc-affiliation {
   margin-bottom: 1rem;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--nyc-line);
   border-radius: .75rem;
   background: var(--nyc-card);
 }
-.nyc-sector-summary, .nyc-investing-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.nyc-sector-summary > div, .nyc-investing-intro > div { flex: 1 1 24rem; min-width: 0; }
+.nyc-sector-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.nyc-sector-summary > div { flex: 1 1 24rem; min-width: 0; }
 .nyc-sector-summary h2[tabindex] { scroll-margin-block-start: 5rem; }
-.nyc-investing-intro { border-color: var(--nyc-accent); background: color-mix(in srgb, var(--nyc-accent) 7%, var(--nyc-card)); }
-.nyc-investing-intro h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); }
 .nyc-plan-choices summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--nyc-accent); font-weight: 650; scroll-margin-block-start: 5rem; }
 .nyc-plan-choices ul { display: flex; flex-wrap: wrap; gap: .45rem; list-style: none; margin: .25rem 0; padding: 0; }
 .nyc-sector-summary h2, .nyc-borough-profile h2 { margin-top: .35rem; }
-.nyc-sector-summary p, .nyc-pilot p, .nyc-investing-intro p { max-width: 65ch; margin-top: .55rem; color: var(--nyc-muted); }
+.nyc-sector-summary p, .nyc-pilot p { max-width: 65ch; margin-top: .55rem; color: var(--nyc-muted); }
 .nyc-meta { color: var(--nyc-accent); font-size: .8rem; font-weight: 650; }
 
 .nyc-evidence, .nyc-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
@@ -246,7 +244,7 @@ html.light .nyc-research {
 }
 .nyc-map-label { min-width: 44px; padding: .25rem .4rem; border-radius: .35rem; color: var(--nyc-text); font-size: .8rem; font-weight: 700; line-height: 1.05; background: color-mix(in srgb, var(--nyc-card) 88%, transparent); }
 .nyc-map-label small { color: var(--nyc-text); font-size: .75rem; }
-.nyc-map-label[aria-pressed="true"], .nyc-map-label:hover { text-decoration: underline; text-underline-offset: .2em; }
+.nyc-map-label:hover { box-shadow: 0 0 0 2px var(--nyc-accent); }
 .nyc-map-marker { position: absolute; --marker-shift: 0px; }
 .nyc-map-point { z-index: 1; left: var(--marker-shift); top: 0; width: 44px; border-radius: 50%; color: var(--nyc-accent); }
 .nyc-map-point:focus-visible { outline-offset: -2px; }
@@ -308,7 +306,7 @@ html.light .nyc-research {
   .nyc-research { padding: 1rem .75rem 3rem; }
   .nyc-nav { margin-bottom: 1.25rem; }
   .nyc-nav :is(a, button) { padding-inline: .5rem; }
-  .nyc-sector-summary, .nyc-note, .nyc-atlas-map, .nyc-borough-profile, .nyc-affiliation, .nyc-pilot, .nyc-investing-intro { padding: 1rem; }
+  .nyc-sector-summary, .nyc-note, .nyc-atlas-map, .nyc-borough-profile, .nyc-affiliation, .nyc-pilot { padding: 1rem; }
   .nyc-map-tools .nyc-button { flex: 1 1 8rem; }
   .nyc-map-label { font-size: .72rem; }
   .nyc-map-point { min-height: 40px; width: 40px; }
@@ -405,6 +403,9 @@ html.light .nyc-research {
 .nyc-report-options .nyc-button { margin-top: .75rem; }
 @media (min-width: 881px) {
   .nyc-atlas-layout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .nyc-atlas-comparison td:has(.nyc-bar) { position: relative; }
+  .nyc-atlas-comparison .nyc-bar { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: calc(100% - 9rem); }
+  .nyc-atlas-comparison .nyc-school-table .nyc-bar { width: calc(100% - 5rem); }
 }
 @media (max-width: 880px) {
   .nyc-jump-profile { display: inline-flex; }

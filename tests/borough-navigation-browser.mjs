@@ -51,7 +51,11 @@ try {
       await visibleFocus(page.locator('.nyc-atlas-comparison h3').first());
       assert.equal(await table.getByRole('row').count(), 6);
       assert.ok(await table.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
-        [...node.querySelectorAll('td,th')].every(cell => cell.scrollWidth <= cell.clientWidth + 1)), 'All columns must fit at ' + width + 'px for ' + layer);
+        [...node.querySelectorAll('td,th')].every(cell => {
+          // Stacked rows show the column name on each cell and visually hide the table header.
+          if (cell.closest('thead')?.clientWidth === 1) return true;
+          return cell.scrollWidth <= cell.clientWidth + 1;
+        })), 'All visible columns must fit at ' + width + 'px for ' + layer);
       await jump('Files for your selection');
       await visibleFocus(files.getByRole('heading', { name: 'Files for your selection' }));
       assert.equal(await files.getByRole('link').count(), 3);
