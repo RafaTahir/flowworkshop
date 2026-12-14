@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Download, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
-import { cityReportPdfFilename, cityReportPdfPath, cityReportSections, type CityReportSection } from './cityReportSections';
-import { marketSignals } from './marketSignals';
+import { cityDataSections, cityReportPdfFilename, cityReportPdfPath, cityReportSections, type CityReportSection } from './cityReportSections';
 
 const allSections = cityReportSections.map(section => section.id);
 
@@ -25,8 +24,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const [retryPdf, setRetryPdf] = useState<string | null>(null);
   const [pdfFailed, setPdfFailed] = useState(false);
   const full = selected.length === allSections.length;
-  const hasData = selected.some(section => section === 'demand' || section === 'spending' ||
-    (section === 'competition' && Boolean(marketSignals[cityId].competition)));
+  const dataLabels = cityReportSections.filter(section =>
+    cityDataSections.includes(section.id) && selected.includes(section.id)).map(section => section.label);
+  const hasData = dataLabels.length > 0;
   const pdfFilename = cityReportPdfFilename(cityId);
   const customFilename = pdfFilename.replace(/\.pdf$/, '-selected.pdf');
 
@@ -64,7 +64,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     setNotice(format === 'pdf' ? 'Preparing your PDF…' : 'Preparing your spreadsheet…');
     setPdfFailed(false);
     try {
-      if (format === 'xlsx') {
+      if (format === 'xlsx' && dataLabels.length === cityDataSections.length) {
+        requestDownload('/cities/' + cityId + '/data.xlsx', 'flow-' + cityId + '-market-data.xlsx');
+      } else if (format === 'xlsx') {
         const { downloadCityDataWorkbook } = await import('./cityDataWorkbook');
         if (current !== version.current) return;
         await downloadCityDataWorkbook(cityId, selected);
@@ -105,6 +107,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <button className="city-report-close" type="button" aria-label="Close download options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
         </div>
         <p className="city-report-intro">Include the sections you need from the {cityName} guide. Each comes with its sources.</p>
+        {cityId === 'new-york' && <a className="city-report-specialty" href="/nyc/investing#fi-costs">Compare Shariah investing fees in Excel</a>}
         <div className="city-report-selection">
           <span aria-live="polite">{selected.length} of {allSections.length} selected</span>
           <button type="button" disabled={full} onClick={() => changeSelection(allSections)}>Select all</button>
@@ -119,9 +122,13 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <button className="city-report-save" type="button" disabled={!selected.length} aria-disabled={!selected.length || Boolean(working)} onClick={() => void download('pdf')}>
             <Download size={17} aria-hidden="true"/> Download PDF
           </button>
-          <button className="city-report-sheet" type="button" disabled={!hasData} aria-disabled={!hasData || Boolean(working)} onClick={() => void download('xlsx')}>Download Excel</button>
+          <button className="city-report-sheet" type="button" disabled={!hasData} aria-disabled={!hasData || Boolean(working)} onClick={() => void download('xlsx')}>
+            <FileSpreadsheet size={17} aria-hidden="true" /> Download Excel
+          </button>
         </div>
-        <p className="city-report-help">Excel includes the figures and sources for your selected data sections.</p>
+        <p className="city-report-help">{hasData
+          ? 'Excel includes ' + [...dataLabels, 'Sources'].join(', ') + '.'
+          : 'For Excel, choose Demand, Spending, Competition or City atlas.'}</p>
         <div className="city-report-feedback" role="status">
           {notice || (!selected.length && 'Choose a section to download.')}
           {retryPdf && <a href={retryPdf} download={customFilename}>Save selected PDF again</a>}

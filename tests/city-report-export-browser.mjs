@@ -67,6 +67,13 @@ try {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(data);
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Spending', 'Sources']);
+  await dialog.getByRole('button', { name: 'Clear', exact: true }).tap();
+  await tiles.getByRole('button', { name: 'City atlas' }).tap();
+  const atlas = new ExcelJS.Workbook();
+  await atlas.xlsx.load(await fileFrom(page, () => xlsx.tap(), 'flow-sydney-market-data.xlsx'));
+  assert.deepEqual(atlas.worksheets.map(sheet => sheet.name), ['Population', 'Density', 'Climate', 'Sources']);
+  assert.equal(atlas.getWorksheet('Population').getCell('C10').value, 'Estimate');
+  assert.equal(atlas.getWorksheet('Population').getCell('C11').value, 'Projection');
   await dialog.getByRole('button', { name: 'Select all' }).tap();
   assert.equal(await directSave.count(), 0);
   assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
@@ -82,6 +89,8 @@ try {
   await trigger.focus();
   await keyboard.keyboard.press('Enter');
   const keyboardDialog = keyboard.getByRole('dialog');
+  const fees = keyboardDialog.getByRole('link', { name: 'Compare Shariah investing fees in Excel' });
+  assert.equal(await fees.getAttribute('href'), '/nyc/investing#fi-costs');
   for (let index = 0; index < 14; index++) {
     await keyboard.keyboard.press('Tab');
     // Chromium may transiently cycle focus to its own chrome between the last and first controls.

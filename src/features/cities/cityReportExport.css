@@ -11,6 +11,7 @@
 }
 .city-report-dialog:not([open]) { display: none; }
 .city-report-dialog::backdrop { background: #0c201ac4; }
+.city-report-specialty { color: var(--city-link); font-size: .92rem; font-weight: 600; text-underline-offset: .2em; }
 .city-report-panel { display: grid; gap: 12px; padding: clamp(16px, 4vw, 28px); }
 .city-report-heading, .city-report-selection, .city-report-downloads { display: flex; align-items: center; gap: 8px; }
 .city-report-heading { justify-content: space-between; }
@@ -28,12 +29,13 @@
 .city-report-tiles button[aria-pressed="true"] { background: #e6efe6; border-color: var(--city-link); }
 .city-report-check { display: grid; place-items: center; flex: 0 0 16px; height: 16px; border: 1px solid #62746a; border-radius: 3px; }
 .city-report-tiles button[aria-pressed="true"] .city-report-check { border-color: var(--city-link); background: var(--city-link); color: white; }
-.city-report-downloads { flex-wrap: wrap; gap: 3px 12px; padding-top: 8px; border-top: 1px solid var(--city-line); }
+.city-report-downloads { flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--city-line); }
+.city-report-dialog .city-report-downloads button { flex: 1 1 170px; }
+.city-report-dialog .city-report-sheet { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; color: var(--city-link); background: var(--city-surface); text-decoration: none; border: 1px solid var(--city-link); border-radius: 6px; }
 .city-report-dialog .city-report-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 0; border-radius: 6px; padding: 8px 12px; background: var(--city-link); color: white; font-weight: 650; }
 .city-report-feedback:empty { display: none; }
 .city-report-feedback a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: .4em; }
 @media (max-width: 370px) {
   .city-report-tiles button { padding-inline: 7px; font-size: .9rem; }
-  .city-report-downloads { align-items: flex-start; flex-direction: column; }
 }
 @media print { .city-report-tools, .city-report-dialog { display: none !important; } }

@@ -32,10 +32,10 @@ function CityFindings({ city }: { city: ComparisonCity }) {
         <p className="small">{rival.channel} · {rival.scope}</p>
       </li>)}</ul>}
     {finding && <div className="comparison-finding">
-      {rivals && <p className="eyebrow">Also in the city guide</p>}
+      {series && <p className="eyebrow">{rivals ? 'Also in the city guide' : 'Local figures · ' + finding.scope}</p>}
       <h4>{finding.title}</h4>
       <p>{finding.detail}</p>
-      <p className="small">{finding.scope} · {finding.period}</p>
+      <p className="small">{series && !rivals ? finding.period : finding.scope + ' · ' + finding.period}</p>
     </div>}
     {pilot && <div className="comparison-pilot">
       <h4>What to test</h4><p>{pilot.hypothesis}</p>

@@ -31,6 +31,7 @@ export function buildComparisonPdf(comparison: ResearchComparison): Uint8Array {
       ]), [0.24, 0.46, 0.30]);
     }
     if (finding) {
+      if (rivals) pdf.caption('Additional example from the wider city guide');
       pdf.heading(finding.title);
       pdf.paragraph(finding.detail);
       pdf.caption(finding.scope + ' · ' + finding.period);

@@ -127,7 +127,7 @@ export default function Pricing() {
   const selectPair = useCallback((next: Pair) => {
     const url = new URL(marketWorkbookPricingPath(next), location.origin);
     const selectedTopic = new URLSearchParams(location.search).get('topic');
-    if (comparisonTopics.some(item => item.key === selectedTopic)) url.searchParams.set('topic', selectedTopic!);
+    if (selectedTopic && comparisonTopics.some(item => item.key === selectedTopic)) url.searchParams.set('topic', selectedTopic);
     history.replaceState(null, '', url);
     setPair(next);
     setParams(url.searchParams);

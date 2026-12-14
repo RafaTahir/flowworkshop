@@ -72,10 +72,15 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
     });
   }
 
-  if (cities.some(city => city.finding)) {
+  if (topic === 'competitors' || topic === 'demographics' || topic === 'regulations') {
     sheets.push({
       name: topic === 'regulations' ? 'Regulations' : 'Local context',
       title: topic === 'regulations' ? 'Local requirements' : 'Local context',
+      description: {
+        competitors: 'These examples come from the wider city guides. See Offers for competitors in the featured markets.',
+        demographics: 'The local figures below can cover a different area from the UN urban centre used on the Population sheet.',
+        regulations: note,
+      }[topic],
       columns: ['City', 'Finding', 'Details', 'Coverage', 'Period', 'Your notes'],
       widths: [20, 32, 52, 25, 21, 24],
       editableColumns: [5],
@@ -87,6 +92,7 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
 
   sheets.push({
     name: 'Sources',
+    description: 'Open a source to check its coverage, dates and definitions.',
     columns: ['City', 'Original source', 'Your notes'],
     widths: [23, 82, 36],
     editableColumns: [2],
@@ -95,7 +101,7 @@ export function comparisonWorkbook({ topic, cities, label, note }: ResearchCompa
   });
   return {
     title: cities.map(city => city.name).join(' and ') + ' · ' + label,
-    subtitle: topic === 'demographics' ? 'Both cities use the same population scale and the UN definition of an urban centre.' : note,
+    subtitle: note,
     sheets,
   };
 }
