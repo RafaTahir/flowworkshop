@@ -216,7 +216,7 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
         title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
         subtitle: 'U.S. services and local market evidence',
         lines: text,
-        ...investingCostVisuals(filter ?? 'all', balance),
+        ...investingCostVisuals(filter ?? 'all', balance, !filter),
       });
       setResult({});
     }

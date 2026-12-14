@@ -1026,8 +1026,8 @@ export function nycResearchHtml(): Plugin {
     const [title, ...body] = source.trim().split(/\r?\n/);
     return textReportPdf({
       title, subtitle: 'New York City market research', lines: body,
-      ...(path === investingPdfPath && investingCostVisuals('all', defaultAnnualBalance)),
       headings: [/^(?=.*[A-Z])[A-Z0-9 &(),/–-]{3,76}$/],
+      ...(path === investingPdfPath && investingCostVisuals('all', defaultAnnualBalance, true)),
     });
   }
   return {

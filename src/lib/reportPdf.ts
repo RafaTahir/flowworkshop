@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
+export type ReportChapter = { title: string; label: string };
 type ChartPoint = { label: string; value: number };
 type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; insight?: { display: string; label: string } };
 type Ink = readonly [number, number, number];
@@ -51,6 +52,39 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
 
   let y = paper.top;
   let activeSection = subtitle;
+  let index: { top: number; entries: readonly ReportChapter[] } | undefined;
+  const targets = new Map<string, { pageNumber: number; top: number }>();
+
+  function contents(entries: readonly ReportChapter[]) {
+    if (entries.length < 2) return;
+    const height = 11 + Math.ceil(entries.length / 2) * 10.5;
+    requireSpace(height + 36);
+    index = { top: y, entries };
+    y += height;
+  }
+
+  function drawContents() {
+    if (!index) return;
+    const { entries, top } = index;
+    doc.setPage(1);
+    font(9, ink.darkTeal, true);
+    doc.text('CONTENTS', paper.left, top);
+    const width = (paper.bodyWidth - 4) / 2;
+    entries.forEach(({ title, label }, position) => {
+      const destination = targets.get(title);
+      if (!destination) throw new Error('Missing report section ' + title);
+      const x = paper.left + position % 2 * (width + 4);
+      const row = top + 3 + Math.floor(position / 2) * 10.5;
+      fill(ink.cream, x, row, width, 9);
+      fill(ink.teal, x, row, .8, 9);
+      font(9.5, ink.darkTeal, true);
+      doc.text(label, x + 3, row + 5.9);
+      font(9, ink.slate);
+      doc.text(String(destination.pageNumber), x + width - 3, row + 5.9, { align: 'right' });
+      doc.link(x, row, width, 9, { ...destination });
+      doc.outline.add(null, label, { pageNumber: destination.pageNumber });
+    });
+  }
 
   function font(size: number, color: Ink, bold = false) {
     doc.setFont('Flow PDF Sans', bold ? 'bold' : 'normal');
@@ -104,7 +138,9 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   function paragraph(text: string) {
     const set = () => font(10.5, ink.navy);
     set();
-    writeLines(wrapped(text, paper.bodyWidth), 5.35, set, 2.5);
+    const lines = wrapped(text, paper.bodyWidth);
+    if (index && lines.length <= 5) requireSpace(lines.length * 5.35);
+    writeLines(lines, 5.35, set, 2.5);
   }
 
   function caption(text: string) {
@@ -148,8 +184,10 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   function section(heading: string, description?: string, keepWith = 0) {
-    activeSection = heading;
+    const chapter = index?.entries.find(entry => entry.title === heading);
+    activeSection = chapter?.label ?? heading;
     requireSpace(25 + keepWith);
+    if (chapter) targets.set(heading, { pageNumber: doc.getNumberOfPages(), top: Math.max(0, y - 5) });
     y += 4;
     rule(paper.left, y - 2, paper.right, y - 2);
     fill(ink.teal, paper.left, y - 2.5, 14, 0.9);
@@ -317,16 +355,23 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
 
   function finish() {
     const total = doc.getNumberOfPages();
+    drawContents();
     for (let page = 1; page <= total; page++) {
       doc.setPage(page);
       rule(paper.left, 281, paper.right, 281);
       font(8, ink.slate);
       doc.text(title, paper.left, 287);
+      if (index && page > 1) {
+        font(9, ink.darkTeal, true);
+        doc.text('Contents', paper.right - 22, 287, { align: 'right' });
+        doc.link(paper.right - 45, 282, 25, 8, { pageNumber: 1, top: 0 });
+        font(8, ink.slate);
+      }
       doc.text(String(page) + ' / ' + String(total), paper.right, 287, { align: 'right' });
     }
     return new Uint8Array(doc.output('arraybuffer'));
   }
 
   headers();
-  return { section, heading, paragraph, caption, links, table, barChart, lineChart, finish };
+  return { contents, section, heading, paragraph, caption, links, table, barChart, lineChart, finish };
 }

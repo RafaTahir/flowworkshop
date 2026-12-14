@@ -1,7 +1,7 @@
 import type { TextReport } from '../../lib/textReportPdf.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
-import { annualComparisonFor } from './investingResearchData.ts';
+import { annualComparisonFor, annualFeeHeading, investingChecks, investingEvidence, investingProductsFor } from './investingResearchData.ts';
 
 function feeBasis(row: AnnualCostRow) {
   if (row.proposed) return 'Screening price test';
@@ -24,7 +24,8 @@ function feePoints(row: AnnualCostRow) {
   ];
 }
 
-export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBalance): Pick<TextReport, 'table' | 'chart'> {
+export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBalance, fullResearch = false):
+  Pick<TextReport, 'table' | 'chart' | 'contents' | 'compactHeader' | 'headings'> {
   const rows = annualComparisonFor(filter, balance);
   const table = {
     title: 'One year with a $' + balance.toLocaleString('en-US') + ' balance',
@@ -33,10 +34,28 @@ export function investingCostVisuals(filter: InvestingFilter, balance: AnnualBal
     rows: rows.map(row => [row.name, row.amount, annualFeeShare(row, balance), feeBasis(row)]),
   };
 
-  // The complete guide fits every service on one page. Plot comparable options within a service.
-  if (filter === 'all') return { table };
+  const contents = [
+    { title: table.title, label: 'Cost summary' },
+    { title: 'Compare US products — ' + investingFilters[filter], label: 'Products and sources' },
+    { title: annualFeeHeading(balance), label: 'Fee calculations' },
+  ];
+  const headings = [
+    ...investingProductsFor(filter).map(product => product.name + ' · ' + investingFilters[product.kind]),
+    ...rows.map(row => row.name + ' · ' + row.amount),
+  ];
+  if (fullResearch) {
+    contents.push(
+      { title: 'What the evidence says about NYC demand', label: 'NYC demand' },
+      { title: 'What to check before launch', label: 'Launch checks' },
+      { title: 'Preview the proposed $5 screening plan', label: '$5 screening plan' },
+    );
+    headings.push(...investingEvidence.flatMap(group => [group.title, ...group.findings.map(finding => finding.title)]),
+      ...investingChecks.map(check => check.title));
+  }
+  const layout = { table, contents, headings, compactHeader: true };
+  if (filter === 'all') return layout;
   return {
-    table,
+    ...layout,
     chart: {
       title: 'Cost by option',
       unit: 'USD per year at a constant balance',
