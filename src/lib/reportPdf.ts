@@ -61,6 +61,8 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     font(8.5, ink.darkTeal, true);
     const inline = layout === 'row' && entries.length >= 3 && entries.length <= 5 &&
       entries.every(({ label }) => doc.getTextWidth(label) <= rowWidth - 10);
+    // A single row has no contents heading. Give the worksheet the extra space.
+    if (inline && compactHeader && !description) y -= 4;
     const height = inline ? 14 : 11 + Math.ceil(entries.length / 2) * 10.5;
     requireSpace(height + 36);
     index = { top: y, entries, columns: inline ? entries.length : 2 };

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { releasedCities } from '../src/data/cityReleases.ts';
 import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
+import { pilotSources } from '../src/features/cities/marketSignals/index.ts';
 import { cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { annualBalances, investingFilters } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
@@ -24,7 +26,20 @@ function checkNavigation(bytes, expected) {
     assert.ok(Number(top) > 60 && Number(top) < 842);
   }
   for (const page of pages.slice(1)) assert.deepEqual(destinations(page).map(item => item[1]), [pages[0][1]]);
+  return { page: pages[0][1], contents: pages[0][2], firstTarget: links[0][1] };
 }
+
+test('an opportunity-first guide keeps the worksheet and all its source links on page one', async () => {
+  for (const { id } of releasedCities) {
+    const bytes = await buildCityReportPdf(id, ['opportunity', 'atlas', 'evidence', 'plan']);
+    const first = checkNavigation(bytes, ['Opportunity', 'City atlas', 'Local evidence', '90-day plan']);
+    assert.equal(first.firstTarget, first.page, id);
+    for (const { url } of pilotSources(id)) {
+      const escaped = url.replace(/[()]/g, match => '\\' + match);
+      assert.ok(first.contents.includes('/URI (' + escaped + ')'), id + ' · ' + url);
+    }
+  }
+});
 
 test('guide contents include only chosen sections, in order, and preserve short exports', async () => {
   checkNavigation(await buildCityReportPdf('new-york'), cityReportSections.map(row => row.label));
