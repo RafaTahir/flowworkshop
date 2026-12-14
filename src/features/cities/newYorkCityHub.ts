@@ -78,7 +78,7 @@ export const newYorkCityHub: CityHubContent = {
         sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }],
       },
       cost: {
-        title: 'Subscription price benchmarks', reading: 'Twelve $5 payments would cost $60, above both advertised Penny Pro annual prices. ' + pennyPriceNote + ' Zoya lists $14.99 monthly or $119.99 yearly. Musaffa lists $20 monthly or $200 prepaid for one year.',
+        title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') + ' Zoya lists US$14.99 monthly or US$119.99 yearly. Musaffa lists US$20 monthly or US$200 prepaid for one year.',
         scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 6–14, 2026',
         limit: 'Compare features and billing periods. Budget for data, licensing, support and any brokerage partner separately.',
         sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' }],

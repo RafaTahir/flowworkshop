@@ -67,6 +67,8 @@ test('NYC lists all 20 official sector routes and keeps different measures separ
   assert.match(finance.demand.scope, /New York State.*500 adults/);
   assert.match(finance.demand.reading, /38%/);
   assert.match(finance.cost.reading, /US\$14\.99.*US\$20/);
+  assert.match(finance.cost.reading, /US\$60.*US\$4\.99\/month.*US\$19\.99\/year.*US\$6\.99\/month.*US\$29\.99\/year/);
+  assert.ok(finance.cost.sources.some(({ url }) => url === 'https://www.getpenny.org/'));
   assert.ok(finance.rules.sources.some(({ url }) => url === 'https://ag.ny.gov/investment-advisers-faq'));
   for (const [area, code, dollars, places] of [
     [retail, '4451', '1,226,459,541', '29,648'],
