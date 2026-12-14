@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, BookOpen, Bookmark, Check, Coffee, Globe2, Landmark, Laptop, MapPin, MessagesSquare, ShoppingBag } from 'lucide-react';
 import { cityHubPath, releasedCities, type ReleasedCityId } from '../data/cityReleases';
-import { businessLabel, cityBusinesses, type Business } from '../features/cities/businessCatalog';
+import { businessLabel, type Business } from '../features/cities/businessCatalog';
+import { sectorCities as available } from '../features/cities/sectorSelection';
 import { businessAnchor } from '../features/cities/cityReportSections';
 import { financeShortcuts } from '../lib/globeFinance';
 
@@ -9,9 +10,7 @@ const choices = [
   { id: undefined, icon: Globe2 }, { id: 'retail', icon: ShoppingBag }, { id: 'food-service', icon: Coffee },
   { id: 'digital-services', icon: Laptop }, { id: 'finance', icon: Landmark },
 ] as const;
-const all = releasedCities;
-const available = (sector?: Business) => sector ? all.filter(city => cityBusinesses(city.id).includes(sector)) : all;
-const regions = [...new Set(all.map(city => city.region))];
+const regions = [...new Set(releasedCities.map(city => city.region))];
 const icons = { research: BookOpen, atlas: MapPin, prices: BarChart3, pilot: MessagesSquare };
 
 export function NewYorkFinanceLinks() {

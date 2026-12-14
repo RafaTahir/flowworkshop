@@ -1,0 +1,82 @@
+.gl-sector-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  margin: 8px 3px 0; padding-top: 8px; border-top: 1px solid var(--gl-line);
+}
+.gl-sector-save {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--gl-accent); color: var(--gl-ink); min-height: 44px; border: 0; border-radius: 10px;
+  cursor: pointer; font: 650 .89rem/1.25 Inter, system-ui, sans-serif;
+}
+.gl-sector-save:hover { background: #edf8c9; }
+.gl-city-list .sector-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(590px, calc(100% - 20px)); max-width: none;
+  max-height: calc(100svh - 20px); border: 1px solid #708574; padding: 0; overflow: hidden;
+  border-radius: 20px; background: #fffdf7; color: var(--gl-ink); color-scheme: light;
+  box-shadow: 0 24px 100px #0009; font: 400 .95rem/1.45 Inter, system-ui, sans-serif;
+}
+.sector-dialog::backdrop { background: #03100dba; backdrop-filter: blur(6px); }
+.sector-sheet { display: flex; flex-direction: column; max-height: calc(100svh - 24px); }
+.sector-sheet header, .sector-sheet footer {
+  flex: none; background: var(--gl-panel); color: var(--gl-text); padding: 16px 21px;
+}
+.sector-sheet header { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.sector-sheet header span { font-size: .75rem; font-weight: 600; color: var(--gl-accent); letter-spacing: .08em; text-transform: uppercase; }
+.sector-sheet header h2 {
+  color: #fffdf7; margin: 2px 0 0; text-transform: none; letter-spacing: -.035em;
+  font: 400 clamp(1.65rem, 5.8vw, 2.15rem)/1.14 Georgia, serif;
+}
+.sector-sheet button { font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 9px; cursor: pointer; }
+.sector-sheet button:disabled { opacity: .58; cursor: default; }
+.sector-sheet header button { width: 44px; flex: none; border: 1px solid var(--gl-line); background: #203931; color: white; }
+.sector-body {
+  overflow-y: auto; overscroll-behavior: contain; padding: 15px 21px 19px; scroll-padding: 10px;
+  scrollbar-color: #768a7f transparent;
+}
+.sector-body :focus-visible { outline-color: #1a704f; outline-offset: 1px; }
+.sector-dialog .sector-sheet .sector-body :is(p, .flow-voice > span) {
+  margin: 0; color: #33493e; font-size: .91rem; line-height: 1.4;
+}
+.sector-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 12px 0 4px; }
+.sector-tools button, .sector-cities button {
+  padding: 6px 10px; font: 590 .9rem/1.25 Inter, system-ui, sans-serif; color: #20392c;
+  border: 1px solid #b5bcb1; background: transparent;
+}
+.sector-tools .flow-voice { margin-left: auto; }
+.sector-tools .flow-voice button { background: #e1ecda; border-color: #94b29b; }
+.sector-tools .flow-voice textarea { font-size: 1rem; width: 100%; min-width: 0; }
+.sector-body .sector-region {
+  width: 100%; justify-content: flex-start; border: 0; background: transparent; color: var(--gl-ink);
+  padding: 5px 1px; font-weight: 650;
+}
+.sector-region span { font-variant-numeric: tabular-nums; font-size: .83rem; color: #436256; }
+.sector-region u { margin-left: auto; color: #1b593d; font-weight: 550; text-underline-offset: 3px; font-size: .83rem; }
+.sector-cities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
+.sector-cities button { justify-content: flex-start; min-height: 49px; text-align: left; overflow-wrap: anywhere; }
+.sector-cities button span { display: grid; place-items: center; flex: none; width: 17px; height: 17px; border: 1px solid #859589; border-radius: 5px; }
+.sector-cities [aria-pressed=true] { background: #e8efe4; border-color: #91ac97; }
+.sector-cities [aria-pressed=true] span { color: white; background: #205a3e; border-color: #205a3e; }
+.sector-body button:hover:not(:disabled) { background: #d8e8d4; }
+.sector-sheet footer { font-size: .88rem; }
+.sector-files { display: grid; grid-template-columns: .88fr 1fr 1.2fr; gap: 7px; margin-top: 9px; }
+.sector-files button { border: 1px solid #677f73; background: #1d382e; color: white; font-weight: 620; }
+.sector-files button:last-child { color: var(--gl-ink); background: var(--gl-accent); border-color: var(--gl-accent); }
+.sector-files button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.sector-sheet footer p { margin: 8px 0 0; color: #fffdf7; }
+.sector-sheet footer a { color: var(--gl-accent); display: inline-block; padding-inline: 5px; }
+@media (max-width: 500px) {
+  .sector-sheet header, .sector-sheet footer, .sector-body { padding: 12px; }
+  .sector-cities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sector-cities button, .sector-tools button { padding-inline: 7px; font-size: .84rem; }
+  .sector-files { gap: 4px; }
+  .sector-files button { padding: 6px 3px; font-size: .84rem; }
+}
+@media (max-width: 360px) {
+  .sector-files button { flex-direction: column; gap: 4px; }
+}
+@media (max-height: 510px) {
+  .sector-sheet header, .sector-sheet footer { padding: 6px 12px; }
+  .sector-sheet header span { display: none; }
+  .sector-sheet header h2 { font-size: 1.35rem; }
+  .sector-files { margin-top: 3px; }
+  .sector-sheet footer p { margin-top: 3px; }
+}

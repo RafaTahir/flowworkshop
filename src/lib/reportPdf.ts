@@ -59,6 +59,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   let activeSection = subtitle;
   let index: { top: number; entries: readonly ReportChapter[]; columns: number } | undefined;
   const targets = new Map<string, { pageNumber: number; top: number }>();
+  const businessLinks = new Map<number, SourceLink>();
 
   function contents(entries: readonly ReportChapter[], layout: 'list' | 'row' = 'list') {
     if (entries.length < 2) return;
@@ -517,7 +518,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     if (projectionFrom !== undefined) caption('The solid line shows estimates. The dashed line shows projections.');
   }
 
-  function finish(footerLink?: SourceLink) {
+  function finish(defaultLink?: SourceLink) {
     const total = doc.getNumberOfPages();
     drawContents();
     for (let page = 1; page <= total; page++) {
@@ -525,6 +526,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
       rule(paper.left, 281, paper.right, 281);
       font(8, ink.slate);
       doc.text(title, paper.left, 287);
+      const footerLink = businessLinks.get(page) ?? defaultLink;
       if (footerLink) {
         const center = paper.width / 2;
         font(9, ink.darkTeal, true);
@@ -545,8 +547,16 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     return new Uint8Array(doc.output('arraybuffer'));
   }
 
-  function businessPage(brief: BusinessBrief, position: number, count: number, start = beginPage) {
-    const rendered = writeBusinessPage({ doc, ink, paper, fill, font, wrapped, beginPage: start }, brief, position, count);
+  function businessPage(brief: BusinessBrief, position: number, count: number, start: (() => void) | SourceLink = beginPage) {
+    // Register the city only once the full brief has measured successfully.
+    const open = typeof start === 'function' ? start : () => {
+      activeSection = index?.entries.find(entry => entry.title === start.title)?.label ?? start.title;
+      beginPage();
+      const pageNumber = doc.getNumberOfPages();
+      targets.set(start.title, { pageNumber, top: 0 });
+      businessLinks.set(pageNumber, { title: 'Open this opportunity', url: start.url });
+    };
+    const rendered = writeBusinessPage({ doc, ink, paper, fill, font, wrapped, beginPage: open }, brief, position, count);
     if (rendered) y = paper.bottom;
     return rendered;
   }

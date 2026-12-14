@@ -19,6 +19,7 @@ import '../features/voice/answers.css';
 import './GlobeLanding.css';
 
 const GlobeScene = lazy(() => import('./GlobeScene'));
+const SectorDownloads = lazy(() => import('./SectorDownloads'));
 const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
 const cityIds = releasedCities.map(city => city.id);
 const regions = [...new Set(releasedCities.map(city => city.region))];
@@ -279,7 +280,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           setDirectory(event.currentTarget.open);
           if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); setChoosing(false); setSector(undefined); }
         }} onKeyDown={event => {
-          if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
+          if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice, dialog'))) return;
           event.preventDefault();
           if (downloads) { backToCities(); return; }
           if (choosing) { chooseSector(sector); return; }
@@ -323,9 +324,16 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {unavailable && <p role="status">Choose a city to open its guide.</p>}
             <CityTiles key={sector ?? 'all'} sector={sector} shortlist={shortlist}/>
             {sector === 'finance' && <NewYorkFinanceLinks/>}
-            {sector && <button className="gl-sector-clear" type="button" onClick={() => chooseSector(undefined)}>
-              <ChevronLeft size={16} aria-hidden="true"/>All city guides
-            </button>}
+            {sector && <div className="gl-sector-actions">
+              <button className="gl-sector-clear" type="button" onClick={() => chooseSector(undefined)}>
+                <ChevronLeft size={16} aria-hidden="true"/>All city guides
+              </button>
+              <ErrorBoundary fallback={<span>Open a city to download.</span>}>
+                <Suspense fallback={<span role="status">Loading downloads…</span>}>
+                  <SectorDownloads key={sector} business={sector} shortlist={shortlist}/>
+                </Suspense>
+              </ErrorBoundary>
+            </div>}
             {!sector && ready && !unavailable && <div className="gl-regions" role="group" aria-labelledby="gl-regions-heading">
               <span id="gl-regions-heading">Show on globe</span>
               {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
