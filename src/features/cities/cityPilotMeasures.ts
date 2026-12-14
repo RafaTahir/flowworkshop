@@ -59,7 +59,7 @@ export const cityPilotMeasures = {
   shanghai: measure('Visitors approached', 'Paying visitors', 'Paid baskets', 'CNY', 'visitor approached',
     ['Bilingual cards', 'Standard cards']),
   seoul: measure('Shoppers given an offer', 'Paying shoppers', 'Paid purchases', 'KRW', 'shopper reached',
-    ['Travel-size set', 'Full-size item']),
+    ['55 mL bottle', '100 mL bottle']),
   tokyo: measure('Shoppers approached', 'Paying shoppers', 'Paid purchases', 'JPY', 'shopper approached',
     ['Standard information', 'Translated cards']),
   sydney: measure('Quotes given', 'Quotes with paid bookings', 'Occupied nights', 'AUD', 'quote',

@@ -23,6 +23,19 @@ const tokyo2025 = {
   url: 'https://www.sangyo-rodo.metro.tokyo.lg.jp/documents/d/sangyo-rodo/2026-11-24-144403-104#page=3',
 };
 
+const castella = {
+  title: 'Isetan · CONGALI Bunmeido, 12 castella',
+  url: 'https://www.mistore.jp/shopping/product/900000000000000002492559.html',
+};
+const mooncakes = {
+  title: 'Isetan · Enkaten, 12 mooncakes',
+  url: 'https://www.mistore.jp/shopping/product/900000000000000000594264.html',
+};
+const shanghaiBakery = {
+  title: 'City of Shanghai · Butterfly cracker prices by bakery, April 2026',
+  url: 'https://english.shanghai.gov.cn/en-GlobalTasteinShanghai2026-LocalFlavors/20260416/b2c7838bef6944fba895deb8a17e4698.html',
+};
+
 const princeOniru = {
   title: 'Prince Ebeano Supermarket · Oniru store details',
   url: 'https://princeebeano.com/contact-us',
@@ -270,15 +283,17 @@ export const globalSignals = {
     },
   },
   shanghai: {
-    focus: 'Visitor retail on East Nanjing Road',
+    focus: 'Visitor gifts on Nanjing Road',
     demand: {
       title: 'Inbound tourist trips to Shanghai',
       unit: 'million trips',
       period: 'Calendar years 2023–2025',
       scope: 'Shanghai municipality, inbound tourism',
-      note: 'Municipal trip counts include repeat visits. District and store footfall require a separate count.',
+      note: 'Trips include repeat visits. Separately, Huangpu’s 2025 budget estimated 300,000–400,000 daily passes on the Nanjing Road pedestrian street. People can pass twice. Count potential buyers at one shop.',
       points: [{ label: '2023', value: 3.6446 }, { label: '2024', value: 6.7059 }, { label: '2025', value: 9.3602 }],
-      sources: [shanghaiYearbook, shanghai2025],
+      sources: [shanghaiYearbook, shanghai2025,
+        { title: 'Huangpu Commerce Commission · 2025 pedestrian street estimate, p. 27', url: 'https://www.shhuangpu.gov.cn/uploadfile/376a6c21-90fb-41d9-9669-73d25ba581a0/%E4%B8%8A%E6%B5%B7%E5%B8%82%E9%BB%84%E6%B5%A6%E5%8C%BA%E5%95%86%E5%8A%A1%E5%A7%94%E5%91%98%E4%BC%9A2025%E5%B9%B4%E5%BA%A6%E9%83%A8%E9%97%A8%E9%A2%84%E7%AE%97%E5%85%AC%E5%BC%80.pdf#page=27' },
+      ],
     },
     spending: {
       title: 'Shanghai international tourism receipts',
@@ -290,25 +305,27 @@ export const globalSignals = {
       sources: [shanghaiYearbook, shanghai2025],
     },
     competition: {
-      title: 'Registered departure tax-refund stores',
-      unit: 'stores, reported lower bounds',
-      period: 'December 2025 to September 2026 published milestones',
-      scope: 'Retailers registered for departure tax refunds across Shanghai municipality',
-      note: 'The tax authority reported more than 1,800, 2,400 and 2,700 stores, respectively. Registration measures coverage of the scheme citywide, and each district has its own mix of participating stores.',
-      points: [{ label: 'Dec 2025', value: 1800 }, { label: 'Jun 2026', value: 2400 }, { label: 'Sep 2026', value: 2700 }],
+      title: 'Butterfly crackers on Nanjing Road',
+      unit: 'CNY per bag, approximate',
+      period: 'Shanghai city guide, April 16, 2026',
+      scope: 'Two bakeries on East and West Nanjing Road. Bag weights were not published.',
+      note: 'Check weight and price in person before comparing value. Shanghai had over 2,700 registered tax-refund shops by September 2026. Bakery participation is unconfirmed.',
+      points: [{ label: 'Park Hotel', value: 30 }, { label: 'Harbin Food Factory', value: 50 }],
       sources: [
-        { title: 'Shanghai Municipal Tax Service · 2025 departure refund release', url: 'https://shanghai.chinatax.gov.cn/xwdt/tpxw/202602/t479280.html' },
-        { title: 'Shanghai Municipal Tax Service · First half of 2026 refund release', url: 'https://shanghai.chinatax.gov.cn/tax/xwdt/swxw/202607/t480904.html' },
+        shanghaiBakery,
         { title: 'Shanghai Municipal Tax Service · January–September 2026 refund release', url: 'https://shanghai.chinatax.gov.cn/zzzb/xxgk/202610/t481715.html' },
       ],
     },
     rivals: [
-      { name: 'New World Daimaru', offer: 'Department-store shopping and a dedicated departure VAT-refund counter', channel: 'Physical department store at 228 East Nanjing Road', scope: 'Huangpu district, Shanghai', source: { title: 'Shanghai Municipal Tax Service · Designated refund counters', url: 'https://english.shanghai.gov.cn/en-TaxRefundandDutyFree/20261029/072dd12ff3b545dfb530a19fd8ecded5.html' } },
-      { name: 'Shanghai No. 1 Department Store', offer: 'Department-store retail with departure tax-refund service', channel: 'Physical department store on East Nanjing Road', scope: 'Huangpu district, Shanghai', source: { title: 'Shanghai Municipal Government · Nanjing Road refund participants', url: 'https://english.shanghai.gov.cn/en-TaxRefundandDutyFree/20250513/733df210f2ab4b728dcdaa5d67babddc.html' } },
+      { name: 'Park Hotel', offer: 'Butterfly crackers by the bag.', channel: '170 West Nanjing Road', scope: 'Shanghai', source: shanghaiBakery },
+      { name: 'Harbin Food Factory', offer: 'Butterfly crackers by the bag.', channel: '536 East Nanjing Road', scope: 'Shanghai', source: shanghaiBakery },
+      { name: 'Lao Xiang Zhai', offer: 'About CNY 110–130 per 500 g, sold by weight.', channel: '720 East Nanjing Road', scope: 'Shanghai', source: shanghaiBakery },
+      { name: 'New World Daimaru', offer: 'Department store with a VAT refund counter.', channel: '228 East Nanjing Road', scope: 'Huangpu', source: { title: 'Shanghai Municipal Tax Service · Designated refund counters', url: 'https://english.shanghai.gov.cn/en-TaxRefundandDutyFree/20261029/072dd12ff3b545dfb530a19fd8ecded5.html' } },
+      { name: 'Shanghai No. 1 Department Store', offer: 'Departure tax-refund service.', channel: 'East Nanjing Road', scope: 'Huangpu', source: { title: 'Shanghai Municipal Government · Nanjing Road refund participants', url: 'https://english.shanghai.gov.cn/en-TaxRefundandDutyFree/20250513/733df210f2ab4b728dcdaa5d67babddc.html' } },
     ],
     opportunity: {
-      hypothesis: 'Visitors on East Nanjing Road may respond to a small gift assortment with multilingual product information and a clear final price.',
-      test: 'Run four matched pop-up windows with a licensed seller. Alternate bilingual and standard product cards at the same prices, then count paid baskets per visitor approached and record checkout questions separately.',
+      hypothesis: 'A bilingual card may help visitors choose a bag of butterfly crackers on East Nanjing Road.',
+      test: 'At one licensed shop, alternate bilingual and standard cards in four matched sales windows. Keep the bag, weight and final price fixed. Count paid baskets per visitor approached and checkout questions.',
     },
   },
   seoul: {
@@ -332,23 +349,26 @@ export const globalSignals = {
       sources: [seoul],
     },
     competition: {
-      title: 'Store categories in Myeongdong',
-      unit: '% of observed tenants', scaleMax: 100,
-      period: 'First half of 2025',
-      scope: 'Cushman & Wakefield Myeongdong commercial district survey, selected categories',
-      note: 'Cosmetics were the largest observed tenant category. Each bar is a share of surveyed tenants in the same district and period.',
-      points: [{ label: 'Cosmetics', value: 28 }, { label: 'Fashion', value: 21 }, { label: 'Accessories', value: 16 }, { label: 'Food and drink', value: 11 }],
+      title: 'One skincare product, two bottle sizes',
+      unit: 'KRW per bottle',
+      period: 'Korean online prices checked December 14, 2026',
+      scope: 'SKIN1004 Madagascar Centella Ampoule. Confirm price, stock and pickup at the Myeongdong shop.',
+      note: 'The 55 mL bottle costs KRW 8,000 less upfront. The 100 mL bottle costs 20.6% less per mL (KRW 260 vs 327). Cosmetics made up 28% of surveyed Myeongdong tenants in early 2025.',
+      points: [{ label: '55 mL bottle', value: 18_000 }, { label: '100 mL bottle', value: 26_000 }],
       sources: [
+        { title: 'SKIN1004 Korea · 55 mL ampoule', url: 'https://www.skin1004korea.com/product/detail.html?product_no=276' },
+        { title: 'SKIN1004 Korea · 100 mL ampoule', url: 'https://www.skin1004korea.com/product/detail.html?product_no=275' },
         { title: 'Cushman & Wakefield · 2025 Seoul High Street Retail, Myeongdong tenant mix', url: 'https://assets.cushmanwakefield.com/-/media/cw/apac/south-korea/insights/research/2025-seoul-high-street-report_eng.pdf?rev=a8ee7bc9bf144bd7992f2e6fb2b0363a#page=11' },
       ],
     },
     rivals: [
+      { name: 'SKIN1004 Myeongdong', offer: 'Skincare brand flagship.', channel: '29 Myeongdong 6-gil', scope: 'Jung-gu, Seoul', source: { title: 'SKIN1004 · Myeongdong flagship', url: 'https://www.skin1004.com/pages/flagship-store' } },
       { name: 'Lotte Duty Free Myeongdong', offer: 'Duty-free beauty, fashion and accessories', channel: 'Myeongdong department-store flagship, floors 9–12', scope: 'Jung-gu, Seoul', source: { title: 'Visit Seoul · Lotte Duty Free main store', url: 'https://english.visitseoul.net/area/LotteDutyFreeShop/ENP000217' } },
       { name: 'Olive Young Myeongdong Town', offer: 'Korean skincare, cosmetics and themed beauty sampling', channel: 'Flagship at 53 Myeongdong-gil', scope: 'Jung-gu, Seoul', source: { title: 'Visit Seoul · Olive Young Myeongdong flagship', url: 'https://english.visitseoul.net/attractions/Olive-Young-Lifestyle-Experience-Center/ENP012015' } },
     ],
     opportunity: {
-      hypothesis: 'Myeongdong visitors may choose a small, clearly priced Korean beauty gift set that is easy to carry and available for immediate collection.',
-      test: 'With an ordinary licensed retailer, alternate a travel-size set and single full-size item in matching street-facing windows. Track paid purchases per shopper offered the item, gross margin and collection time.',
+      hypothesis: 'Myeongdong shoppers may prefer the smaller bottle for its lower upfront cost.',
+      test: 'At one shop, alternate 55 mL and 100 mL offers in four matched windows. Show the shelf price and cost per mL for each. Compare paid purchases and margin per shopper offered each size.',
     },
   },
   tokyo: {
@@ -372,25 +392,26 @@ export const globalSignals = {
       sources: [tokyo2024, tokyo2025],
     },
     competition: {
-      title: 'Department stores covered in the Tokyo survey',
-      unit: 'department stores',
-      period: 'December 2024 and December 2025',
-      scope: 'Japan Department Stores Association reporting district for Tokyo’s 23 special wards',
-      note: 'Twelve company groups supplied the association’s survey in both months. Coverage is limited to reporting department stores within the district.',
-      points: [{ label: 'Dec 2024', value: 22 }, { label: 'Dec 2025', value: 22 }],
+      title: 'Shinjuku confectionery gift boxes',
+      unit: 'JPY per 12-piece box',
+      period: 'Online prices checked December 14, 2026',
+      scope: 'Two brands in the Isetan Shinjuku gift guide, tax included, delivery excluded',
+      note: 'The April guide listed Enkaten at JPY 4,212. The online listing now shows JPY 4,472. Confirm stock, price and remaining shelf life at the counter. Box weights may differ.',
+      points: [{ label: 'CONGALI Bunmeido', value: 3_240 }, { label: 'Enkaten', value: 4_472 }],
       sources: [
-        { title: 'Japan Department Stores Association · December 2024 Tokyo report', url: 'https://www.depart.or.jp/store_sale/files/202412tokyopp.pdf#page=1' },
-        { title: 'Japan Department Stores Association · December 2025 Tokyo report', url: 'https://www.depart.or.jp/store_sale/files/202512tokyopp.pdf#page=1' },
-        { title: 'Japan Department Stores Association · Reporting district definitions', url: 'https://www.depart.or.jp/classification/district.php' },
+        castella, mooncakes,
+        { title: 'Isetan Shinjuku · Local gift guide, April 22, 2026', url: 'https://www.mistore.jp/shopping/feature/foods_f2/teppanmiyage_wagashi_f.html' },
       ],
     },
     rivals: [
-      { name: 'Isetan Shinjuku', offer: 'Department-store retail with a guide to tax-free shopping', channel: 'Station-connected flagship and visitor information online', scope: 'Shinjuku station east-side catchment, Shinjuku ward', source: { title: 'Isetan Mitsukoshi · Isetan Shinjuku guide', url: 'https://cp.mistore.jp/global/en/shinjuku.html' } },
-      { name: 'Shinjuku Takashimaya', offer: 'Department-store shopping and a tax-free service counter', channel: 'Department store near the station’s south side', scope: 'Shinjuku station catchment, Shibuya ward', source: { title: 'Takashimaya · Shinjuku hours and services', url: 'https://www.takashimaya.co.jp/shinjuku/businesshours/' } },
+      { name: 'CONGALI Bunmeido', offer: '12 mini castella cakes, six honey and six maple.', channel: 'Isetan online and B1', scope: 'Shinjuku', source: castella },
+      { name: 'Enkaten', offer: '12 small mooncakes with six fillings.', channel: 'Isetan online and B1', scope: 'Shinjuku', source: mooncakes },
+      { name: 'Isetan Shinjuku', offer: 'Food hall and visitor services.', channel: 'Main building', scope: 'Shinjuku ward', source: { title: 'Isetan Mitsukoshi · Isetan Shinjuku guide', url: 'https://cp.mistore.jp/global/en/shinjuku.html' } },
+      { name: 'Shinjuku Takashimaya', offer: 'Department store with a tax-free counter.', channel: 'South of the station', scope: 'Shibuya ward', source: { title: 'Takashimaya · Shinjuku hours and services', url: 'https://www.takashimaya.co.jp/shinjuku/businesshours/' } },
     ],
     opportunity: {
-      hypothesis: 'Shinjuku Station visitors may value a compact Japanese gift with a translated ingredient or material card and a clearly stated pickup point.',
-      test: 'At one permitted shop near the station, alternate two one-hour windows of ordinary product information and translated cards with prices held fixed. Count paid purchases per shopper approached, time to collect and questions at checkout.',
+      hypothesis: 'A translated ingredient card may help visitors choose a boxed gift near Shinjuku Station.',
+      test: 'Show the same box with standard information or an added translation. Alternate four one-hour slots at one shop. Keep price and pickup fixed. Count purchases per shopper and questions at checkout.',
     },
   },
 } satisfies Partial<Record<ReleasedCityId, MarketSignals>>;

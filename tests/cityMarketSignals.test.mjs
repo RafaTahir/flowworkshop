@@ -169,6 +169,29 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   }
 });
 
+test('East Asian gift and skincare offers preserve pack size, channel and the matching pilot', () => {
+  const { shanghai, seoul, tokyo } = marketSignals;
+  assert.deepEqual(shanghai.competition.points.map(p => [p.label, p.value]), [['Park Hotel', 30], ['Harbin Food Factory', 50]]);
+  assert.match(shanghai.competition.scope, /weights were not published/);
+  assert.match(shanghai.rivals.find(r => r.name === 'Lao Xiang Zhai').offer, /110–130 per 500 g/);
+  assert.match(shanghai.demand.note, /300,000–400,000/);
+  assert.ok(shanghai.demand.sources.some(s => s.url.endsWith('#page=27')));
+  assert.deepEqual(tokyo.competition.points.map(p => p.value), [3240, 4472]);
+  assert.match(tokyo.competition.unit, /12-piece/);
+  assert.match(tokyo.competition.note, /4,212.*4,472/);
+  for (const market of [tokyo, shanghai]) {
+    for (const { label } of market.competition.points) {
+      const rival = market.rivals.find(r => r.name === label);
+      assert.ok(market.competition.sources.some(s => s.url === rival.source.url));
+    }
+  }
+  assert.deepEqual(seoul.competition.points.map(p => p.label), cityPilotMeasures.seoul.setup);
+  const [small, large] = seoul.competition.points.map(p => p.value);
+  assert.deepEqual([small, large], [18000, 26000]);
+  assert.ok(seoul.competition.note.includes(((1 - (large / 100) / (small / 55)) * 100).toFixed(1) + '%'));
+  assert.match(seoul.competition.scope, /Confirm price, stock and pickup/);
+});
+
 test('Dubai tracks arrivals sales and São Paulo keeps USD ticket listings separate from BRL receipts', () => {
   const { dubai, 'sao-paulo': sp } = marketSignals;
   assert.deepEqual(dubai.spending.points.map(p => p.value), [537, 550.859]);
