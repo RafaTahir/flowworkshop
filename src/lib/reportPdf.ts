@@ -31,10 +31,11 @@ const ink = {
 const figures = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const alternateCurrencies: Record<string, string> = { '₹': 'INR', '₱': 'PHP', '₦': 'NGN' };
 
-export function createReportPdf({ title, subtitle, description }: {
+export function createReportPdf({ title, subtitle, description, compactHeader = false }: {
   title: string;
   subtitle: string;
   description?: string;
+  compactHeader?: boolean;
 }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('FlowPdf-Regular.ttf', regularReportFont);
@@ -113,6 +114,21 @@ export function createReportPdf({ title, subtitle, description }: {
   }
 
   function headers() {
+    if (compactHeader) {
+      font(24, ink.white, true);
+      const lines = wrapped(title, paper.bodyWidth);
+      const bottom = 36 + (lines.length - 1) * 10;
+      fill(ink.navy, 0, 0, paper.width, bottom);
+      font(14, ink.white, true);
+      doc.text('flow.', paper.left, 12);
+      font(10, ink.mint, true);
+      doc.text(subtitle, paper.right, 12, { align: 'right' });
+      font(24, ink.white, true);
+      lines.forEach((line, i) => doc.text(line, paper.left, 27 + 10 * i));
+      y = bottom + 10;
+      if (description) paragraph(description);
+      return;
+    }
     font(30, ink.white, true);
     const titleLines = wrapped(title, paper.bodyWidth);
     const titleBottom = 40 + (titleLines.length - 1) * 12;

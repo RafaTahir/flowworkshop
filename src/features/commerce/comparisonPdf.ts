@@ -6,6 +6,7 @@ export function buildComparisonPdf(comparison: ResearchComparison): Uint8Array {
   const pdf = createReportPdf({
     title: cities.map(city => city.name).join(' and '),
     subtitle: label + ' comparison',
+    compactHeader: comparison.topic === 'spending',
     description: note,
   });
 

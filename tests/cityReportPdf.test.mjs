@@ -4,6 +4,8 @@ import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
 import { cityReportPdfFilename, cityReportPdfPath, cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+import { buildComparisonPdf } from '../src/features/commerce/comparisonPdf.ts';
+import { comparisonResearch } from '../src/features/commerce/comparisonResearch.ts';
 
 test('the city report uses a stable native URL and seven independently selectable sections', async () => {
   assert.deepEqual(cityReportSections.map(section => section.id), [
@@ -28,6 +30,15 @@ test('each spending-only brief keeps its chart, calculation and all clickable re
     const pdf = Buffer.from(await buildCityReportPdf(id, ['spending'])).toString('latin1');
     assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, id);
     for (const link of spending.sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), id);
+  }
+});
+
+test('the longest spending comparison keeps both four-row charts and their sources together', () => {
+  const pair = comparisonResearch({ first: 'london', second: 'mumbai' }, 'spending');
+  const pdf = Buffer.from(buildComparisonPdf(pair)).toString('latin1');
+  assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1);
+  for (const city of pair.cities) {
+    for (const link of city.sources) assert.ok(pdf.includes('/URI (' + link.url + ')'), link.title);
   }
 });
 
