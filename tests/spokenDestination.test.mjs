@@ -21,6 +21,7 @@ test('every city can open each nonempty report selection by reviewed voice witho
       assert.deepEqual(readCityReportRequest(url.hash), { format: 'excel', sections: picks.map(item => item.id) });
       assert.ok(request.label.length <= 180);
       assert.deepEqual(spokenDestination(request.label), request, words);
+      assert.deepEqual(spokenDestination(city.name + ' ' + subjects + ' as an Excel workbook'), request, words);
     }
   }
 });
@@ -35,6 +36,14 @@ test('files, report presets and multiple topics open a preview and preserve the 
     ['Excel and PDF spending for Tokyo', '/cities/tokyo#city-report-zip-spending', 'PDF and Excel spending for Tokyo'],
     ['Demand, customer spending, and competitors in Paris, please.', '/cities/paris#city-report-demand-spending-competition', 'Market brief in Paris'],
     ['PDF local demand for Sydney', '/cities/sydney#city-report-pdf-demand', 'PDF demand for Sydney'],
+    ['Download a PDF of demand and spending in Dubai', '/cities/dubai#city-report-pdf-demand-spending', 'PDF demand and spending for Dubai'],
+    ['Demand and spending in London as a PDF', '/cities/london#city-report-pdf-demand-spending', 'PDF demand and spending for London'],
+    ['Tokyo spending as an Excel workbook', '/cities/tokyo#city-report-excel-spending', 'Excel spending for Tokyo'],
+    ['Mexico City atlas in Excel', '/cities/mexico-city#city-report-excel-atlas', 'Excel city atlas for Mexico City'],
+    ['Give me an Excel spreadsheet of the pilot kit for SF', '/cities/san-francisco#city-report-excel-competition-opportunity', 'Excel pilot kit for San Francisco'],
+    ['Please prepare demand, spending and competitors in São Paulo as PDF and Excel.', '/cities/sao-paulo#city-report-zip-demand-spending-competition', 'PDF and Excel market brief for São Paulo'],
+    ['Can you download the KL market brief as a ZIP?', '/cities/kuala-lumpur#city-report-zip-demand-spending-competition', 'PDF and Excel market brief for Kuala Lumpur'],
+    ['Download New York City as a PDF', '/cities/new-york#city-report-pdf', 'PDF for New York City'],
   ]) {
     const action = spokenDestination(words);
     assert.equal(action?.href, href, words);
@@ -123,5 +132,10 @@ test('ambiguous, repeated, unsupported and incomplete instructions fall back to 
     'Compare Paris and London or Dubai', 'Compare NYC', 'Compare NYC with', 'Compare demand and spending in NYC and SF',
     'Compare Springfield and London', 'NYC versus KL versus Mumbai', 'Spending between London', 'cost in London vs Paris',
     'Compare NYC & Paris & Dubai', 'London?email=personal', 'Compare London and Paris then Tokyo', '',
+    'Not a PDF of spending in Dubai', 'Never download Tokyo as a PDF', 'Tokyo except demand as Excel',
+    'Demand and missing in Tokyo as a PDF', 'Download a PDF of spending in London and Paris',
+    'Tokyo or Osaka spending as Excel', 'Compare demand in NYC and KL as a PDF', 'PDF spending in Tokyo as Excel',
+    'Download a PDF of demand', 'Spending as Excel', 'Demand in London as a PDF or Excel',
+    'Halal investing in Queens as PDF', 'Demand and spending in London as a PDF then Paris',
   ]) assert.equal(spokenDestination(answer), null, answer);
 });

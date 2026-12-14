@@ -98,8 +98,12 @@ async function checkReports(mobile) {
       await visit('Excel for Lagos', 'Excel for Lagos', '/cities/lagos#city-report-excel', all, 'Excel');
       await visit('Demand and spending in Dubai', 'Demand and spending in Dubai',
         '/cities/dubai#city-report-demand-spending', ['Demand', 'Spending']);
+      await visit('Download a PDF of demand and spending in Dubai', 'PDF demand and spending for Dubai',
+        '/cities/dubai#city-report-pdf-demand-spending', ['Demand', 'Spending'], 'PDF');
     } else {
       await visit('PDF for NYC', 'PDF for New York City', '/cities/new-york#city-report-pdf', all, 'PDF');
+      await visit('Demand and spending in London as a PDF', 'PDF demand and spending for London',
+        '/cities/london#city-report-pdf-demand-spending', ['Demand', 'Spending'], 'PDF');
       await visit('Pilot kit in London', 'Pilot kit in London',
         '/cities/london#city-report-competition-opportunity', ['Competition', 'Opportunity']);
     }

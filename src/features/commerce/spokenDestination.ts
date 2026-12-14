@@ -50,25 +50,42 @@ function planOrMap(words: string) {
 
 const fileLabels = { pdf: 'PDF', excel: 'Excel', zip: 'PDF and Excel' };
 
-function reportRequest(words: string) {
-  const request = words.replace(/^(?:open|download|give me|prepare|make|show) /, '').replace(/^(?:the|a|an) /, '');
+function reportSelection(request: string, withFile: boolean) {
   const after = request.match(/^(.+?) (?:in|for|of) (.+)$/);
-  const before = after ? null : request.match(/^(.+?) (pdf|excel|spreadsheet|workbook|zip|market brief|pilot kit|full report)$/);
+  const before = after ? null : request.match(/^(.+?) (market brief|pilot kit|full report)$/);
+  const action = after?.[1] ?? before?.[2];
   const location = after?.[2] ?? before?.[1];
-  let action = after?.[1] ?? before?.[2];
-  if (!action || !location) return null;
-  const file = action.match(/^(pdf and excel|excel and pdf|pdf|excel|spreadsheet|workbook|zip)(?: |$)/);
-  let format: CityReportFormat | undefined;
-  if (file) {
-    format = file[1] === 'pdf' ? 'pdf' : /^(excel|workbook|spreadsheet)$/.test(file[1]) ? 'excel' : 'zip';
-    action = action.slice(file[0].length).replace(/^(?:report|workbook|file|guide)$/, '');
+  if (action && location) {
+    // Keep single topics on the guide unless the speaker explicitly asked for a file.
+    if (!withFile && !/ and |^(?:market brief|pilot kit|full report)$/.test(action)) return null;
+    const sections = spokenReportSections(action);
+    if (!sections?.length || (!withFile && sections.length < 2)) return null;
+    return { city: resolveCity(location), sections };
   }
-  // Keep single topics on the guide unless the speaker explicitly asked for a file.
-  if (!format && !/ and |^(?:market brief|pilot kit|full report)$/.test(action)) return null;
-  const sections = action ? spokenReportSections(action) : cityDataSections;
-  if (!sections?.length || (!format && sections.length < 2)) return null;
-  const city = resolveCity(location);
-  if (!city) return null;
+  if (!withFile) return null;
+  // "Mexico City atlas" needs both a complete city name and a recognized section.
+  for (let i = request.indexOf(' '); i !== -1; i = request.indexOf(' ', i + 1)) {
+    const sections = spokenReportSections(request.slice(i + 1));
+    if (!sections?.length) continue;
+    const city = resolveCity(request.slice(0, i));
+    if (city) return { city, sections };
+  }
+  return { city: resolveCity(request), sections: cityDataSections };
+}
+
+function reportRequest(words: string) {
+  const request = words.replace(/^(?:open|download|give me|prepare|make|show) /, '').replace(/^(?:the|a|an) /, '')
+    .replace(/\b(?:excel )?(?:spreadsheet|workbook)\b/g, 'excel')
+    .replace(/\b(?:pdf and excel|excel and pdf)\b/g, 'zip')
+    .replace(/\b(pdf|excel|zip) (?:report|file|guide|format)\b/g, '$1');
+  // Read the format before splitting "PDF of demand in Dubai" at the city preposition.
+  const prefix = request.match(/^(pdf|excel|zip) (?:(?:of|for|in) )?(.+)$/);
+  const suffix = request.match(/^(.+?) (?:(?:as|in) (?:an? |the )?)?(pdf|excel|zip)$/);
+  if (prefix && suffix) return null;
+  const format = (prefix?.[1] ?? suffix?.[2]) as CityReportFormat | undefined;
+  const selection = reportSelection(prefix?.[2] ?? suffix?.[1] ?? request, !!format);
+  if (!selection?.city) return null;
+  const { city, sections } = selection;
   const preset = cityReportPresets.find(option => option.sections.join() === sections.join());
   const subjects = cityReportSections.filter(section => sections.includes(section.id))
     .map(section => section.label.toLowerCase()).join(' and ');
