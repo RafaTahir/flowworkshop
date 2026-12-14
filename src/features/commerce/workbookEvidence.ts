@@ -73,10 +73,59 @@ export function cityName(id: ReleasedCityId) {
   return releasedCities.find(city => city.id === id)!.name;
 }
 
+// Keep the seven source columns close to the printable width of landscape A4.
+const sampleWidths = [14, 16, 22, 43, 22, 14, 21];
+
+function sampleLines(text: string, width: number) {
+  const available = width - 3; // Leave room for the cell indent and padding.
+  return text.split(/\r?\n/).reduce((count, paragraph) => {
+    let used = 0;
+    let lines = 1;
+    for (const word of paragraph.match(/\S+/g) ?? []) {
+      const length = word.replace(/[\u3000-\u9fff\uac00-\ud7af]/g, 'xx').length;
+      if (used && used + 1 + length > available) {
+        used = 0;
+        lines++;
+      }
+      used += (used ? 1 : 0) + length;
+      while (used > available) {
+        used -= available;
+        lines++;
+      }
+    }
+    return count + lines;
+  }, 0);
+}
+
+function formatSample(page: Sheet, ids: readonly ReleasedCityId[]) {
+  page.pageSetup.margins = { left: .32, right: .32, top: .35, bottom: .45, header: .15, footer: .2 };
+  page.pageSetup.horizontalCentered = true;
+  page.pageSetup.printArea = 'A1:G' + page.rowCount;
+  page.headerFooter.oddFooter = '&LFlow    /    ' + ids.map(cityName).join('   ·   ') + '&R&P / &N';
+  page.getCell('A1').font = { ...page.getCell('A1').font, size: 18 };
+  page.getRow(1).height = 34;
+  page.getRow(2).height = 28;
+  page.getRow(3).height = 3;
+  for (let column = 1; column <= sampleWidths.length; column++) page.getCell(3, column).fill = fill('C8AD75');
+  page.getRow(4).height = 28;
+  for (let index = 5; index <= page.rowCount; index++) {
+    const row = page.getRow(index);
+    let lines = 1;
+    row.eachCell((cell, column) => {
+      lines = Math.max(lines, sampleLines(cell.text, sampleWidths[column - 1]));
+      cell.alignment = { ...cell.alignment, vertical: 'middle' };
+      if (column === 1 || column === 3) cell.font = { ...cell.font, bold: true };
+      if (column === 1) cell.fill = fill(cell.text === cityName(ids[0]) ? 'E0EEE5' : 'E4ECF2');
+    });
+    row.height = Math.min(400, lines * 15 + 15);
+  }
+}
+
 export function addEvidence(book: ExcelJS.Workbook, ids: readonly ReleasedCityId[], sample: boolean) {
   const page = sheet(book, sample ? 'Sample evidence' : 'Market evidence',
     sample ? 'A sample of the evidence sheet. Open a source to check the finding and its geographic scope.' : 'Filter by city or topic. Each source occupies a separate row so every citation can be opened directly.',
-    ['City', 'Topic', 'Finding', 'Evidence', 'Geography', 'Period', 'Open source'], [20, 18, 40, 78, 40, 30, 50]);
+    ['City', 'Topic', 'Finding', 'Evidence', 'Geography', 'Period', 'Open source'],
+    sample ? sampleWidths : [20, 18, 40, 78, 40, 30, 50]);
   for (const id of ids) {
     for (const { key, label } of (sample ? marketTopics.slice(0, 2) : marketTopics)) {
       const entries = cityMarketEvidence[id][key];
@@ -88,6 +137,7 @@ export function addEvidence(book: ExcelJS.Workbook, ids: readonly ReleasedCityId
     }
   }
   page.autoFilter = { from: 'A4', to: 'G' + page.rowCount };
+  if (sample) formatSample(page, ids);
 }
 
 export async function buildWorkbookSample(first: ReleasedCityId = 'new-york', second: ReleasedCityId = 'london') {
