@@ -69,8 +69,10 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
       cell.border = { bottom: { style: 'medium', color: { argb: colors.gold } } };
     });
     data.rows.forEach((values, index) => {
-      const row = sheet.getRow(selectionFirstDataRow + index);
       const total = data.hasTotalRow && index === data.rows.length - 1;
+      // Desktop Excel expands the filter on open if the total touches the data.
+      if (total) sheet.getRow(selectionFirstDataRow + index).height = 7;
+      const row = sheet.getRow(selectionFirstDataRow + index + (total ? 1 : 0));
       let lines = 1;
       data.columns.forEach((_, column) => {
         const cell = row.getCell(column + 1);
