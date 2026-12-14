@@ -8,6 +8,7 @@ import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestin
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
+import { marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
 import { forumBenchmarks, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -153,6 +154,7 @@ const hubs: readonly ResearchPage[] = [
       { title: 'Run a customer test', url: '/nyc/investing/pilot' },
       { title: 'Already made a paid offer? Compare paid pilots', url: paidPilotPath },
       { title: 'Choose a borough investing plan', url: boroughInvestingPlansPath },
+      marketBriefFile(), marketEvidenceFile,
       { title: 'Download full research with the $10,000 fee example', url: investingResearchDownloadPath, download: investingResearchFilename },
     ],
     sections: investingGuideSections.map(section => ({ ...section, ...investingSectionContent[section.id] })),
@@ -967,6 +969,24 @@ export function nycResearchHtml(): Plugin {
     if (path.endsWith('.txt') && !path.startsWith('/cities/')) companionPdfs.set(path.replace(/\.txt$/, '.pdf'), file.source);
   }
   const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
+  const investingFiles = new Map<string, { contentType: string; render: () => Promise<Uint8Array> }>();
+  for (const borough of pilotLocations) {
+    investingFiles.set(marketBriefFile(borough).url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { investingMarketBriefPdf } = await import('../src/features/entry/investingMarketBriefPdf.ts');
+        return investingMarketBriefPdf(screeningPilotPath(borough));
+      },
+    });
+  }
+  investingFiles.set(marketEvidenceFile.url, {
+    contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    async render() {
+      const { investingBenchmarksWorkbook } = await import('../src/features/entry/investingBenchmarksWorkbook.ts');
+      const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+      return buildSelectionWorkbook(investingBenchmarksWorkbook());
+    },
+  });
   async function renderResearchPdf(path: string, source: string) {
     const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
     const [title, ...body] = source.trim().split(/\r?\n/);
@@ -990,9 +1010,11 @@ export function nycResearchHtml(): Plugin {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0];
         const report = path && companionPdfs.get(path);
-        if (path && report) {
-          void renderResearchPdf(path, report).then(bytes => {
-            response.setHeader('Content-Type', 'application/pdf');
+        const marketFile = path ? investingFiles.get(path) : undefined;
+        const binary = marketFile?.render() ?? (path && report ? renderResearchPdf(path, report) : undefined);
+        if (binary) {
+          void binary.then(bytes => {
+            response.setHeader('Content-Type', marketFile?.contentType ?? 'application/pdf');
             response.setHeader('Content-Length', bytes.byteLength);
             response.end(request.method === 'HEAD' ? undefined : Buffer.from(bytes));
           }).catch(next);
@@ -1045,6 +1067,9 @@ export function nycResearchHtml(): Plugin {
         }
         for (const [path, source] of companionPdfs) {
           this.emitFile({ type: 'asset', fileName: path.slice(1), source: await renderResearchPdf(path, source) });
+        }
+        for (const [path, file] of investingFiles) {
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await file.render() });
         }
       },
     },

@@ -392,10 +392,18 @@ try {
     await checkHoldings(holdings(page).locator('..'));
     await expectWidth(page, 320);
     await checkFundWorkbook(page, 25000);
-    const data = await download(page, 'Download market data (Excel)', 'flow-nyc-investing-market-evidence.xlsx');
+    const data = await download(page, 'Download market data (Excel)', 'flow-nyc-investing-market-evidence.xlsx', 'link');
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(data);
     assert.ok(workbook.getWorksheet('Delegates') && workbook.getWorksheet('Subscriptions'));
+    assert.equal(workbook.getWorksheet('Household investing').getCell('B6').value, 0.38);
+    assert.equal(workbook.getWorksheet('Paying customers').getCell('B7').value, 12000);
+    assert.equal(await page.locator('.fi-ownership').getByText('38%').count(), 1);
+    assert.equal(await page.locator('.fi-benchmarks').getByText('Over 12,000', { exact: true }).count(), 1);
+    const brief = await downloadPdf(page, 'Download market brief', 'flow-nyc-investing-market-brief.pdf', 'link');
+    assert.match(brief, /Middle Atlantic/);
+    assert.match(brief, /Over 10,400/);
+    assert.match(brief, /Over 12,000/);
     assert.equal(await page.getByRole('table', { name: /IFN Investor Americas Forum/ }).getByText('188').count(), 1);
     const comparison = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
     const research = await downloadPdf(page, 'Download research', 'flow-nyc-halal-investing-research.pdf');
@@ -480,6 +488,12 @@ try {
       await expectWidth(page, 320);
       await example.tap();
     }
+    const marketPdf = await downloadPdf(page, 'Download market brief', 'flow-nyc-investing-market-brief.pdf', 'link');
+    assert.match(marketPdf, /Over 12,000/);
+    const marketWorkbook = await download(page, 'Download market data (Excel)', 'flow-nyc-investing-market-evidence.xlsx', 'link');
+    const nativeBook = new ExcelJS.Workbook();
+    await nativeBook.xlsx.load(marketWorkbook);
+    assert.equal(nativeBook.getWorksheet('Household investing').getCell('B6').value, 0.38);
     const nativeResearch = await downloadPdf(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.pdf', 'link');
     checkFundExport(nativeResearch, 10000);
     checkHoldingsExport(nativeResearch);

@@ -31,6 +31,7 @@ import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/index.ts';
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
 import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
@@ -1004,6 +1005,18 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     ]);
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
+    const investingHtml = documents.get('nyc/investing/index.html');
+    for (const file of [marketBriefFile(), marketEvidenceFile]) {
+      assert.ok(investingHtml.includes(`href="${file.url}" download="${file.download}"`));
+    }
+    const book = output.find(file => file.fileName === marketEvidenceFile.url.slice(1));
+    assert.equal(Buffer.from(book.source).subarray(0, 2).toString(), 'PK');
+    for (const id of [undefined, ...boroughGeography.map(row => row.id)]) {
+      const entry = output.find(file => file.fileName === marketBriefFile(id).url.slice(1));
+      const brief = Buffer.from(entry.source).toString('latin1');
+      assert.equal((brief.match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
+      assert.ok(brief.includes('https://flowworkshop.vercel.app/nyc/investing/pilot' + (id ? '/' + id : '') + ')'));
+    }
     const downloads = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.txt')).map(file => ['/' + file.fileName, file.source]));
     assert.deepEqual([...downloads.keys()].sort(), [
       ...textDownloads.map(([path]) => path),
