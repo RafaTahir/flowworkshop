@@ -115,11 +115,38 @@ async function expectNarrowTable(page) {
   assert.ok(await dynamics(page).evaluate(region => region.scrollWidth <= region.clientWidth + 1), 'The borough table must fit inside its region');
 }
 
+async function verifyFoodDownload(page, activate) {
+  const brief = page.getByRole('link', { name: 'Download brief (PDF)', exact: true });
+  await brief.waitFor();
+  const filename = 'flow-nyc-industry-72.pdf';
+  const path = sectorPath + '72/' + filename;
+  assert.equal(await brief.getAttribute('href'), path);
+  assert.equal(await brief.getAttribute('download'), filename);
+  const [download] = await Promise.all([page.waitForEvent('download'), activate(brief)]);
+  assert.equal(download.suggestedFilename(), filename);
+  assert.equal(await download.failure(), null);
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.match(bytes.subarray(-100).toString(), /%%EOF/);
+  for (const url of sources) assert.ok(bytes.includes('/URI (' + url + ')'), url);
+
+  const companion = await page.request.get(origin + path.replace(/\.pdf$/, '.txt'));
+  assert.equal(companion.status(), 200);
+  const exported = await companion.text();
+  const section = exported.match(/EMPLOYER (?:ESTABLISHMENT )?OPENINGS AND CLOSINGS[\s\S]*/i)?.[0];
+  assert.ok(section, 'The brief needs the employer openings and closings data');
+  for (const [name, open, close] of expectedFoodRows) {
+    assert.match(section, new RegExp(`${name}[^\\n]*${open}[^\\n]*${close}`));
+  }
+  for (const url of sources) assert.ok(exported.includes(url));
+}
+
 try {
   await withPage({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } }, async page => {
     const food = await openStaticDisclosure(page, '72');
     await expectFoodData(food);
     await expectSources(food);
+    await verifyFoodDownload(page, link => link.press('Enter'));
     await staticDisclosure(page).press('Space');
     await food.getByRole('table').waitFor({ state: 'hidden' });
     const agriculture = await openStaticDisclosure(page, '11');
@@ -143,20 +170,7 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expectRoute(page, '72', 'Accommodation and Food Services');
     await expectFoodData(dynamics(page));
-    const brief = page.getByRole('link', { name: 'Download brief', exact: true });
-    assert.equal(await brief.getAttribute('href'), '/nyc/industries/72/flow-nyc-industry-72.txt');
-    assert.equal(await brief.getAttribute('download'), 'flow-nyc-industry-72.txt');
-    const [download] = await Promise.all([
-      page.waitForEvent('download'), brief.tap(),
-    ]);
-    assert.equal(download.suggestedFilename(), 'flow-nyc-industry-72.txt');
-    const exported = await readFile(await download.path(), 'utf8');
-    const section = exported.match(/EMPLOYER (?:ESTABLISHMENT )?OPENINGS AND CLOSINGS[\s\S]*/i)?.[0];
-    assert.ok(section, 'The brief needs the employer openings and closings data');
-    for (const [name, open, close] of expectedFoodRows) {
-      assert.match(section, new RegExp(`${name}[^\\n]*${open}[^\\n]*${close}`));
-    }
-    for (const url of sources) assert.ok(exported.includes(url));
+    await verifyFoodDownload(page, link => link.tap());
 
     await page.locator('summary').filter({ hasText: /^Choose an industry$/ }).press('Enter');
     await page.getByRole('group', { name: 'Industry sector', exact: true })

@@ -7,6 +7,7 @@ import SpeakAnswer from '../voice/SpeakAnswer';
 import { buyerBriefPath } from '../resources/procurement';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { industryVoiceChoice } from './industryVoice';
+import { industryExcelFile, industryPdfFile } from './industryDownloads';
 import { NYC_NES_METHOD_SOURCES } from './nonemployer';
 import { boroughInvestingPlanPath, boroughInvestingPlansFragment } from '../entry/boroughInvestingRoute';
 import { atlasPath, defaultAtlasSelection, type AtlasLayer, type AtlasSelection } from './boroughAtlasRoute';
@@ -15,7 +16,7 @@ import { boroughLayerNote, formatBoroughBrief } from './boroughBrief';
 import { affiliationComparison } from './boroughAffiliation';
 import { summerHalalMealCount, summerHalalMeals, summerHalalMealsFragment } from './summerHalalMeals';
 import {
-  industryBriefDownloadPath, industryBriefFilename, industryMeasurePath, industryMeasures, NYC_SECTOR_NAMES,
+  industryMeasurePath, industryMeasures, NYC_SECTOR_NAMES,
   type IndustryMeasure, type NYCSectorCode,
 } from './sectorNames';
 import { businessDynamicsReading } from './businessDynamicsReading';
@@ -152,8 +153,15 @@ function PayrollJobsTrend({ brief }: { brief: NYCSectorBrief }) {
 function IndustryCompetition({ brief, measure, onChoose }: {
   brief: NYCSectorBrief; measure: IndustryMeasure; onChoose: (choice: IndustryMeasure) => void;
 }) {
+  const workbook = industryExcelFile(brief, measure);
   return <div className="nyc-borough-table">
-    <h3>Business activity by borough</h3>
+    <div className="nyc-industry-table-heading">
+      <h3>Business activity by borough</h3>
+      {workbook && <a href={workbook.url} download={workbook.download}
+        aria-label={'Download Excel · ' + industryMeasures[measure] + ' · ' + brief.title}>
+        <FileSpreadsheet size={17} aria-hidden="true"/>Download Excel
+      </a>}
+    </div>
     <div className="nyc-table-modes" role="group" aria-label="Business activity measures">
       {(Object.keys(industryMeasures) as IndustryMeasure[]).map(choice => <button type="button" key={choice}
         className="nyc-button" value={choice} aria-pressed={choice === measure} onClick={() => onChoose(choice)}>{industryMeasures[choice]}</button>)}
@@ -346,6 +354,7 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
     </>;
   }
 
+  const pdf = industryPdfFile(brief.code);
   const sections = [
     ['Demand', brief.demand],
     ['Competition', brief.competition],
@@ -356,8 +365,8 @@ function Industries({ initialSector, useRoutes, routeMeasure }: { initialSector?
   return <>
     <header className="nyc-heading">
       <div><h1>NYC industries</h1><p>Compare the five boroughs across all 20 NAICS sectors. Use local evidence to test a business model and build your entry plan.</p></div>
-      <a className="nyc-button" href={industryBriefDownloadPath(brief.code).replace(/\.txt$/, '.pdf')} download={industryBriefFilename(brief.code).replace(/\.txt$/, '.pdf')}>
-        <ArrowDownToLine size={17} aria-hidden="true"/> Download brief (PDF)
+      <a className="nyc-button" href={pdf.url} download={pdf.download}>
+        <ArrowDownToLine size={17} aria-hidden="true"/> {pdf.title}
       </a>
     </header>
     <div className="nyc-sector-picker">

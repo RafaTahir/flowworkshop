@@ -146,7 +146,9 @@ html.light .nyc-research {
 
 .nyc-evidence, .nyc-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .nyc-borough-table { min-width: 0; }
-.nyc-borough-table h3 { margin-bottom: .5rem; }
+.nyc-industry-table-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 1rem; margin-bottom: .55rem; }
+.nyc-industry-table-heading a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: var(--nyc-accent); font-weight: 650; font-size: .875rem; }
+.nyc-industry-table-heading a:hover { text-decoration: underline; }
 .nyc-table-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 .nyc-table-modes button[aria-pressed="true"] { background: var(--nyc-raised); }
 .nyc-table-wrap { overflow-x: auto; border: 1px solid var(--nyc-line); border-radius: .75rem; background: var(--nyc-card); }

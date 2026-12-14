@@ -129,18 +129,27 @@ async function expectOutsideScope(panel) {
 }
 
 async function checkDownload(page, activate) {
-  const link = page.getByRole('main').getByRole('link', { name: 'Download brief', exact: true });
-  const name = 'flow-nyc-industry-52.txt';
-  assert.equal(await link.getAttribute('href'), sectorPath(52) + '/' + name);
+  const link = page.getByRole('main').getByRole('link', { name: 'Download brief (PDF)', exact: true });
+  await link.waitFor();
+  const name = 'flow-nyc-industry-52.pdf';
+  const path = sectorPath(52) + '/' + name;
+  assert.equal(await link.getAttribute('href'), path);
   assert.equal(await link.getAttribute('download'), name);
   const [download] = await Promise.all([page.waitForEvent('download'), activate(link)]);
   assert.equal(download.suggestedFilename(), name);
+  assert.equal(await download.failure(), null);
   const bytes = await readFile(await download.path());
-  const text = bytes.toString('utf8');
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.match(bytes.subarray(-100).toString(), /%%EOF/);
+  for (const source of sources) assert.ok(bytes.includes('/URI (' + source + ')'), source);
+
+  const companion = await page.request.get(origin + path.replace(/\.pdf$/, '.txt'));
+  assert.equal(companion.status(), 200);
+  const text = await companion.text();
   assert.match(text, /NONEMPLOYER ACTIVITY.*2024/);
   assert.match(text, /Manhattan \(36061\) · 19,358 establishments · \$3,175,511,000 annual receipts · Low noise/);
   for (const source of sources) assert.ok(text.includes(source), source);
-  return bytes;
+  return { bytes, text };
 }
 
 async function checkFit(page) {

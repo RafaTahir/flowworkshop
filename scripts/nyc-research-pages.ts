@@ -47,7 +47,8 @@ import { affiliationSummary } from '../src/features/nyc/boroughAffiliation.ts';
 import { atlasBasePath, atlasLayers, atlasPath, boroughGeography, defaultAtlasSelection, type AtlasBoroughId } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { NYC_NES_METHOD_SOURCES, NYC_NES_NOISE, NYC_NES_NOTES, NYC_NES_SOURCE, NYC_NES_YEAR } from '../src/features/nyc/nonemployer.ts';
-import { industryBriefDownloadPath, industryBriefFilename } from '../src/features/nyc/sectorNames.ts';
+import { industryBriefDownloadPath } from '../src/features/nyc/sectorNames.ts';
+import { industryExcelFiles, industryPdfFile } from '../src/features/nyc/industryDownloads.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { schoolFoodExample, schoolMealRequests } from '../src/features/nyc/schoolFoodPurchase.ts';
 import { summerHalalMeals, summerHalalMealsFragment } from '../src/features/nyc/summerHalalMeals.ts';
@@ -70,6 +71,7 @@ type ResearchContent = {
   sections?: readonly (SectionContent & { id: string; label: string; heading: string })[];
   disclosure?: SectionContent & { title: string };
   briefDownload?: Link;
+  industrySheets?: ReturnType<typeof industryExcelFiles>;
   boroughPlan?: ReturnType<typeof buildBoroughInvestingPlan>;
   screeningBorough?: AtlasBoroughId;
   businessDynamics?: BusinessDynamics;
@@ -256,7 +258,8 @@ export const nycResearchPages: readonly ResearchPage[] = [
     const suppliers = brief.certifiedSuppliers;
     const primaryKeys = new Set([sector.demand.sources[0], ...(sector.marketSources ?? []), sector.regulation.sources[0], 'qcew' as const]);
     return researchPage(sectorLinks[index].url, {
-      briefDownload: { title: 'Download brief', url: industryBriefDownloadPath(sector.code), download: industryBriefFilename(sector.code) },
+      briefDownload: industryPdfFile(sector.code),
+      industrySheets: industryExcelFiles(brief),
       businessDynamics: brief.businessDynamics,
       jobsTrend: brief.jobsTrend,
       nonemployer: brief.nonemployer,
@@ -944,7 +947,8 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       :is(.flow-screening-view, .flow-cash-settings) dl > div + div { margin-block-start: .55rem; }
       :is(.flow-screening-view, .flow-cash-settings) dd { margin-inline-start: 0; }
       :is(.flow-screening-view, .flow-cash-settings) a[download] { display: inline-flex; align-items: center; min-height: 44px; }
-      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) summary { min-height: 44px; font-weight: 650; }
+      :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers,.flow-industry-sheets) summary { min-height: 44px; font-weight: 650; }
+      .flow-industry-sheets a { display: inline-flex; align-items: center; min-height: 44px; }
       :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
       :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th,td) { padding: .45rem; border-bottom: 1px solid #ccdad1; text-align: right; overflow-wrap: anywhere; }
       :is(.flow-business-dynamics,.flow-jobs-trend,.flow-nonemployers) :is(th:first-child,caption) { text-align: left; }
@@ -970,6 +974,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     <nav aria-label="New York research">${hubs.map(hub => linkMarkup({ title: hub.heading, url: hub.path }, hub.path === page.path)).join('\n')}</nav>
     <h1 id="flow-research-heading">${escapeHtml(page.heading)}</h1>
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
+    ${page.industrySheets ? '<details class="flow-industry-sheets"><summary>Download borough tables in Excel</summary>' + linkList(page.industrySheets) + '</details>' : ''}
     ${isScreeningPilot ? localizedScreeningCardLinks(page.screeningBorough) : ''}
     <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
@@ -1037,6 +1042,21 @@ export function nycResearchHtml(): Plugin {
   }
   const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
   const investingFiles = new Map<string, { contentType: string; render: () => Promise<Uint8Array> }>();
+  for (const page of nycResearchPages) {
+    if (!page.industrySheets || !page.jobsTrend) continue;
+    const brief = getNYCSectorBrief(page.jobsTrend.sector);
+    if (!brief) throw new Error('Missing industry workbook data for ' + page.path);
+    for (const { url, measure } of page.industrySheets) {
+      investingFiles.set(url, {
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        async render() {
+          const { industryWorkbook } = await import('../src/features/nyc/industryWorkbook.ts');
+          const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+          return buildSelectionWorkbook(industryWorkbook(brief, measure));
+        },
+      });
+    }
+  }
   for (const calculationFirst of [false, true]) {
     investingFiles.set(comparisonCardFile(calculationFirst).url, {
       contentType: 'application/pdf',

@@ -1,6 +1,7 @@
 /** Speak industry and measure choices through the actual transcript review flow. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import ExcelJS from 'exceljs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const base = new URL('/nyc/industries/', process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').href;
@@ -32,6 +33,7 @@ try {
   const button = name => page.getByRole('button', { name, exact: true });
   const mic = button('Speak an industry or measure');
   const measures = page.getByRole('group', { name: 'Business activity measures' });
+  const workbook = page.getByRole('link', { name: /^Download Excel · / });
   await mic.waitFor({ timeout: 90000 });
 
   async function speak(phrase, confirm = true) {
@@ -52,6 +54,7 @@ try {
 
   await speak('change in jobs', false);
   assert.equal(page.url(), base + '72');
+  assert.equal(await workbook.getAttribute('download'), 'flow-nyc-industry-72-payroll-employers.xlsx');
   for (const [phrase, query, label] of [
     ['show me the change in jobs', '?measure=jobsTrend', 'Change in jobs'],
     ['non-employers please', '?measure=nonemployers', 'Businesses without paid employees'],
@@ -64,12 +67,19 @@ try {
 
   await speak('change in jobs for finance');
   await expectMeasure('52?measure=jobsTrend', 'Change in jobs');
+  const [download] = await Promise.all([page.waitForEvent('download'), workbook.tap()]);
+  assert.equal(download.suggestedFilename(), 'flow-nyc-industry-52-job-change.xlsx');
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile(await download.path());
+  assert.equal(book.getWorksheet('Boroughs').getCell('A2').text, 'Change in jobs');
+  assert.equal(book.getWorksheet('Boroughs').getCell('D12').result, 12887);
   await page.goBack();
   await page.waitForURL(base + '72?measure=openings');
   await page.goForward();
   await page.waitForURL(base + '52?measure=jobsTrend');
   await speak('grocery');
   await page.waitForURL(base + '44-45?measure=jobsTrend');
+  assert.equal(await workbook.getAttribute('download'), 'flow-nyc-industry-44-45-job-change.xlsx');
   await speak('NAICS code fifty two');
   await page.waitForURL(base + '52?measure=jobsTrend');
 
@@ -101,6 +111,7 @@ try {
   await mic.waitFor();
   await speak('openings and closings for retail');
   await expectMeasure('44-45?measure=openings', 'Openings and closings');
+  assert.equal(await workbook.getAttribute('download'), 'flow-nyc-industry-44-45-openings-and-closings.xlsx');
   assert.deepEqual(pageErrors, []);
   console.log('320px directory and scoped transcript choices passed, including all four measures, compound requests, aliases, cancellation, history and focus.');
 } finally {

@@ -821,11 +821,15 @@ test('all industry pages link their full brief before the June counts, compariso
       continue;
     }
     const { path, filename } = sectorBriefs.find(item => item.directory === page.path);
-    const downloadLink = `<a href="${path}" download="${filename}">Download brief</a>`;
+    const [pdf] = pdfAndTextLinks(path, filename, 'Download brief');
+    const downloadLink = `<a href="${pdf[0]}" download="${pdf[1]}">${pdf[2]}</a>`;
     assert.ok(html.indexOf(downloadLink) > html.indexOf('</h1>'));
     assert.ok(html.indexOf(downloadLink) < html.indexOf('<details class="flow-jobs-trend">'));
     const downloads = [...html.matchAll(/<a href="([^"]+)" download="(flow-nyc-industry-[^"]+)">([^<]+)<\/a>/g)];
-    assert.deepEqual(downloads.map(match => match.slice(1)), pdfAndTextLinks(path, filename, 'Download brief'));
+    assert.deepEqual(downloads.map(match => match.slice(1)), [
+      pdf, ...page.industrySheets.map(file => [file.url, file.download, file.title]),
+    ]);
+    assert.ok(html.includes('<summary>Download borough tables in Excel</summary>'));
     const brief = formatNYCSectorBrief(page.jobsTrend.sector);
     const reading = jobsTrendReading(page.jobsTrend);
     assert.ok(panel?.startsWith('<summary>Change in payroll jobs</summary>'));
@@ -1043,6 +1047,13 @@ test('Vite emits public research documents, full notes and the built SPA entry a
     const { output } = await build({ root, configFile: false, logLevel: 'silent', plugins: [nycResearchHtml()], build: { write: false } });
     const documents = new Map(output.filter(file => file.type === 'asset' && file.fileName.endsWith('.html')).map(file => [file.fileName, file.source]));
     const investingHtml = documents.get('nyc/investing/index.html');
+    const workbooks = new Map(output.filter(file => file.fileName.startsWith('nyc/industries/') && file.fileName.endsWith('.xlsx'))
+      .map(file => ['/' + file.fileName, file.source]));
+    assert.equal(workbooks.size, 77);
+    for (const page of nycResearchPages) for (const file of page.industrySheets ?? []) {
+      assert.equal(Buffer.from(workbooks.get(file.url)).subarray(0, 2).toString(), 'PK');
+      assert.ok(documents.get(page.path.slice(1) + '/index.html').includes(`href="${file.url}" download="${file.download}"`));
+    }
     for (const file of [investingKitFile(), marketBriefFile(), marketEvidenceFile]) {
       assert.ok(investingHtml.includes(`href="${file.url}" download="${file.download}"`));
     }

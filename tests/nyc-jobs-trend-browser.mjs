@@ -161,9 +161,11 @@ async function expectSuppression(scope, absent = false) {
 }
 
 async function verifyFinanceDownload(page, activate = touch) {
-  const link = page.getByRole('link', { name: 'Download brief', exact: true });
-  const filename = 'flow-nyc-industry-52.txt';
-  assert.equal(await link.getAttribute('href'), `${directory}/52/${filename}`);
+  const link = page.getByRole('link', { name: 'Download brief (PDF)', exact: true });
+  await link.waitFor();
+  const filename = 'flow-nyc-industry-52.pdf';
+  const path = `${directory}/52/${filename}`;
+  assert.equal(await link.getAttribute('href'), path);
   assert.equal(await link.getAttribute('download'), filename);
   const [download] = await Promise.all([
     page.waitForEvent('download'), activate(link),
@@ -171,7 +173,14 @@ async function verifyFinanceDownload(page, activate = touch) {
   assert.equal(download.suggestedFilename(), filename);
   assert.equal(await download.failure(), null);
   await page.waitForURL(address('52'));
-  const exported = await readFile(await download.path(), 'utf8');
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.match(bytes.subarray(-100).toString(), /%%EOF/);
+  for (const url of sources) assert.ok(bytes.includes('/URI (' + url + ')'), url);
+
+  const companion = await page.request.get(origin + path.replace(/\.pdf$/, '.txt'));
+  assert.equal(companion.status(), 200);
+  const exported = await companion.text();
   const trend = exported.split('\nChange in payroll jobs · ')[1];
   assert.ok(trend, 'The brief must contain a separate payroll jobs comparison');
   assert.match(trend, /^Private payroll jobs · June 2025 to June 2026/);
