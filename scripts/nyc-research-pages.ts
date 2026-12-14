@@ -1063,7 +1063,18 @@ export function nycResearchHtml(): Plugin {
       return buildSelectionWorkbook(investingBenchmarksWorkbook());
     },
   });
+  const fieldNotes = new Map(boroughGeography.flatMap(({ id }) => atlasLayers.map(layer =>
+    [boroughNoteDownload(id, layer).path.replace(/\.txt$/, '.pdf'), { id, layer }] as const)));
   async function renderResearchPdf(path: string, source: string) {
+    if (path === atlasDownload.path.replace(/\.txt$/, '.pdf')) {
+      const { atlasMarketPdf } = await import('../src/features/nyc/atlasMarketPdf.ts');
+      return atlasMarketPdf();
+    }
+    const note = fieldNotes.get(path);
+    if (note) {
+      const { boroughFieldPdf } = await import('../src/features/nyc/boroughFieldPdf.ts');
+      return boroughFieldPdf(note.id, note.layer);
+    }
     const sample = screeningExampleViews.find(view => screeningExamplePdfPath(view) === path);
     if (sample) {
       const { screeningExamplePdf } = await import('../src/features/entry/screeningExamplePdf.ts');
