@@ -200,7 +200,10 @@ async function measureOverview(page, width, height) {
   const zoya = productCard(page, zoyaName);
   await zoya.getByRole('heading', { name: zoyaName, exact: true }).waitFor();
   await zoya.locator('header').getByText(zoyaPrice, { exact: true }).waitFor();
-  await zoya.locator('header').getByText(zoyaSummary, { exact: true }).waitFor();
+  assert.equal(await zoya.getByText(zoyaSummary, { exact: true }).isVisible(), false);
+  assert.ok(await cards(page).evaluateAll(items => items.every(item =>
+    item.querySelector('.fi-price')?.getBoundingClientRect().height > 0 &&
+    item.querySelector('summary')?.getBoundingClientRect().height >= 44)));
   const measure = await page.evaluate(() => {
     const absoluteTop = selector => Math.round(document.querySelector(selector).getBoundingClientRect().top + scrollY);
     const introBottom = Math.round(document.querySelector('.fi-intro').getBoundingClientRect().bottom + scrollY);
@@ -217,6 +220,10 @@ async function measureOverview(page, width, height) {
     };
   });
   assert.ok(measure.documentWidth <= width + 1, 'The overview must not overflow horizontally');
+  if (width <= 390) {
+    assert.ok(measure.listHeight < 2300, 'Keep the twelve prices within three phone screens');
+    assert.ok(measure.checksTop - measure.demandTop < 1800, 'Keep closed studies compact');
+  }
   console.log(`${width}x${height} collapsed overview`, JSON.stringify({ cardCount, actionPositions, ...measure,
     demandToLaunch: measure.checksTop - measure.demandTop }));
 }
@@ -334,6 +341,7 @@ try {
     await card.getByText('Costs to check', { exact: true }).waitFor({ state: 'hidden' });
     await store.waitFor({ state: 'hidden' });
     await summary.press('Enter');
+    await card.getByText(zoyaSummary, { exact: true }).waitFor();
     await card.getByText('Costs to check', { exact: true }).waitFor();
     await card.getByText('Ask before choosing', { exact: true }).waitFor();
     await card.getByText(/\$119\.88 or \$179\.88 before tax/).waitFor();
@@ -361,6 +369,14 @@ try {
 
   await withViewport(320, 844, true, async page => {
     await measureOverview(page, 320, 844);
+    await nav(page).getByRole('link', { name: 'NYC demand', exact: true }).tap();
+    await expectDestination(page, 'NYC demand');
+    const first = demandGroups(page).first().locator('summary');
+    assert.ok((await first.innerText()).includes('Activity in New York City'));
+    assert.ok(await first.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight && el.contains(document.elementFromPoint(box.left + 12, box.top + 12));
+    }), 'The first local finding must be reachable directly after a demand jump');
     await verifyDemandGroups(page, true);
     const exporter = page.locator('.fi-intro').getByRole('button', { name: 'Download research (PDF)', exact: true });
     await verifyCollapsedResearchDownload(page, exporter, true);

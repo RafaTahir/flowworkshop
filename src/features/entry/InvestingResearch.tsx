@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronDown, Download, FileArchive, Landmark } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import { savedAtlasPath } from '../../lib/publicResearchLocation';
@@ -211,6 +211,13 @@ function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
   </details>;
 }
 
+function BenchmarkGroup({ title, children }: { title: string; children: ReactNode }) {
+  return <details className="fi-study fi-market-study">
+    <summary><strong>{title}</strong><ChevronDown size={21} aria-hidden="true" /></summary>
+    <div className="fi-benchmark-pair">{children}</div>
+  </details>;
+}
+
 function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
   const brief = marketBriefFile(borough);
   const forum = forumBenchmarks[0];
@@ -220,7 +227,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
   return <div className="fi-benchmarks">
     <PreferenceStudy borough={borough} />
     <BankAccessStudy borough={borough} />
-    <div className="fi-benchmark-pair">
+    <BenchmarkGroup title="New York investors and industry events">
       <section>
         <p className="fi-label">Household survey · {ownershipBenchmark.period}</p>
         <h3>{ownershipBenchmark.title}</h3>
@@ -238,22 +245,6 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
         <Sources sources={ownershipBenchmark.sources}/>
       </section>
       <section>
-        <p className="fi-label">{payingCustomers.scope}</p>
-        <h3>{payingCustomers.title}</h3>
-        <table>
-          <caption>{payingCustomers.period}</caption>
-          <thead><tr><th scope="col">Filing</th><th scope="col">Customers</th></tr></thead>
-          <tbody>{payingCustomers.points.map(point => <tr key={point.label}>
-            <th scope="row">{point.label}</th>
-            <td>Over {point.value.toLocaleString('en-US')}</td>
-          </tr>)}</tbody>
-        </table>
-        <p>{payingCustomers.note}</p>
-        <Sources sources={payingCustomers.sources}/>
-      </section>
-    </div>
-    <div className="fi-benchmark-pair">
-      <section>
         <p className="fi-label">Manhattan · Professional event</p>
         <h3>Finding industry partners</h3>
         <table>
@@ -268,6 +259,22 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
         </table>
         <p>{forum.note}</p>
         <Sources sources={forum.sources} />
+      </section>
+    </BenchmarkGroup>
+    <BenchmarkGroup title="Musaffa customers and revenue worldwide">
+      <section>
+        <p className="fi-label">{payingCustomers.scope}</p>
+        <h3>{payingCustomers.title}</h3>
+        <table>
+          <caption>{payingCustomers.period}</caption>
+          <thead><tr><th scope="col">Filing</th><th scope="col">Customers</th></tr></thead>
+          <tbody>{payingCustomers.points.map(point => <tr key={point.label}>
+            <th scope="row">{point.label}</th>
+            <td>Over {point.value.toLocaleString('en-US')}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>{payingCustomers.note}</p>
+        <Sources sources={payingCustomers.sources}/>
       </section>
       <section>
         <p className="fi-label">Company-wide · USD</p>
@@ -285,7 +292,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
         <p>{revenue.note}</p>
         <Sources sources={revenue.sources} />
       </section>
-    </div>
+    </BenchmarkGroup>
     <div className="fi-market-files">
       {[brief, marketEvidenceFile].map(file => <a key={file.url} className={file === brief ? 'fe-button fe-ink' : 'fe-button'}
         href={file.url} download={file.download}>
@@ -602,17 +609,23 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p>{fundHoldings.note}</p><Sources sources={fundHoldings.sources}/>
       </details>}
       <p className="fi-count" role="status">{invalid && 'Unknown service category. Showing all products. '}{products.length} {products.length === 1 ? 'product' : 'products'} shown</p>
-      <ul id="fi-results" className="fi-products" role="list" aria-label="Product comparison">
+      <ul id="fi-results" className={filter === 'all' ? 'fi-products fi-compact' : 'fi-products'} role="list" aria-label="Product comparison">
         {products.map(product => <li key={filter + '/' + product.name} className="fi-product">
           <header>
             <p className="fi-label">{investingFilters[product.kind]}</p>
             <h3 id={productHeadingId(product.kind, product.name)} tabIndex={-1}>{product.name}</h3>
             <p className="fi-price">{product.price}</p>
-            <p className="fi-period">{product.period}</p>
-            <p className="fi-product-summary">{product.summary}</p>
+            {filter !== 'all' && <>
+              <p className="fi-period">{product.period}</p>
+              <p className="fi-product-summary">{product.summary}</p>
+            </>}
           </header>
           <details open={filter !== 'all'}>
-            <summary>Costs and sources<span className="sr-only"> for {product.name}</span></summary>
+            <summary><span>Costs and sources<span className="sr-only"> for {product.name}</span></span><ChevronDown size={17} aria-hidden="true" /></summary>
+            {filter === 'all' && <div className="fi-product-context">
+              <p className="fi-period">{product.period}</p>
+              <p className="fi-product-summary">{product.summary}</p>
+            </div>}
             <dl>
               <div><dt>What’s included</dt><dd>{product.service}</dd></div>
               <div><dt>Costs to check</dt><dd>{product.cost}</dd></div>
@@ -631,8 +644,6 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
-      <InvestingBenchmarks borough={originBorough} />
-      <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
         <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
         <ul className="fi-evidence-list" role="list">
@@ -645,6 +656,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
           </li>)}
         </ul>
       </details>)}
+      <InvestingBenchmarks borough={originBorough} />
+      <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
     </section>
 
     <section className="fi-findings" aria-labelledby={launch.id}>

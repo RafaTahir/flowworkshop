@@ -229,6 +229,17 @@ async function checkPreferences(page, selector, workbook) {
   }
   await expectWidth(page, 320);
   await bankToggle.tap();
+  const comparisons = page.locator(selector.replace('preferences', 'market-study'));
+  assert.equal(await comparisons.count(), 2);
+  for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818']].entries()) {
+    const group = comparisons.nth(index);
+    assert.equal(await group.evaluate(node => node.open), false);
+    await group.locator('summary').tap();
+    assert.equal(await group.getByRole('table').count(), 2);
+    for (const value of examples) await group.getByText(value, { exact: true }).waitFor();
+    await expectWidth(page, 320);
+    await group.locator('summary').tap();
+  }
 }
 
 async function downloadPdf(page, name, filename, role) {
@@ -523,7 +534,7 @@ try {
     assert.match(brief, /Middle Atlantic/);
     assert.match(brief, /Over 10,400/);
     assert.match(brief, /Over 12,000/);
-    assert.equal(await page.getByRole('table', { name: /IFN Investor Americas Forum/ }).getByText('188').count(), 1);
+    assert.equal(await page.locator('.fi-market-study caption').filter({ hasText: /IFN Investor Americas Forum/ }).count(), 1);
     const comparison = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
     const research = await downloadPdf(page, 'Download research', 'flow-nyc-halal-investing-research.pdf');
     for (const text of [comparison, research]) {

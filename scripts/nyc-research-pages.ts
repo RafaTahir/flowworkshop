@@ -11,7 +11,7 @@ import { boroughMarketEvidence, cellularSource } from '../src/features/entry/bor
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
-import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -794,15 +794,25 @@ function demandEvidenceMarkup() {
   const forum = forumBenchmarks[0];
   const forumRows = forumBenchmarks.map(series =>
     `<tr><th scope="row">${escapeHtml(series.title)}</th>${series.points.map(p => `<td>${p.value}</td>`).join('')}</tr>`).join('');
-  const comparisons = `<table><caption>${escapeHtml(forum.scope)}</caption>
+  const comparisons = `<details class="flow-market-study"><summary>New York investors and industry events</summary>
+    <table><caption>${escapeHtml(ownershipBenchmark.title)} · ${escapeHtml(ownershipBenchmark.period)}</caption>
+    <thead><tr><th scope="col">Area</th><th scope="col">Share</th></tr></thead>
+    <tbody>${ownershipBenchmark.points.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${row.value}%</td></tr>`).join('')}</tbody></table>
+    ${paragraphs([ownershipBenchmark.scope, ownershipBenchmark.note])}${linkList(ownershipBenchmark.sources)}
+    <table><caption>${escapeHtml(forum.scope)}</caption>
     <thead><tr><th scope="col">Forum activity</th>${forum.points.map(p => `<th scope="col">${p.label}</th>`).join('')}</tr></thead>
     <tbody>${forumRows}</tbody></table>
-    ${paragraphs([forum.note])}${linkList(forum.sources)}
+    ${paragraphs([forum.note])}${linkList(forum.sources)}</details>
+    <details class="flow-market-study"><summary>Musaffa customers and revenue worldwide</summary>
+    <table><caption>${escapeHtml(payingCustomers.title)} · ${escapeHtml(payingCustomers.scope)}</caption>
+    <thead><tr><th scope="col">Filing</th><th scope="col">Customers</th></tr></thead>
+    <tbody>${payingCustomers.points.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>Over ${row.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
+    ${paragraphs([payingCustomers.note])}${linkList(payingCustomers.sources)}
     <table><caption>${escapeHtml(subscriptionRevenue.title)} · Company-wide USD</caption>
     <tbody>${subscriptionRevenue.points.map(point =>
       `<tr><th scope="row">${point.label}</th><td>$${point.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
-    ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}`;
-  return preferenceMarkup() + bankAccessMarkup() + comparisons + investingEvidence.map(group => {
+    ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}</details>`;
+  const groups = investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
       ${paragraphs([finding.period, finding.finding, finding.question])}
       ${linkList(finding.sources)}</li>`).join('\n');
@@ -810,6 +820,7 @@ function demandEvidenceMarkup() {
       <small>${group.findings.length} ${group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
       <ul>${findings}</ul></details>`;
   }).join('\n');
+  return groups + preferenceMarkup() + bankAccessMarkup() + comparisons;
 }
 
 function sectionMarkup(sections: NonNullable<ResearchContent['sections']>) {
@@ -946,7 +957,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
-      :is(.flow-preferences, .flow-bank-access) summary { min-height: 44px; font-weight: 650; cursor: pointer; }
+      :is(.flow-preferences, .flow-bank-access, .flow-market-study) summary { min-height: 44px; font-weight: 650; cursor: pointer; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
       .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }

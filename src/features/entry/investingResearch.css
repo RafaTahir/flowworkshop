@@ -215,7 +215,23 @@
 .fi-product dd a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fi-link); text-decoration: underline; }
 .fi-product-summary { margin: .5rem 0 0; color: var(--fi-ink); }
 .fi-product details { margin-top: auto; }
-.fi-product summary { padding: .5rem 1.25rem; }
+.fi-product summary { padding: .5rem 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; list-style: none; scroll-margin-top: 5rem; }
+.fi-product summary::-webkit-details-marker { display: none; }
+.fi-product summary svg { flex-shrink: 0; }
+.fi-product details[open] summary svg { transform: rotate(180deg); }
+.fi-compact { gap: .62rem; align-items: start; }
+.fi-compact .fi-product { position: relative; }
+.fi-compact .fi-product header { padding: .75rem 1rem .65rem; }
+.fi-compact .fi-label { color: var(--fi-link); font-size: .81rem; }
+.fi-compact .fi-product h3 { font-size: 1.18rem; margin: .12rem 0 .25rem; }
+.fi-compact .fi-price { font-weight: 550; margin: 0; font-size: .92rem; line-height: 1.35; }
+.fi-compact .fi-product summary { padding: .35rem 1rem; font-size: .9rem; }
+.fi-compact .fi-product summary:hover { text-decoration: underline; }
+.fi-compact .fi-product-context { padding: .5rem 1rem 0; }
+.fi-compact .fi-product dl { padding-inline: 1rem; }
+@media (min-width: 1120px) {
+  .fi-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .fi-product .fi-sources { padding: .25rem 1.25rem .75rem; }
 
 .fi-sources {
@@ -247,6 +263,7 @@
 .fi-study summary svg { flex-shrink: 0; color: var(--fi-link); }
 .fi-study[open] summary svg { transform: rotate(180deg); }
 .fi-study .fi-benchmark-pair { margin-inline: clamp(.4rem, 1.2vw, 1rem); }
+.fi-study.fi-market-study summary strong { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.65rem); }
 .fi-preferences .fi-preference-table { table-layout: fixed; font-size: .9rem; overflow-wrap: anywhere; }
 .fi-preferences .fi-preference-table caption { color: var(--fi-ink); font-weight: 650; }
 .fi-preferences .fi-preference-table th { width: 44%; padding-right: .25rem; }
