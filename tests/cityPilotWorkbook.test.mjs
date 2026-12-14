@@ -53,6 +53,7 @@ test('each city measures conversion separately from volume and contribution in l
     const amount = ['JPY', 'KRW', 'VND'].includes(currency) ? '#,##0;[Red](#,##0);0' : '#,##0.00;[Red](#,##0.00);0.00';
     for (const col of [7, 8, 9, rate]) assert.equal(numberFormats[col], amount, id);
     assert.equal(numberFormats[6], '#,##0.00');
+    assert.deepEqual(sheets[0].wholeCountColumns, [2, 3, 5], id);
     assert.deepEqual(rows.map(row => row[0]), ['A', 'B', 'A repeat', 'B repeat']);
     assert.deepEqual(rows.map(row => row[1]), setup ? [...setup, ...setup] : [null, null, null, null], id);
     assert.equal(numberFormats[4], '0.0%');
@@ -102,6 +103,29 @@ test('Excel keeps Manila groups and Toronto guide hours distinct', async () => {
   assert.equal(toronto.getCell('K6').numFmt, '#,##0.00');
   assert.equal(toronto.getCell('K6').fill.fgColor.argb, 'FFFFF1CC');
   for (const sheet of [manila, toronto]) {
+    for (const address of ['C6', 'D7', 'F9']) {
+      const validation = sheet.getCell(address).dataValidation;
+      assert.equal(validation.type, 'whole');
+      assert.equal(validation.operator, 'greaterThanOrEqual');
+      assert.deepEqual(validation.formulae, [0]);
+      assert.equal(validation.showErrorMessage, true);
+    }
+    assert.equal(sheet.getCell('I6').dataValidation, undefined);
+    for (const [row, id] of [[14, 'A'], [15, 'B']]) {
+      // Excel otherwise inserts @ into IFERROR(range), replacing the four rows with one value.
+      for (const col of ['B', 'C', 'D', 'F', 'H', 'I', ...(sheet === manila ? ['L'] : ['K', 'M'])]) {
+        const value = sheet.getCell(col + row).value;
+        assert.equal(value.shareType, 'array');
+        assert.equal(value.ref, col + row);
+      }
+      const count = sheet.getCell('B' + row).formula;
+      assert.doesNotMatch(count, /LEFT\(/);
+      assert.ok(count.includes('COUNTIF($A$6:$A$9,"' + id + '")=1'));
+      assert.ok(count.includes('COUNTIF($A$6:$A$9,"' + id + ' repeat")=1'));
+      assert.match(count, /Check labels/);
+      assert.ok(sheet.getCell('D' + row).formula.includes('IFERROR($D$6:$D$9,0)'));
+      assert.match(sheet.getCell((sheet === manila ? 'L' : 'M') + row).formula, /Restore test labels/);
+    }
     const contribution = sheet === manila ? 'K9' : 'L9';
     assert.equal(sheet.conditionalFormattings[0].ref, 'E6:E9');
     assert.equal(sheet.conditionalFormattings[1].ref, 'E14:E15');

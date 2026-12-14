@@ -39,8 +39,8 @@ function contributionRate(row: number, hourly: boolean) {
   return { formula: `IFERROR(IF(OR(${total}="",${base}=""),"",IF(NOT(ISNUMBER(${total})),"Check amounts",IF(${invalid},"${error}",${total}/${base}))),"${error}")` };
 }
 
-// Pool the counts for completed runs, preserving the A/B assignment after a sort.
-// SUMPRODUCT with separate arguments treats text in incomplete runs as zero.
+// Only the four supplied test IDs define groups. A pasted label or spreadsheet
+// error must never reassign an observation or spoil the other group's totals.
 function pooledRuns(columns: string[], hourly: boolean, perHundred: boolean) {
   const first = selectionFirstDataRow;
   const last = first + tests.length - 1;
@@ -48,24 +48,29 @@ function pooledRuns(columns: string[], hourly: boolean, perHundred: boolean) {
   const valid = ['E', 'G', 'J', hourly ? 'L' : 'K'].map(col => `--ISNUMBER(${range(col)})`).join(',');
   return {
     title: 'Compare A and B',
-    description: 'Includes complete runs only. Enter counts, receipts and costs' + (hourly ? ' plus guide hours' : '') +
-      '. Use zero for no sales. Each rate uses the combined totals, so a larger run carries more weight.',
+    description: 'Keep A, B, A repeat and B repeat in Test. Name your offers in column B. ' +
+      'Totals include complete runs only. Use zero for no sales. Rates use combined counts.',
     columns: ['Test', 'Complete runs', ...columns.slice(2, -1), 'Next step'],
     rows: ['A', 'B'].map((label, i) => {
       const row = summaryFirstDataRow(tests.length) + i;
-      const group = `--(LEFT(${range('A')},1)="${label}")`;
+      // Mark these as single-cell array formulas. Otherwise desktop Excel
+      // applies implicit intersection to IFERROR's four-row inputs.
+      const arrayFormula = (column: string, formula: string) => ({ formula, shareType: 'array' as const, ref: column + row });
+      const ids = range('A');
+      const unique = `AND(COUNTIF(${ids},"${label}")=1,COUNTIF(${ids},"${label} repeat")=1)`;
+      const group = `IFERROR((${ids}="${label}")+(${ids}="${label} repeat"),0)`;
       const matches = `${group},${valid}`;
       const started = ['C', 'D', 'F', 'H', 'I', ...(hourly ? ['K'] : [])]
-        .map(col => `(${range(col)}<>"")`).join('+');
+        .map(col => `IFERROR(--(${range(col)}<>""),1)`).join('+');
       const incomplete = `SUMPRODUCT(${group},--((${started})>0))>B${row}`;
-      const total = (col: string) => ({
-        formula: `IFERROR(IF(B${row}=0,"",SUMPRODUCT(${matches},${range(col)})),"Check inputs")`,
-      });
+      const total = (col: string) => arrayFormula(col,
+        `IFERROR(IF(OR(NOT(ISNUMBER(B${row})),B${row}=0),"",SUMPRODUCT(${matches},IFERROR(${range(col)},0))),"Check inputs")`);
       return [
-        label, { formula: `SUMPRODUCT(${matches})` }, total('C'), total('D'), conversionFormula(row),
+        label, arrayFormula('B', `IF(${unique},SUMPRODUCT(${matches}),"Check labels")`), total('C'), total('D'), conversionFormula(row),
         total('F'), volumeFormula(row, perHundred), total('H'), total('I'), contribution(row),
         ...(hourly ? [total('K')] : []), contributionRate(row, hourly),
-        { formula: `IFERROR(IF(${incomplete},"Check open rows",IF(B${row}=0,"Complete a run",IF(B${row}=1,"Try a repeat","Review both runs"))),"Check inputs")` },
+        arrayFormula(hourly ? 'M' : 'L',
+          `IFERROR(IF(NOT(ISNUMBER(B${row})),"Restore test labels",IF(${incomplete},"Check open rows",IF(B${row}=0,"Complete a run",IF(B${row}=1,"Try a repeat","Review both runs")))),"Check inputs")`),
       ];
     }),
   };
@@ -89,6 +94,7 @@ export function pilotResultSheet(city: ReleasedCityId, name = 'Opportunity'): Se
     headerHeight: 54,
     widths: [14, 22, 18, 20, 16, 16, 19, 16, 16, 18, ...(hourly ? [15] : []), 19, 25],
     editableColumns: [1, 2, 3, 5, 7, 8, ...(hourly ? [10, 12] : [11])],
+    wholeCountColumns: [2, 3, 5],
     barColumn: 4, barMax: 1,
     numberFormats: [undefined, undefined, count, count, '0.0%', count, ratio, amount, amount, amount,
       ...(hourly ? [ratio] : []), amount],
