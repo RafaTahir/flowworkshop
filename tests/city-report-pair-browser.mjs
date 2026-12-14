@@ -63,7 +63,7 @@ try {
   for (const name of ['Competition', 'Opportunity']) await tiles.getByRole('button', { name, exact: true }).tap();
   const bytes = await save(pair, selected);
   const partial = await unpack(bytes, selectedGuide);
-  assert.deepEqual(partial.sheets, ['Benchmark', 'Competitors', 'Opportunity', 'Sources']);
+  assert.deepEqual(partial.sheets, ['Benchmark', 'Family breakfast', 'Competitors', 'Opportunity', 'Sources']);
   assert.ok(partial.files[selectedGuide].length < complete.files[guide].length);
   assert.ok(bytes.equals(await save(retry, selected)), 'Repeat save must reuse the selected ZIP');
   await button('Select all').tap();

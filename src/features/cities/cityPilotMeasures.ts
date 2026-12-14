@@ -63,7 +63,7 @@ export const cityPilotMeasures = {
   tokyo: measure('Shoppers approached', 'Paying shoppers', 'Paid purchases', 'JPY', 'shopper approached',
     ['Standard information', 'Translated cards']),
   sydney: measure('Quotes given', 'Quotes with paid bookings', 'Occupied nights', 'AUD', 'quote',
-    ['Family package', 'Room only']),
+    ['With breakfast', 'Room only']),
   auckland: measure('Offers made', 'Offers with paid pickups', 'Paid pickups', 'NZD', 'offer',
     ['45 Queen Street', '210 Queen Street']),
 } satisfies Record<ReleasedCityId, PilotMeasures>;

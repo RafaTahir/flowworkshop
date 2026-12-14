@@ -86,7 +86,7 @@ try {
   for (const name of ['Demand', 'Spending', 'Competition']) await tiles.getByRole('button', {name, exact:true}).tap();
   const charts = new ExcelJS.Workbook();
   await charts.xlsx.load(await fileFrom(page, () => xlsx.tap(), xlsxName));
-  assert.deepEqual(charts.worksheets.map(sheet => sheet.name), ['Demand', 'Spending', 'Benchmark', 'Competitors', 'Population', 'Density', 'Climate', 'Sources']);
+  assert.deepEqual(charts.worksheets.map(sheet => sheet.name), ['Demand', 'Spending', 'Benchmark', 'Family breakfast', 'Competitors', 'Population', 'Density', 'Climate', 'Sources']);
   await dialog.getByRole('button', { name: 'Select all' }).tap();
   const fullBook = new ExcelJS.Workbook();
   await fullBook.xlsx.load(await fileFrom(page, () => xlsx.tap(), xlsxName));

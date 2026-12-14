@@ -3,6 +3,7 @@ import type { MarketSignals } from './types.ts';
 import { aucklandLunch } from './aucklandLunch.ts';
 import { jakartaHotels } from './jakartaHotels.ts';
 import { manilaTours } from './manilaTours.ts';
+import { buffetRates, sydneyBreakfast, sydneyBuffets } from './sydneyBreakfast.ts';
 
 const singaporeTourism = {
   title: 'Singapore Department of Statistics · Tourism indicators',
@@ -211,20 +212,30 @@ export const pacificSignals = {
       note: 'The survey covers spending during the visit across hotels, food, shopping and other purchases. The series uses the same international survey each year.',
       points: [{ label: '2024', value: 10.92 }, { label: '2025', value: 12.03 }, { label: '2026', value: 13.74 }], sources: sydneyTourism,
     },
-    competition: {
-      title: 'Space in family rooms for four', unit: 'square metres per room', period: 'Room specifications checked December 2026',
-      scope: 'Two named four-person family room categories in Haymarket',
-      note: 'Both room categories sleep four. Compare the quoted price and bedding configuration for the same dates and party size.',
-      points: [{ label: 'Ultimo Family', value: 24 }, { label: 'Furama Deluxe Family', value: 33 }],
-      sources: [{ title: 'Rydges · The Ultimo family room specifications', url: 'https://www.rydges.com/accommodation/sydney-nsw/the-ultimo-hotel/room/ultimo-family/' }, { title: 'Furama · Deluxe Family Room specifications', url: 'https://www.furama.com/darlingharbour/Rooms/Deluxe-Family-Room' }],
-    },
+    competition: sydneyBreakfast,
     rivals: [
-      { name: 'The Ultimo', offer: 'Haymarket hotel with family rooms and group room-block inquiries.', channel: 'Direct hotel reservations', scope: 'Haymarket, Sydney', source: { title: 'The Ultimo · Rooms and groups', url: 'https://www.theultimo.com.au/' } },
-      { name: 'Furama Darling Harbour', offer: 'Deluxe family rooms with two queen beds for four guests.', channel: 'Direct hotel reservations', scope: 'Haymarket, Sydney', source: { title: 'Furama · Deluxe Family Room', url: 'https://www.furama.com/darlingharbour/Rooms/Deluxe-Family-Room' } },
+      {
+        name: sydneyBuffets[0].name,
+        offer: buffetRates(sydneyBuffets[0]) + ' Deluxe Family has two queen beds.',
+        channel: 'Direct reservations', scope: 'Haymarket',
+        source: { title: 'Furama · Deluxe Family room', url: 'https://www.furama.com/darlingharbour/Rooms/Deluxe-Family-Room' },
+      },
+      {
+        name: sydneyBuffets[1].name,
+        offer: buffetRates(sydneyBuffets[1]) + ' Two double beds available.',
+        channel: 'Direct reservations', scope: 'George Street, near Central',
+        source: { title: 'Mercure Sydney · Standard rooms', url: 'https://www.mercuresydney.com.au/hotel-rooms/standard-rooms/' },
+      },
+      {
+        name: 'The Ultimo',
+        offer: 'Family room for four with a split king and two singles. Request a breakfast quote.',
+        channel: 'Direct reservations', scope: 'Haymarket',
+        source: { title: 'Rydges · The Ultimo family room', url: 'https://www.rydges.com/accommodation/sydney-nsw/the-ultimo-hotel/room/ultimo-family/' },
+      },
     ],
     opportunity: {
-      hypothesis: 'International families comparing central rooms may value a multi-night offer priced for the whole party.',
-      test: 'Run the same room inventory with a family package and a room-only offer on matched dates. Compare paid bookings per quote, occupied nights and net revenue per stay.',
+      hypothesis: 'Families may book more often when one price covers the room and breakfast for all four guests.',
+      test: 'Quote the same room and night with and without breakfast for four. Match child ages and cancellation terms. Compare bookings and contribution per quote after breakfast costs.',
     },
   },
   auckland: {

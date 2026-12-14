@@ -11,6 +11,7 @@ import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
 import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
 import { addSpendingCalculation } from './spendingWorkbook.ts';
 import { groceryBasketSheet } from './groceryBasketSheet.ts';
+import { sydneyBreakfastSheet } from './sydneyBreakfastSheet.ts';
 
 function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet[] {
   return atlasMeasures.map(({ key, label }) => {
@@ -73,6 +74,7 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
     observations('Benchmark', research.competition);
     const basket = groceryBasketSheet(city);
     if (basket) sheets.push(basket);
+    if (city === 'sydney') sheets.push(sydneyBreakfastSheet());
     if (city === 'new-york') observations('Investing subscriptions', screeningBenchmark);
     sheets.push({
       name: 'Competitors', columns: ['Business', 'Offer', 'Channel', 'Coverage', 'Your notes'],
