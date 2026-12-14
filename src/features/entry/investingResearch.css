@@ -35,6 +35,16 @@
 .fi-example-body .fe-tabs button { min-height: 44px; }
 .fi-example-body h2 { margin: .3rem 0; }
 .fi-example-body section > p { margin-block: .5rem; max-width: 70ch; }
+.fi-example-chart { margin: 1rem 0; padding: 1rem; background: #102c27; color: #fff; border-radius: .6rem; font-size: .9rem; }
+.fi-example-chart figcaption { font-weight: 650; color: #e4edbc; }
+.fi-example-chart > div { display: grid; align-items: center; gap: .45rem; grid-template-columns: minmax(0, 10rem) 1fr 5.6ch; margin-top: .7rem; }
+.fi-example-track { height: .55rem; border-radius: 2px; background: #38504b; overflow: hidden; }
+.fi-example-track i { height: 100%; display: block; background: #8fdfbd; }
+.fi-example-chart strong { font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 520px) {
+  .fi-example-chart > div { grid-template-columns: 1fr auto; gap: .25rem; }
+  .fi-example-track { grid-column: 1 / -1; grid-row: 2; }
+}
 .fi-example-measures { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .75rem; margin-block: 1rem; }
 .fi-example-measures > div { padding: .8rem 1rem; background: var(--fi-tint); border-radius: .4rem; }
 .fi-example-measures dt { font-weight: 600; }

@@ -1,6 +1,6 @@
-/** Verify the hypothetical screening example in built HTML and the interactive guide. */
+/** Check native and interactive screening samples. Set FLOW_PDF_PYTHON to a Python with pypdf. */
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
@@ -10,17 +10,22 @@ const shared = guide + '?filter=screening&balance=25000';
 const pilot = guide + '/pilot';
 const tallyKey = 'flow-nyc-screening-tally-v1';
 const secSource = 'https://www.sec.gov/about/reports-publications/beginners-guide-financial-statements';
+const backgroundSources = [
+  secSource,
+  'https://www.investor.gov/introduction-investing/investing-basics/glossary/market-capitalization',
+  'https://www.msci.com/indexes/group/islamic-indexes',
+];
 const report = {
   id: 'fi-example-report', label: 'Screening explanation', heading: 'Example screening report',
-  download: 'Download sample report', filename: 'flow-sample-screening-report.txt',
+  download: 'Download sample report (PDF)', filename: 'flow-sample-screening-report.pdf',
 };
 const alert = {
   id: 'fi-example-alert', label: 'Change alert', heading: 'Example change alert',
-  download: 'Download sample alert', filename: 'flow-sample-change-alert.txt',
+  download: 'Download sample alert (PDF)', filename: 'flow-sample-change-alert.pdf',
 };
 const rule = {
   id: 'fi-example-rule-change', label: 'Rule change', heading: 'When the screening rule changes',
-  download: 'Download rule change example', filename: 'flow-sample-rule-change.txt',
+  download: 'Download rule change example (PDF)', filename: 'flow-sample-rule-change.pdf',
 };
 const views = [report, alert, rule];
 const methodology = 'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-shariah-indices.pdf';
@@ -58,8 +63,8 @@ async function withViewport(javaScriptEnabled, exercise, width = 320) {
     });
     const page = await context.newPage();
     const errors = [];
-    page.setDefaultTimeout(30_000);
-    page.setDefaultNavigationTimeout(45_000);
+    page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 30_000));
+    page.setDefaultNavigationTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 45_000));
     page.on('pageerror', error => errors.push(error.message));
     await exercise(page);
     assert.deepEqual(writes, []);
@@ -87,13 +92,16 @@ async function expectSampleLink(page, view) {
 }
 
 function expectExampleContent(text, view) {
-  assert.ok(text.includes(view.heading));
+  assert.ok(text.includes(view.heading), view.heading);
+  assert.match(text, /Example Company/i);
   assert.match(text, /Pending human review/i);
   if (view === rule) {
     assert.match(text, /effective after market close (?:on )?September 18, 2026/i);
     assert.match(text, /same fictional inputs/i);
     assert.match(text, /\$6\.5 billion ÷ \$20 billion in 36-month average market value of equity/i);
     assert.match(text, /32\.5%/);
+    assert.match(text, /Previous leverage threshold/i);
+    assert.match(text, /Updated leverage threshold/i);
     assert.match(text, /Below 33%/i);
     assert.match(text, /Below 30%/i);
     assert.match(text, /32% upper buffer for a previously compliant stock/i);
@@ -106,22 +114,22 @@ function expectExampleContent(text, view) {
   assert.match(text, /June 30, 2026/);
   assert.match(text, /\b20%/);
   assert.match(text, /\b15%/);
-  if (view === alert) {
+  assert.match(text, /Debt as a share of total assets/i);
+  if (view === report) {
+    assert.match(text, /Debt as a share of market value/i);
+    assert.match(text, /\$24 million ÷ \$120 million in total assets/);
+    assert.match(text, /\$24 million ÷ \$160 million in stock market value/);
+  } else {
     assert.match(text, /March 31, 2026/);
+    assert.match(text, /\$18 million ÷ \$120 million, then \$24 million ÷ \$120 million/);
+    assert.match(text, /20% minus 15%/);
     assert.match(text, /\b5 percentage points\b/i);
     assert.match(text, /Notification delivery is disabled/i);
   }
 }
 
-function expectRuleSources(text) {
-  assert.match(text, /two[- ]percentage[- ]point buffer/i);
-  assert.match(text, /rule and its effective date are published by S&P Dow Jones Indices/i);
-  assert.match(text, /prior review result, and financial inputs are fictional/i);
-  assert.match(text, /August 20, 2026/);
-  for (const url of ruleSources) assert.ok(text.includes(url), 'Missing rule source ' + url);
-}
-
 async function expectRuleLinks(container) {
+  assert.match(await container.innerText(), /two[- ]percentage[- ]point buffer/i);
   for (const url of ruleSources) {
     const link = container.locator('a[href="' + url + '"]');
     await link.waitFor();
@@ -145,11 +153,68 @@ async function reviewSpokenChoice(page, text, current) {
   await viewButton(page, current, true).waitFor();
 }
 
-async function downloadText(page, trigger, filename) {
+async function downloadPdf(page, trigger, filename) {
   const [download] = await Promise.all([page.waitForEvent('download'), trigger.press('Enter')]);
   assert.equal(download.suggestedFilename(), filename);
   assert.equal(await download.failure(), null);
-  return readFile(await download.path(), 'utf8');
+  // A horizontal bar has a track and a value rectangle sharing its origin and height.
+  const extract = `
+import json, sys
+from pypdf import PdfReader
+pages = PdfReader(sys.argv[1]).pages
+text, urls, bars = [], set(), {}
+for page in pages:
+    text.append(page.extract_text())
+    for ref in page.get('/Annots', []):
+        obj = ref.get_object()
+        if obj.get('/Subtype') == '/Link' and '/A' in obj and '/URI' in obj['/A']:
+            urls.add(obj['/A']['/URI'])
+    if len(pages) == 1:
+        for args, op in page.get_contents().operations:
+            if op == b're':
+                x, y, width, height = map(float, args)
+                if width > abs(height) > 0:
+                    bars.setdefault((x, y, height), []).append(width)
+print(json.dumps(dict(text=' '.join(text), urls=sorted(urls), pages=len(pages),
+                      bars=sum(len(row) == 2 and row[0] >= row[1] for row in bars.values()))))
+`;
+  const result = spawnSync(process.env.FLOW_PDF_PYTHON || 'python', ['-c', extract, await download.path()], { encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const pdf = JSON.parse(result.stdout);
+  pdf.text = pdf.text.replace(/\s+/g, ' ')
+    .replace(/Shariah-compliant investing in New York\s*(?:Contents\s*)?\d+\s*\/\s*\d+\s*flow\.\s*\$5 screening plan/g, '');
+  return pdf;
+}
+
+function expectPdfExample({ text, urls }, view) {
+  expectExampleContent(text, view);
+  assert.match(text, /Proposed \$5 monthly plan/i);
+  if (view === rule) {
+    assert.match(text, /rule and its effective date are published by S&P Dow Jones Indices/i);
+    assert.match(text, /prior review result, and financial inputs are fictional/i);
+    assert.match(text, /August 20, 2026/);
+  } else {
+    assert.match(text, /Flow created the company, dates, and figures for this example/);
+  }
+  for (const url of view === rule ? ruleSources : backgroundSources) {
+    assert.ok(urls.includes(url), 'Missing clickable PDF source ' + url);
+  }
+}
+
+async function checkSample(page, view) {
+  const sampleLink = await expectSampleLink(page, view);
+  const chart = sampleLink.locator('xpath=ancestor::*[self::section or self::details][1]').locator('figure');
+  const values = view === report ? [20, 15] : view === alert ? [15, 20] : [32.5, 33, 30, 32];
+  assert.deepEqual(await chart.locator('strong').allTextContents(), values.map(value => value + '%'));
+  const bars = await chart.locator('meter, .fi-example-track').evaluateAll(tracks => tracks.map(track =>
+    track.tagName === 'METER' ? track.value / track.max : track.firstElementChild.offsetWidth / track.offsetWidth));
+  assert.equal(bars.length, values.length);
+  assert.ok(bars.every((ratio, i) => Math.abs(ratio - values[i] / (view === rule ? 35 : 25)) < .015));
+  const pdf = await downloadPdf(page, sampleLink, view.filename);
+  assert.equal(pdf.pages, 1, view.filename);
+  assert.equal(pdf.bars, values.length, view.filename + ' must show all comparison bars');
+  expectPdfExample(pdf, view);
 }
 
 async function expectInteractiveView(page, view) {
@@ -179,16 +244,8 @@ try {
     for (const view of views) {
       const disclosure = example(page).locator('summary').filter({ hasText: new RegExp('^' + view.label + '$') });
       await disclosure.press('Enter');
-      const trigger = await expectSampleLink(page, view);
-      const contents = await downloadText(page, trigger, view.filename);
-      expectExampleContent(contents, view);
-      if (view === rule) {
-        expectRuleSources(contents);
-        await expectRuleLinks(disclosure.locator('..'));
-      } else {
-        assert.ok(contents.includes(secSource));
-        assert.match(contents, /Flow created the company, dates, and figures for this example/);
-      }
+      await checkSample(page, view);
+      if (view === rule) await expectRuleLinks(disclosure.locator('..'));
     }
     await expectFit(page);
 
@@ -201,17 +258,14 @@ try {
       await page.goto(shared + '#' + view.id, { waitUntil: 'domcontentloaded' });
       const heading = example(page).getByRole('heading', { name: view.heading, exact: true });
       await heading.waitFor();
-      const link = await expectSampleLink(page, view);
+      await expectSampleLink(page, view);
       for (const other of views.filter(item => item !== view)) await sample(page, other).waitFor({ state: 'hidden' });
-      if (view === rule) {
-        expectExampleContent(await heading.locator('xpath=ancestor::details[1]').innerText(), rule);
-        const contents = await downloadText(page, link, view.filename);
-        expectRuleSources(contents);
-      }
+      expectExampleContent(await heading.locator('xpath=ancestor::details[1]').innerText(), view);
+      if (view === rule) await checkSample(page, view);
       await expectFit(page);
     }
   });
-  console.log('JavaScript-disabled disclosure, direct sample anchors, actual sample files and 320px layout passed.');
+  console.log('JavaScript-disabled disclosure, direct sample anchors, one-page sample PDFs, charts, linked sources and 320px layout passed.');
 
   await withViewport(true, async page => {
     await page.goto(shared + '#fi-example', { waitUntil: 'domcontentloaded' });
@@ -219,9 +273,11 @@ try {
     await expectFocus(page, 'fi-example');
     await page.goto(shared + '#' + report.id, { waitUntil: 'domcontentloaded' });
     await expectInteractiveView(page, report);
+    await checkSample(page, report);
     await page.evaluate(() => { window.flowExampleNavigationFixture = 'ready'; });
     await viewButton(page, alert).tap();
     await expectInteractiveView(page, alert);
+    await checkSample(page, alert);
     await viewButton(page, rule).tap();
     await expectInteractiveView(page, rule);
     assert.equal(await page.evaluate(() => window.flowExampleNavigationFixture), 'ready');
@@ -237,9 +293,7 @@ try {
     await expectInteractiveView(page, rule);
     await openExampleSources(page);
     await expectRuleLinks(example(page));
-    const ruleText = await downloadText(page, sample(page, rule), rule.filename);
-    expectExampleContent(ruleText, rule);
-    expectRuleSources(ruleText);
+    await checkSample(page, rule);
     await viewButton(page, report).press('Enter');
     await expectInteractiveView(page, report);
     await openExampleSources(page);
@@ -248,12 +302,9 @@ try {
     assert.equal(await source.getAttribute('href'), secSource);
     await source.focus();
     assert.ok(await source.evaluate(link => link === document.activeElement));
-    const research = await downloadText(page, button(page, 'Download research'), 'flow-nyc-halal-investing-research.txt');
-    expectExampleContent(research, report);
-    expectExampleContent(research, alert);
-    expectExampleContent(research, rule);
-    expectRuleSources(research);
-    assert.match(research, /Annual fees at \$25,000/i);
+    const research = await downloadPdf(page, button(page, 'Download research (PDF)'), 'flow-nyc-halal-investing-research.pdf');
+    for (const view of views) expectPdfExample(research, view);
+    assert.match(research.text, /Annual fees at \$25,000/i);
 
     await page.goto(pilot, { waitUntil: 'domcontentloaded' });
     await button(page, 'Start an interview').waitFor();
@@ -342,7 +393,7 @@ try {
     const speak = button(page, 'Speak an example');
     if (await speak.evaluate(node => node === document.activeElement)) await page.keyboard.press('Tab');
     assert.ok(await link.evaluate(node => node === document.activeElement), 'Tab reaches the rule change download');
-    expectRuleSources(await downloadText(page, link, rule.filename));
+    await checkSample(page, rule);
     await page.goBack();
     await expectInteractiveView(page, report);
   }, 1280);

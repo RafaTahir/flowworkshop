@@ -2,8 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   formatScreeningExample, getScreeningExample, screeningExampleDownloadPath, screeningExampleOptions, screeningExampleSources, screeningExampleViews,
-  screeningRuleChangeLink,
+  screeningCharts, screeningExamplePdfPath, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
+
+test('each chart uses the example calculations and has a matching printable file', () => {
+  const expected = { report: [20, 15], alert: [15, 20], 'rule-change': [32.5, 33, 30, 32] };
+  for (const view of screeningExampleViews) {
+    assert.equal(screeningExamplePdfPath(view), screeningExampleDownloadPath(view).replace(/\.txt$/, '.pdf'));
+    const chart = screeningCharts[view];
+    assert.deepEqual(chart.points.map(point => point.value), expected[view]);
+    assert.ok(chart.points.every(point => point.value > 0 && point.value <= chart.scaleMax));
+    assert.ok(chart.unit.includes('percentage'));
+  }
+});
 
 test('each view has a distinct labeled text download', () => {
   assert.deepEqual(screeningExampleViews.map(view => screeningExampleOptions[view].label), ['Screening explanation', 'Change alert', 'Rule change']);

@@ -21,7 +21,7 @@ import {
   investingResearchText, investingReview, nycInvestingTakeaway, screeningMethodEvidence,
 } from '../src/features/entry/investingResearchData.ts';
 import {
-  formatScreeningExample, getScreeningExample, screeningExampleDownloadPath,
+  formatScreeningExample, getScreeningExample, screeningCharts, screeningExampleDownloadPath, screeningExamplePdfPath,
   screeningExampleOptions, screeningExamplePlan, screeningExampleViews, screeningRuleChangeLink,
 } from '../src/features/entry/screeningExample.ts';
 import { screeningRecruitment } from '../src/features/pilot/screeningRecruitment.ts';
@@ -637,12 +637,16 @@ function screeningExampleMarkup() {
   const samples = screeningExampleViews.map(view => {
     const example = getScreeningExample(view);
     const option = screeningExampleOptions[view];
+    const chart = screeningCharts[view];
+    const bars = chart.points.map(point =>
+      `<div>${escapeHtml(point.label)} <meter aria-hidden="true" min="0" max="${chart.scaleMax}" value="${point.value}"></meter> <strong>${point.value}%</strong></div>`).join('');
     const measures = example.measures.map(({ label, value, detail }) =>
       `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(value)}</strong> · ${escapeHtml(detail)}</dd></div>`).join('\n');
     const sources = example.sources.map(source => `<li>${linkMarkup(source)} · ${escapeHtml(source.detail)}</li>`).join('');
     return `<details class="flow-screening-view"><summary>${escapeHtml(option.label)}</summary>
       <h2 id="fi-example-${view}" tabindex="-1">${escapeHtml(example.heading)}</h2>
       ${paragraphs([example.company, example.period, example.summary])}
+      <figure class="flow-screening-chart"><figcaption>${escapeHtml(chart.unit)}</figcaption>${bars}</figure>
       <dl>${measures}</dl>
       <p><strong>${escapeHtml(example.status)}.</strong> ${escapeHtml(example.scope)}</p>
       ${example.delivery ? paragraphs([example.delivery]) : ''}
@@ -896,6 +900,9 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-screening-offer summary { min-height: 44px; font-weight: 650; }
       .flow-screening-offer dt { font-weight: 650; }
       .flow-screening-offer dd { margin: 0 0 .5rem; }
+      .flow-screening-chart { margin: 1rem 0; padding: 1rem; background: #eef4eb; border-radius: .6rem; }
+      .flow-screening-chart div { display: grid; grid-template-columns: 1fr auto; margin-top: .6rem; font-variant-numeric: tabular-nums; }
+      .flow-screening-chart meter { grid-area: 2 / 1 / 3 / -1; width: 100%; }
       :is(.flow-borough-plans, .flow-atlas-notes, .flow-paid-pilot-locations) summary { min-height: 44px; font-weight: 650; }
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
@@ -979,7 +986,7 @@ export function nycResearchHtml(): Plugin {
   const documents = new Map(nycResearchPages.map(page => [page.path, { page, fileName: page.path.slice(1) + '/index.html' }]));
   const cityDocuments = new Map(releasedCities.map(({ id }) => [cityHubPath(id), { id, fileName: cityHubPath(id).slice(1) + '/index.html' }]));
   const standaloneFiles = new Map([
-    [nycStarterChecklist.path, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
+    [nycStarterChecklist.textPath, { source: formatActionPlan(starterPlan), contentType: 'text/plain; charset=utf-8' }],
     ...releasedCities.map(({ id }) => [cityHubBriefPath(id), {
       source: cityHubDownload(id), contentType: 'text/plain; charset=utf-8',
     }] as const),
@@ -1045,6 +1052,11 @@ export function nycResearchHtml(): Plugin {
     },
   });
   async function renderResearchPdf(path: string, source: string) {
+    const sample = screeningExampleViews.find(view => screeningExamplePdfPath(view) === path);
+    if (sample) {
+      const { screeningExamplePdf } = await import('../src/features/entry/screeningExamplePdf.ts');
+      return screeningExamplePdf(sample);
+    }
     const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
     const [title, ...body] = source.trim().split(/\r?\n/);
     return textReportPdf({

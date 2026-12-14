@@ -13,6 +13,10 @@ export function screeningExampleDownloadPath(view: ScreeningExampleView) {
   return '/nyc/investing/examples/' + screeningExampleOptions[view].filename;
 }
 
+export function screeningExamplePdfPath(view: ScreeningExampleView) {
+  return screeningExampleDownloadPath(view).replace(/\.txt$/, '.pdf');
+}
+
 const backgroundSources = [
   {
     title: 'SEC guide to financial statements',
@@ -66,6 +70,39 @@ export const screeningDebtExample = {
 } as const;
 const ruleChangeDebtShare = 100 * ruleChange.debtBillions / ruleChange.averageEquityBillions;
 const ruleChangeBufferLimit = ruleChange.updatedThreshold + ruleChange.bufferPoints;
+
+// Keep the screen and the printed examples on the same scale and source figures.
+export const screeningCharts = {
+  report: {
+    title: 'Same debt, different comparison',
+    unit: 'Debt as a percentage of each amount', scaleMax: 25,
+    points: [
+      { label: 'Total assets', value: latestDebtShare },
+      { label: 'Stock market value', value: marketValueDebtShare },
+    ],
+    insight: { display: '$' + latest.debt + 'm', label: 'The same debt makes up a smaller share of the larger market value.' },
+  },
+  alert: {
+    title: 'Debt rose while assets stayed level',
+    unit: 'Debt as a percentage of total assets', scaleMax: 25,
+    points: [
+      { label: earlier.date, value: earlierDebtShare },
+      { label: latest.date, value: latestDebtShare },
+    ],
+    insight: { display: '+' + debtShareChange, label: 'Percentage point increase in debt as a share of assets' },
+  },
+  'rule-change': {
+    title: 'How the same company fares under each rule',
+    unit: 'Debt as a percentage of 36-month average equity market value', scaleMax: 35,
+    points: [
+      { label: 'Example Company', value: ruleChangeDebtShare },
+      { label: 'Previous threshold', value: ruleChange.previousThreshold },
+      { label: 'Updated threshold', value: ruleChange.updatedThreshold },
+      { label: 'Upper buffer limit', value: ruleChangeBufferLimit },
+    ],
+    insight: { display: ruleChangeDebtShare + '%', label: 'Above the upper buffer. The company fails this leverage test.' },
+  },
+} as const;
 
 const sharedExample = {
   company: 'Example Company',

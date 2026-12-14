@@ -6,9 +6,11 @@ export function actionPlanFilename(cityId: string, industry: string) {
   return 'flow-' + cityId + '-' + industry.replace(/[^a-zA-Z0-9-]/g, '-') + '-plan.txt';
 }
 
-const filename = actionPlanFilename('new-york', allIndustriesOption.id);
+const textFilename = actionPlanFilename('new-york', allIndustriesOption.id);
+const filename = textFilename.replace(/\.txt$/, '.pdf');
 export const nycStarterChecklist = {
   filename,
   path: '/nyc/' + filename,
-  label: 'Download the unfilled citywide NYC checklist',
+  textPath: '/nyc/' + textFilename,
+  label: 'Download the unfilled citywide NYC checklist (PDF)',
 } as const;

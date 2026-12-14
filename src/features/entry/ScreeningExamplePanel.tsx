@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { resolveSpokenChoice } from './selection';
 import {
-  getScreeningExample, screeningExampleDownloadPath, screeningExampleOptions,
+  getScreeningExample, screeningCharts, screeningExamplePdfPath, screeningExampleOptions,
   screeningExamplePlan, screeningExampleViews, type ScreeningExampleView,
 } from './screeningExample';
 
@@ -19,6 +19,7 @@ export default function ScreeningExamplePanel() {
   const [open, setOpen] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
   const example = getScreeningExample(view);
+  const chart = screeningCharts[view];
   const option = screeningExampleOptions[view];
 
   function choose(next: ScreeningExampleView) {
@@ -69,13 +70,21 @@ export default function ScreeningExamplePanel() {
         <h2 id="fi-example-title">{example.heading}</h2>
         <p className="fi-period">{example.period}</p>
         <p>{example.summary}</p>
+        <figure className="fi-example-chart">
+          <figcaption>{chart.unit}</figcaption>
+          {chart.points.map(point => <div key={point.label}>
+            <span>{point.label}</span>
+            <span className="fi-example-track" aria-hidden="true"><i style={{ width: point.value / chart.scaleMax * 100 + '%' }}/></span>
+            <strong>{point.value}%</strong>
+          </div>)}
+        </figure>
         <dl className="fi-example-measures">{example.measures.map(measure => <div key={measure.label}>
           <dt>{measure.label}</dt>
           <dd><strong>{measure.value}</strong><span>{measure.detail}</span></dd>
         </div>)}</dl>
         <p><strong>{example.status}.</strong> {example.scope}</p>
         {example.delivery && <p className="fi-period">{example.delivery}</p>}
-        <a className="fe-button" href={screeningExampleDownloadPath(view).replace(/\.txt$/, '.pdf')} download={option.filename.replace(/\.txt$/, '.pdf')}>
+        <a className="fe-button" href={screeningExamplePdfPath(view)} download={option.filename.replace(/\.txt$/, '.pdf')}>
           <Download size={16} aria-hidden="true"/>{option.downloadLabel} (PDF)
         </a>
         <details className="fi-example-sources">
