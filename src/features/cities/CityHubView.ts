@@ -10,7 +10,7 @@ import { CitySectionExport } from './CitySectionExport.ts';
 import { CompareTopic, MarketBriefing } from './MarketBriefing.ts';
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketWorkbookOffer } from '../commerce/offer.ts';
-import { cityAtlasSection } from './cityAtlasModel.ts';
+import { cityGuideTabs, cityGuideTop } from './cityGuideSections.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
 import { CityLocalTime } from './CityLocalTime.ts';
@@ -73,15 +73,24 @@ function section(section: typeof cityHubSections[number], ...body: ReactNode[]) 
   );
 }
 
-export function CityHubView({ page, liveMedia, reportOptions, onMarketClick }: {
+export function CityGuideLinks({ current }: { current?: string }) {
+  return el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
+    cityGuideTabs.map(item => el('a', {
+      key: item.id, href: '#' + item.id, 'aria-current': item.id === current ? 'location' : undefined,
+    }, item.nav)),
+  );
+}
+
+export function CityHubView({ page, liveMedia, reportOptions, navigation, onMarketClick }: {
   page: NonNullable<ReturnType<typeof cityHubGuide>>;
   liveMedia?: ReactNode;
   reportOptions?: ReactNode;
+  navigation?: ReactNode;
   onMarketClick?: MouseEventHandler<HTMLDivElement>;
 }) {
   return el('div', { className: 'city-hub-shell' },
     el('a', { className: 'city-hub-skip', href: '#' + cityHubMainId }, 'Skip to city guide'),
-    el('header', { className: 'city-hub-header' },
+    el('header', { className: 'city-hub-header', id: cityGuideTop, tabIndex: -1 },
       el('div', { className: 'city-hub-header-inner' },
         el('a', { className: 'city-hub-brand', href: '/', 'aria-label': 'Flow home' }, 'Flow', el('span', { 'aria-hidden': true }, '.')),
         el('nav', { 'aria-label': 'Main navigation' },
@@ -90,13 +99,13 @@ export function CityHubView({ page, liveMedia, reportOptions, onMarketClick }: {
         ),
       ),
     ),
-    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia, reportOptions, onMarketClick)),
+    el('main', { id: cityHubMainId, tabIndex: -1 }, cityGuide(page, liveMedia, reportOptions, navigation, onMarketClick)),
   );
 }
 
-function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, reportOptions?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
+function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, reportOptions?: ReactNode, navigation?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
   const { guide, media, plan, download, investing, starter, related } = page;
-  const [market, priorities, launch, overview, industries, sources] = cityHubSections;
+  const [, priorities, launch, overview, industries, sources] = cityHubSections;
   return el('article', { className: 'city-hub' },
     el('section', { className: 'city-hub-hero', 'aria-labelledby': 'city-hub-title' },
       el('div', { className: 'city-hub-photo' },
@@ -120,9 +129,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
         ),
       ),
     ),
-    el('nav', { className: 'city-hub-tabs', 'aria-label': 'In this city guide' },
-      [market, cityAtlasSection, ...cityHubSections.slice(1)].map(item => el('a', { key: item.id, href: '#' + item.id }, item.nav)),
-    ),
+    navigation ?? el(CityGuideLinks),
     el('div', { className: 'city-hub-body' },
       el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { city: guide.id, market: page.market, onClick: onMarketClick }) }),
       el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),

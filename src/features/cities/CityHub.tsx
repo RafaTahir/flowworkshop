@@ -1,7 +1,9 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { CityExportContext, type OpenCityExport } from './CitySectionExport';
 import CityFlyover from './CityFlyover';
-import { cityHubGuide, cityHubMainId, cityHubSections } from './cityHubPresentation';
+import { cityHubGuide, cityHubMainId } from './cityHubPresentation';
+import { cityGuideTabs, cityGuideTop } from './cityGuideSections';
+import CityGuideJumps from './CityGuideJumps';
 import { CityHubView } from './CityHubView';
 import CityReportExport from './CityReportExport';
 import './cityHub.css';
@@ -9,11 +11,29 @@ import './cityAtlas.css';
 import './marketBriefing.css';
 import './cityReportExport.css';
 import { marketSignalSections } from './marketSignals/index';
-import { cityAtlasSection } from './cityAtlasModel';
 
 const cityHubAnchors = new Set<string>([
-  cityHubMainId, cityAtlasSection.id, ...[...cityHubSections, ...marketSignalSections].map(section => section.id),
+  cityHubMainId, cityGuideTop, ...[...cityGuideTabs, ...marketSignalSections].map(section => section.id),
 ]);
+
+function revealSection(anchor: string, restoreSource: boolean) {
+  let target = document.getElementById(anchor);
+  if (target?.classList.contains('city-market-findings')) {
+    const topic = target.closest('details');
+    if (!topic) return;
+    topic.open = true;
+    const saved = restoreSource && window.history.state?.cityGuideSource;
+    const source = saved && target.querySelectorAll('a')[saved.index];
+    target = source && source.href === saved.href ? source : topic.querySelector('summary');
+  } else if (!cityHubAnchors.has(anchor)) return;
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'start' });
+}
+
+function jumpToSection(id: string) {
+  if (window.location.hash === '#' + id) revealSection(id, false);
+  else window.location.hash = id;
+}
 
 function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -47,19 +67,7 @@ export default function CityHub({ cityId }: { cityId: string }) {
     function focusSection() {
       window.cancelAnimationFrame(frame);
       const anchor = window.location.hash.slice(1);
-      frame = window.requestAnimationFrame(() => {
-        let target = document.getElementById(anchor);
-        if (target?.classList.contains('city-market-findings')) {
-          const topic = target.closest('details');
-          if (!topic) return;
-          topic.open = true;
-          const saved = window.history.state?.cityGuideSource;
-          const source = saved && target.querySelectorAll('a')[saved.index];
-          target = source && source.href === saved.href ? source : topic.querySelector('summary');
-        } else if (!cityHubAnchors.has(anchor)) return;
-        target?.focus({ preventScroll: true });
-        target?.scrollIntoView({ block: 'start' });
-      });
+      frame = window.requestAnimationFrame(() => revealSection(anchor, true));
     }
     focusSection();
     window.addEventListener('hashchange', focusSection);
@@ -74,6 +82,7 @@ export default function CityHub({ cityId }: { cityId: string }) {
   if (!page) return null;
   return <CityExportContext.Provider value={openReport}>
     <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
+      navigation={<CityGuideJumps key={cityId} cityName={page.guide.name} jump={jumpToSection}/>}
       reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>
   </CityExportContext.Provider>;
 }
