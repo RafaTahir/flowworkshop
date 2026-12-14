@@ -120,7 +120,9 @@ function ComparisonActions({ comparison, pair }: { comparison: ResearchCompariso
         {copied ? <Check size={17} /> : <Link2 size={17} />}{copied ? 'Link copied' : 'Copy link'}
       </button>
     </div>
-    <p className="small" role="status">{status || comparison.label + ' for both cities, with sources.'}</p>
+    <p className="small" role="status">{status || (comparison.topic === 'opportunity'
+      ? 'Excel includes a results tab for each city. Compare two offers and track sales and costs.'
+      : comparison.label + ' for both cities, with sources.')}</p>
     {shareUrl && <p className="small">Copy this link <a href={shareUrl}>{shareUrl}</a></p>}
   </div>;
 }
