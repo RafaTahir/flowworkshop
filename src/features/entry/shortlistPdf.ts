@@ -2,6 +2,7 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { validateMarketRegion } from '../../data/marketRegions.ts';
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import { shortlistMarkets, type ShortlistMarket } from './shortlistMarkets.ts';
+import { atlasBasePath } from '../nyc/boroughAtlasRoute.ts';
 
 type Report = ReturnType<typeof createReportPdf>;
 
@@ -37,7 +38,7 @@ function marketPage(pdf: Report, city: ShortlistMarket) {
       insight: bars <= 6 && series.points.length === 2 ? series.insight : undefined,
       title: label + ' · ' + series.title,
       unit: [series.unit, series.period, series.scope].join(' · '),
-    }, bars >= 5);
+    }, bars >= 5 || city.id === 'new-york');
     pdf.caption(series.note);
   }
 
@@ -50,6 +51,12 @@ function marketPage(pdf: Report, city: ShortlistMarket) {
   ], 'Competing offers and city guide');
   const sources = [...demand.sources, ...spending.sources];
   pdf.pairedLinks(sources.filter((item, i) => sources.findIndex(other => other.url === item.url) === i), 'Chart sources', 3.2);
+  if (city.id === 'new-york') {
+    pdf.pairedLinks([
+      { title: 'Stock screening, pricing and launch checks', url: new URL('/nyc/investing', guideUrl).href },
+      { title: 'Muslim markets by borough', url: new URL(atlasBasePath, guideUrl).href },
+    ], 'Halal investing in New York', 2.5);
+  }
 }
 
 export async function buildShortlistPdf(ids: readonly ReleasedCityId[], region?: string): Promise<Uint8Array> {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import ExcelJS from 'exceljs';
 import { releasedCities } from '../src/data/cityReleases.ts';
+import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import { marketSignals } from '../src/features/cities/marketSignals/index.ts';
 import { buildShortlistWorkbook } from '../src/features/entry/shortlistWorkbook.ts';
 
@@ -70,6 +71,21 @@ test('all 24 cities keep the original figures, units, geography, dates and evide
       for (const reference of series.sources) {
         assert.deepEqual(sources.getRow(source++).values.slice(1), [
           name, country, topic, series.title, { text: reference.title, hyperlink: reference.url }, series.note,
+        ]);
+      }
+    }
+    if (id === 'new-york') {
+      for (const point of screeningBenchmark.points) {
+        const row = figures.getRow(observation++);
+        assert.deepEqual(row.values.slice(1), [
+          name, 'Stock screening', screeningBenchmark.title, point.label, point.value, 'US$ per month',
+          screeningBenchmark.scope, screeningBenchmark.period,
+        ]);
+        assert.equal(row.getCell(5).numFmt, '#,##0.00');
+      }
+      for (const ref of screeningBenchmark.sources) {
+        assert.deepEqual(sources.getRow(source++).values.slice(1), [
+          name, country, 'Stock screening', screeningBenchmark.title, { text: ref.title, hyperlink: ref.url }, screeningBenchmark.note,
         ]);
       }
     }

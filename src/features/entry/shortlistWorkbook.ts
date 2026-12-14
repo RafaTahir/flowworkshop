@@ -2,6 +2,7 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { validateMarketRegion } from '../../data/marketRegions.ts';
 import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet } from '../../lib/selectionWorkbook.ts';
 import { shortlistMarkets } from './shortlistMarkets.ts';
+import { screeningBenchmark } from '../cities/marketSignals/newYorkInvesting.ts';
 
 const stages = [
   ['Not started', 'Choose an owner and agree on a review date.'],
@@ -77,13 +78,14 @@ export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[], reg
     widths: [18, 16, 16, 28, 33, 44], headerHeight: 36, rows: [],
   };
   for (const market of markets) {
-    for (const [key, topic] of topics) {
-      const series = market[key];
+    const entries = topics.map(([key, topic]) => ({ topic: String(topic), series: market[key] }));
+    if (market.id === 'new-york') entries.push({ topic: 'Stock screening', series: screeningBenchmark });
+    for (const { topic, series } of entries) {
       const label = [market.name, topic, series.title];
       for (const point of series.points) {
         figures.rows.push([...label, point.label, point.value, series.unit, series.scope, series.period]);
         const decimals = String(point.value).split('.')[1]?.length ?? 0;
-        formats.push(decimals ? '#,##0.' + '0'.repeat(decimals) : '#,##0');
+        formats.push(series === screeningBenchmark ? '#,##0.00' : decimals ? '#,##0.' + '0'.repeat(decimals) : '#,##0');
       }
       for (const source of series.sources) {
         sources.rows.push([market.name, market.country, topic, series.title,

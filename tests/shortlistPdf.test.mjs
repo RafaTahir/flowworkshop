@@ -30,6 +30,9 @@ async function checkReport(ids) {
 
   for (const [i, city] of markets.entries()) {
     const page = cityPages[i];
+    for (const target of ['/nyc/investing', '/nyc/muslim-markets']) {
+      assert.equal(page[2].includes('/URI (https://flowworkshop.vercel.app' + target + ')'), markets[i].id === 'new-york');
+    }
     if (directory) {
       assert.ok(bookmarks[i][1].startsWith(city.name));
       assert.deepEqual(destinations(page), [pages[0][1]], city.name + ' returns to the directory');
@@ -51,6 +54,7 @@ async function checkReport(ids) {
 }
 
 test('one city opens directly on its evidence without a cover', () => checkReport(['manila']));
+test('New York keeps the local pilot and both finance links on its own page', () => checkReport(['new-york']));
 test('two saved guides have a linked directory in saved order', () => checkReport(['sao-paulo', 'new-york']));
 test('the eight-city directory and local focus table stay together', () => checkReport([
   'ho-chi-minh-city', 'auckland', 'jakarta', 'cape-town', 'manila', 'mumbai', 'nairobi', 'london',
