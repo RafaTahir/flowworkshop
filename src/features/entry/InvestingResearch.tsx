@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, ChevronDown, Download, FileArchive, Landmark } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Download, FileArchive, Landmark, MapPin } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import { savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath, atlasPath, boroughGeography, readAtlasSelection, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
@@ -598,7 +598,7 @@ function InvestingKit({ borough, name, filter, balance, shares }: {
     {custom
       ? <button type="button" {...props} disabled={status === 'busy'} onClick={save}>{label}</button>
       : <a {...props} href={kit.url} download={kit.download}>{label}</a>}
-    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, two volunteer tests and Excel trackers for payments, costs and renewals. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example{shares !== defaultShares && ' · ' + shares + ' shares'}</strong></p>
+    <p id="fi-kit-summary">Kit includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, two volunteer tests and Excel trackers. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example{shares !== defaultShares && ' · ' + shares + ' shares'}</strong></p>
     {custom && <div className="fi-kit-status" role="status">
       {status === 'busy' && 'Preparing your PDFs and workbooks…'}
       {status === 'sent' && 'Your selected kit was sent to downloads.'}
@@ -613,11 +613,37 @@ const researchAreas = [
   ...boroughGeography.map(({ id, name }) => ({ id, label: name })),
 ];
 
-function AreaChoices({ current, onChoose }: { current: InvestingArea; onChoose: (area: InvestingArea) => void }) {
+type AreaSelection = { current: InvestingArea; onChoose: (area: InvestingArea) => void };
+
+function DownloadArea({ current, onChoose }: AreaSelection) {
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  function close() {
+    setExpanded(false);
+    trigger.current?.focus();
+  }
+  return <div className="fi-download-area" onKeyDown={event => {
+    if (expanded && event.key === 'Escape' && !event.defaultPrevented) close();
+  }}>
+    <button className="fi-area-trigger" type="button" ref={trigger} aria-expanded={expanded}
+      aria-controls="fi-download-choices" onClick={() => setExpanded(!expanded)}>
+      <MapPin size={16} aria-hidden="true"/>
+      <strong>{researchAreas.find(item => item.id === current)?.label}</strong>
+      <span>{expanded ? 'Close' : current === 'citywide' ? 'Choose borough' : 'Change area'}</span>
+      <ChevronDown size={16} aria-hidden="true"/>
+    </button>
+    <div id="fi-download-choices" hidden={!expanded}>
+      {expanded && <AreaChoices current={current} legend="Choose an area for downloads, findings and tests"
+        onChoose={next => { close(); onChoose(next); }}/>}
+    </div>
+  </div>;
+}
+
+function AreaChoices({ current, onChoose, legend = 'Choose an area for the findings, kit and pilot' }: AreaSelection & { legend?: string }) {
   const [hint, setHint] = useState('');
   function choose(area: InvestingArea) {
     setHint('');
-    if (area !== current) onChoose(area);
+    onChoose(area);
   }
   function say(answer: string) {
     const spoken = answer.replace(/\b(?:the\s+)?borough\s+of\s+/gi, '').replace(/^(all (?:of )?new york city|all boroughs)$/i, 'All NYC');
@@ -627,9 +653,9 @@ function AreaChoices({ current, onChoose }: { current: InvestingArea; onChoose: 
     else setHint('Choose one borough or say “All NYC”. Your selection is unchanged.');
   }
   return <fieldset className="fi-area">
-    <legend>Choose an area for the findings, kit and pilot</legend>
+    <legend>{legend}</legend>
     <div className="fi-area-tiles">{researchAreas.map(({ id, label }) => <button type="button" key={id} aria-pressed={id === current}
-      aria-controls="fi-area-findings" onClick={() => choose(id)}>{label}</button>)}</div>
+      aria-controls="fi-area-findings fi-downloads" onClick={() => choose(id)}>{label}</button>)}</div>
     <SpeakAnswer localOnly label="Speak a borough" maxLength={80} onAnswer={say}/>
     {hint && <p role="status">{hint}</p>}
   </fieldset>;
@@ -661,6 +687,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const serviceTiles = useRef<HTMLDivElement>(null);
   const recoveryTiles = useRef<HTMLDivElement>(null);
   const requestedProduct = useRef<{ filter: InvestingFilter; id: string } | null>(null);
+  const currentArea = originBorough ?? 'citywide';
+  function chooseArea(next: InvestingArea) {
+    if (next !== currentArea) window.location.hash = investingFilterHref(filter, explicitBalance, next);
+  }
   function chooseService(next: InvestingFilter) {
     requestedProduct.current = null;
     setRecovery(null);
@@ -745,7 +775,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         </div>
         <p className="fi-test-cue">One question. Free, $5 a month or neither?</p>
       </div>
-      <div className="fi-downloads">
+      <div className="fi-downloads" id="fi-downloads">
+        <DownloadArea current={currentArea} onChoose={chooseArea}/>
         <InvestingDownload key={[originBorough, balance, shares].join('/')} borough={originBorough} balance={balance} shares={shares}/>
         <InvestingKit key={[originBorough, filter, balance, shares].join('/')} borough={originBorough} name={boroughName} filter={filter} balance={balance} shares={shares}/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
@@ -872,9 +903,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         return <details className="fi-evidence-group" key={group.title} ref={group.local ? activity : undefined}>
           <summary><h3>{group.title} <small>{group.local && boroughName ? boroughName + ' · ' : ''}{count}</small></h3></summary>
           {group.local && <>
-            <AreaChoices current={originBorough ?? 'citywide'} onChoose={next => {
-              window.location.hash = investingFilterHref(filter, explicitBalance, next);
-            }}/>
+            <AreaChoices current={currentArea} onChoose={chooseArea}/>
             <span className="sr-only" role="status">{boroughName ?? 'All NYC'} · {count}</span>
             {originBorough && <div className="fi-area-files">
               <a href={areaBrief.url} download={areaBrief.download}><Download size={16} aria-hidden="true"/>{boroughName} brief (PDF)</a>

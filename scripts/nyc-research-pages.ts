@@ -17,7 +17,7 @@ import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFil
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
-import { exampleShares, paymentFiles } from '../src/features/entry/historicalPayments.ts';
+import { defaultShares, exampleShares, paymentFiles } from '../src/features/entry/historicalPayments.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
 import { assetComparison, assetReading, fundCheckFile, nycIndexProfile, nycIndexReading, planAssetInfo, planAssetSources } from '../src/features/nyc/planAssets.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
@@ -520,6 +520,19 @@ function boroughPlanDownloadsMarkup() {
     ${linkList(boroughPlanDownloads)}</details>`;
 }
 
+function boroughInvestingDownloadsMarkup() {
+  const rows = boroughGeography.map(({ id, name }) => {
+    const link = (label: string, { url, download }: { url: string; download: string }) =>
+      `<a href="${escapeHtml(url)}" download="${escapeHtml(download)}" aria-label="${escapeHtml(label + ' for ' + name)}">${escapeHtml(label)}</a>`;
+    return `<li><strong>${escapeHtml(name)}</strong>${link('Guide PDF', investingGuideFile(id))}${link('Kit ZIP', investingKitFile(id))}</li>`;
+  });
+  return `<details class="flow-borough-downloads">
+    <summary>Download by borough</summary>
+    <p>Each guide covers all products. Examples use a $${defaultAnnualBalance.toLocaleString('en-US')} balance and ${defaultShares} shares. The ZIP adds a borough launch plan and editable Excel files.</p>
+    <ul>${rows.join('\n')}</ul>
+  </details>`;
+}
+
 function atlasWorkbookMarkup() {
   return `<details class="flow-atlas-notes" id="borough-workbooks">
     <summary>Compare all five boroughs in Excel</summary>
@@ -972,6 +985,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
   const paidPilotBorough = readPaidPilotBorough(page.path);
+  const isInvestingGuide = page.path === '/nyc/investing';
   const isScreeningPilot = page.path === screeningPilotPath() || Boolean(page.screeningBorough);
   const [, ...shareTags] = getNycResearchHeadTags(page);
   const shareMarkup = shareTags.map(({ tag, keyAttribute, key, valueAttribute, value }) =>
@@ -1003,6 +1017,13 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-screening-chart div { display: grid; grid-template-columns: 1fr auto; margin-top: .6rem; font-variant-numeric: tabular-nums; }
       .flow-screening-chart meter { grid-area: 2 / 1 / 3 / -1; width: 100%; }
       :is(.flow-borough-plans, .flow-atlas-notes, .flow-paid-pilot-locations) summary { min-height: 44px; font-weight: 650; }
+      ${isInvestingGuide ? `.flow-borough-downloads { border-block: 1px solid #ccdad1; margin-block: 1rem; }
+      .flow-borough-downloads summary { min-height: 44px; font-weight: 650; }
+      .flow-borough-downloads ul { list-style: none; padding: 0; margin: 0; }
+      .flow-borough-downloads li { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; border-top: 1px solid #ccdad1; }
+      .flow-borough-downloads strong { flex: 1 1 6rem; overflow-wrap: anywhere; }
+      .flow-borough-downloads a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+      .flow-borough-downloads :focus-visible { outline: 2px solid #254735; outline-offset: 2px; }` : ''}
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
@@ -1054,7 +1075,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.briefDownload ? '<p class="flow-brief-download">' + linkMarkup(page.briefDownload) + '</p>' : ''}
     ${page.industrySheets ? '<details class="flow-industry-sheets"><summary>Download borough tables in Excel</summary>' + linkList(page.industrySheets) + '</details>' : ''}
     ${isScreeningPilot ? localizedScreeningCardLinks(page.screeningBorough) : ''}
-    <p>${page.path === '/nyc/investing' ? escapeHtml(nycInvestingTakeaway) : description}</p>
+    <p>${isInvestingGuide ? escapeHtml(nycInvestingTakeaway) : description}</p>
     ${isScreeningPilot ? screeningPromptMarkup(page.screeningBorough) : ''}
     ${page.path === atlasBasePath ? summerHalalMealsMarkup() + atlasWorkbookMarkup() + boroughNoteDownloadsMarkup() + boroughPlanDownloadsMarkup() : ''}
     ${page.path === paidPilotPath || paidPilotBorough ? paidPilotStartMarkup(page.path, paidPilotBorough) : ''}
@@ -1065,6 +1086,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
     ${page.businessDynamics ? employerDynamicsMarkup(page.businessDynamics) : ''}
     ${page.nonemployer ? nonemployerMarkup(page.nonemployer) : ''}
     ${page.links ? '<h2>' + escapeHtml(page.linksHeading ?? 'Industries') + '</h2>' + linkList(page.links) : ''}
+    ${isInvestingGuide ? boroughInvestingDownloadsMarkup() : ''}
     ${page.sections ? sectionMarkup(page.sections) : ''}
     ${page.boroughPlan ? boroughSnapshotMarkup(page.path) + boroughPlanMarkup(page.boroughPlan) : ''}
     ${page.path === boroughInvestingPlansPath ? boroughPlanChooserMarkup() : ''}

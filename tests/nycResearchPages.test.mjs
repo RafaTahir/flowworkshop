@@ -36,6 +36,7 @@ import { formatNYCAtlasBrief, formatNYCSectorBrief } from '../src/features/nyc/i
 import { atlasLayerLabels } from '../src/features/nyc/atlasDownloads.ts';
 import { atlasLayers, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles } from '../src/features/entry/investingBenchmarks.ts';
+import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
 import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
@@ -862,6 +863,32 @@ test('the initial guide links to both dated dividend examples and includes them 
     for (const source of example.sources) assert.ok(panel.includes('href="' + source.url + '"'));
   }
   assert.ok(investingResearchText().includes(formatDividendPurification()));
+});
+
+test('static investing guide offers direct borough PDFs and ZIPs in one closed disclosure', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const render = path => renderNycResearchPage(template, nycResearchPages.find(page => page.path === path));
+  const html = render('/nyc/investing');
+  const summary = '<summary>Download by borough</summary>';
+  assert.equal(html.split(summary).length, 2);
+  const panel = html.match(/<details class="flow-borough-downloads">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(panel?.trimStart().startsWith(summary));
+  assert.ok(html.indexOf('<h2>Use this guide</h2>') < html.indexOf(summary));
+  assert.ok(html.indexOf(summary) < html.indexOf('aria-label="In this guide"'));
+  assert.match(panel, /all products.*\$10,000 balance.*100 shares.*editable Excel/);
+  const rows = [...panel.matchAll(/<li>(.*?)<\/li>/g)].map(match => match[1]);
+  assert.equal(rows.length, 5);
+  assert.equal((panel.match(/<a /g) ?? []).length, 10);
+  for (const [index, { id, name }] of boroughGeography.entries()) {
+    assert.ok(rows[index].includes(`<strong>${name}</strong>`));
+    for (const [label, file] of [['Guide PDF', investingGuideFile(id)], ['Kit ZIP', investingKitFile(id)]]) {
+      assert.ok(rows[index].includes(`<a href="${file.url}" download="${file.download}" aria-label="${label} for ${name}">${label}</a>`));
+      assert.equal(html.split(`href="${file.url}"`).length, 2);
+    }
+  }
+  for (const path of ['/nyc/investing/pilot', paidPilotPath, boroughPlanDirectory, ...scopedPilots.map(row => row.path), ...scopedPaidPilots.map(row => row.path)]) {
+    assert.ok(!render(path).includes(summary), path);
+  }
 });
 
 test('static cash settings have a closed native disclosure, a Gold-only link and a matching checklist', async () => {

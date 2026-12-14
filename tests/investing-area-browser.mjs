@@ -6,6 +6,8 @@ import ExcelJS from 'exceljs';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { dividendFile, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
+import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
+import { investingKitFile } from '../src/features/entry/investingBenchmarks.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const guide = new URL('/nyc/investing', process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').href;
@@ -20,6 +22,7 @@ async function checkArea(page, id) {
   const selected = button(areaGroup(page), name ?? 'All NYC');
   await selected.waitFor();
   assert.equal(await selected.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.fi-area-trigger strong').innerText(), name ?? 'All NYC');
   const findings = page.locator('#fi-area-findings');
   const dividends = page.locator('.fi-dividends');
   assert.ok((await dividends.locator('summary').textContent()).includes(dividendSummary(borough?.id)));
@@ -60,9 +63,8 @@ async function downloadReport(page, queens) {
   checkReport(await readFile(await pdf.path()), queens);
 }
 
-async function say(page, value) {
+async function say(page, value, group = areaGroup(page)) {
   await page.evaluate(text => { window.boroughTranscript = text; }, value);
-  const group = areaGroup(page);
   await button(group, 'Speak a borough').tap();
   await button(group, 'Finish speaking').tap();
   assert.equal(await group.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), value);
@@ -88,6 +90,27 @@ try {
       }
     };
   });
+  await page.goto(guide, { waitUntil: 'domcontentloaded' });
+  const toggle = page.locator('.fi-area-trigger');
+  const options = page.getByRole('group', { name: 'Choose an area for downloads, findings and tests' });
+  await toggle.waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.ok(await toggle.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.offsetHeight >= 44));
+  await toggle.tap();
+  await button(options, 'All NYC').waitFor();
+  assert.equal(await button(options, 'All NYC').getAttribute('aria-pressed'), 'true');
+  await button(options, 'Queens').press('Escape');
+  await toggle.and(page.locator(':focus')).waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.tap();
+  await say(page, 'Queens or Brooklyn', options);
+  await options.getByText(/selection is unchanged/).waitFor();
+  assert.equal(page.url(), guide);
+  await say(page, 'Queens', options);
+  await page.waitForURL(guide + '?borough=queens');
+  await toggle.and(page.locator(':focus')).waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await checkArea(page, 'queens');
   await page.goto(guide + '#fi-demand', { waitUntil: 'domcontentloaded' });
   const summary = page.locator('.fi-evidence-group').first().locator('summary');
   await summary.tap();
@@ -133,6 +156,16 @@ try {
     await button(example, 'Use this answer').tap();
   }
   assert.equal(await button(example, '500').getAttribute('aria-pressed'), 'true');
+  await toggle.tap();
+  assert.equal(await button(options, 'Queens').getAttribute('aria-pressed'), 'true');
+  await button(options, 'Brooklyn').tap();
+  await page.waitForURL(guide + '?filter=screening&balance=25000&borough=brooklyn');
+  await checkArea(page, 'brooklyn');
+  assert.equal(await button(example, '500').getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.locator('#fi-kit-summary').innerText().then(text => text.includes('$25,000') && text.includes('500 shares')));
+  await page.goBack();
+  await page.waitForURL(custom + '#fi-demand');
+  await checkArea(page, 'queens');
   const [exampleFile] = await Promise.all([page.waitForEvent('download'), link(example, 'Edit shares (Excel)').tap()]);
   assert.equal(exampleFile.suggestedFilename(), 'flow-nyc-dividend-examples-500-shares.xlsx');
   await downloadReport(page, true);
@@ -157,6 +190,22 @@ try {
   await page.reload();
   await checkArea(page);
   assert.deepEqual(errors, []);
+  await page.close();
+  const native = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+  await native.goto(guide, { waitUntil: 'domcontentloaded' });
+  const choices = native.locator('.flow-borough-downloads');
+  await choices.locator('summary').tap();
+  for (const { name, id } of boroughGeography) {
+    for (const [title, file] of [['Guide PDF', investingGuideFile(id)], ['Kit ZIP', investingKitFile(id)]]) {
+      const option = link(choices, title + ' for ' + name);
+      assert.equal(await option.getAttribute('href'), file.url);
+      assert.ok(await option.evaluate(el => el.offsetHeight >= 44 && el.getBoundingClientRect().right <= innerWidth));
+      const [download] = await Promise.all([native.waitForEvent('download'), option.tap()]);
+      assert.equal(download.suggestedFilename(), file.download);
+      assert.equal(await download.failure(), null);
+    }
+  }
+  assert.ok(await native.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   console.log('Five boroughs, all NYC, back/forward, voice review, reload, scoped research PDFs, $25,000 screening kit and pilot paths passed.');
 } finally {
   await browser.close();
