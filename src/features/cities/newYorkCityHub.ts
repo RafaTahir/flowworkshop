@@ -3,6 +3,7 @@ import { NYC_SECTOR_CODES, NYC_SECTOR_NAMES } from '../nyc/sectorNames.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { procurementReport } from '../resources/procurement.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { baruchMusaffa } from '../nyc/baruchScreeningPractice.ts';
 import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 import { halalSh } from '../nyc/halalSh.ts';
 import { musaffaPremium, zoyaPro } from '../nyc/screeningPlans.ts';
@@ -66,20 +67,21 @@ export const newYorkCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'finance', title: 'Shariah stock screening for New York investors', scope: 'Test whether Muslim investors in NYC would pay for a screening report. Keep the initial trial to research, with no trades or personal recommendations.',
+      id: 'finance', title: 'Shariah stock screening for New York investors', scope: 'Would Muslim investors in NYC pay for a report? Keep trading and personal advice outside the pilot.',
       demand: {
         title: 'Investment ownership', reading: investorParticipation.finding,
         scope: investorParticipation.scope, period: investorParticipation.period,
-        limit: 'This statewide figure includes household holdings. It cannot establish demand for Shariah screening among Muslim investors in NYC.',
+        limit: 'Statewide household holdings cannot establish local demand for Shariah screening.',
         sources: [{ ...investorParticipation.summary, publisher: investorParticipation.publisher }],
       },
       competition: {
-        title: 'What would make an investor pay?', reading: 'Zoya Pro explains screens. Musaffa Premium covers stocks and ETFs. Penny has free web tools and halal.sh offers free alerts for three stocks. For general research, NYPL cardholders can use Morningstar remotely. Brooklyn Public Library offers Value Line stock screens.',
-        scope: 'U.S. services and NYC library databases', period: 'Checked December 2026',
-        limit: 'Library listings do not establish Shariah coverage or local usage. Ask which tools people already use and what an alert would add.',
+        title: 'What would make an investor pay?', reading: 'In 2024, Baruch’s Muslim Business Association reported a Musaffa talk on Islamic principles in trading. Musaffa Premium covers stocks and ETFs. Zoya Pro explains screens. Penny has free tools and halal.sh offers free alerts for three stocks. NYPL offers remote access to Morningstar. Brooklyn Public Library offers Value Line stock screens.',
+        scope: 'U.S. services and NYC alternatives', period: 'Checked December 2026',
+        limit: 'Baruch’s recap gives no signup figures. Library listings do not establish Shariah coverage or usage. Ask what a paid alert would add.',
         sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }, { ...halalSh.home, publisher: 'halal.sh' },
           { title: 'NYPL · Remote access to Morningstar', publisher: 'NYPL', url: 'https://libguides.nypl.org/Morningstar_Database_User_Guide/Getting_started' },
-          { title: 'Brooklyn Public Library · Value Line Research Center', publisher: 'Brooklyn Public Library', url: 'https://www.bklynlibrary.org/online-resources/value-line-research' }],
+          { title: 'Brooklyn Public Library · Value Line Research Center', publisher: 'Brooklyn Public Library', url: 'https://www.bklynlibrary.org/online-resources/value-line-research' },
+          { ...baruchMusaffa.sources[0], publisher: 'Baruch MBA' }],
       },
       cost: {
         title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') +
@@ -96,7 +98,7 @@ export const newYorkCityHub: CityHubContent = {
         sources: [{ title: 'Investment Advisers FAQ', publisher: 'New York Attorney General', url: 'https://ag.ny.gov/investment-advisers-faq' },
           { title: 'Broker-dealer registration overview', publisher: 'U.S. Securities and Exchange Commission', url: 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers' }],
       },
-      test: 'Invite NYC volunteers to choose between free screening results and a proposed US$5 monthly report. Record preferences separately from payments. In a later paid test, count subscriptions and renewals.',
+      test: 'Ask volunteers to choose free results or a proposed US$5 monthly report. Track paid signups and renewals separately from preferences.',
       links: [{ title: 'Open the NYC finance sector brief', url: '/nyc/industries/52' }, { title: 'Compare halal investing products', url: '/nyc/investing' }],
     },
     {

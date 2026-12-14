@@ -1,6 +1,6 @@
 import { atlasPath, type AtlasBoroughId, type AtlasLayer } from './boroughAtlasRoute.ts';
 import { boroughInvestingPlanPath } from '../entry/boroughInvestingRoute.ts';
-import { baruchScreeningPractice } from './baruchScreeningPractice.ts';
+import { baruchMusaffa, baruchScreeningPractice } from './baruchScreeningPractice.ts';
 import { affiliationComparison, affiliationLimit } from './boroughAffiliation.ts';
 import { brooklynFinancialEducation } from './brooklynFinancialEducation.ts';
 import { queensLanguageAccess } from './queensLanguageAccess.ts';
@@ -51,7 +51,7 @@ const eventVenueSources = new Map([
 ]);
 const financeResources: Partial<Record<AtlasBoroughId, readonly LocalEvidence[]>> = {
   brooklyn: [brooklynFinancialEducation],
-  manhattan: [baruchScreeningPractice],
+  manhattan: [baruchScreeningPractice, baruchMusaffa],
   'staten-island': [statenIslandInvestHalal, statenIslandFinancialEducation],
 };
 

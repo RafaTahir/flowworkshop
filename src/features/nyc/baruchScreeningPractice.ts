@@ -13,3 +13,16 @@ export const baruchScreeningPractice = {
     baruchEquitiesManual,
   ],
 };
+
+// A student association's recap and a later provider invitation have different evidentiary weight.
+// Neither identifies a precise venue for a completed session or reports customer acquisition.
+export const baruchMusaffa = {
+  title: 'How Musaffa reached a student audience',
+  period: 'Manhattan · November 2024 recap and April 2026 invitation',
+  finding: 'In a November 10, 2024 recap, Baruch’s Muslim Business Association described a Musaffa talk on applying Islamic principles to trading. Musaffa advertised another session at Baruch for April 28, 2026. The invitation cannot confirm it took place. Neither source reports attendance figures or paid signups.',
+  question: 'After a talk about halal investing, would you try a free stock check, ask for a demonstration or do neither?',
+  sources: [
+    { title: 'Baruch MBA · Musaffa talk recap', publisher: 'Baruch Muslim Business Association', url: 'https://www.linkedin.com/posts/baruch-muslim-business-association_baruchmba-baruchuzsa-professionaldevelopment-activity-7261497790080389120-zD7X' },
+    { title: 'Musaffa · Baruch invitation', publisher: 'Musaffa', url: 'https://www.linkedin.com/posts/musaffa_halalinvesting-islamicfinance-shariahinvesting-activity-7452370608299974656-pQLq' },
+  ],
+};

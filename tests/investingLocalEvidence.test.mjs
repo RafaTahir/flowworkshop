@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { investingEvidence, investingResearchText, localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
-import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
+import { baruchMusaffa, baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { brooklynFinancialEducation } from '../src/features/nyc/brooklynFinancialEducation.ts';
 import { habibiTechSummit } from '../src/features/nyc/habibiTechSummit.ts';
 import { nycBankingBarriers } from '../src/features/nyc/nycBankingBarriers.ts';
@@ -22,7 +22,7 @@ test('the full NYC evidence group and export retain all findings and attributed 
   assert.deepEqual(all.map(row => row.title), [
     baruchScreeningPractice.title, queensLanguageAccess.title, nycBankingBarriers.title,
     queensMuseumWorkshopFinding.title, habibiTechSummit.title, brooklynFinancialEducation.title,
-    workshop, conference, forum, statenIslandInvestHalal.title, statenIslandFinancialEducation.title,
+    workshop, conference, forum, baruchMusaffa.title, statenIslandInvestHalal.title, statenIslandFinancialEducation.title,
   ]);
   assert.equal(all[2], nycBankingBarriers);
   const lines = all.flatMap(row => [
@@ -32,7 +32,7 @@ test('the full NYC evidence group and export retain all findings and attributed 
 });
 
 const boroughs = {
-  manhattan: [baruchScreeningPractice, conference, forum],
+  manhattan: [baruchScreeningPractice, conference, forum, baruchMusaffa],
   queens: [queensLanguageAccess, queensMuseumWorkshopFinding],
   bronx: [workshop],
   brooklyn: [habibiTechSummit.title, brooklynFinancialEducation],

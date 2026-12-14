@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
+import { baruchMusaffa, baruchScreeningPractice } from '../src/features/nyc/baruchScreeningPractice.ts';
 import { boroughLayerNote, formatBoroughBrief } from '../src/features/nyc/boroughBrief.ts';
 import { atlasLayers, atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { formatNYCAtlasBrief, getNYCAtlasBrief, NYC_SOURCES } from '../src/features/nyc/index.ts';
@@ -8,6 +8,26 @@ import { queensLanguageAccess } from '../src/features/nyc/queensLanguageAccess.t
 import { summerHalalMealCount, summerHalalMeals } from '../src/features/nyc/summerHalalMeals.ts';
 
 const origin = 'https://flowworkshop.vercel.app';
+
+test('a trading talk and a separate invitation show outreach without adding an event pin or customer count', () => {
+  const atlas = getNYCAtlasBrief();
+  const { title, finding, sources } = baruchMusaffa;
+  assert.match(finding, /November 10, 2024 recap/);
+  assert.match(finding, /advertised another session at Baruch for April 28, 2026/);
+  assert.match(finding, /cannot confirm it took place/);
+  assert.match(finding, /Neither source reports attendance figures or paid signups/);
+  assert.match(sources[0].url, /7261497790080389120/);
+  assert.match(sources[1].url, /7452370608299974656/);
+  assert.ok(atlas.financeEvents.every(event => !sources.some(source => source.url === event.source.url)));
+  const city = formatNYCAtlasBrief();
+  for (const field of [title, finding, ...sources.map(source => source.url)]) {
+    assert.ok(city.includes(field));
+    for (const row of atlas.activity) {
+      const id = row.borough.id;
+      assert.equal(formatBoroughBrief(id, 'finance').includes(field), id === 'manhattan');
+    }
+  }
+});
 
 test('each borough and layer exports a focused note with one buyer question and the matching public atlas link', () => {
   const entireAtlas = formatNYCAtlasBrief();

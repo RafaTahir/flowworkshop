@@ -11,7 +11,7 @@ import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
 import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
-import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
+import { baruchMusaffa, baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
@@ -273,6 +273,7 @@ const localEvidence: readonly [scope: AtlasBoroughId | 'citywide', finding: Inve
     question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
     sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')],
   }],
+  ['manhattan', baruchMusaffa],
   ['staten-island', statenIslandInvestHalal],
   ['staten-island', statenIslandFinancialEducation],
 ];
