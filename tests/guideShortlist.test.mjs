@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { releasedCities } from '../src/data/cityReleases.ts';
+import { useGuideShortlist } from '../src/hooks/useGuideShortlist.ts';
+import { CITY_SHORTLIST_KEY } from '../src/lib/citySessions.ts';
+import { readGuideShortlist, setGuideCity } from '../src/lib/guideShortlist.ts';
+
+function store(raw = null) {
+  return {
+    raw, writes: 0,
+    getItem(key) { assert.equal(key, CITY_SHORTLIST_KEY); return this.raw; },
+    setItem(key, value) { assert.equal(key, CITY_SHORTLIST_KEY); this.writes++; this.raw = value; },
+  };
+}
+
+test('undo restores the former position and keeps later additions from other tabs', () => {
+  const storage = store('["tokyo","london","dubai","paris","berlin"]');
+  setGuideCity(storage, 'london', false);
+  setGuideCity(storage, 'nairobi', true);
+  assert.deepEqual(setGuideCity(storage, 'london', true, 'dubai').ids,
+    ['tokyo', 'london', 'dubai', 'paris', 'berlin', 'nairobi']);
+  setGuideCity(storage, 'tokyo', false);
+  setGuideCity(storage, 'london', false);
+  assert.deepEqual(setGuideCity(storage, 'tokyo', true, 'london').ids,
+    ['dubai', 'paris', 'berlin', 'nairobi', 'tokyo']);
+});
+
+test('static city guides render without a browser or any saved state', () => {
+  function Guide() {
+    const { ids, issue } = useGuideShortlist();
+    return createElement('span', null, issue || ids.join(','));
+  }
+  assert.equal(renderToStaticMarkup(createElement(Guide)), '<span></span>');
+});
+
+test('guide reads are passive and explicit saves retain the original order and unsupported IDs', () => {
+  const storage = store('["future","london","next","london"]');
+  assert.deepEqual(readGuideShortlist(storage), { ids: ['london'], issue: '' });
+  assert.ok(setGuideCity(storage, 'unknown', true).issue);
+  assert.equal(storage.writes, 0);
+  for (const { id } of releasedCities) assert.equal(setGuideCity(storage, id, true).issue, '');
+  assert.equal(readGuideShortlist(storage).ids.length, releasedCities.length);
+  const expected = ['future', 'next', ...releasedCities.map(city => city.id).filter(id => id !== 'london')];
+  assert.ok(!setGuideCity(storage, 'london', false).ids.includes('london'));
+  assert.deepEqual(JSON.parse(storage.raw), expected);
+});
+
+test('malformed, blocked, quota and silent failures cannot report a save', () => {
+  for (const raw of ['', '{', 'null', '{}', '["london",1]', '["tokyo",{}]']) {
+    const storage = store(raw);
+    assert.ok(setGuideCity(storage, 'paris', true).issue);
+    assert.equal(storage.writes, 0);
+    assert.equal(storage.raw, raw);
+  }
+  for (const storage of [undefined, { getItem() { throw Error('blocked'); } }]) {
+    assert.ok(readGuideShortlist(storage).issue);
+    assert.ok(setGuideCity(storage, 'paris', true).issue);
+  }
+  for (const setItem of [() => {}, () => { throw Error('quota'); }]) {
+    const storage = { ...store('["paris"]'), setItem };
+    for (const result of [setGuideCity(storage, 'paris', false), setGuideCity(storage, 'london', true)]) {
+      assert.ok(result.issue);
+      assert.deepEqual(result.ids, ['paris']);
+    }
+  }
+});
+
+test('other tabs can add the same or a different city without reversing an action or losing changes', () => {
+  const storage = store();
+  assert.deepEqual(readGuideShortlist(storage), { ids: [], issue: '' });
+  storage.raw = '["tokyo"]';
+  assert.deepEqual(setGuideCity(storage, 'tokyo', true), { ids: ['tokyo'], issue: '' });
+  assert.equal(storage.writes, 0);
+  assert.deepEqual(setGuideCity(storage, 'london', true), { ids: ['tokyo', 'london'], issue: '' });
+  for (const when of [2, 3]) {
+    const racing = store('["london"]');
+    let reads = 0;
+    racing.getItem = () => ++reads === when ? (racing.raw = '["paris"]') : racing.raw;
+    const result = setGuideCity(racing, 'london', false);
+    assert.match(result.issue, /changed/);
+    assert.deepEqual(result.ids, ['paris']);
+    assert.equal(racing.writes, when === 2 ? 0 : 1);
+  }
+});

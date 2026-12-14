@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { CITY_SHORTLIST_KEY } from '../src/lib/citySessions.ts';
+import { releasedCities } from '../src/data/cityReleases.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const browser = await chromium.launch({ channel: process.env.FLOW_BROWSER_CHANNEL || 'chrome' });
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const link = (page, name) => page.getByRole('link', { name, exact: true });
+const state = page => page.evaluate(key => localStorage.getItem(key), CITY_SHORTLIST_KEY);
+const fits = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+try {
+  for (const width of [320, 1280]) {
+    const mobile = width === 320;
+    const context = await browser.newContext({ viewport: { width, height: 840 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
+    context.setDefaultTimeout(25000);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const activate = item => mobile ? item.tap() : item.press('Enter');
+    await page.goto(origin + '/cities/nairobi', { waitUntil: 'domcontentloaded' });
+    const save = button(page, 'Save Nairobi to Saved work');
+    await save.waitFor();
+    assert.equal(await state(page), null);
+    await activate(save);
+    await page.locator('.city-save [aria-pressed=true]').waitFor();
+    assert.deepEqual(JSON.parse(await state(page)), ['nairobi']);
+    await fits(page);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('.city-save [aria-pressed=true]').waitFor();
+    await activate(link(page.getByRole('navigation', { name: 'Main navigation' }), 'Saved work'));
+    const list = page.getByRole('region', { name: 'Saved cities' });
+    await link(list, 'Open Nairobi guide').waitFor();
+    assert.equal(await link(list, 'Compare with another city').getAttribute('href'), '/pricing?city=nairobi&topic=demand#choose-city');
+    const second = await context.newPage();
+    await second.goto(origin + '/cities/tokyo', { waitUntil: 'domcontentloaded' });
+    const tokyo = button(second, 'Save Tokyo to Saved work');
+    await activate(tokyo);
+    const pair = link(list, 'Compare both cities');
+    await pair.waitFor();
+    assert.equal(await pair.getAttribute('href'), '/pricing?city=nairobi&compare=tokyo');
+    await activate(tokyo);
+    await pair.waitFor({ state: 'hidden' });
+    await activate(tokyo);
+    await pair.waitFor();
+    await second.goto(origin + '/cities/mexico-city', { waitUntil: 'domcontentloaded' });
+    await activate(button(second, 'Save Mexico City to Saved work'));
+    await link(list, 'Open Mexico City guide').waitFor();
+    await second.close();
+    await activate(button(list, 'Compare Tokyo'));
+    await activate(button(list, 'Cancel comparison with Tokyo'));
+    await activate(button(list, 'Compare Mexico City'));
+    await activate(link(list, 'Compare Mexico City and Nairobi'));
+    await page.waitForURL(url => url.pathname.replace(/\/$/,'') === '/pricing' && url.search === '?city=mexico-city&compare=nairobi');
+    await button(page, 'Change Mexico City').waitFor();
+    await button(page, 'Change Nairobi').waitFor();
+    await page.goBack({ waitUntil: 'domcontentloaded' });
+    await activate(button(list, 'Remove Tokyo from saved cities'));
+    await link(list, 'Open Tokyo guide').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Undo');
+    await activate(button(list, 'Undo'));
+    await link(list, 'Open Tokyo guide').waitFor();
+    await page.waitForFunction(() => document.activeElement?.dataset.savedCity === 'tokyo');
+    assert.deepEqual(JSON.parse(await state(page)), ['nairobi', 'tokyo', 'mexico-city']);
+    await fits(page);
+    const workspace = link(page, 'Shortlisted cities & decisions');
+    assert.equal(await workspace.getAttribute('href'), '#/decide');
+    if (!mobile) {
+      await activate(workspace);
+      await page.locator('.decision-shortlist').getByText(/3 of 4/).waitFor();
+      await page.goBack({ waitUntil: 'domcontentloaded' });
+      await list.waitFor();
+    }
+    // Use an isolated browser profile with the existing workspace record format.
+    await page.evaluate(({ ids, key }) => localStorage.setItem(key, JSON.stringify(ids)), { key: CITY_SHORTLIST_KEY, ids: releasedCities.map(city => city.id) });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await list.waitFor();
+    assert.equal(await list.getByRole('listitem').count(), 24);
+    await fits(page);
+    for (const { id, name } of releasedCities) assert.equal(await link(list, 'Open ' + name + ' guide').getAttribute('href'), '/cities/' + id);
+    await page.evaluate(key => localStorage.setItem(key, '{invalid'), CITY_SHORTLIST_KEY);
+    await page.goto(origin + '/cities/paris', { waitUntil: 'domcontentloaded' });
+    await activate(button(page, 'Save Paris to Saved work'));
+    await page.locator('.city-save [role=status]').filter({ hasText: /read|untouched/ }).waitFor();
+    assert.equal(await state(page), '{invalid');
+    await fits(page);
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log(width + 'px, save and remove, storage events, undo, two and three cities, saved navigation, all 24 guides and malformed data passed.');
+  }
+} finally { await browser.close(); }

@@ -148,6 +148,19 @@
   cursor: pointer;
 }
 .city-hub-player-error { color: #fff; background: #142e28; padding: 4px 7px; border-radius: 6px; font-size: .8rem; }
+.city-save {
+  position: absolute; z-index: 2; right: 14px; bottom: 14px; display: grid; justify-items: end;
+  max-width: min(265px, calc(100% - 28px));
+}
+.city-save button {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: #10241deb; color: #fffcef; border: 1px solid #f2e8c19f; border-radius: 24px;
+  padding: 8px 15px; cursor: pointer; font: 650 .88rem/1.25 Inter, system-ui, sans-serif;
+}
+.city-save button:hover { background: #23493a; }
+.city-save button[aria-pressed=true] { color: #142e24; background: #f1e5bd; }
+.city-save [role=status]:not(:empty) { margin-top: 6px; padding: 6px 10px; background: #10241d; color: white; font-size: .85rem; border-radius: 6px; }
+@media print { .city-save { display: none; } }
 
 .city-hub-tabs {
   display: flex;

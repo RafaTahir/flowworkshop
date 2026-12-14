@@ -1,4 +1,7 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Bookmark, BookmarkCheck } from 'lucide-react';
+import type { ReleasedCityId } from '../../data/cityReleases';
+import { useGuideShortlist } from '../../hooks/useGuideShortlist';
 import { CityExportContext, type OpenCityExport } from './CitySectionExport';
 import CityFlyover from './CityFlyover';
 import { cityHubGuide, cityHubMainId } from './cityHubPresentation';
@@ -64,6 +67,21 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   );
 }
 
+function SaveCity({ id, name }: { id: ReleasedCityId; name: string }) {
+  const { ids, toggle, issue } = useGuideShortlist();
+  const [attempted, setAttempted] = useState(false);
+  const saved = ids.includes(id);
+  const Icon = saved ? BookmarkCheck : Bookmark;
+  return <div className="city-save">
+    <button type="button" aria-label={'Save ' + name + ' to Saved work'} aria-pressed={saved}
+      title={saved ? 'Remove from Saved work' : 'Save this city in this browser'}
+      onClick={() => { setAttempted(true); toggle(id); }}>
+      <Icon size={17} aria-hidden="true"/>{saved ? 'Saved' : 'Save city'}
+    </button>
+    <span role="status">{attempted && issue}</span>
+  </div>;
+}
+
 export default function CityHub({ cityId }: { cityId: string }) {
   const openReport = useRef<OpenCityExport>(null);
   useEffect(() => {
@@ -85,7 +103,10 @@ export default function CityHub({ cityId }: { cityId: string }) {
   const page = cityHubGuide(cityId);
   if (!page) return null;
   return <CityExportContext.Provider value={openReport}>
-    <CityHubView page={page} liveMedia={<CityFlyover key={cityId} media={page.media}/>}
+    <CityHubView page={page} liveMedia={<>
+      <CityFlyover key={cityId} media={page.media}/>
+      <SaveCity key={'save-' + cityId} id={page.guide.id} name={page.guide.name}/>
+    </>}
       navigation={<CityGuideJumps key={cityId} city={page.guide.id} cityName={page.guide.name} jump={jumpToSection}/>}
       reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>
   </CityExportContext.Provider>;
