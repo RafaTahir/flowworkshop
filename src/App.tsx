@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useEffect } from 'react';
 import { pageTitle } from './lib/pageTitle';
 import { updateNycResearchHead } from './lib/nycResearchHead';
 import { flowLocation, investingAtlasReturn, isPublicResearchPath } from './lib/publicResearchLocation';
+import { beforeUnload } from './lib/workspaceRecovery';
 import { readCityHubPath } from './data/cityReleases';
 const GlobeHome = lazy(() => import('./components/GlobeHome'));
 const GlobeLanding = lazy(() => import('./components/GlobeLanding'));
@@ -81,10 +82,12 @@ export default function App() {
       if (next.route !== current.route) location.hash = next.route;
     }
     document.addEventListener('click', openResearch);
+    window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('hashchange', navigate);
     window.addEventListener('popstate', navigate);
     return () => {
       document.removeEventListener('click', openResearch);
+      window.removeEventListener('beforeunload', beforeUnload);
       window.removeEventListener('hashchange', navigate);
       window.removeEventListener('popstate', navigate);
     };

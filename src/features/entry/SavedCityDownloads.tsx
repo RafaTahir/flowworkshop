@@ -94,7 +94,7 @@ function DownloadOptions({ ids }: Props) {
           const active = selected.includes(id);
           return <button key={id} type="button" aria-pressed={active} disabled={!!working || speaking}
             onClick={() => choose(ids.filter(city => city === id ? !active : selected.includes(city)))}>
-            {active && <Check size={15} aria-hidden="true"/>}{names.get(id)}
+            <Check size={15} aria-hidden="true"/>{names.get(id)}
           </button>;
         })}
       </div>

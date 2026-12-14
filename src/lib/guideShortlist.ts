@@ -1,5 +1,5 @@
 import { isReleasedCity, type ReleasedCityId } from '../data/cityReleases.ts';
-import { CITY_SHORTLIST_KEY, type LocalStorageAccess } from './citySessions.ts';
+import { CITY_SHORTLIST_KEY, encodeShortlistEntries, readShortlistEntries, type LocalStorageAccess } from './citySessions.ts';
 
 export type GuideShortlist = { ids: ReleasedCityId[]; issue: string };
 const unavailable = 'Browser storage is unavailable. The shortlist could not be accessed.';
@@ -13,13 +13,8 @@ function record(storage: LocalStorageAccess | undefined) {
     if (!storage) return { issue: unavailable };
     raw = storage.getItem(CITY_SHORTLIST_KEY);
   } catch { return { issue: unavailable }; }
-  try {
-    const entries: unknown = raw === null ? [] : JSON.parse(raw);
-    if (Array.isArray(entries) && entries.every(id => typeof id === 'string')) {
-      return { raw, entries: entries as string[] };
-    }
-  } catch { /* An unreadable original must never become an empty replacement. */ }
-  return { issue: unreadable };
+  try { return { raw, entries: readShortlistEntries(raw) }; }
+  catch { return { issue: unreadable }; }
 }
 
 function view(data: ReturnType<typeof record>): GuideShortlist {
@@ -41,7 +36,9 @@ export function setGuideCity(storage: LocalStorageAccess | undefined, id: Releas
     const index = before ? entries.indexOf(before) : -1;
     entries.splice(index < 0 ? entries.length : index, 0, id);
   }
-  const next = JSON.stringify(entries);
+  let next: string;
+  try { next = encodeShortlistEntries(entries); }
+  catch { return { ...view(current), issue: 'The shortlist is full. Remove a city before saving another.' }; }
   let issue = changed;
   try {
     if (storage.getItem(CITY_SHORTLIST_KEY) === current.raw) {

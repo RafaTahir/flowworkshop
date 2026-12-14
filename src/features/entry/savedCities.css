@@ -45,6 +45,15 @@
 .fe-files-select button { text-decoration: underline; text-underline-offset: .2em; }
 .fe-files-choices { display: flex; flex-wrap: wrap; gap: .45rem; margin: .1rem -.4rem .4rem; padding: .4rem; max-height: clamp(7.1rem, 26dvh, 14rem); overflow: auto; overscroll-behavior: contain; }
 .fe-files .fe-files-choices button { padding-inline: .72rem; border-radius: 3rem; }
+.fe-files .fe-files-choices button[aria-pressed=false] svg { visibility: hidden; }
+.fe-files-choices {
+  background:
+    linear-gradient(#f9faf6 30%, #f9faf600) center top / 100% 32px local,
+    linear-gradient(#f9faf600, #f9faf6 70%) center bottom / 100% 32px local,
+    linear-gradient(#194b3929, transparent) center top / 100% 12px scroll,
+    linear-gradient(transparent, #194b3929) center bottom / 100% 12px scroll;
+  background-repeat: no-repeat;
+}
 .fe-files .fe-files-choices button[aria-pressed=true] { background: #dcefdc; border-color: #83a991; color: #153e31; }
 .fe-files .flow-voice button { font-size: .9rem; }
 .fe-files-formats { display: grid; gap: .45rem; margin-top: .9rem; }

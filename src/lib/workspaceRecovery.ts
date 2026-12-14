@@ -3,7 +3,23 @@ export const RECOVERY_KEYS = ['flow-global-decision-v1', 'flow-global-city-short
 type RecoveryStorage = Pick<Storage, 'getItem'>;
 type RecoveryReader = () => unknown;
 const readers = new Map<string,RecoveryReader>();
-export function registerWorkspaceRecovery(key:typeof RECOVERY_KEYS[number],read:RecoveryReader):void { readers.set(key,read); }
+const pendingDrafts = new Map<string, () => boolean>();
+export function registerWorkspaceRecovery(key: typeof RECOVERY_KEYS[number], read: RecoveryReader, hasDraft?: () => boolean): void {
+ readers.set(key, read);
+ if (hasDraft) pendingDrafts.set(key, hasDraft);
+ else pendingDrafts.delete(key);
+}
+
+/** Sessions can outlive their screen. Never read storage or export a snapshot while leaving. */
+export function beforeUnload(event: BeforeUnloadEvent): void {
+ for (const hasDraft of pendingDrafts.values()) {
+  // One unavailable session must not mask edits in another.
+  try { if (!hasDraft()) continue; } catch { continue; }
+  event.preventDefault();
+  event.returnValue = '';
+  return;
+ }
+}
 /** Export is explicit. Reading a snapshot never marks it as saved or overwrites a conflicting record. */
 export function buildWorkspaceRecovery(storage:RecoveryStorage|undefined,now:string,sources:ReadonlyMap<string,RecoveryReader>=readers) {
  const issues:string[]=[];

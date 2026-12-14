@@ -6,6 +6,63 @@ import {emptyDecisionPlan,DECISION_STORAGE_KEY} from '../src/lib/decisionPlan.ts
 import {restoreWorkspace} from '../src/lib/restoreWorkspace.ts';
 const ids=['a','b','c'];
 function storage(initial={}){const data=new Map(Object.entries(initial));return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),data};}
+test('legacy edits and restored visible order retain unsupported city IDs from the latest read', () => {
+ const key = CITY_SHORTLIST_KEY;
+ const raw = '["future","a","future","b","other"]';
+ const store = storage({ [key]: raw });
+ const session = createShortlistSession(ids);
+ assert.deepEqual(session.read(store), ['a', 'b']);
+ assert.equal(session.preflight(store), 'saved');
+ assert.equal(store.getItem(key), raw);
+ assert.equal(session.save(['b', 'c'], store), 'saved');
+ assert.deepEqual(JSON.parse(store.getItem(key)), ['future', 'future', 'b', 'other', 'c']);
+ const restore = () => restoreWorkspace(() => 'saved', () => session.preflight(store), () => 'saved',
+  () => session.save(['c', 'b', 'a'], store), () => assert.fail());
+ assert.equal(restore().shortlist, 'saved');
+ assert.deepEqual(JSON.parse(store.getItem(key)), ['future', 'future', 'c', 'other', 'b', 'a']);
+ assert.deepEqual(session.reload(store), ['c', 'b', 'a']);
+ store.setItem(key, '["newer","b"]');
+ assert.equal(restore().applied, false);
+ assert.equal(store.getItem(key), '["newer","b"]');
+ assert.deepEqual(session.reload(store), ['b']);
+ assert.equal(session.save([], store), 'saved');
+ assert.equal(store.getItem(key), '["newer"]');
+});
+
+test('only edits create drafts and only successful saves or reloads clear them', () => {
+ for (const [session, key, edit] of [
+  [createShortlistSession(ids), CITY_SHORTLIST_KEY, ['c']],
+  [createChecklistSession(), CITY_STEPS_KEY, { 'a:1': true }],
+ ]) {
+  const store = storage();
+  assert.equal(session.hasDraft(), false);
+  session.read(undefined);
+  assert.equal(session.preflight(undefined), 'unavailable');
+  assert.throws(() => session.reload(undefined));
+  assert.equal(session.hasDraft(), false);
+  session.reload(store);
+  store.setItem(key, '{broken');
+  assert.equal(session.preflight(store), 'conflict');
+  assert.equal(session.hasDraft(), false);
+  assert.equal(session.save(edit, store), 'conflict');
+  assert.equal(session.hasDraft(), true);
+  assert.throws(() => session.reload(store));
+  assert.equal(session.hasDraft(), true);
+  assert.deepEqual(session.snapshot(), edit);
+  assert.equal(session.replaceUnreadable(edit, store), 'saved');
+  assert.equal(session.hasDraft(), false);
+  session.retain(edit);
+  assert.equal(session.hasDraft(), true);
+  assert.throws(() => session.reload(undefined));
+  assert.equal(session.hasDraft(), true);
+  session.reload(store);
+  assert.equal(session.hasDraft(), false);
+  assert.equal(session.save(edit, { ...store, setItem() { throw Error('quota'); } }), 'unavailable');
+  assert.equal(session.hasDraft(), true);
+  assert.equal(session.save(edit, store), 'saved');
+  assert.equal(session.hasDraft(), false);
+ }
+});
 test('stale shortlist additions, removals and order do not overwrite other tabs',()=>{
  for(const newer of [['a','b'],[],['b','a']]){const store=storage({[CITY_SHORTLIST_KEY]:'["a"]'}),a=createShortlistSession(ids),b=createShortlistSession(ids);a.read(store);b.read(store);assert.equal(b.save(newer,store),'saved');assert.equal(a.save(['c'],store),'conflict');assert.deepEqual(JSON.parse(store.getItem(CITY_SHORTLIST_KEY)),newer);assert.deepEqual(a.read(store),['c']);assert.deepEqual(a.reload(store),newer);}
 });

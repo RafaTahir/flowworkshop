@@ -1,0 +1,69 @@
+.decision-main .decision-heading { margin-bottom: 1.75rem; }
+.decision-main .decision-heading h1 { font-size: clamp(2.4rem, 5vw, 4.6rem); text-wrap: balance; }
+.decision-main .decision-heading > div > p:last-child { font-size: .98rem; max-width: 40rem; }
+.decision-main .decision-heading-actions > span { font-size: .8rem; }
+.decision-main .decision-heading-actions .atlas-secondary { font-size: .88rem !important; }
+.decision-main .dc-summary { display: block; border: 0; padding: 0; margin: 0 0 1.4rem; color: #eff5f1; }
+.dc-summary > header, .dc-dialog > header, .dc-confirm { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap; }
+.dc-summary > header strong { font: 600 1.03rem/1.4 system-ui, sans-serif; }
+.world-home .dc-summary button { min-width: 44px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; gap: .48rem; font: 600 .93rem/1.3 system-ui, sans-serif; }
+.dc-summary button { border: 0; background: transparent; color: inherit; justify-content: center; }
+.dc-summary button:disabled { opacity: .5; cursor: default; }
+.dc-summary .dc-primary { background: #9be0cd; color: #0a2324; padding: .6rem .9rem; border-radius: .65rem; }
+.dc-summary .dc-primary:enabled:hover { background: #cff6e8; }
+.dc-summary :is(a,button):focus-visible, .dc-brief summary:focus-visible { outline: 3px solid #9be0cd; outline-offset: 3px; }
+.world-home .dc-summary p { color: #b0c3d2; font-size: .92rem; line-height: 1.55; margin: .85rem 0 0; }
+.dc-summary p a { display: inline-block; color: #a1e5d2; text-underline-offset: .22em; text-decoration: underline; }
+.dc-cards { margin-top: .85rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .85rem; }
+.dc-cards a {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; justify-content: space-between; gap: .5rem;
+  background: #172d3b; color: #fff; min-height: 9.6rem; padding: .95rem; border-radius: .85rem;
+  font: 400 clamp(1.5rem, 2.15vw, 2.1rem)/1.06 Georgia, serif; letter-spacing: -.03em;
+  text-decoration: none; text-wrap: balance;
+}
+.dc-cards img, .dc-cards a::after { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dc-cards a::after { z-index: -1; content: ""; background: linear-gradient(to bottom, #06253311, #031421ed); }
+.dc-cards svg { flex: none; margin-bottom: .2rem; }
+.dc-cards a:hover { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: 1px; }
+.dc-dialog {
+  width: min(36rem, calc(100% - 1.5rem)); max-width: none; margin: auto; padding: 0;
+  max-height: calc(100dvh - 2rem); border: 1px solid #3b5263; border-radius: 1rem;
+  background: #0c1c2b; color: #f4f8f7; box-shadow: 0 1rem 3rem #0005; overflow: auto; overscroll-behavior: contain;
+}
+.dc-dialog[open] { display: flex; flex-direction: column; }
+.dc-dialog::backdrop { background: #010a14bf; }
+.dc-dialog > header, .dc-dialog > footer { flex: none; padding: .85rem 1.2rem; }
+.dc-dialog > header { border-bottom: 1px solid #354d5d; flex-wrap: nowrap; }
+.dc-dialog > header h2 { margin: 0; font: 400 1.72rem/1.1 Georgia, serif; }
+.dc-dialog > header button { border: 1px solid #547081; border-radius: .7rem; }
+.dc-scroll { overflow: auto; padding: 0 1.2rem 1rem; scroll-padding-block: .6rem; min-height: 6rem; }
+.world-home .dc-scroll p { margin: .8rem 0; }
+.world-home .dc-scroll h3 { font: 600 .9rem/1.35 system-ui, sans-serif; margin: 1.1rem 0 .6rem; color: #bccecf; }
+.dc-options { display: grid; gap: .45rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.6rem), 1fr)); }
+.dc-options button, .dc-dialog .flow-voice button { border: 1px solid #536879; background: #152c3f; border-radius: .6rem; justify-content: start; padding: .5rem .6rem; font-size: .88rem; text-align: left; }
+.dc-options button[aria-pressed=true] { background: #193d39; border-color: #81c8ad; color: #d9fdea; }
+.dc-options svg { flex: none; }
+.dc-options button:enabled:hover, .dc-dialog .flow-voice button:enabled:hover { border-color: #a0dfce; background: #27484f; }
+.dc-dialog > footer { border-top: 1px solid #354d5d; }
+.dc-dialog footer [role=status]:not(:empty) { color: #d3ecdf; font-size: .9rem; margin-bottom: .6rem; }
+.dc-confirm button:first-child { text-decoration: underline; text-underline-offset: .2em; }
+.decision-main .dc-brief { padding: 0; margin: 0 0 .85rem; }
+.dc-brief > summary { cursor: pointer; padding: 1.1rem 1.25rem; font-weight: 600; }
+.dc-brief > summary small { margin-left: .5rem; font-weight: 400; color: #bccecf; }
+.dc-brief .decision-profile-fields { padding: 0 1.25rem 1.25rem; }
+.decision-main .decision-backups summary { font-size: .93rem; }
+@media (max-width: 780px) {
+  .dc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .dc-cards a { min-height: 8rem; padding: .75rem; font-size: 1.42rem; }
+  .dc-cards a:only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .dc-cards a { padding: .55rem; font-size: clamp(1.2rem, 5.6vw, 1.5rem); }
+  .dc-cards a svg { display: none; }
+  .dc-dialog > header, .dc-dialog > footer { padding: .65rem .85rem; }
+  .dc-scroll { padding-inline: .85rem; }
+  .dc-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .world-home .dc-summary .dc-options button { font-size: .83rem; padding-inline: .4rem; gap: .3rem; }
+  .world-home .dc-summary .dc-confirm button { font-size: .86rem; }
+  .dc-confirm { justify-content: center; }
+}

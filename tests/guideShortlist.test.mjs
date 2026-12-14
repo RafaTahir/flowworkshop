@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { useGuideShortlist } from '../src/hooks/useGuideShortlist.ts';
-import { CITY_SHORTLIST_KEY } from '../src/lib/citySessions.ts';
+import { CITY_SHORTLIST_KEY, createShortlistSession } from '../src/lib/citySessions.ts';
 import { readGuideShortlist, setGuideCity } from '../src/lib/guideShortlist.ts';
 
 function store(raw = null) {
@@ -14,6 +14,45 @@ function store(raw = null) {
     setItem(key, value) { assert.equal(key, CITY_SHORTLIST_KEY); this.writes++; this.raw = value; },
   };
 }
+
+test('the two city views share entry and byte limits without truncating a usable original', () => {
+  const limit = 1024 * 1024;
+  const known = releasedCities.map(city => city.id);
+  const full = [
+    ['tokyo', ...Array(9999).fill('future')],
+    ['tokyo', 'x'.repeat(limit - JSON.stringify(['tokyo', '']).length)],
+  ];
+  for (const entries of full) {
+    const raw = JSON.stringify(entries);
+    const storage = store(raw);
+    const legacy = createShortlistSession(known);
+    assert.deepEqual(legacy.read(storage), ['tokyo']);
+    assert.deepEqual(readGuideShortlist(storage), { ids: ['tokyo'], issue: '' });
+    const blocked = setGuideCity(storage, 'london', true);
+    assert.ok(blocked.issue);
+    assert.deepEqual(blocked.ids, ['tokyo']);
+    assert.equal(legacy.save(['tokyo', 'london'], storage), 'unavailable');
+    assert.equal(legacy.hasDraft(), true);
+    assert.equal(storage.writes, 0);
+    assert.equal(storage.raw, raw);
+    assert.equal(setGuideCity(storage, 'tokyo', false).issue, '');
+    assert.deepEqual(JSON.parse(storage.raw), entries.slice(1));
+  }
+  for (const entries of [...full.map(list => [...list, 'extra']), ['é'.repeat(limit / 2)]]) {
+    const raw = JSON.stringify(entries);
+    const storage = store(raw);
+    const legacy = createShortlistSession(known);
+    assert.ok(readGuideShortlist(storage).issue);
+    assert.ok(setGuideCity(storage, 'paris', true).issue);
+    assert.deepEqual(legacy.read(storage), []);
+    assert.equal(legacy.status(), 'unreadable');
+    assert.equal(legacy.hasDraft(), false);
+    assert.equal(legacy.original(), raw);
+    assert.equal(storage.writes, 0);
+    assert.equal(legacy.replaceUnreadable(['paris'], storage), 'saved');
+    assert.deepEqual(readGuideShortlist(storage), { ids: ['paris'], issue: '' });
+  }
+});
 
 test('undo restores the former position and keeps later additions from other tabs', () => {
   const storage = store('["tokyo","london","dubai","paris","berlin"]');
