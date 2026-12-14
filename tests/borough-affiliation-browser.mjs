@@ -124,10 +124,16 @@ try {
         assert.equal(await disclosure.getByRole('link', { name: source.title }).getAttribute('href'), source.url);
       }
       assert.ok(await page.evaluate(viewport => document.documentElement.scrollWidth <= viewport + 1, width));
-      const noteButton = profile(page).getByRole('link', { name: 'Download Queens notes', exact: true });
+      const noteButton = profile(page).getByRole('link', { name: 'Download Queens notes (PDF)', exact: true });
       const [download] = await Promise.all([page.waitForEvent('download'), mobile ? noteButton.tap() : noteButton.press('Enter')]);
-      assert.equal(download.suggestedFilename(), 'flow-nyc-queens-affiliation.txt');
-      const text = await readFile(await download.path(), 'utf8');
+      assert.equal(download.suggestedFilename(), 'flow-nyc-queens-affiliation.pdf');
+      const pdf = (await readFile(await download.path())).toString('latin1');
+      assert.ok(pdf.startsWith('%PDF-'));
+      for (const url of [article, publisherMap, canonical + '?borough=queens&layer=affiliation']) {
+        assert.ok(pdf.includes('/URI (' + url + ')'));
+      }
+      await profile(page).locator('summary').filter({ hasText: 'Read or copy text' }).click();
+      const text = await profile(page).getByRole('textbox', { name: 'Queens notes text' }).inputValue();
       assert.match(text, /Queens County \(36081\)[\s\S]*Queens was above the citywide estimate of 3%/);
       assert.match(text, /surveys from 2014 through 2023[\s\S]*uncertainty/i);
       assert.ok(text.includes(article) && text.includes(publisherMap));

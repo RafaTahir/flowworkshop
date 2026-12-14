@@ -118,7 +118,8 @@ async function readReport(page, button, filename, activate) {
   assert.equal(text.status(), 200);
   const brief = (await text.text()).replaceAll('\r\n', '\n');
   for (const link of new Set(brief.match(/https?:\/\/\S+/g))) {
-    assert.ok(pdf.includes('/URI (' + link.replace(/[()\\]/g, '\\  return readFile(await download.path(), 'utf8');') + ')'), link);
+    const literal = link.replace(/[()\\]/g, character => '\\' + character);
+    assert.ok(pdf.includes('/URI (' + literal + ')'), link);
   }
   return brief;
 }
