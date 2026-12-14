@@ -11,6 +11,24 @@ const module = { exports: {} };
 runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, URL, URLSearchParams, atob });
 const { flowLocation, investingAtlasReturn, investingPlanBorough, savedAtlasPath, isPublicResearchPath, pageTitle, readWorkspaceConfig, workspaceConfig } = module.exports;
 
+test('investing links retain one valid borough and reset inherited map context on an explicit citywide choice', () => {
+  const source = '/nyc/muslim-markets?borough=queens&layer=households';
+  for (const area of ['queens', 'manhattan', 'brooklyn', 'bronx', 'staten-island', 'citywide']) {
+    const route = '/nyc/investing?filter=fund&balance=25000&borough=' + area;
+    const direct = flowLocation(new URL('https://flow.example' + route + '&extra=remove#fi-demand'));
+    assert.equal(direct.address, route + '#fi-demand');
+    assert.equal(direct.route, '#' + route);
+    assert.equal(flowLocation(new URL('https://flow.example/#' + route)).address, route);
+    const nextMap = investingAtlasReturn(direct.route, '#/nyc/investing', source, source);
+    if (area === 'citywide') assert.equal(nextMap, null);
+    else assert.equal(investingPlanBorough(nextMap), area);
+    if (area === 'queens') assert.equal(nextMap, source);
+  }
+  for (const rejected of ['queens-bronx', 'Queens', '__proto__', ' ', 'manhattan%23private']) {
+    assert.equal(flowLocation(new URL('https://flow.example/nyc/investing?borough=' + rejected)).address, '/nyc/investing');
+  }
+});
+
 test('guide history can restore only a canonical borough map, including after filtering or a pilot visit', () => {
   const map = '/nyc/muslim-markets?borough=queens&layer=affiliation';
   assert.equal(investingAtlasReturn('#/nyc/investing', '#' + map, null), map);

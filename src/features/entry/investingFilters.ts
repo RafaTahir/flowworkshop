@@ -1,3 +1,5 @@
+import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+
 export const investingFilters = {
   all: 'All products',
   screening: 'Screening',
@@ -99,9 +101,17 @@ export function isInvestingFilter(input: string | null): input is InvestingFilte
   return input !== null && Object.prototype.hasOwnProperty.call(investingFilters, input);
 }
 
-export function investingFilterHref(filter: InvestingFilter, balance: AnnualBalance | null = null) {
+export type InvestingArea = AtlasBoroughId | 'citywide';
+
+export function readInvestingArea(value: string | null): InvestingArea | null {
+  if (value === 'citywide') return value;
+  return boroughGeography.find(row => row.id === value)?.id ?? null;
+}
+
+export function investingFilterHref(filter: InvestingFilter, balance: AnnualBalance | null = null, area: InvestingArea | null = null) {
   const params = new URLSearchParams();
   if (filter !== 'all') params.set('filter', filter);
   if (balance !== null) params.set('balance', String(balance));
+  if (area) params.set('borough', area);
   return '#/nyc/investing' + (params.size ? '?' + params.toString() : '');
 }

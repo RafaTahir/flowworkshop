@@ -10,6 +10,7 @@ import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
 import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
 import { baruchScreeningPractice } from '../nyc/baruchScreeningPractice.ts';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { brooklynFinancialEducation } from '../nyc/brooklynFinancialEducation.ts';
 import { habibiTechSummit } from '../nyc/habibiTechSummit.ts';
 import { householdSpending } from '../nyc/householdSpending.ts';
@@ -60,6 +61,7 @@ interface InvestingFinding {
 
 interface InvestingEvidenceGroup {
   title: string;
+  local?: boolean;
   findings: InvestingFinding[];
 }
 
@@ -238,32 +240,49 @@ export const investingProducts: InvestingProduct[] = [
   },
 ];
 
+const localEvidence: readonly [scope: AtlasBoroughId | 'citywide', finding: InvestingFinding][] = [
+  ['manhattan', baruchScreeningPractice],
+  ['queens', queensLanguageAccess],
+  ['citywide', nycBankingBarriers],
+  ['queens', queensMuseumWorkshopFinding],
+  ['brooklyn', {
+    title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
+    finding: habibiTechSummit.scope,
+    question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',
+    sources: [habibiTechSummit.source],
+  }],
+  ['brooklyn', brooklynFinancialEducation],
+  ['bronx', {
+    title: 'Financial-literacy workshop in the Bronx', period: 'May 17, 2026 · The Bronx',
+    finding: 'Muslim Community Network reports a cohort workshop that covered saving, debt and riba. Its recap records the topics taught. Retail investing interest and subscription intent remain open questions.',
+    question: 'Which real decisions do participants already seek help with, and where do they get that help?',
+    sources: [source('Muslim Community Network workshop recap', 'https://www.mcnny.org/events/mwcep-spring-cohort-2026-session-7-financial-literacy-project-management')],
+  }],
+  ['manhattan', {
+    title: 'Islamic finance conference at Baruch', period: 'September 17, 2026 · Manhattan',
+    finding: 'The student organizer reports more than 160 students, professionals and community leaders attended its inaugural conference. This is the headcount for a cross-campus event.',
+    question: 'Would campus groups want to host voluntary research with early-career investors?',
+    sources: [source('Baruch Muslim Business Association recap', 'https://baruch-mba.com/events')],
+  }],
+  ['manhattan', {
+    title: 'Islamic investment industry forum', period: 'June 16, 2026 · Lower Manhattan',
+    finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
+    question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
+    sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')],
+  }],
+  ['staten-island', statenIslandInvestHalal],
+  ['staten-island', statenIslandFinancialEducation],
+];
+
+const allLocalFindings = localEvidence.map(([, finding]) => finding);
+
+export function localInvestingFindings(borough?: AtlasBoroughId) {
+  if (borough === undefined) return allLocalFindings;
+  return localEvidence.filter(([scope]) => scope === borough).map(([, finding]) => finding);
+}
+
 export const investingEvidence: InvestingEvidenceGroup[] = [
-  { title: 'Activity in New York City', findings: [
-    baruchScreeningPractice,
-    queensLanguageAccess,
-    nycBankingBarriers,
-    queensMuseumWorkshopFinding,
-    { title: habibiTechSummit.title, period: [habibiTechSummit.date, habibiTechSummit.venue, habibiTechSummit.format, habibiTechSummit.evidenceType].join(' · '),
-      finding: habibiTechSummit.scope,
-      question: 'When Brooklyn volunteers describe their financial goals, how many ask about home financing, stock screening, or both?',
-      sources: [habibiTechSummit.source] },
-    brooklynFinancialEducation,
-    { title: 'Financial-literacy workshop in the Bronx', period: 'May 17, 2026 · The Bronx',
-      finding: 'Muslim Community Network reports a cohort workshop that covered saving, debt and riba. Its recap records the topics taught. Retail investing interest and subscription intent remain open questions.',
-      question: 'Which real decisions do participants already seek help with, and where do they get that help?',
-      sources: [source('Muslim Community Network workshop recap', 'https://www.mcnny.org/events/mwcep-spring-cohort-2026-session-7-financial-literacy-project-management')] },
-    { title: 'Islamic finance conference at Baruch', period: 'September 17, 2026 · Manhattan',
-      finding: 'The student organizer reports more than 160 students, professionals and community leaders attended its inaugural conference. This is the headcount for a cross-campus event.',
-      question: 'Would campus groups want to host voluntary research with early-career investors?',
-      sources: [source('Baruch Muslim Business Association recap', 'https://baruch-mba.com/events')] },
-    { title: 'Islamic investment industry forum', period: 'June 16, 2026 · Lower Manhattan',
-      finding: 'The organizer reported 188 registered delegates for the IFN Investor Americas Forum. The agenda included a session on Shariah-compliant investment management. The count covers registrations for a professional event.',
-      question: 'Which research, distribution or compliance teams could explain recurring needs and partner requirements?',
-      sources: [source('IFN Investor Americas Forum event statistics', 'https://redmoneyevents.com/event/ifninvestoramericas2026/')] },
-    statenIslandInvestHalal,
-    statenIslandFinancialEducation,
-  ] },
+  { title: 'Activity in New York City', local: true, findings: allLocalFindings },
   { title: 'What New York State respondents reported', findings: [
     { title: halalInvestingInterest.title, period: halalInvestingInterest.period + ' · ' + halalInvestingInterest.scope,
       finding: halalInvestingInterest.finding + ' ' + halalInvestingInterest.limit,

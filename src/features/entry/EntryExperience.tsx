@@ -42,7 +42,7 @@ export default function EntryExperience({route}: {route:string}) {
   else if ('/' + path === boroughInvestingPlansPath) content = <BoroughInvestingChooser/>;
   else if (path === 'nyc/investing/pilot' || pilotBorough) content = <ScreeningPilot key={path} borough={pilotBorough}/>;
   else if ('/' + path === paidPilotPath || paidBorough) content = <PaidPilotPage key={path} borough={paidBorough}/>;
-  else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')}/>;
+  else if (path === 'nyc/investing') content = <InvestingResearch selected={params.get('filter')} balanceParam={params.get('balance')} boroughParam={params.get('borough')}/>;
   else if ('/' + path === buyerBriefPath) content = <CityBuying standalone/>;
   else if (section === 'nyc' && id === 'sources') content = <ResearchLibrary selected={params.get('topic')}/>;
   else if (section === 'nyc' && id === 'compare') content = <IndustryComparison route={route}/>;

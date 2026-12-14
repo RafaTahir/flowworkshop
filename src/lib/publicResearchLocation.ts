@@ -1,4 +1,4 @@
-import { investingFilterHref, isInvestingFilter, readAnnualBalance } from '../features/entry/investingFilters';
+import { investingFilterHref, isInvestingFilter, readAnnualBalance, readInvestingArea } from '../features/entry/investingFilters';
 import { entryHref, readPlanBorough } from '../features/entry/planBookmarks';
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../features/entry/boroughInvestingRoute';
 import { atlasBasePath, atlasPath, readAtlasSelection } from '../features/nyc/boroughAtlasRoute';
@@ -40,6 +40,13 @@ export function investingAtlasReturn(next: string, previous: string, previousMap
   const targetBorough = boroughInPlanRoute(next) ?? readPilotBorough(path.slice(1)) ?? readPaidPilotBorough(path.slice(1));
   if (targetBorough) return investingPlanBorough(map) === targetBorough ? map : atlasPath({ borough: targetBorough, layer: 'finance' });
   if (path !== '#/nyc/investing') return null;
+  const scope = readInvestingArea(new URLSearchParams(next.split('?')[1]).get('borough'));
+  if (scope === 'citywide') return null;
+  if (scope) return investingPlanBorough(map) === scope ? map : atlasPath({ borough: scope, layer: 'finance' });
+  // Back from a borough choice may restore the original unfiltered history entry.
+  if (previous.split('?')[0] === path && readInvestingArea(new URLSearchParams(previous.split('?')[1]).get('borough'))) {
+    return savedAtlasPath(saved);
+  }
   const previousBorough = boroughInPlanRoute(previous);
   return map ?? (previousBorough ? atlasPath({ borough: previousBorough, layer: 'finance' }) : null);
 }
@@ -74,7 +81,8 @@ export function flowLocation(url: URL) {
       address = industryMeasurePath(destination, readIndustryMeasure(params.get('measure')));
     }
     if (destination === '/nyc/investing') {
-      address = investingFilterHref(isInvestingFilter(filter) ? filter : 'all', readAnnualBalance(params.get('balance'))).slice(1);
+      address = investingFilterHref(isInvestingFilter(filter) ? filter : 'all', readAnnualBalance(params.get('balance')),
+        readInvestingArea(params.get('borough'))).slice(1);
     }
     const anchor = !hasRouteHash && /^#[a-z][\w-]*$/i.test(url.hash) ? url.hash : '';
     return { route: '#' + address, address: address + anchor };

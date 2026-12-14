@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronDown, Download, FileArchive, Landmark } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import { savedAtlasPath } from '../../lib/publicResearchLocation';
-import { atlasBasePath, boroughGeography, readAtlasSelection, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import { atlasBasePath, atlasPath, boroughGeography, readAtlasSelection, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import { atlasLayerLabels } from '../nyc/atlasDownloads';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
-  isInvestingFilter, readAnnualBalance, spokenInvestingService, type AnnualBalance, type InvestingFilter, type ServiceChoice, type ServiceRecovery,
+  isInvestingFilter, readAnnualBalance, readInvestingArea, spokenInvestingService, type AnnualBalance, type InvestingArea, type InvestingFilter, type ServiceChoice, type ServiceRecovery,
 } from './investingFilters';
+import { resolveSpokenChoice } from './selection';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
@@ -25,7 +26,7 @@ import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
-  investingProductsFor, investingResearchFilename, investingReview, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
+  investingProductsFor, investingResearchFilename, investingReview, localInvestingFindings, nycInvestingTakeaway, spokenAnnualBalance, type InvestingSource,
 } from './investingResearchData';
 import './investingResearch.css';
 
@@ -434,18 +435,52 @@ function InvestingKit({ borough, name, filter, balance }: {
   </>;
 }
 
-export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
+const researchAreas = [
+  { id: 'citywide', label: 'All NYC' } as const,
+  ...boroughGeography.map(({ id, name }) => ({ id, label: name })),
+];
+
+function AreaChoices({ current, onChoose }: { current: InvestingArea; onChoose: (area: InvestingArea) => void }) {
+  const [hint, setHint] = useState('');
+  function choose(area: InvestingArea) {
+    setHint('');
+    if (area !== current) onChoose(area);
+  }
+  function say(answer: string) {
+    const spoken = answer.replace(/\b(?:the\s+)?borough\s+of\s+/gi, '').replace(/^(all (?:of )?new york city|all boroughs)$/i, 'All NYC');
+    const result = resolveSpokenChoice(spoken, researchAreas);
+    const area = result.certain && readInvestingArea(result.choices[0]?.id);
+    if (area) choose(area);
+    else setHint('Choose one borough or say “All NYC”. Your selection is unchanged.');
+  }
+  return <fieldset className="fi-area">
+    <legend>Choose an area for the findings, kit and pilot</legend>
+    <div className="fi-area-tiles">{researchAreas.map(({ id, label }) => <button type="button" key={id} aria-pressed={id === current}
+      aria-controls="fi-area-findings" onClick={() => choose(id)}>{label}</button>)}</div>
+    <SpeakAnswer localOnly label="Speak a borough" maxLength={80} onAnswer={say}/>
+    {hint && <p role="status">{hint}</p>}
+  </fieldset>;
+}
+
+export default function InvestingResearch({ selected = null, balanceParam = null, boroughParam = null }: {
+  selected?: string | null; balanceParam?: string | null; boroughParam?: string | null;
+}) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
   const savedMap = savedAtlasPath(window.history.state?.flowAtlasReturn);
-  const atlasReturn = savedMap ?? atlasBasePath;
-  const origin = savedMap ? readAtlasSelection(new URL(savedMap, window.location.origin).searchParams) : null;
+  const area = readInvestingArea(boroughParam);
+  const savedOrigin = savedMap ? readAtlasSelection(new URL(savedMap, window.location.origin).searchParams) : null;
+  const origin = area === 'citywide' ? null : area && area !== savedOrigin?.borough
+    ? { borough: area, layer: 'finance' as const } : savedOrigin;
+  const atlasReturn = origin ? atlasPath(origin) : atlasBasePath;
   const originBorough = origin?.borough;
   const boroughName = boroughGeography.find(item => item.id === originBorough)?.name;
+  const areaBrief = marketBriefFile(originBorough);
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
   const explicitBalance = readAnnualBalance(balanceParam);
   const balance = explicitBalance ?? defaultAnnualBalance;
   const costs = useRef<HTMLDetailsElement>(null);
+  const activity = useRef<HTMLDetailsElement>(null);
   const [costsOpen, setCostsOpen] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
   const [recovery, setRecovery] = useState<ServiceRecovery | null>(null);
@@ -455,7 +490,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   function chooseService(next: InvestingFilter) {
     requestedProduct.current = null;
     setRecovery(null);
-    if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance);
+    if (next !== filter || invalid) window.location.hash = investingFilterHref(next, explicitBalance, area);
   }
   function openChoice(request: ServiceChoice) {
     chooseService(request.filter);
@@ -489,11 +524,15 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   function chooseBalance(next: AnnualBalance) {
     setRecovery(null);
     setVoiceHint('');
-    if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next);
+    if (next !== explicitBalance) window.location.hash = investingFilterHref(filter, next, area);
   }
   useEffect(() => {
     if (explicitBalance !== null && costs.current) costs.current.open = true;
   }, [explicitBalance]);
+  useEffect(() => {
+    // Respect the open disclosure when Back restores the unfiltered guide.
+    if (area && activity.current) activity.current.open = true;
+  }, [area]);
   const [comparison, demand, launch] = investingGuideSections;
   useEffect(() => {
     function focusFragment() {
@@ -644,18 +683,32 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
-      {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
-        <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
-        <ul className="fi-evidence-list" role="list">
-          {group.findings.map(finding => <li key={finding.title} className="fi-evidence">
-            <h4>{finding.title}</h4>
-            <p className="fi-period">{finding.period}</p>
-            <p>{finding.finding}</p>
-            <p className="fi-question">{finding.question}</p>
-            <Sources sources={finding.sources} />
-          </li>)}
-        </ul>
-      </details>)}
+      {investingEvidence.map(group => {
+        const findings = group.local ? localInvestingFindings(originBorough) : group.findings;
+        const count = findings.length + (findings.length === 1 ? ' finding' : ' findings');
+        return <details className="fi-evidence-group" key={group.title} ref={group.local ? activity : undefined}>
+          <summary><h3>{group.title} <small>{group.local && boroughName ? boroughName + ' · ' : ''}{count}</small></h3></summary>
+          {group.local && <>
+            <AreaChoices current={originBorough ?? 'citywide'} onChoose={next => {
+              window.location.hash = investingFilterHref(filter, explicitBalance, next);
+            }}/>
+            <span className="sr-only" role="status">{boroughName ?? 'All NYC'} · {count}</span>
+            {originBorough && <div className="fi-area-files">
+              <a href={areaBrief.url} download={areaBrief.download}><Download size={16} aria-hidden="true"/>{boroughName} brief (PDF)</a>
+              <a href={boroughInvestingPlanPath(originBorough)}>Open {boroughName} plan</a>
+            </div>}
+          </>}
+          <ul id={group.local ? 'fi-area-findings' : undefined} className="fi-evidence-list" role="list">
+            {findings.map(finding => <li key={finding.title} className="fi-evidence">
+              <h4>{finding.title}</h4>
+              <p className="fi-period">{finding.period}</p>
+              <p>{finding.finding}</p>
+              <p className="fi-question">{finding.question}</p>
+              <Sources sources={finding.sources} />
+            </li>)}
+          </ul>
+        </details>;
+      })}
       <InvestingBenchmarks borough={originBorough} />
       <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
     </section>

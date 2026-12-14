@@ -340,6 +340,29 @@
 .fi-evidence-group > summary h3 { display: inline; font-size: 1.05rem; font-weight: 650; }
 .fi-evidence-group > summary small { display: inline-block; color: var(--fi-muted); font-size: .85rem; font-weight: 500; }
 .fi-evidence-group[open] > .fi-evidence-list { margin-bottom: .9rem; }
+.fi-area { min-inline-size: 0; padding: 0; margin: .5rem 0 0; border: 0; }
+.fi-area legend { color: var(--fi-muted); font-size: .9rem; padding: 0; }
+.fi-area-tiles { margin: .65rem 0; display: grid; gap: .45rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.fi-area-tiles button {
+  cursor: pointer; color: var(--fi-link); background: var(--fi-panel); min-height: 46px;
+  border: 1px solid var(--fi-border); border-radius: .65rem; font-weight: 650; font-size: .91rem;
+  padding: .5rem .35rem; line-height: 1.25; scroll-margin-top: 5rem;
+}
+.fi-area-tiles button:hover { border-color: var(--fi-link); }
+.fi-area-tiles button[aria-pressed="true"] { background: var(--fi-link); border-color: var(--fi-link); color: white; }
+.fi-area-tiles button:focus-visible { outline: 2px solid var(--fi-link); outline-offset: 2px; }
+.fi-area-files { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; max-width: 30rem; margin-top: .75rem; }
+.fi-area-files a { display: flex; gap: .45rem; align-items: center; justify-content: center; padding: .5rem; border-radius: .65rem; text-align: center; font-weight: 650; font-size: .88rem; min-height: 46px; color: var(--fi-link); background: var(--fi-tint); line-height: 1.35; }
+.fi-area-files a:first-child { background: #d7efa8; color: var(--fi-ink); }
+.fi-area-files a:hover { text-decoration: underline; }
+.fi-area-files svg { flex-shrink: 0; }
+#fi-area-findings { margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+@media(max-width: 800px) {
+  .fi-area-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media(max-width: 460px) {
+  .fi-area-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .fi-launch-detail { margin: .5rem 0 1rem; }
 .fi-launch-detail > summary { color: var(--fi-link); cursor: pointer; min-height: 44px; align-content: center; font-weight: 650; }
 .fi-launch-detail > [tabindex] { scroll-margin-block-start: 5rem; }

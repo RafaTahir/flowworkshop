@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { unzipSync } from 'fflate';
+import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const guide = new URL('/nyc/investing', process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').href;
+const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const link = (page, name) => page.getByRole('link', { name, exact: true });
+const areaGroup = page => page.getByRole('group', { name: /Choose an area for the findings/ });
+
+async function checkArea(page, id) {
+  const borough = boroughGeography.find(entry => entry.id === id);
+  const name = borough?.name;
+  const selected = button(areaGroup(page), name ?? 'All NYC');
+  await selected.waitFor();
+  assert.equal(await selected.getAttribute('aria-pressed'), 'true');
+  const findings = page.locator('#fi-area-findings');
+  assert.deepEqual(await findings.getByRole('heading').allTextContents(), localInvestingFindings(borough?.id).map(item => item.title));
+  const suffix = borough ? '/' + id : '';
+  assert.equal(await link(page, 'Run a customer test').getAttribute('href'), '/nyc/investing/pilot' + suffix);
+  assert.equal(await page.locator('.fi-paid-link').getAttribute('href'), '/nyc/investing/paid-pilots' + suffix);
+  assert.equal(await page.locator('.fi-kit-link').getAttribute('aria-label'), 'Download ' + (name ?? 'NYC') + ' research kit (ZIP)');
+  if (borough) {
+    assert.equal(await link(page, name + ' brief (PDF)').getAttribute('download'), 'flow-nyc-investing-market-brief-' + id + '.pdf');
+    assert.equal(await link(page, 'Open ' + name + ' plan').getAttribute('href'), '/nyc/investing/launch-plans/' + id);
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
+
+async function say(page, value) {
+  await page.evaluate(text => { window.boroughTranscript = text; }, value);
+  const group = areaGroup(page);
+  await button(group, 'Speak a borough').tap();
+  await button(group, 'Finish speaking').tap();
+  assert.equal(await group.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), value);
+  await button(group, 'Use this answer').tap();
+}
+
+try {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', acceptDownloads: true,
+  });
+  page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 30000));
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.SpeechRecognition = class {
+      processLocally = true;
+      static async available() { return 'available'; }
+      start() {}
+      abort() {}
+      stop() {
+        this.onresult({ results: [[{ transcript: window.boroughTranscript }]] });
+        this.onend();
+      }
+    };
+  });
+  await page.goto(guide + '#fi-demand', { waitUntil: 'domcontentloaded' });
+  const summary = page.locator('.fi-evidence-group').first().locator('summary');
+  await summary.tap();
+  await checkArea(page);
+  for (const { name, id } of boroughGeography) {
+    await button(areaGroup(page), name).tap();
+    await page.waitForURL(guide + '?borough=' + id);
+    await checkArea(page, id);
+    if (id === 'bronx') {
+      await page.goBack();
+      await page.waitForURL(guide + '#fi-demand');
+      await checkArea(page);
+      await page.goForward();
+      await checkArea(page, 'bronx');
+    }
+  }
+  await page.reload();
+  await checkArea(page, 'staten-island');
+  await say(page, 'Queens or Brooklyn');
+  await areaGroup(page).getByText(/selection is unchanged/).waitFor();
+  await checkArea(page, 'staten-island');
+  await say(page, 'the borough of Queens');
+  await page.waitForURL(guide + '?borough=queens');
+  await checkArea(page, 'queens');
+  await button(page, 'Screening').press('Enter');
+  await page.waitForURL(guide + '?filter=screening&borough=queens');
+  await page.locator('#fi-costs').press('Enter');
+  await button(page, '$25,000').press('Enter');
+  const custom = guide + '?filter=screening&balance=25000&borough=queens';
+  await page.waitForURL(custom);
+  await checkArea(page, 'queens');
+  await page.goto(custom + '#fi-demand');
+  await page.reload();
+  await checkArea(page, 'queens');
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Download Queens research kit (ZIP)').tap()]);
+  assert.equal(file.suggestedFilename(), 'flow-nyc-queens-investing-kit-screening-25000.zip');
+  const members = unzipSync(await readFile(await file.path()));
+  assert.ok(members['08 Screening comparison.pdf']);
+  assert.deepEqual(Object.keys(members).filter(name => name.startsWith('Launch plans/')).sort(),
+    ['Launch plans/Queens.pdf', 'Launch plans/Queens.xlsx']);
+  await say(page, 'All boroughs');
+  await page.waitForURL(guide + '?filter=screening&balance=25000&borough=citywide');
+  await checkArea(page);
+  await page.reload();
+  await checkArea(page);
+  assert.deepEqual(errors, []);
+  console.log('Five boroughs, all NYC, back/forward, voice review, ambiguous answer, reload, $25,000 screening kit and pilot paths passed.');
+} finally {
+  await browser.close();
+}

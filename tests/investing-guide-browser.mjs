@@ -270,7 +270,8 @@ async function verifyDemandGroups(page, mobile) {
   assert.equal(await source.getAttribute('href'), bronxRecap);
   if (!mobile) {
     await page.keyboard.press('Tab');
-    assert.ok(await local.getByRole('link').first().evaluate(el => el === document.activeElement));
+    const first = local.locator('.fi-area-tiles button').first();
+    assert.ok(await (await first.count() ? first : local.getByRole('link').first()).evaluate(el => el === document.activeElement));
   }
   const open = await demandToLaunch(page);
   assert.ok(open > closed, 'Opening local evidence must add the findings to the scroll path');
