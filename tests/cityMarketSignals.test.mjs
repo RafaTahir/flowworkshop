@@ -176,6 +176,30 @@ test('Manila separates museum visits, family spending and advertised weekend tou
   }
 });
 
+test('Mexico City uses the nine-month column for both series and distinguishes the Condesa–Roma count', () => {
+  const { demand, spending } = marketSignals['mexico-city'];
+  assert.match(demand.period, /January–September 2026.*Preliminary/);
+  assert.equal(spending.period, demand.period);
+  assert.deepEqual(demand.points.map(p => p.value), [8153411, 3334895]);
+  assert.deepEqual(spending.points.map(p => p.value), [45494.1, 74489.7]);
+  assert.equal(demand.insight.display, '29.0%');
+  assert.equal(spending.insight.display, '62.1%');
+  assert.match(demand.note, /465,822.*11,488,306/);
+  assert.deepEqual(demand.sources.map(s => new URL(s.url).hash), ['#page=122', '#page=132']);
+  assert.equal(spending.sources[0].url, demand.sources[0].url);
+});
+
+test('price pressure, vendor transactions and site footfall stay distinct from direct customer spend', () => {
+  const { nairobi, lagos } = marketSignals;
+  assert.deepEqual(nairobi.spending.points.map(p => p.value), [4663, 6167]);
+  assert.ok(nairobi.spending.note.includes(((179.73 / 165.38 - 1) * 100).toFixed(1) + '%'));
+  assert.equal(new URL(nairobi.spending.sources.at(-1).url).hash, '#page=96');
+  assert.match(cityHubDownload('nairobi'), /23.5% reported ordering twice/);
+  assert.equal(lagos.spending.unit, 'NGN per household per month');
+  assert.match(cityHubDownload('lagos'), /228 market days and 850 registered vendors/);
+  assert.match(cityHubDownload('london'), /decline covers that shop alone/);
+});
+
 test('Mumbai compares matching April–September sales and keeps the annual figures separate', () => {
   const { spending } = marketSignals.mumbai;
   assert.deepEqual(spending.points.map(p => [p.label, p.value]), [['2023', 540], ['2024', 590], ['2025', 619], ['2026', 747]]);

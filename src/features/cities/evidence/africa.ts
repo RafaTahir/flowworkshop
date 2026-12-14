@@ -10,6 +10,10 @@ const capeSurvey = { title: 'City of Cape Town · Q4 2025 economic report, touri
 export const africaEvidence = {
   lagos: {
     demand: [
+      finding('Mushin food hub recorded over NGN 4 billion in transactions',
+        'Lagos State reported 228 market days and 850 registered vendors trading at the hub. The cumulative total includes trade across the hub. Test order size and pickup fees separately in Oniru.',
+        'Mushin food hub, Lagos State · All reported transactions', 'Cumulative figures reported August 14, 2026',
+        { title: 'Lagos State Ministry of Agriculture and Food Systems · Food hub update', url: 'https://lagosagric.com/lagos-strengthens-food-supply-chain/' }),
       finding('Which foods to include in an Oniru basket',
         'Across Lagos State, households spent NGN 175.8 billion on roots, tubers and plantain and NGN 163.5 billion on vegetables. Use these older category totals to pick ingredients for a fresh price check.',
         'Lagos State, annual totals across households', '2019 household expenditure survey',
@@ -58,6 +62,11 @@ export const africaEvidence = {
   },
   nairobi: {
     demand: [
+      finding('About 58% of surveyed Nairobi users ordered once a week',
+        'Another 23.5% reported ordering twice a week. The study covered prepared food and groceries and selected participants deliberately. Test a second pickup within seven days in Westlands.',
+        'Nairobi respondents using online food or grocery delivery platforms', '2024 study · Ordering frequency',
+        { title: 'Competition Authority of Kenya · Weekly orders, figure 6.2', url: 'https://cak.go.ke/arch/sites/default/files/Online-Food-and-Groceries-Delivery-Platforms-Market-Study.pdf#page=48' },
+        { title: 'Competition Authority of Kenya · Sampling method, p. 20', url: 'https://cak.go.ke/arch/sites/default/files/Online-Food-and-Groceries-Delivery-Platforms-Market-Study.pdf#page=20' }),
       finding('Open-air markets and nearby shops both matter for produce',
         'In a small survey of lower-income households, 36% reported formal open-air markets and 33% nearby kiosks or shops as sources of fruit and vegetables. Westlands was outside the study. Check both channels locally.',
         'Embakasi, Kasarani, Makadara and Roysambu, excluding informal settlements', 'November 2023',

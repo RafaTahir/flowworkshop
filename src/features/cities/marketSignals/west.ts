@@ -21,7 +21,11 @@ const toronto2025 = {
   url: 'https://www.destinationtoronto.com/work-with-us/media/press-whats-new/record-breaking-2025-sees-28-million-visitors',
 };
 
-const mexicoTourismAnnex = 'https://www.turismo.cdmx.gob.mx/storage/app/media/info_25/comparecencia/Glosa%20Primer%20informe%202025%20S%20Turismo_Final.pdf';
+const mexicoTourismAnnex = 'https://drive.google.com/file/d/1IKCLNPgpZ2PTDXDLNlFgFOZR4I70X7_k/view';
+const mexicoHotelSurvey = {
+  title: 'Mexico City Tourism Secretariat · Second report 2025–26, Jan–Sep column, p. 122',
+  url: mexicoTourismAnnex + '#page=122',
+};
 
 const londonQuarterlyReport = 'https://www.visitbritain.org/media/6174/download?attachment';
 
@@ -330,26 +334,29 @@ export const westSignals = {
     demand: {
       title: 'Mexico City hotel guests by visitor origin',
       unit: 'hotel guests',
-      period: 'January–September 2025',
+      period: 'January–September 2026 · Preliminary',
       scope: 'Hotels in Ciudad de México',
-      note: 'The city’s tourism secretariat estimates guests staying at hotels. Day trips and stays in other accommodation are outside this measure.',
+      note: 'Condesa–Roma hotels recorded 465,822 of the city’s 11,488,306 arrivals. The count excludes day trips and other lodging. The citywide origin mix may differ in that zone.',
       points: [
-        { label: 'Domestic', value: 8_165_412 },
-        { label: 'International', value: 2_866_291 },
+        { label: 'Domestic', value: 8_153_411 },
+        { label: 'International', value: 3_334_895 },
       ],
-      sources: [{ title: 'Mexico City Tourism Secretariat, government report appendix, indicators table, p. 104', url: `${mexicoTourismAnnex}#page=104` }],
+      sources: [mexicoHotelSurvey, {
+        title: 'Mexico City Tourism Secretariat · Hotel arrivals by zone, Condesa–Roma, p. 132',
+        url: mexicoTourismAnnex + '#page=132',
+      }],
     },
     spending: {
       title: 'Spending by Mexico City hotel visitors',
       unit: 'MXN million',
-      period: 'January–September 2025',
+      period: 'January–September 2026 · Preliminary',
       scope: 'Visitors staying in hotels in Ciudad de México',
-      note: 'The city estimates total spending by tourists who stayed in hotels. The figures cover the whole city and do not isolate Roma or Condesa.',
+      note: 'International visitors accounted for 29% of hotel arrivals. Their citywide spending covered the whole stay. Ask hotel partners to track paid tour bookings by language.',
       points: [
-        { label: 'Domestic', value: 43_511 },
-        { label: 'International', value: 70_405 },
+        { label: 'Domestic', value: 45_494.1 },
+        { label: 'International', value: 74_489.7 },
       ],
-      sources: [{ title: 'Mexico City Tourism Secretariat, government report appendix, Table 1', url: `${mexicoTourismAnnex}#page=110` }],
+      sources: [mexicoHotelSurvey],
     },
     competition: compareOffers(
       'Advertised taco-tour prices',

@@ -452,6 +452,15 @@ export const americasLondonEvidence = {
   london: {
     demand: [
       {
+        title: "Borough Market drew more foot traffic while its own store sold 14% less",
+        detail: "The trust reported higher footfall and lower sales at the Borough Market Store. The decline covers that shop alone. For a tasting walk, count paid bookings separately from people passing the meeting point.",
+        scope: "Borough Market, Southwark · Trust-operated shop and site footfall",
+        period: "Year ended March 2025 compared with the previous year",
+        sources: [
+          { title: "Borough Market Trustees · 2025 accounts, financial review, p. 41", url: "https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/3964406/accounts-and-annual-returns" },
+        ],
+      },
+      {
         title: "Daytime purchases grew in 63% of monitored Outer London retail areas",
         detail: "The figure was 59% in Inner London. The GLA compared in-person purchases on one card network across high streets and town centres. The percentages count areas where purchases rose.",
         scope: "London high streets and town centres in the GLA analysis of Mastercard in-person purchases.",

@@ -126,7 +126,7 @@ export const globalSignals = {
         { label: 'Wet markets', value: 2 },
       ],
       sources: [
-        { title: 'Journal of Urban Health · Beyond Proximity, figure 2', url: 'https://link.springer.com/article/10.1007/s11524-026-01149-0#Fig2' },
+        { title: 'Journal of Urban Health · Beyond Proximity, fig. 2', url: 'https://link.springer.com/article/10.1007/s11524-026-01149-0#Fig2' },
       ],
     },
     spending: {
@@ -134,11 +134,12 @@ export const globalSignals = {
       unit: 'KSh per adult equivalent per month',
       period: '2021 and 2022 historical survey estimates, current prices at the time',
       scope: 'Nairobi City County, mean monthly food component of household consumption',
-      note: 'Adult-equivalent weights adjust for household composition. The estimates include the value of food from sources such as home production. Check current Westlands basket prices separately.',
+      note: 'Includes home production and adjusts for household composition. Nairobi food and non-alcoholic drink prices rose 8.7% from December 2024 to December 2025. Reprice the basket in Westlands.',
       points: [{ label: '2021', value: 4663 }, { label: '2022', value: 6167 }],
       sources: [
-        { title: 'Kenya National Bureau of Statistics · 2021 Poverty Report, table 3.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2023/09/The-Kenya-Poverty-Report-2021.pdf#page=46' },
-        { title: 'Kenya National Bureau of Statistics · 2022 Poverty Report, table 3.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2024/10/The-Kenya-Poverty-Report-2022.pdf#page=37' },
+        { title: 'KNBS · 2021 Poverty Report, table 3.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2023/09/The-Kenya-Poverty-Report-2021.pdf#page=46' },
+        { title: 'KNBS · 2022 Poverty Report, table 3.2', url: 'https://www.knbs.or.ke/wp-content/uploads/2024/10/The-Kenya-Poverty-Report-2022.pdf#page=37' },
+        { title: 'KNBS · Nairobi Combined price index, table 3.18(d), December 165.38 to 179.73', url: 'https://www.knbs.or.ke/wp-content/uploads/2026/12/2026-Statistical-Abstract.pdf#page=96' },
       ],
     },
     competition: basketBenchmark('nairobi'),

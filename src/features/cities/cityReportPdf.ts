@@ -53,7 +53,9 @@ function opportunity(pdf: PdfWriter, city: ReleasedCityId) {
       : quantity + ' per ' + unit + ' = ' + quantity.toLowerCase() + ' / ' + base,
     'Contribution per ' + (hourly ? 'guide hour' : unit) + ' = (receipts - direct costs) / ' + (hourly ? 'guide hours' : base),
   ].join('\n'));
-  pdf.links(pilotSources(city), 'Evidence behind the test', 'title');
+  const sources = pilotSources(city);
+  if (sources.length > 8) pdf.pairedLinks(sources, 'Evidence behind the test');
+  else pdf.links(sources, 'Evidence behind the test', 'title');
 }
 
 function atlas(pdf: PdfWriter, city: ReleasedCityId) {
