@@ -64,7 +64,7 @@ import { buyerBriefDownloadPath, buyerBriefFilename, buyerBriefPath, buyerTools,
 import { getNycResearchHeadTags, getNycResearchMetadata, type NycResearchMetadata } from '../src/lib/nycResearchMetadata.ts';
 import { cityHubBriefPath, cityHubPath, readCityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { getCityHubMetadata } from '../src/lib/cityHubMetadata.ts';
-import { cityHubDownload, cityHubMarkup, cityHubStyles } from './city-hub-html.ts';
+import { cityHubDownload, cityHubMarkup, cityHubStyles, regionDownloadMarkup, regionDownloadStyles } from './city-hub-html.ts';
 
 type Link = { title: string; url: string; download?: string; language?: ScreeningCardLanguage };
 type SectionContent = { details: readonly string[]; sources: readonly Link[]; action?: Link };
@@ -938,6 +938,9 @@ function cityBuyersMarkup() {
 
 export function renderGlobeLanding(template: string) {
   const styles = `<style>
+    ${regionDownloadStyles}
+    .flow-native-globe details { margin:1rem auto 0; max-width:36rem; }
+    .flow-native-globe details summary { cursor:pointer; line-height:44px; color:var(--accent); }
     .flow-native-globe { --ink:#f2f3e8; --muted:#becdc2; --accent:#d9e6aa; --panel:#10221e; --line:#546d60; min-height:100svh; box-sizing:border-box; padding:0 clamp(20px,5vw,80px) 2rem; color:var(--ink); background:radial-gradient(ellipse at 58% 46%,#173a36,transparent 57%),radial-gradient(ellipse at 12% 11%,#283025,transparent 42%),#081513; font:1rem/1.5 system-ui,sans-serif; }
     .flow-native-globe header { display:flex; justify-content:space-between; align-items:center; padding-block:clamp(7px,1.35vw,18px); border-bottom:1px solid #becdc243; }
     .flow-native-globe header a { display:inline-flex; align-items:center; min-height:44px; color:var(--muted); font-size:.9rem; text-decoration:none; }
@@ -965,6 +968,7 @@ export function renderGlobeLanding(template: string) {
       <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
     </section>
     <nav aria-label="Browse cities">${cities}</nav>
+    <details><summary>Download research</summary>${regionDownloadMarkup()}</details>
   </main>`;
   const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');
   return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');

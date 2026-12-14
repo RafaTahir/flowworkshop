@@ -1,4 +1,5 @@
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
+import { validateMarketRegion } from '../../data/marketRegions.ts';
 import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet } from '../../lib/selectionWorkbook.ts';
 import { shortlistMarkets } from './shortlistMarkets.ts';
 
@@ -34,10 +35,14 @@ function progress(count: number): SelectionSheet {
   };
 }
 
-export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[]): Promise<Uint8Array> {
+export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[], region?: string): Promise<Uint8Array> {
+  if (region !== undefined) validateMarketRegion(ids, region);
   const markets = shortlistMarkets(ids);
+  const subtitle = region === undefined
+    ? markets.map(market => market.name).join(' · ')
+    : `${markets.length} ${markets.length === 1 ? 'city' : 'cities'} · Local demand, spending and competitors`;
   const tracker: SelectionSheet = {
-    name: 'Tracker', title: 'Your market follow-up',
+    name: 'Tracker', title: region === undefined ? 'Your market follow-up' : subtitle,
     description: 'Select a city to open its guide. Use the gold cells to assign each test, record evidence and choose a status. See Progress for the full list. Changes stay in this file.',
     columns: ['City guide', 'Local focus', 'Suggested test', 'Status', 'Owner', 'Review by', 'Evidence', 'Next step'],
     widths: [19, 20, 37, 18, 15, 17, 20, 20], headerHeight: 36,
@@ -87,7 +92,8 @@ export async function buildShortlistWorkbook(ids: readonly ReleasedCityId[]): Pr
     }
   }
   return buildSelectionWorkbook({
-    title: 'Flow  /  Saved cities', subtitle: markets.map(market => market.name).join(' · '),
+    title: region === undefined ? 'Flow  /  Saved cities' : `Flow  /  ${region} markets`,
+    subtitle,
     sheets: [tracker, progress(markets.length), figures, competitors, sources],
   });
 }

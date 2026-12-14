@@ -1,4 +1,5 @@
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
+import { validateMarketRegion } from '../../data/marketRegions.ts';
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import { shortlistMarkets, type ShortlistMarket } from './shortlistMarkets.ts';
 
@@ -36,7 +37,7 @@ function marketPage(pdf: Report, city: ShortlistMarket) {
       insight: bars <= 6 && series.points.length === 2 ? series.insight : undefined,
       title: label + ' · ' + series.title,
       unit: [series.unit, series.period, series.scope].join(' · '),
-    });
+    }, bars >= 5);
     pdf.caption(series.note);
   }
 
@@ -48,17 +49,24 @@ function marketPage(pdf: Report, city: ShortlistMarket) {
     { title: 'Open the ' + name + ' guide', url: guideUrl },
   ], 'Competing offers and city guide');
   const sources = [...demand.sources, ...spending.sources];
-  pdf.pairedLinks(sources.filter((item, i) => sources.findIndex(other => other.url === item.url) === i), 'Chart sources');
+  pdf.pairedLinks(sources.filter((item, i) => sources.findIndex(other => other.url === item.url) === i), 'Chart sources', 3.2);
 }
 
-export async function buildShortlistPdf(ids: readonly ReleasedCityId[]): Promise<Uint8Array> {
+export async function buildShortlistPdf(ids: readonly ReleasedCityId[], region?: string): Promise<Uint8Array> {
+  if (region !== undefined) validateMarketRegion(ids, region);
   const markets = shortlistMarkets(ids);
   const single = markets.length === 1 ? markets[0] : undefined;
-  const pdf = createReportPdf(single ? {
-    title: single.name, subtitle: single.country + ' · Saved city', description: single.focus, compactHeader: true,
+  const header = region !== undefined ? {
+    title: region + ' markets',
+    subtitle: single ? '1 city · ' + single.name + ', ' + single.country : markets.length + ' cities · Demand, spending and local tests',
+  } : single ? {
+    title: single.name, subtitle: single.country + ' · Saved city',
   } : {
-    title: 'Saved cities', subtitle: markets.length + ' markets · In your saved order', compactHeader: true,
-    description: 'Select a city to see its local market and a first test. Each chart uses its own scale. Select Contents at the foot of any page to return here.',
+    title: 'Saved cities', subtitle: markets.length + ' markets · In your saved order',
+  };
+  const pdf = createReportPdf({
+    ...header, compactHeader: true,
+    description: single?.focus ?? 'Select a city to see its local market and a first test. Each chart uses its own scale. Select Contents at the foot of any page to return here.',
   });
   if (!single) directory(pdf, markets);
   for (const market of markets) {

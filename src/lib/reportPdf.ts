@@ -43,6 +43,8 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   doc.addFont('FlowPdf-Regular.ttf', 'Flow PDF Sans', 'normal');
   doc.addFileToVFS('FlowPdf-Bold.ttf', boldReportFont);
   doc.addFont('FlowPdf-Bold.ttf', 'Flow PDF Sans', 'bold');
+  doc.setFont('Flow PDF Sans', 'normal');
+  const regular = doc.getFont().metadata as { characterToGlyph?: (code: number) => number };
   doc.setProperties({
     title,
     subject: subtitle,
@@ -112,12 +114,20 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     doc.line(x1, y1, x2, y2);
   }
 
-  function wrapped(text: string, width: number): string[] {
-    const printable = text.normalize('NFC')
+  function printableText(text: string) {
+    return text.normalize('NFC')
       .replace(/[\u00a0\u202f]/g, ' ')
       .replace(/[\u2010-\u2015]/g, '-')
       .replace(/[₹₱₦]\s*/g, symbol => alternateCurrencies[symbol.trim()] + ' ');
-    return doc.splitTextToSize(printable, width);
+  }
+
+  function supportsText(text: string) {
+    return Array.from(printableText(text)).every(char =>
+      /[\n\r\t]/.test(char) || !!regular.characterToGlyph?.(char.codePointAt(0)!));
+  }
+
+  function wrapped(text: string, width: number): string[] {
+    return doc.splitTextToSize(printableText(text), width);
   }
 
   function beginPage() {
@@ -258,11 +268,12 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     y += height + 3;
   }
 
-  function pairedLinks(sources: readonly SourceLink[], label: string) {
+  function pairedLinks(sources: readonly SourceLink[], label: string, gapBefore = 0) {
     const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
     if (!urls.length) return;
     const gap = 6;
     const width = (paper.bodyWidth - gap) / 2;
+    y += gapBefore;
     heading(label, 7);
     for (let i = 0; i < urls.length; i += 2) {
       font(9.3, ink.darkTeal, true);
@@ -518,5 +529,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, milestone, actionCard, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, milestone, actionCard, paragraph, supportsText, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }

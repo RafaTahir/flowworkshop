@@ -1,0 +1,19 @@
+.gl-reports { font: .9rem/1.3 system-ui, sans-serif; color: #f2f3e8; }
+.gl-reports > p { color: #becdc2; margin: 6px 0 12px; }
+.gl-report-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(52px, 15%) minmax(58px, 17%);
+  gap: 7px; padding: 4px 0; align-items: center; border-top: 1px solid #becdc230;
+}
+.gl-report-row > div { display: flex; flex-wrap: wrap; gap: 0 9px; align-items: baseline; }
+.gl-report-row strong { font-weight: 600; }
+.gl-report-row span { font-size: .78rem; color: #becdc2; }
+.gl-report-row:first-of-type strong { color: #d9e6aa; }
+.gl-report-row a {
+  display: grid; place-items: center; box-sizing: border-box; min-height: 44px;
+  background: #192f28; border: 1px solid #546d60; border-radius: 9px;
+  color: #f2f3e8; font-size: .86rem; font-weight: 600; text-decoration: none;
+}
+.gl-report-row a:hover, .gl-report-row a:focus-visible { border-color: #d9e6aa; color: #d9e6aa; background: #233c31; }
+@media (max-width: 415px) {
+  .gl-report-row > div { flex-direction: column; }
+}

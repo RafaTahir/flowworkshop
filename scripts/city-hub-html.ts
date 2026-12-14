@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { RegionDownloads } from '../src/components/RegionDownloads.ts';
 import { cityHubPath } from '../src/data/cityReleases.ts';
 import {
   cityHubGuide, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
@@ -10,6 +11,9 @@ import { marketTopics } from '../src/features/cities/evidence/index.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
 import { atlasGuideText } from '../src/features/cities/cityAtlasModel.ts';
 import { marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
+
+export const regionDownloadStyles = readFileSync(new URL('../src/components/regionDownloads.css', import.meta.url), 'utf8');
+export const regionDownloadMarkup = () => renderToStaticMarkup(createElement(RegionDownloads));
 
 export const cityHubStyles = [
   readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8'),

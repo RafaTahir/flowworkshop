@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
+import { RegionDownloads } from './RegionDownloads';
+import './regionDownloads.css';
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
 import { globeComparisonPath } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
@@ -40,6 +42,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds, regions));
   const { ids: shortlist } = useGuideShortlist();
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
+  const [downloads, setDownloads] = useState(false);
+  const reportToggle = useRef<HTMLButtonElement>(null);
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
   const [ready, setReady] = useState(false);
@@ -62,12 +66,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   }, [directoryOpen]);
 
   useEffect(() => {
-    if (!directory) return;
+    if (!directory || downloads) return;
     const list = details.current?.querySelector('nav');
     if (!list || list.contains(document.activeElement) || restore.current?.source === 'directory') return;
     const group = list.querySelector<HTMLElement>(`[data-region="${region}"]`);
     list.scrollTop = group?.offsetTop ?? 0;
-  }, [directory, region]);
+  }, [directory, region, downloads]);
 
   useEffect(() => {
     const opener = restore.current;
@@ -208,21 +212,32 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     <div className="gl-dock">
       <div className="gl-chooser">
         <details ref={details} className="gl-directory" id="gl-cities" open={directory} onToggle={event => {
-          setDirectory(event.currentTarget.open); if (!event.currentTarget.open) setFeedback('');
+          setDirectory(event.currentTarget.open);
+          if (!event.currentTarget.open) { setFeedback(''); setDownloads(false); }
         }} onKeyDown={event => {
           if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
           event.preventDefault();
+          if (downloads) { setDownloads(false); reportToggle.current?.focus(); return; }
           closeDirectory();
           details.current?.querySelector('summary')?.focus();
         }}>
           <summary><List size={18} aria-hidden="true"/>Browse cities<ChevronDown size={16} aria-hidden="true"/></summary>
           {directory && <div className="gl-city-list">
-            <div className="gl-directory-heading">
+            {!downloads && <div className="gl-directory-heading">
               <strong>{releasedCities.length} city guides</strong>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
                 <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={100} onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
-            </div>
+            </div>}
+            <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={downloads}
+              onClick={event => {
+                event.currentTarget.closest('.gl-city-list')?.scrollTo(0, 0);
+                setDownloads(!downloads);
+              }}>
+              {downloads ? <><ChevronLeft size={17} aria-hidden="true"/>Back to cities</> :
+                <><Download size={16} aria-hidden="true"/>Download research<span aria-hidden="true">PDF · Excel</span></>}
+            </button>
+            {downloads ? <RegionDownloads/> : <>
             {feedback && <p role="status">{feedback}</p>}
             {unavailable && <p role="status">Choose a city to open its guide.</p>}
             <nav aria-label="City guides">{cityGroups.map(group => <div key={group.name} data-region={group.name}>
@@ -239,6 +254,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
               {['World', ...regions].map(name => <button key={name} type="button" aria-pressed={region === name} aria-controls="gl-world"
                 onClick={() => chooseRegion(name)}>{name}</button>)}
             </div>}
+            </>}
           </div>}
         </details>
         {!directory && <ErrorBoundary fallback={<></>}>
