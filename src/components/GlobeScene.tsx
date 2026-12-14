@@ -10,6 +10,7 @@ import type { GlobeView } from '../lib/globeGesture';
 import { globeMarkerLabels } from './globeMarkerLabels';
 
 export interface GlobeHandle {
+  retryImage?: () => void;
   focus: (city: GlobeCity) => void;
   zoom: (direction: number) => void;
   reset: () => void;
@@ -23,6 +24,7 @@ export interface GlobeNavigation {
   initialView: GlobeView;
   onReady: () => void;
   onUnavailable: () => void;
+  onImageError: (layer: EarthLayer | null) => void;
 }
 export interface GlobeSceneProps {
   navigation?: GlobeNavigation;
@@ -45,7 +47,6 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   latest.current = { layer, selected, region, spinning, onSelect, onHover, onInteract, navigation };
   const lostView = useRef<GlobeView>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [imageError, setImageError] = useState<EarthLayer | null>(null);
   const reduceMotion = useReducedMotion();
   const reducedMotion = useRef(reduceMotion); reducedMotion.current = reduceMotion;
 
@@ -102,9 +103,9 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       const next = new Image();
       image = next;
       next.crossOrigin = 'anonymous';
-      setImageError(null);
+      latest.current.navigation?.onImageError(null);
       next.onload = applyImage;
-      next.onerror = () => setImageError(requestedLayer);
+      next.onerror = () => latest.current.navigation?.onImageError(requestedLayer);
       next.src = EARTH_TEXTURES[requestedLayer];
     };
     import('globe.gl').then(({ default: Globe }) => {
@@ -185,6 +186,7 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       contextCanvas?.addEventListener('webglcontextlost', contextLost);
       world.renderer().domElement.setAttribute('aria-hidden', 'true');
       controlsRef.current = {
+        retryImage: () => requestImage.current?.(latest.current.layer),
         zoom: direction => { const pov = world.pointOfView(); world.pointOfView({ ...pov, altitude: Math.max(.4, Math.min(3.6, pov.altitude * (direction > 0 ? .75 : 1.33))) }, reducedMotion.current ? 0 : 400); },
         reset: () => guide
           ? world.pointOfView({ ...globeHomeView, altitude: 2.1 / globeHomeView.zoom }, duration())
@@ -230,13 +232,13 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
   }, [spinning, selected, status, reduceMotion]);
 
   useEffect(() => { requestImage.current?.(layer); }, [layer]);
+  useEffect(() => {
+    if (status === 'failed') navigation?.onImageError(null);
+  }, [navigation, status]);
 
   return <div className={`flow-globe-scene${region === SEA_REGION && !selected ? ' is-sea-focus' : ''}`}>
     <div ref={host} className={`globe-canvas${status === 'failed' ? ' is-failed' : ''}`} />
     {!navigation && status === 'loading' && <div className="globe-load" role="status"><span className="globe-load-orbit" /><span>Opening up your world…</span></div>}
-    {status === 'ready' && imageError === layer && <button className="gl-retry-image" type="button" onClick={() => requestImage.current?.(layer)}>
-      Retry {layer === 'day' ? 'Earth imagery' : 'night lights'}
-    </button>}
     {status === 'failed' && <CanvasGlobe layer={layer} selected={selected} region={region} spinning={spinning} onSelect={onSelect} onHover={onHover} onInteract={onInteract} controlsRef={controlsRef}
       navigation={navigation && lostView.current ? { ...navigation, initialView: lostView.current } : navigation}/>}
   </div>;

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, Moon, Plus
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
 import type { GlobeHandle } from './GlobeScene';
+import type { EarthLayer } from '../lib/globeProjection';
 import ErrorBoundary from './ErrorBoundary';
 import './GlobeLanding.css';
 
@@ -24,6 +25,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
   const [ready, setReady] = useState(false);
+  const [imageError, setImageError] = useState<EarthLayer | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [feedback, setFeedback] = useState('');
   const controls = useRef<GlobeHandle | null>(null);
@@ -33,7 +35,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const onReady = useCallback(() => setReady(true), []);
   const onUnavailable = useCallback(() => { setUnavailable(true); setDirectory(true); }, []);
   const navigation = useMemo(() => ({
-    cities: releasedCities, href: cityHubPath, initialView: saved.view, onReady, onUnavailable,
+    cities: releasedCities, href: cityHubPath, initialView: saved.view, onReady, onUnavailable, onImageError: setImageError,
   }), [saved.view, onReady, onUnavailable]);
 
   useEffect(() => {
@@ -193,6 +195,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         <button type="button" title="Night lights" aria-label="Night lights" aria-pressed={layer === 'night'} onClick={() => setLayer(layer === 'day' ? 'night' : 'day')}>{layer === 'day' ? <Moon/> : <Sun/>}</button>
       </div>}
     </div>
-    <footer className="gl-credit"><Globe2 size={13} aria-hidden="true"/><a href="/globe/NASA-IMAGERY-CREDITS.txt" target="_blank" rel="noreferrer">NASA Earth imagery</a></footer>
+    <footer className="gl-credit">
+      {ready && imageError === layer && !unavailable && <button className="gl-retry-image" type="button" onClick={() => {
+        controls.current?.retryImage?.();
+        main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
+      }}>Retry {layer === 'day' ? 'Earth imagery' : 'night lights'}</button>}
+      <a href="/globe/NASA-IMAGERY-CREDITS.txt" target="_blank" rel="noreferrer"><Globe2 size={13} aria-hidden="true"/>NASA Earth imagery</a>
+    </footer>
   </main>;
 }
