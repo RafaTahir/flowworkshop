@@ -30,7 +30,7 @@ async function checkDownloads(page, card, city, priority, mobile) {
     if (topic === 'Costs' && priority.id === 'finance') {
       const table = card.getByRole('table', { name: 'Published offers in USD' });
       assert.equal(await table.getByRole('link').count(), 5);
-      assert.deepEqual(await table.locator('tbody td').allTextContents(), [
+      assert.deepEqual(await table.locator('tbody td > span').allTextContents(), [
         '$4.99', '$19.99', '$6.99', '$29.99', '$7.00', '$70.00', '$14.99', '$119.99', '$20.00', '$200.00',
       ]);
       assert.ok(await table.evaluate(el => el.getBoundingClientRect().right <= innerWidth && document.body.scrollWidth <= innerWidth));

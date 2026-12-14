@@ -84,7 +84,7 @@ export const newYorkCityHub: CityHubContent = {
       cost: {
         title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') +
           ' halal.sh Plus lists US$' + halalSh.monthly + ' monthly or US$' + halalSh.annual + ' yearly. Zoya lists US$' + zoyaPro.standardMonthly + ' monthly or US$' + zoyaPro.standardAnnual + ' yearly. Musaffa lists US$' + musaffaPremium.monthly + ' monthly or US$' + musaffaPremium.prepaidAnnual + ' prepaid for one year.',
-        scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 6–14, 2026',
+        scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 14–15, 2026',
         limit: 'Compare features and billing periods. Budget for data, licensing, support and any brokerage partner separately.',
         sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' },
           { ...halalSh.plans, publisher: 'halal.sh' }],

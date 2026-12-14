@@ -1,8 +1,8 @@
-import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
+import { createElement as el, useContext, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, Bookmark, ChevronDown, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
 import { businessLabel } from './businessCatalog.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
-import { screeningBillingPlans } from '../nyc/screeningBilling.ts';
+import { InteractivePrices, ScreeningOffers } from './ScreeningOffers.ts';
 import { screeningTestPrice, twelveScreeningPayments } from './marketSignals/newYorkInvesting.ts';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
@@ -55,20 +55,13 @@ function BusinessDownloads({ city, item }: { city: ReleasedCityId; item: CityHub
 }
 
 function ScreeningBillingTable() {
-  const dollars = (value: number) => '$' + value.toFixed(2);
+  const interactive = useContext(InteractivePrices);
+  if (interactive) return interactive;
   const file = businessDownload('new-york', 'finance', 'xlsx');
   return el('div', { className: 'city-screening-billing' },
     el('p', null, 'At $' + screeningTestPrice + ' a month, twelve payments would cost ',
       el('strong', null, '$' + twelveScreeningPayments(screeningTestPrice)), '. Both Penny Pro annual quotes are lower.'),
-    el('table', null,
-      el('caption', null, 'Published offers in USD'),
-      el('thead', null, el('tr', null,
-        el('th', { scope: 'col' }, 'Plan and source'), el('th', { scope: 'col' }, 'Monthly'), el('th', { scope: 'col' }, 'Yearly'))),
-      el('tbody', null, screeningBillingPlans.map(plan => el('tr', { key: plan.name },
-        el('th', { scope: 'row' }, el('a', { href: plan.source.url }, plan.name)),
-        el('td', null, dollars(plan.monthly)), el('td', null, dollars(plan.annual))))),
-    ),
-    el('p', { className: 'city-hub-note' }, 'Penny’s app description matches its website. Apple’s purchase list shows different prices. Check your renewal price at checkout.'),
+    el(ScreeningOffers),
     el('a', { href: file.path, download: file.filename, className: 'city-billing-file' },
       el(Sheet, { size: 18, 'aria-hidden': true }), 'Test your price in Excel',
     ),

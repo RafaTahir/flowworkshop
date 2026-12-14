@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import ExcelJS from 'exceljs';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
-import { screeningBillingPlans } from '../src/features/nyc/screeningBilling.ts';
+import { screeningBillingPlans, screeningPriceOptions } from '../src/features/nyc/screeningBilling.ts';
 import { screeningBillingSheet } from '../src/features/nyc/screeningBillingSheet.ts';
+import { screeningBillingWorkbook } from '../src/features/nyc/screeningBillingWorkbook.ts';
 
 test('NYC price sheet keeps every billing channel, published price and signed gap in dollars', async () => {
   const book = new ExcelJS.Workbook();
@@ -54,5 +55,35 @@ test('the test row can move and gaps guard missing or invalid amounts independen
       assert.ok(formula.includes(`ROUND(${source}${n}-${baseline},2)`));
       assert.match(formula, /^IFERROR\(.+,"Check price"\)$/);
     }
+  }
+});
+
+test('each selected monthly price opens with the correct yearly totals and both signed gaps', async () => {
+  assert.deepEqual(screeningPriceOptions, [3, 5, 7, 10]);
+  for (const price of screeningPriceOptions) {
+    const bytes = await screeningBillingWorkbook(price);
+    assert.ok(bytes instanceof Uint8Array);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(bytes);
+    assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Screening prices']);
+    const sheet = book.worksheets[0];
+    assert.equal(sheet.getCell('H1').hyperlink, 'https://flowworkshop.vercel.app/cities/new-york#business-finance-costs');
+    assert.equal(sheet.getCell('A6').value, price);
+    assert.equal(sheet.getCell('C6').result, price);
+    assert.equal(sheet.getCell('E6').result, price * 12);
+    assert.match(sheet.getCell('C6').formula, /ISNUMBER\(A6\),A6>=0,ROUND\(A6,2\)=A6/);
+    for (const [index, { monthly, annual }] of screeningBillingPlans.entries()) {
+      const row = sheet.getRow(7 + index);
+      assert.equal(row.getCell('E').result, Math.round(monthly * 1200) / 100);
+      assert.equal(row.getCell('F').result, Math.round((monthly - price) * 1200) / 100);
+      assert.equal(row.getCell('G').result, Math.round((annual - 12 * price) * 100) / 100);
+    }
+  }
+});
+
+test('unlisted starting prices cannot produce a workbook', async () => {
+  for (const price of [0, -1, 5.5, 20, '5', null, NaN, Infinity]) {
+    assert.throws(() => screeningBillingSheet(price), RangeError);
+    await assert.rejects(screeningBillingWorkbook(price), RangeError);
   }
 });

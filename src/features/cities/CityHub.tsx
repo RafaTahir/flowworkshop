@@ -8,6 +8,8 @@ import { cityHubGuide, cityHubMainId } from './cityHubPresentation';
 import { cityGuideTabs, cityGuideTop } from './cityGuideSections';
 import CityGuideJumps from './CityGuideJumps';
 import { CityHubView } from './CityHubView';
+import { InteractivePrices } from './ScreeningOffers';
+import ScreeningPricePicker from './ScreeningPricePicker';
 import CityReportExport from './CityReportExport';
 import './cityHub.css';
 import './cityAtlas.css';
@@ -61,7 +63,10 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (!source && !summary) return;
   // The summary's default action toggles the disclosure after the click.
   // Replacing the fragment keeps Back available for the trip to the globe.
-  const hash = '#' + (source?.closest('.city-business-reading')?.id ?? findings.id);
+  const currentChoice = summary && !topic.open
+    ? findings.querySelector<HTMLInputElement>('.city-business-choice input:checked') : null;
+  const reopenedPanel = currentChoice && !currentChoice.defaultChecked ? currentChoice.getAttribute('aria-controls') : null;
+  const hash = '#' + (source?.closest('.city-business-reading')?.id ?? reopenedPanel ?? findings.id);
   const closing = summary && topic.open;
   if (closing && window.location.hash !== hash && !window.location.hash.startsWith(hash + '-')) return;
   window.history.replaceState(
@@ -110,11 +115,13 @@ export default function CityHub({ cityId }: { cityId: string }) {
   const page = cityHubGuide(cityId);
   if (!page) return null;
   return <CityExportContext.Provider value={openReport}>
+    <InteractivePrices.Provider value={cityId === 'new-york' ? <ScreeningPricePicker/> : null}>
     <CityHubView page={page} liveMedia={<>
       <CityFlyover key={cityId} media={page.media}/>
       <SaveCity key={'save-' + cityId} id={page.guide.id} name={page.guide.name}/>
     </>}
       navigation={<CityGuideJumps key={cityId} city={page.guide.id} cityName={page.guide.name} jump={jumpToSection}/>}
       reportOptions={<CityReportExport key={cityId} cityId={page.guide.id} cityName={page.guide.name}/>} onMarketClick={rememberMarketTopic}/>
+    </InteractivePrices.Provider>
   </CityExportContext.Provider>;
 }

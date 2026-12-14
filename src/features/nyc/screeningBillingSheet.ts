@@ -1,6 +1,6 @@
 import { selectionFirstDataRow, type SelectionSheet } from '../../lib/selectionWorkbook.ts';
-import { screeningPriceGap, screeningTestPrice, twelveScreeningPayments } from '../cities/marketSignals/newYorkInvesting.ts';
-import { screeningBillingPlans } from './screeningBilling.ts';
+import { screeningTestPrice, twelveScreeningPayments } from '../cities/marketSignals/newYorkInvesting.ts';
+import { isScreeningPrice, screeningBillingPlans } from './screeningBilling.ts';
 
 const usd = '"$"#,##0.00';
 const signed = '"+$"#,##0.00;"-$"#,##0.00;"$"0.00';
@@ -10,18 +10,20 @@ const checked = (guards: string, value: string, result: number) => ({
   result,
 });
 
-export function screeningBillingSheet(): SelectionSheet {
+export function screeningBillingSheet(price: number = screeningTestPrice): SelectionSheet {
+  if (!isScreeningPrice(price)) throw new RangeError('Choose one of the monthly test prices.');
   const first = selectionFirstDataRow;
   const last = first + screeningBillingPlans.length;
   const test = 'Your test';
   const labels = `$B$${first}:$B$${last}`;
   // The test row sorts with the offers. A missing or duplicate label invalidates both comparisons.
   const baseline = `INDEX($E$${first}:$E$${last},MATCH("${test}",${labels},0))`;
-  const gap = (cell: string, result: number) => checked(
-    `COUNTIF(${labels},"${test}")=1,${valid(baseline)},${valid(cell)}`, `ROUND(${cell}-${baseline},2)`, result,
+  const payments = (row: number, monthly: number) => checked(valid('C' + row), `ROUND(C${row}*12,2)`, twelveScreeningPayments(monthly));
+  const testPayments = payments(first, price);
+  const gap = (cell: string, providerTotal: number) => checked(
+    `COUNTIF(${labels},"${test}")=1,${valid(baseline)},${valid(cell)}`, `ROUND(${cell}-${baseline},2)`,
+    (Math.round(providerTotal * 100) - Math.round(testPayments.result * 100)) / 100,
   );
-  const payments = (row: number, price: number) => checked(valid('C' + row), `ROUND(C${row}*12,2)`, twelveScreeningPayments(price));
-  const total = twelveScreeningPayments(screeningTestPrice);
 
   return {
     name: 'Screening prices',
@@ -33,12 +35,13 @@ export function screeningBillingSheet(): SelectionSheet {
     barColumn: 4, editableColumns: [0, 7],
     numberFormats: [usd, undefined, usd, usd, usd, signed, signed],
     rows: [
-      [screeningTestPrice, test, checked(valid('A' + first), 'A' + first, screeningTestPrice), null, payments(first, screeningTestPrice), null, null, null],
+      [price, test, checked(valid('A' + first), 'A' + first, price), null, testPayments, null, null, null],
       ...screeningBillingPlans.map(({ name, source, monthly, annual }, index) => {
         const row = first + index + 1;
+        const monthlyPayments = payments(row, monthly);
         return [
-          { text: 'Open source', hyperlink: source.url }, name, monthly, annual, payments(row, monthly),
-          gap('E' + row, screeningPriceGap(monthly)), gap('D' + row, Math.round((annual - total) * 100) / 100), null,
+          { text: 'Open source', hyperlink: source.url }, name, monthly, annual, monthlyPayments,
+          gap('E' + row, monthlyPayments.result), gap('D' + row, annual), null,
         ];
       }),
     ],
