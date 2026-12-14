@@ -25,18 +25,34 @@ test('single and paired competition exports use quoted prices, quantities and se
     assert.deepEqual(metric.points.map(point => point.value), totals);
     assert.deepEqual(metric.points.map(point => point.label), [sheet.getCell('E5').text, sheet.getCell('F5').text]);
     assert.deepEqual([sheet.getCell('E10').result, sheet.getCell('F10').result], totals);
-    assert.ok(sheet.getCell('E10').formula.includes('COUNT(E6:E8)=3'));
-    assert.ok(sheet.getCell('F10').formula.includes('Check prices'));
+    for (const column of ['E', 'F']) {
+      const range = `${column}6:${column}8`;
+      const total = sheet.getCell(column + 10).formula;
+      assert.ok(total.includes(`AND(COUNT(${range})=3,MIN(${range})>=0),SUM(${range})`));
+      assert.ok(total.endsWith(',"Check prices"),"Check prices")'));
+    }
+    const excluded = id === 'nairobi' ? ['F', 'E', null] : [null, null, 'E'];
     for (const [i, expected] of figures.entries()) {
       const row = sheet.getRow(6 + i);
       assert.equal(row.getCell(3).value, expected);
       assert.equal(row.getCell(4).value, null);
       assert.equal(row.getCell(4).fill.fgColor.argb, 'FFFFF1CC');
+      // The excluded option stays zero. Every other line checks only the selected price, including a valid zero.
+      for (const column of ['E', 'F']) {
+        const line = row.getCell(column);
+        if (column === excluded[i]) {
+          assert.equal(line.value, 0);
+          continue;
+        }
+        const n = row.number;
+        assert.equal(line.result, expected);
+        assert.ok(line.formula.startsWith(`IFERROR(IF(ISBLANK(D${n}),IF(AND(ISNUMBER(C${n}),C${n}>=0),C${n},"Check price"),`));
+        assert.ok(line.formula.endsWith(`IF(AND(ISNUMBER(D${n}),D${n}>=0),D${n},"Check price")),"Check price")`));
+      }
       assert.equal(row.getCell(1).hyperlink, metric.sources[i].url);
       assert.ok(row.getCell(1).hyperlink.includes(links[i]));
       assert.ok(metric.sources[i].title.includes(currency + ' ' + expected.toLocaleString('en-US')));
     }
-    assert.equal(sheet.getCell('E' + (id === 'nairobi' ? 7 : 8)).value, 0);
     const local = cityDataWorkbook(id, ['competition']);
     assert.deepEqual(local.sheets.find(s => s.name === sheet.name), report.sheets.find(s => s.name === sheet.name));
     assert.ok(!cityDataWorkbook(id, ['spending']).sheets.some(s => s.name === sheet.name));

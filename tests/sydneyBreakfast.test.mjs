@@ -48,8 +48,13 @@ test('Sydney buffet quotes cover three age mixes and retain linked rates and edi
     assert.equal(row.getCell('D').value, child);
     const buffet = row.getCell('E');
     assert.equal(buffet.result, total);
-    assert.ok(buffet.formula.includes('C' + row.number));
-    if (i >= 2) assert.ok(buffet.formula.includes('D' + row.number));
+    // COUNT rejects blank and text rates. MIN permits zero. Families with both children under 12 ignore D.
+    const n = row.number;
+    const rates = i < 2 ? `C${n}` : `C${n}:D${n}`;
+    assert.ok(buffet.formula.includes(`AND(COUNT(${rates})=${i < 2 ? 1 : 2},MIN(${rates})>=0)`));
+    assert.ok(buffet.formula.endsWith(',"Check rates"),"Check rates")'));
+    if (i < 2) assert.ok(!buffet.formula.includes('D' + n));
+    else assert.ok(buffet.formula.includes(`2*C${n}+${Math.floor(i / 2)}*D${n}`));
     for (const column of ['F', 'G', 'I']) {
       const input = row.getCell(column);
       assert.equal(input.value, null);
@@ -57,6 +62,7 @@ test('Sydney buffet quotes cover three age mixes and retain linked rates and edi
     }
     const savings = row.getCell('H');
     assert.equal(savings.result ?? '', '');
+    assert.ok(savings.formula.startsWith(`IF(NOT(ISNUMBER(E${n})),"Check rates",`));
     for (const column of ['E', 'F', 'G']) assert.ok(savings.formula.includes(column + row.number));
     assert.ok(savings.formula.replaceAll(' ', '').includes('-G' + row.number));
   }

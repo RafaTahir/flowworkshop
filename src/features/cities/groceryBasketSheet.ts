@@ -4,6 +4,10 @@ import { basketItemIncluded, basketPeriod, basketTotal, groceryBaskets } from '.
 
 const amount = '#,##0.00;[Red](#,##0.00);0.00';
 
+function checkedPrice(cell: string) {
+  return `IF(AND(ISNUMBER(${cell}),${cell}>=0),${cell},"Check price")`;
+}
+
 // A local quote replaces the listed figure for this line only. Empty cells keep the reference price.
 export function groceryBasketSheet(id: ReleasedCityId): SelectionSheet | undefined {
   const basket = groceryBaskets[id];
@@ -14,7 +18,7 @@ export function groceryBasketSheet(id: ReleasedCityId): SelectionSheet | undefin
     const { product, unit, price, url } = item;
     const row = first + i;
     const line = {
-      formula: 'IFERROR(IF(ISBLANK(D' + row + '),C' + row + ',IF(AND(ISNUMBER(D' + row + '),D' + row + '>=0),D' + row + ',"Check price")),"Check price")',
+      formula: `IFERROR(IF(ISBLANK(D${row}),${checkedPrice('C' + row)},${checkedPrice('D' + row)}),"Check price")`,
       result: price,
     };
     return [
@@ -25,7 +29,10 @@ export function groceryBasketSheet(id: ReleasedCityId): SelectionSheet | undefin
   const total = (column: 'E' | 'F') => {
     const ref = column + first + ':' + column + last;
     const result = basketTotal(basket, column === 'E' ? 0 : 1);
-    return { formula: 'IF(COUNT(' + ref + ')=' + basket.items.length + ',SUM(' + ref + '),"Check prices")', result };
+    return {
+      formula: `IFERROR(IF(AND(COUNT(${ref})=${basket.items.length},MIN(${ref})>=0),SUM(${ref}),"Check prices"),"Check prices")`,
+      result,
+    };
   };
   rows.push(['Basket total', basket.currency, null, null, total('E'), total('F'), null]);
   return {

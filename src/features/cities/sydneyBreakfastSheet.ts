@@ -10,12 +10,15 @@ export function sydneyBreakfastSheet(): SelectionSheet {
     for (const hotel of sydneyBuffets) {
       const n = selectionFirstDataRow + rows.length;
       const quotes = 'F' + n + ':G' + n;
+      // Only include the older-child rate when this family needs it. A blank rate is not a zero quote.
+      const rates = older ? `C${n}:D${n}` : `C${n}`;
+      const total = `2*C${n}` + (older ? `+${older}*D${n}` : '');
       const buffet = {
-        formula: '2*C' + n + '+' + older + '*D' + n,
+        formula: `IFERROR(IF(AND(COUNT(${rates})=${older ? 2 : 1},MIN(${rates})>=0),${total},"Check rates"),"Check rates")`,
         result: breakfastForFour(hotel, older),
       };
       const savings = {
-        formula: `IFERROR(IF(COUNTBLANK(${quotes}),"",IF(OR(COUNT(${quotes})<>2,MIN(${quotes})<0),"Check quotes",ROUND(F${n}+E${n}-G${n},2))),"Check quotes")`,
+        formula: `IF(NOT(ISNUMBER(E${n})),"Check rates",IFERROR(IF(COUNTBLANK(${quotes}),"",IF(OR(COUNT(${quotes})<>2,MIN(${quotes})<0),"Check quotes",ROUND(F${n}+E${n}-G${n},2))),"Check quotes"))`,
       };
       rows.push([
         { text: hotel.name, hyperlink: hotel.source.url }, ages[older], hotel.adult, hotel.child12to16,
