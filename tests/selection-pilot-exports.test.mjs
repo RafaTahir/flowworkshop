@@ -137,3 +137,24 @@ test('editable pilot workbooks retain actual counts, zero, missing values and li
     assert.match(results.B8.f, /MATCH\("Successful second-month payments"/);
   }
 });
+
+test('private workbook guards skipped stages in cached results and sortable formulas', async t => {
+  const download = captureDownloads(t);
+  const trial = { ...blankPilot(), qualified: 1, eligible: 5, renewed: 5, renewalTarget: 75 };
+  const bytes = await download('private.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    () => downloadPrivatePilotWorkbook('private.txt', [trial, { ...trial, qualified: 5 }]));
+  const { Sheets } = readWorkbook(bytes, { type: 'buffer' });
+  const inputs = Sheets['Cohort inputs'], results = Sheets['Calculated measures'];
+  assert.equal(inputs.B11, undefined);
+  assert.equal(inputs.B19.v, 'Check inputs');
+  assert.equal(inputs.C19.v, 'OK');
+  for (let row = 6; row <= 11; row++) assert.equal(results['B' + row].v, 'Check inputs');
+  assert.deepEqual([results.C6.v, results.C7.v, results.C8.v, results.C11.v], ['Unknown', 'Unknown', 1, 0.75]);
+  for (const column of ['B', 'C']) {
+    const ref = row => `INDEX($${column}$6:$${column}$17,MATCH("${inputs['A' + row].v}",$A$6:$A$17,0))`;
+    for (const [later, earlier] of [[13, 10], [14, 10], [14, 11]]) {
+      const a = ref(later), b = ref(earlier);
+      assert.ok(inputs[column + 19].f.includes(`AND(COUNT(${a},${b})=2,${a}>${b})`));
+    }
+  }
+});

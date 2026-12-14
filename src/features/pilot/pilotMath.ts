@@ -14,21 +14,25 @@ export const fields = [
 export type PilotKey = typeof fields[number]['key'];
 export type PilotValues = Partial<Record<PilotKey, number>> & { channel: typeof channels[number]; decision: typeof decisions[number]; observedOn?: string };
 export const blankPilot = (): PilotValues => ({ channel: 'Unassigned', decision: 'Undecided' });
-export function pilotIssue(value: PilotValues): { field: PilotKey; message: string } | null {
+// A blank stage is unknown. Every reported count must still fit all earlier known counts.
+export const pilotCountRules = [
+  ['paid', 'qualified', 'Paying subscribers cannot exceed the qualified people offered this price.'],
+  ['eligible', 'paid', 'People due for renewal must belong to the same paying cohort.'],
+  ['eligible', 'qualified', 'Paid subscribers due for month two cannot exceed qualified people offered this price.'],
+  ['renewed', 'eligible', 'Renewals cannot exceed the number due for renewal.'],
+  ['renewed', 'paid', 'Successful second-month payments cannot exceed first-month paying subscribers.'],
+  ['renewed', 'qualified', 'Successful second-month payments cannot exceed qualified people offered this price.'],
+] as const;
+export function pilotIssue(value: Partial<Record<PilotKey, number>>): { field: PilotKey; message: string } | null {
   for (const field of fields) {
     const n = value[field.key];
     if (n !== undefined && (!Number.isFinite(n) || n < 0 || n > (field.unit === 'percent' ? 100 : 1000000000) || (field.unit === 'count' && !Number.isSafeInteger(n)))) {
       return { field: field.key, message: 'Check ' + field.label.toLowerCase() + '.' };
     }
   }
-  if (value.paid !== undefined && value.qualified !== undefined && value.paid > value.qualified) {
-    return { field: 'paid', message: 'Paying subscribers cannot exceed the qualified people offered this price.' };
-  }
-  if (value.eligible !== undefined && value.paid !== undefined && value.eligible > value.paid) {
-    return { field: 'eligible', message: 'People due for renewal must belong to the same paying cohort.' };
-  }
-  if (value.renewed !== undefined && value.eligible !== undefined && value.renewed > value.eligible) {
-    return { field: 'renewed', message: 'Renewals cannot exceed the number due for renewal.' };
+  for (const [field, earlier, message] of pilotCountRules) {
+    const count = value[field], limit = value[earlier];
+    if (count !== undefined && limit !== undefined && count > limit) return { field, message };
   }
   return null;
 }
@@ -37,7 +41,8 @@ export function pilotProblem(value: PilotValues): string | null {
 }
 function ratio(a?: number, b?: number) { return a === undefined || b === undefined || b === 0 ? null : a / b; }
 export function pilotMetrics(value: PilotValues) {
-  const conversion = ratio(value.paid, value.qualified), cost = ratio(value.spend, value.paid), renewal = ratio(value.renewed, value.eligible);
+  const { paid, qualified, spend, eligible, renewed } = pilotIssue(value) ? blankPilot() : value;
+  const conversion = ratio(paid, qualified), cost = ratio(spend, paid), renewal = ratio(renewed, eligible);
   return [
     { name: 'Paid conversion', actual: conversion === null ? null : conversion * 100, target: value.conversionTarget, unit: '%', lower: false },
     { name: 'Acquisition cost', actual: cost, target: value.costTarget, unit: 'USD', lower: true },

@@ -2,7 +2,7 @@ import { downloadSelectionWorkbook, selectionFirstDataRow, type SelectionWorkboo
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { paidPilotFields, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
-import { fields, pilotMetrics, type PilotKey, type PilotValues } from './pilotMath.ts';
+import { fields, pilotCountRules, pilotIssue, pilotMetrics, type PilotKey, type PilotValues } from './pilotMath.ts';
 import { screeningLimit, screeningOptions, tallyTotal, type ScreeningTally } from './screeningTally.ts';
 
 const metricInputs = [
@@ -104,10 +104,11 @@ function cohortCalculator(
         `AND(NOT(ISBLANK(${x})),OR(NOT(ISNUMBER(${x})),${x}<0,${x}>${unit === 'percent' ? 1 : 1000000000}${fraction}))`,
       ];
     });
-    invalid.push(exceeds('paid', 'qualified'), exceeds('eligible', 'paid'), exceeds('renewed', 'eligible'));
-    if (!includeTargets) invalid.push(exceeds('eligible', 'qualified'), exceeds('renewed', 'qualified'), exceeds('renewed', 'paid'));
+    for (const [child, parent] of pilotCountRules) invalid.push(exceeds(child, parent));
     return `IFERROR(IF(OR(${invalid.join(',')}),"Check inputs","OK"),"Check inputs")`;
   };
+  const issues = cohorts.map(pilotIssue);
+  const cached = (index: number, result: number | string) => issues[index] ? 'Check inputs' : result;
   const source = `'${inputs}'!`;
   const checked = (column: string, formula: string) =>
     `IFERROR(IF(${source}$${column}$${last + 2}="OK",${formula},"Check inputs"),"Check inputs")`;
@@ -123,7 +124,7 @@ function cohortCalculator(
     sheets: [{
       name: inputs,
       columns: ['Editable input', ...names],
-      rows: [...rows, ['Input check', ...columns.map(column => ({ formula: check(column), result: 'OK' }))]],
+      rows: [...rows, ['Input check', ...columns.map((column, i) => ({ formula: check(column), result: cached(i, 'OK') }))]],
       hasTotalRow: true,
       editableColumns: [1, 2],
       measureFormats: inputFields.map(field => field.unit === 'percent' ? rate : field.unit === 'money' ? money : '#,##0'),
@@ -138,14 +139,14 @@ function cohortCalculator(
           const { actual, unit, value } = readings[i][index];
           return {
             formula: ratio(metric, column),
-            result: actual === null ? value ?? 'Unknown' : unit === '%' ? actual / 100 : actual,
+            result: cached(i, actual === null ? value ?? 'Unknown' : unit === '%' ? actual / 100 : actual),
           };
         })]),
         ...(includeTargets ? targets.map(key => [fieldFor(key).label, ...columns.map((column, i) => {
           const x = lookup(column, key, source);
           return {
             formula: checked(column, `IF(ISBLANK(${x}),"Unknown",${x})`),
-            result: excelValue(fieldFor(key), cohorts[i]) ?? 'Unknown',
+            result: cached(i, excelValue(fieldFor(key), cohorts[i]) ?? 'Unknown'),
           };
         })]) : []),
       ],
