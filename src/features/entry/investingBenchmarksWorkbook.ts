@@ -1,4 +1,5 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { screeningTestPrice } from '../cities/marketSignals/newYorkInvesting.ts';
 import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendAreas, dividendCity, dividendNotes, dividendSources } from '../nyc/dividendReturns.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
@@ -7,7 +8,7 @@ import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import { fundHoldings, fundPositions, hlalNetAssets, spusNetAssets } from './fundHoldings.ts';
-import { investingBenchmarks, ownershipBenchmark, payingCustomers } from './investingBenchmarks.ts';
+import { investingBenchmarks, ownershipBenchmark, payingCustomers, subscriptionEconomics, subscriptionRevenue } from './investingBenchmarks.ts';
 
 function dividendReturnSheet(): SelectionSheet {
   const first = selectionFirstDataRow;
@@ -83,6 +84,82 @@ function nycFundSheet(): SelectionSheet {
         ['Three largest', share(three, topThree), 'Sum of the three positions above'],
         ['Next seven', share(`${ten}-${three}`, topTen - topThree), 'Top ten less the three largest'],
         ['Outside the top ten', share(`1-${ten}`, 100 - topTen), 'Full portfolio less the top ten'],
+      ],
+    },
+  };
+}
+
+function subscriptionSheet(): SelectionSheet {
+  const { rows, scope, note, test } = subscriptionEconomics;
+  const first = selectionFirstDataRow;
+  const last = first + rows.length - 1;
+  const years = `$A$${first}:$A$${last}`;
+  const amounts = `$B$${first}:$B$${last}`;
+  const usd = '"$"#,##0';
+  return {
+    name: subscriptionRevenue.name, title: 'Musaffa · Revenue, cost of revenue and gross loss',
+    description: [subscriptionRevenue.period + '.', scope + '.', note, test].join(' '),
+    columns: ['Year', 'Revenue (USD)', 'Revenue change', 'Cost of revenue (USD)', 'Gross loss (USD)', 'Gross margin', 'Your notes'],
+    widths: [13, 25, 18, 23, 20, 17, 31], headerHeight: 40,
+    numberFormats: ['0', usd, '0.0%', usd, '"$"#,##0;[Red]("$"#,##0)', '0.0%;[Red](0.0%)'],
+    editableColumns: [6], barColumn: 1, singlePage: true,
+    rows: rows.map(({ year, revenue, cost, gross }, index) => {
+      const n = first + index;
+      const prior = rows.find(row => row.year === year - 1);
+      const previous = `SUMIF(${years},A${n}-1,${amounts})`;
+      const change = prior ? {
+        formula: `IFERROR(IF(AND(A${n}=${year},B${n}=${revenue},COUNTIF(${years},A${n}-1)=1,${previous}=${prior.revenue}),B${n}/${previous}-1,"Check filing"),"Check filing")`,
+        result: revenue / prior.revenue - 1,
+      } : null;
+      const margin = {
+        formula: `IFERROR(IF(AND(A${n}=${year},B${n}=${revenue},D${n}=${cost},E${n}=B${n}-D${n}),E${n}/B${n},"Check filing"),"Check filing")`,
+        result: gross / revenue,
+      };
+      return [year, revenue, change, cost, gross, margin, null];
+    }),
+  };
+}
+
+function pilotExpenseSheet(): SelectionSheet {
+  const rows: [string, number | null, string][] = [
+    ['Monthly price (USD)', screeningTestPrice, 'Proposed price per subscription. Replace it with the price you want to test.'],
+    ['Paying subscribers', null, 'Enter a whole count. Assume one full payment per subscriber this month.'],
+    ['Payment or store fees (USD)', null, 'Total processing and app store fees for those payments. Count each fee once.'],
+    ['Market data (USD)', null, 'Monthly data licenses and any usage charges for this pilot.'],
+    ['Infrastructure (USD)', null, 'Monthly hosting, storage and other infrastructure for this pilot.'],
+    ['Acquisition spend (USD)', null, 'Total customer acquisition expense for the same month.'],
+  ];
+  const last = selectionFirstDataRow + rows.length - 1;
+  const labels = `$A$${selectionFirstDataRow}:$A$${last}`;
+  const inputs = `$B$${selectionFirstDataRow}:$B$${last}`;
+  // Look up each input by its label so that a sort never turns the price into an expense.
+  const [price, count, ...costs] = rows.map(([name]) => `INDEX(${inputs},MATCH("${name}",${labels},0))`);
+  const billings = `ROUND(${price}*100,0)*${count}`;
+  const expenses = `ROUND(SUM(${costs.join(',')})*100,0)`;
+  const invalid = [
+    ...rows.map(([name]) => `COUNTIF(${labels},"${name}")<>1`),
+    `COUNT(${inputs})<>COUNTA(${inputs})`, `MIN(${inputs})<0`, `MAX(${inputs})>1000000000`,
+    `AND(NOT(ISBLANK(${price})),${price}=0)`, `INT(${count})<>${count}`,
+    `SUMPRODUCT(--(ROUND(${inputs},2)<>${inputs}))>0`, `${billings}>999999999999999`,
+  ].join(',');
+  const estimate = (cents: string) => ({
+    formula: `IFERROR(IF(OR(${invalid}),"Check inputs",IF(COUNTBLANK(${inputs}),"Unknown",(${cents})/100)),"Check inputs")`,
+    result: 'Unknown',
+  });
+  const usd = '"$"#,##0.00;[Red]("$"#,##0.00)';
+  return {
+    name: 'Pilot expenses', title: 'Your screening pilot · One month',
+    description: 'Enter your assumptions in gold. Use a positive price and monthly expense totals in whole cents. Inputs can be up to one billion. Enter zero for a confirmed zero expense. Leave unknowns blank.',
+    columns: ['Assumption', 'Your input', 'What to enter'], widths: [34, 27, 72], singlePage: true,
+    rows, editableColumns: [1], measureFormats: [usd, 'General', ...costs.map(() => usd)],
+    summary: {
+      title: 'What remains after the four listed expenses?',
+      description: 'These estimates use only your inputs. Other operating costs, refunds and taxes are excluded. This scenario cannot establish profitability in NYC.',
+      columns: ['Monthly estimate', 'USD', 'Calculation'], numberFormats: [undefined, usd],
+      rows: [
+        ['Subscription billings', estimate(billings), 'Monthly price × paying subscribers'],
+        ['Listed expenses', estimate(expenses), 'Payment or store fees, market data, infrastructure and acquisition spend'],
+        ['Amount remaining', estimate(billings + '-' + expenses), 'Billings less the four listed expenses. Parentheses show a shortfall.'],
       ],
     },
   };
@@ -256,6 +333,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     for (const source of series.sources) {
       sources.rows.push([series.title, { text: source.title, hyperlink: source.url }]);
     }
+    if (series.name === subscriptionRevenue.name) return subscriptionSheet();
 
     const first = selectionFirstDataRow;
     const last = first + series.points.length - 1;
@@ -265,7 +343,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       description: series.scope + ' · ' + series.period + '. ' + series.note,
       columns: ['Year', series.unit, 'Annual change', 'Your notes'],
       widths: [16, 39, 25, 54],
-      numberFormats: ['0', series.unit === 'USD' ? '"$"#,##0' : '#,##0', '0.0%'],
+      numberFormats: ['0', '#,##0', '0.0%'],
       barColumn: 1,
       editableColumns: [3],
       rows: series.points.map(({ label, value }, index) => {
@@ -285,6 +363,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, profile, bankSurvey, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, profile, bankSurvey, topics, preferences, ownership, customers, ...sheets, pilotExpenseSheet(), sources],
   };
 }

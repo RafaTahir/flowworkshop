@@ -23,7 +23,7 @@ import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
 import { investingGuideFile } from './investingFiles';
 import { annualFeeShare } from './investingAnnualCosts';
-import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionEconomics, subscriptionLines, subscriptionRevenue, subscriptionUsd } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import { bankAccessNotes, bankAccessReport, bankAccessSummary, bankingExperience } from '../nyc/bankAccess';
 import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare, dividendSources, dividendSummary } from '../nyc/dividendReturns';
@@ -337,7 +337,8 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
   const brief = marketBriefFile(borough);
   const forum = forumBenchmarks[0];
   const revenue = subscriptionRevenue;
-  const maxRevenue = Math.max(...revenue.points.map(point => point.value));
+  const { rows, test } = subscriptionEconomics;
+  const maxValue = Math.max(...rows.flatMap(row => [row.cost, row.revenue]));
 
   return <div className="fi-benchmarks">
     <PreferenceStudy borough={borough} />
@@ -378,7 +379,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
         <Sources sources={forum.sources} />
       </section>
     </BenchmarkGroup>
-    <BenchmarkGroup title="Musaffa customers and revenue worldwide">
+    <BenchmarkGroup title="Musaffa customers, revenue and costs worldwide">
       <section>
         <p className="fi-label">{payingCustomers.scope}</p>
         <h3>{payingCustomers.title}</h3>
@@ -394,19 +395,24 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
         <Sources sources={payingCustomers.sources}/>
       </section>
       <section>
-        <p className="fi-label">Company-wide · USD</p>
-        <h3>{revenue.title}</h3>
-        <table>
-          <caption>{revenue.period}</caption>
-          <tbody>{revenue.points.map(point => <tr key={point.label}>
-            <th scope="row">{point.label}</th>
-            <td><span className="fi-revenue">
-              <span aria-hidden="true"><i style={{ width: point.value * 100 / maxRevenue + '%' }} /></span>
-              ${point.value.toLocaleString('en-US')}
-            </span></td>
+        <p className="fi-label">Audited accounts · USD</p>
+        <h3>Musaffa subscription revenue and costs</h3>
+        <table className="fi-subscription-costs">
+          <caption>{revenue.scope}</caption>
+          <thead><tr><th scope="col">Year end</th>{rows.map(row =>
+            <th scope="col" key={row.year}>{row.year}</th>)}</tr></thead>
+          <tbody>{subscriptionLines.map(({ label, key }) => <tr key={key} data-metric={key}>
+            <th scope="row">{label}</th>
+            {rows.map(row => <td key={row.year}>
+              {subscriptionUsd(row[key])}
+              {key !== 'gross' && <span aria-hidden="true">
+                <i style={{ width: row[key] * 100 / maxValue + '%' }}/>
+              </span>}
+            </td>)}
           </tr>)}</tbody>
         </table>
         <p>{revenue.note}</p>
+        <p className="fi-expense-test">{test}</p>
         <Sources sources={revenue.sources} />
       </section>
     </BenchmarkGroup>

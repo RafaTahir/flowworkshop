@@ -86,6 +86,30 @@ const forum = {
   ],
 };
 
+// The audited statement presents cost of revenue as a deduction. Store the expense
+// as a positive amount, then compare revenue minus cost to the signed gross result.
+export const subscriptionEconomics = {
+  rows: [
+    { year: 2024, revenue: 171295, cost: 215071, gross: -43776 },
+    { year: 2025, revenue: 280818, cost: 310311, gross: -29493 },
+  ],
+  scope: 'Company-wide · Business and consumer subscriptions',
+  note: 'Costs exceeded revenue in both years. They include payment and app store fees, market data and infrastructure. The accounts give no New York City breakdown.',
+  test: 'For the $5 pilot, enter your own monthly costs in the Pilot expenses tab. Track customer acquisition separately.',
+  sources: [
+    { title: 'Musaffa · Audited results, FS-7', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000313/musaffaformca091826.pdf#page=71' },
+    { title: 'Musaffa · Revenue and cost definitions', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000313/musaffaformca091826.pdf#page=77' },
+  ],
+} as const;
+
+export const subscriptionLines = [
+  { key: 'revenue', label: 'Revenue' },
+  { key: 'cost', label: 'Cost of revenue' },
+  { key: 'gross', label: 'Gross loss' },
+] as const;
+
+export const subscriptionUsd = (value: number) => (value < 0 ? '-$' : '$') + Math.abs(value).toLocaleString('en-US');
+
 export const investingBenchmarks = [
   {
     ...forum,
@@ -115,14 +139,11 @@ export const investingBenchmarks = [
     name: 'Subscriptions',
     title: 'Musaffa subscription revenue',
     unit: 'USD',
-    scope: 'Company-wide · Business and consumer subscriptions',
+    scope: subscriptionEconomics.scope,
     period: 'Years ended December 31, 2024 and 2025',
-    points: [{ label: '2024', value: 171295 }, { label: '2025', value: 280818 }],
-    note: 'Musaffa combines individual and business subscriptions in its audited accounts. The filing gives no New York City breakdown. A local price test can measure interest in the proposed $5 plan.',
-    sources: [{
-      title: 'Musaffa · SEC Form C/A, revenue recognition, FS-14',
-      url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000313/musaffaformca091826.pdf#page=77',
-    }],
+    points: subscriptionEconomics.rows.map(row => ({ label: String(row.year), value: row.revenue })),
+    note: subscriptionEconomics.note,
+    sources: subscriptionEconomics.sources,
   },
 ] as const satisfies readonly (MetricSeries & { name: string })[];
 
@@ -156,8 +177,9 @@ export function benchmarkText(borough?: AtlasBoroughId) {
     ...forumBenchmarks.map(row => row.note),
     ...forum.sources.map(source => source.title + ' · ' + source.url),
     '', subscriptionRevenue.title, subscriptionRevenue.scope, subscriptionRevenue.period,
-    ...subscriptionRevenue.points.map(point => point.label + ' · $' + point.value.toLocaleString('en-US')),
-    subscriptionRevenue.note,
+    ...subscriptionEconomics.rows.map(row => [row.year, ...subscriptionLines.map(line =>
+      line.label + ' ' + subscriptionUsd(row[line.key]))].join(' · ')),
+    subscriptionEconomics.note, subscriptionEconomics.test,
     ...subscriptionRevenue.sources.map(source => source.title + ' · ' + source.url),
   ];
 }

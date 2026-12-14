@@ -346,6 +346,15 @@
 .fi-ownership th { width: 45%; }
 .fi-ownership .fi-revenue { grid-template-columns: minmax(0, 1fr) 4ch; }
 .fi-ownership .fi-revenue > span { background: #e6efe7; }
+.fi-benchmark-pair .fi-subscription-costs { table-layout: fixed; }
+.fi-benchmark-pair .fi-subscription-costs :is(th,td) { padding-inline: .2rem; font-size: clamp(.8rem, 2vw, .93rem); }
+.fi-subscription-costs td { white-space: nowrap; }
+.fi-subscription-costs td span { display: block; height: .45rem; margin-top: .32rem; background: #eeeadd; }
+.fi-subscription-costs td i { display: block; height: 100%; background: var(--fi-link); }
+.fi-subscription-costs tr[data-metric="cost"] i { background: var(--tone); }
+.fi-subscription-costs tr[data-metric="gross"] { color: #873e27; background: #faf0e9; }
+.fi-subscription-costs thead { color: var(--fi-muted); }
+.fi-expense-test { margin: .45rem 0 1rem; padding: .75rem .9rem; font-size: .93rem; background: var(--fi-tint); border-radius: .5rem; }
 .fi-market-files { display: flex; flex-wrap: wrap; gap: .6rem; }
 .fi-market-files a { max-width: 100%; overflow-wrap: anywhere; }
 @media print { .fi-market-files { display: none; } }

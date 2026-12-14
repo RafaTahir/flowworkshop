@@ -5,7 +5,8 @@ import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { readPilotBorough } from '../pilot/screeningPilotRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import {
-  forumBenchmarks, ownershipBenchmark, payingCustomers, subscriptionRevenue,
+  forumBenchmarks, marketEvidenceFile, ownershipBenchmark, payingCustomers, subscriptionEconomics, subscriptionLines,
+  subscriptionRevenue, subscriptionUsd,
 } from './investingBenchmarks.ts';
 
 export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
@@ -53,28 +54,33 @@ export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
   pdf.links(forum.sources, false, 'title');
 
   pdf.section('Competition and a local test', undefined, 80);
-  pdf.paragraph('Musaffa reports worldwide totals. Its filings give no breakdown for New York City.');
-  pdf.barChart({
-    ...subscriptionRevenue,
-    unit: subscriptionRevenue.unit + ' · ' + subscriptionRevenue.period,
-  });
-  pdf.caption(subscriptionRevenue.scope);
-  pdf.links(subscriptionRevenue.sources, false, 'title');
+  pdf.heading(subscriptionRevenue.title + ' and costs');
+  pdf.caption(subscriptionEconomics.scope + ' · ' + subscriptionRevenue.period);
+  pdf.table(
+    ['Year · USD', ...subscriptionLines.map(line => line.label)],
+    subscriptionEconomics.rows.map(row => [row.year, ...subscriptionLines.map(line => subscriptionUsd(row[line.key]))]),
+    [18, 26, 30, 26],
+  );
+  pdf.caption(subscriptionEconomics.note);
 
   pdf.heading(payingCustomers.title);
-  pdf.caption(payingCustomers.scope);
+  pdf.caption(payingCustomers.scope + ' · ' + payingCustomers.unit + ' at each SEC filing');
   pdf.table(
-    ['SEC filing', payingCustomers.unit],
-    payingCustomers.points.map(point => [point.label, 'Over ' + point.value.toLocaleString('en-US')]),
+    payingCustomers.points.map(point => point.label),
+    [payingCustomers.points.map(point => 'Over ' + point.value.toLocaleString('en-US'))],
   );
   pdf.caption(payingCustomers.note);
-  pdf.links(payingCustomers.sources, false, 'title');
+  pdf.pairedLinks([...subscriptionEconomics.sources, ...payingCustomers.sources], 'Musaffa filings');
 
   pdf.heading('Test the offer in ' + location, 56);
   pdf.paragraph((local?.check ?? 'Ask volunteers to pick one option.') + ' Track preferences separately from actual purchases.');
   pdf.table(['Choice', 'Description shown to volunteers'],
     screeningOptions.map(option => [option.label, option.detail]), [1, 3]);
+  pdf.caption(subscriptionEconomics.test);
   pdf.links([{
+    title: 'Download market data with the Pilot expenses tab (Excel)',
+    url: new URL(marketEvidenceFile.url, 'https://flowworkshop.vercel.app').href,
+  }, {
     title: 'Open the stock screening test in ' + location,
     url: new URL(pilotPath, 'https://flowworkshop.vercel.app').href,
   }, {

@@ -274,7 +274,7 @@ async function checkPreferences(page, selector, workbook) {
   for (const fact of ['35.56%', '33.96%', '2024', '2025', '0.34%', '0.40%', '573 stocks', '30.12%', '7.33%']) assert.ok(fundPage.includes(fact), fact);
   await prompt.tap();
   assert.equal(await comparisons.count(), 2);
-  for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818']].entries()) {
+  for (const [index, examples] of [['38%', '188'], ['Over 12,000', '$280,818', '$310,311', '-$43,776', '-$29,493']].entries()) {
     const group = comparisons.nth(index);
     assert.equal(await group.evaluate(node => node.open), false);
     await group.locator('summary').tap();
@@ -570,6 +570,9 @@ try {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(data);
     assert.ok(workbook.getWorksheet('Delegates') && workbook.getWorksheet('Subscriptions'));
+    assert.ok(workbook.getWorksheet('Pilot expenses'));
+    assert.equal(workbook.getWorksheet('Subscriptions').getCell('D7').value, 310311);
+    assert.equal(workbook.getWorksheet('Subscriptions').getCell('E7').value, -29493);
     assert.equal(workbook.getWorksheet('Household investing').getCell('B6').value, 0.38);
     assert.equal(workbook.getWorksheet('Paying customers').getCell('B7').value, 12000);
     await checkPreferences(page, '.fi-preferences', workbook);

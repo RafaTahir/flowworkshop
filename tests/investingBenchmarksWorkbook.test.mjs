@@ -3,7 +3,7 @@ import test from 'node:test';
 import ExcelJS from 'exceljs';
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
-import { benchmarkText, investingBenchmarks, ownershipBenchmark, payingCustomers } from '../src/features/entry/investingBenchmarks.ts';
+import { benchmarkText, investingBenchmarks, ownershipBenchmark, payingCustomers, subscriptionEconomics, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
 import { investingBenchmarksWorkbook } from '../src/features/entry/investingBenchmarksWorkbook.ts';
 import { halalInvestingInterest, preferenceSources, productPreferences } from '../src/features/nyc/halalInvestingInterest.ts';
@@ -331,13 +331,13 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
     ['NYC boroughs', 'Bank access', 'Dividend returns', 'NYC plan assets', 'Fund holdings', 'NYC fund profile', 'US bank survey', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
-      'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
+      'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Pilot expenses', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {
     const sheet = workbook.getWorksheet(series.name);
     assert.ok(sheet.getCell('A3').value.includes(series.scope));
     assert.ok(sheet.getCell('A3').value.includes(series.period));
-    assert.equal(sheet.getCell('B5').value, series.unit);
+    assert.equal(sheet.getCell('B5').value, series === subscriptionRevenue ? 'Revenue (USD)' : series.unit);
     assert.equal(sheet.conditionalFormattings[0].ref, 'B6:B7');
     const [prior, current] = series.points;
     assert.equal(sheet.getCell('A6').value, Number(prior.label));
@@ -346,7 +346,7 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
     assert.equal(sheet.getCell('C6').value, null);
     assert.equal(sheet.getCell('C7').result, current.value / prior.value - 1);
     assert.match(sheet.getCell('C7').formula, /B7\/SUMIF\(\$A\$6:\$A\$7,A7-1,\$B\$6:\$B\$7\)/);
-    assert.equal(sheet.getCell('D7').value, null);
+    assert.equal(sheet.getCell(series === subscriptionRevenue ? 'G7' : 'D7').value, null);
     const links = sources.getRows(6, sources.rowCount - 5)
       .filter(row => row.getCell(1).value === series.title).map(row => row.getCell(2).hyperlink);
     assert.deepEqual(links, series.sources.map(source => source.url));
@@ -366,6 +366,68 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
       assert.ok(sources.getColumn(2).values.some(cell => cell?.hyperlink === source.url));
       assert.ok(benchmarkText().join('\n').includes(source.url));
     }
+  }
+});
+
+test('audited Musaffa figures stay separate from assumptions and show both years of gross losses', async () => {
+  const report = investingBenchmarksWorkbook();
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(report));
+  const sheet = book.getWorksheet('Subscriptions');
+  assert.deepEqual(report.sheets.find(item => item.name === sheet.name).editableColumns, [6]);
+  assert.equal(sheet.autoFilter, 'A5:G7');
+  assert.equal(sheet.pageSetup.fitToHeight, 1);
+  assert.match(sheet.getCell('A3').text, /Company-wide.*no New York City breakdown.*Pilot expenses/);
+  assert.deepEqual(sheet.getRow(5).values.slice(4, 7), ['Cost of revenue (USD)', 'Gross loss (USD)', 'Gross margin']);
+  for (const [n, year, revenue, cost, gross] of [[6, 2024, 171295, 215071, -43776], [7, 2025, 280818, 310311, -29493]]) {
+    const row = sheet.getRow(n);
+    assert.deepEqual([1, 2, 4, 5].map(col => row.getCell(col).value), [year, revenue, cost, gross]);
+    assert.equal(gross, revenue - cost);
+    assert.match(row.getCell(5).numFmt, /\[Red\]/);
+    const margin = row.getCell(6);
+    assert.equal(margin.result, gross / revenue);
+    assert.ok(margin.formula.includes(`E${n}=B${n}-D${n}`) && margin.formula.includes(`E${n}/B${n}`));
+    assert.match(margin.formula, /Check filing/);
+    assert.equal(row.getCell(7).fill.fgColor.argb, 'FFFFF1CC');
+  }
+  const urls = book.getWorksheet('Sources').getColumn(2).values.map(item => item?.hyperlink);
+  assert.deepEqual(subscriptionEconomics.sources.map(item => item.url.split('#')[1]), ['page=71', 'page=77']);
+  for (const { url } of subscriptionEconomics.sources) assert.ok(urls.includes(url));
+});
+
+test('monthly pilot estimates require a complete set of local inputs and survive sorting', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
+  const sheet = book.getWorksheet('Pilot expenses');
+  assert.equal(sheet.autoFilter, 'A5:C11');
+  assert.equal(sheet.pageSetup.fitToHeight, 1);
+  assert.match(sheet.getCell('A3').text, /whole cents.*zero.*unknowns blank/);
+  assert.match(sheet.getCell('A14').text, /only your inputs.*refunds and taxes.*cannot establish profitability in NYC/);
+  assert.deepEqual(sheet.getColumn(1).values.slice(6, 12), [
+    'Monthly price (USD)', 'Paying subscribers', 'Payment or store fees (USD)',
+    'Market data (USD)', 'Infrastructure (USD)', 'Acquisition spend (USD)',
+  ]);
+  const inputs = '$B$6:$B$11', labels = '$A$6:$A$11';
+  const names = sheet.getColumn(1).values.slice(6, 12);
+  const [price, count, ...costs] = names.map(label => `INDEX(${inputs},MATCH("${label}",${labels},0))`);
+  for (let n = 6; n <= 11; n++) {
+    const cell = sheet.getCell('B' + n);
+    assert.equal(cell.value, n === 6 ? 5 : null);
+    assert.equal(cell.fill.fgColor.argb, 'FFFFF1CC');
+    if (n !== 7) assert.match(cell.numFmt, /0\.00/);
+  }
+  const billings = `ROUND(${price}*100,0)*${count}`;
+  const expenses = `ROUND(SUM(${costs.join(',')})*100,0)`;
+  for (const [row, expression] of [[16, billings], [17, expenses], [18, billings + '-' + expenses]]) {
+    const cell = sheet.getCell('B' + row);
+    assert.equal(cell.result, 'Unknown');
+    assert.match(cell.numFmt, /0\.00;\[Red\]/);
+    assert.doesNotMatch(cell.formula, /!|Subscriptions/);
+    assert.match(cell.formula, /^IFERROR\(.*"Check inputs"/);
+    for (const name of names) assert.ok(cell.formula.includes(`COUNTIF(${labels},"${name}")<>1`));
+    for (const term of [`COUNT(${inputs})<>COUNTA(${inputs})`, `MIN(${inputs})<0`, `MAX(${inputs})>1000000000`,
+      `INT(${count})<>${count}`, `ROUND(${inputs},2)<>${inputs}`, `${billings}>999999999999999`,
+      `COUNTBLANK(${inputs}),"Unknown",(${expression})/100`]) assert.ok(cell.formula.includes(term), term);
   }
 });
 

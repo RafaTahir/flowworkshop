@@ -13,7 +13,7 @@ import { annualBalances, defaultAnnualBalance, investingGuideSections } from '..
 import { investingCostVisuals, investingDocument } from '../src/features/entry/investingCostReport.ts';
 import { investingGuideFile } from '../src/features/entry/investingFiles.ts';
 import { dividendAreas, dividendCity, dividendFile, dividendNotes, dividendShare, dividendSources, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
-import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, monthlyScreeningFiles, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionEconomics, subscriptionLines, subscriptionRevenue, subscriptionUsd } from '../src/features/entry/investingBenchmarks.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
@@ -865,15 +865,17 @@ function demandEvidenceMarkup() {
     <thead><tr><th scope="col">Forum activity</th>${forum.points.map(p => `<th scope="col">${p.label}</th>`).join('')}</tr></thead>
     <tbody>${forumRows}</tbody></table>
     ${paragraphs([forum.note])}${linkList(forum.sources)}</details>
-    <details class="flow-market-study"><summary>Musaffa customers and revenue worldwide</summary>
+    <details class="flow-market-study"><summary>Musaffa customers, revenue and costs worldwide</summary>
     <table><caption>${escapeHtml(payingCustomers.title)} · ${escapeHtml(payingCustomers.scope)}</caption>
     <thead><tr><th scope="col">Filing</th><th scope="col">Customers</th></tr></thead>
     <tbody>${payingCustomers.points.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>Over ${row.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
     ${paragraphs([payingCustomers.note])}${linkList(payingCustomers.sources)}
-    <table><caption>${escapeHtml(subscriptionRevenue.title)} · Company-wide USD</caption>
-    <tbody>${subscriptionRevenue.points.map(point =>
-      `<tr><th scope="row">${point.label}</th><td>$${point.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
-    ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}</details>`;
+    <table><caption>Musaffa subscription revenue and costs · Audited USD · ${escapeHtml(subscriptionRevenue.scope)}</caption>
+    <thead><tr><th scope="col">Year end</th>${subscriptionEconomics.rows.map(row => `<th scope="col">${row.year}</th>`).join('')}</tr></thead>
+    <tbody>${subscriptionLines.map(line =>
+      `<tr><th scope="row">${escapeHtml(line.label)}</th>${subscriptionEconomics.rows.map(row =>
+        `<td>${subscriptionUsd(row[line.key])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${paragraphs([subscriptionRevenue.note, subscriptionEconomics.test])}${linkList(subscriptionRevenue.sources)}</details>`;
   const groups = investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
       ${paragraphs([finding.period, finding.finding, finding.question])}
