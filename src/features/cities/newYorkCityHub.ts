@@ -65,11 +65,11 @@ export const newYorkCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'finance', title: 'Finance and investing', scope: 'A consumer investing or stock research offer. Decide whether it provides information, personalized advice, or execution before setting the pilot scope.',
+      id: 'finance', title: 'Shariah stock screening for New York investors', scope: 'Test whether Muslim investors in NYC would pay for a screening report. Keep the initial trial to research, with no trades or personal recommendations.',
       demand: {
         title: 'Investment ownership', reading: investorParticipation.finding,
         scope: investorParticipation.scope, period: investorParticipation.period,
-        limit: 'This measures statewide ownership, including household holdings. A separate NYC trial can assess how often visitors would use the research and pay for it.',
+        limit: 'This statewide figure includes household holdings. It cannot establish demand for Shariah screening among Muslim investors in NYC.',
         sources: [{ ...investorParticipation.summary, publisher: investorParticipation.publisher }],
       },
       competition: {
@@ -93,11 +93,11 @@ export const newYorkCityHub: CityHubContent = {
         sources: [{ title: 'Investment Advisers FAQ', publisher: 'New York Attorney General', url: 'https://ag.ny.gov/investment-advisers-faq' },
           { title: 'Broker-dealer registration overview', publisher: 'U.S. Securities and Exchange Commission', url: 'https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/broker-dealers' }],
       },
-      test: 'Show NYC volunteers the free screening status and proposed US$5 monthly report. Count stated preferences first. If a separate paid pilot is ready, compare first payments and renewals.',
+      test: 'Invite NYC volunteers to choose between free screening results and a proposed US$5 monthly report. Record preferences separately from payments. In a later paid test, count subscriptions and renewals.',
       links: [{ title: 'Open the NYC finance sector brief', url: '/nyc/industries/52' }, { title: 'Compare halal investing products', url: '/nyc/investing' }],
     },
     {
-      id: 'retail', title: 'Retail', scope: 'A product assortment and one borough catchment. The tax example below covers grocery and convenience retail.',
+      id: 'retail', title: 'Grocery preorders in one neighborhood', scope: 'Compare stores serving one borough catchment. The tax data covers grocery and convenience retail.',
       ...industryEvidence('44-45'),
       cost: {
         title: 'General hourly wage floor', reading: 'New York’s general minimum wage in NYC is US$17 per hour in 2026. The state Department of Labor says the same general rate applies from January 1, 2027.',
@@ -114,7 +114,7 @@ export const newYorkCityHub: CityHubContent = {
       links: [{ title: 'Open the NYC retail sector brief', url: '/nyc/industries/44-45' }],
     },
     {
-      id: 'food-service', title: 'Food service', scope: 'A restaurant, shared kitchen or temporary food offer. The payroll coverage also includes accommodation.',
+      id: 'food-service', title: 'A single menu before signing a lease', scope: 'A restaurant, shared kitchen or temporary food offer. The payroll coverage also includes accommodation.',
       ...industryEvidence('72'),
       cost: {
         title: 'NYC food establishment permit fee', reading: 'NYC lists a US$280 permit fee for most food service establishments and an additional US$25 when making frozen desserts.',

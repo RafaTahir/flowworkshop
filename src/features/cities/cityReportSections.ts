@@ -61,6 +61,10 @@ export function cityReportPdfPath(city: ReleasedCityId) {
   return '/cities/' + city + '/guide.pdf';
 }
 
+export function businessAnchor(priority: CityHubPriority['id']) {
+  return 'business-' + priority;
+}
+
 export function businessDownload(city: ReleasedCityId, priority: CityHubPriority['id'], format: 'pdf' | 'xlsx') {
   const filename = 'flow-' + city + '-' + priority + '.' + format;
   return { filename, path: cityHubPath(city) + '/' + filename };

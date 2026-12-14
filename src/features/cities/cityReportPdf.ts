@@ -6,7 +6,7 @@ import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
-import { cityReportOrigin as publicOrigin, cityReportSections, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
+import { businessAnchor, cityReportOrigin as publicOrigin, cityReportSections, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { pilotRules } from './evidence/pilotRules.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
@@ -158,7 +158,7 @@ export function buildBusinessPdf(city: ReleasedCityId, priorityId: string) {
     title: guide.name,
     subtitle: guide.name + ' · Field brief',
     openingBrief: { ...priority, rows: cityHubPriorityEvidence(priority) },
-  }).finish({ title: 'Open city opportunities', url: publicOrigin + cityHubPath(city) + '#city-industry-priorities' });
+  }).finish({ title: 'Open this opportunity', url: publicOrigin + cityHubPath(city) + '#' + businessAnchor(priority.id) });
 }
 
 export async function buildCityReportPdf(

@@ -61,8 +61,8 @@ export const sydneyCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'digital-services', title: 'Business and digital services',
-      scope: 'A service for inner-city firms or New South Wales public-sector buyers. Pick a single workflow and buyer role.',
+      id: 'digital-services', title: 'Offer a fixed-price review of one task',
+      scope: 'Choose one buyer role at an inner-city firm or a New South Wales public agency. Compare three briefs before quoting for the review.',
       demand: {
         title: 'Look up actual public requests', reading: 'Buy NSW gives suppliers a way to respond to tender opportunities and manage a supplier profile. Compare recent briefs for similar work before bidding.',
         scope: 'New South Wales public procurement', period: 'Published guidance reviewed December 2026',
@@ -85,8 +85,8 @@ export const sydneyCityHub: CityHubContent = {
       test: 'Compare three briefs and suppliers serving the same buyer role. Offer a small fixed-price diagnostic to one qualified buyer and measure delivery time and repeat interest.',
     },
     {
-      id: 'retail', title: 'Retail trade',
-      scope: 'A specialty shop or pop-up in one central precinct.',
+      id: 'retail', title: 'Measure sales per 100 passers-by',
+      scope: 'Try one product range at a specialty shop or pop-up in one central precinct. Compare foot traffic and paid orders.',
       demand: {
         title: 'Estimate site traffic', reading: 'City walking surveys observe each selected location for ten minutes per hour and multiply the count by six to estimate hourly pedestrian flow.',
         scope: 'Selected City of Sydney walking-count locations', period: 'Publisher methodology reviewed December 2026',
@@ -107,8 +107,8 @@ export const sydneyCityHub: CityHubContent = {
       test: 'Check pedestrian activity at two comparable times. Test one product assortment at an approved venue and count paid conversions, returns and contribution per order.',
     },
     {
-      id: 'food-service', title: 'Food service',
-      scope: 'A lunch, takeaway or evening offer in one inner-city trading area.',
+      id: 'food-service', title: 'Check the margin on one meal service',
+      scope: 'Choose a lunch, takeaway or evening offer in one inner-city trading area. Include staff time and wasted food in the cost.',
       demand: {
         title: 'Compare spending and local trade times', reading: 'The ABS publishes state-level spending and a hotels, cafes and restaurants category. Survey nearby queues and paid orders yourself before deciding on the local menu or trading hours.',
         scope: 'Australian and state-level household spending figures', period: 'September 2026 release',

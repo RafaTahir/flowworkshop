@@ -105,7 +105,7 @@ for (const { name, id } of releasedCities) {
           const page = report.at(i - priorities.length - 1);
           const brief = pages(await read(businessDownload(id, priority.id, 'pdf').path));
           const tracker = await workbook(await read(businessDownload(id, priority.id, 'xlsx').path));
-          const returnUrl = cityReportOrigin + cityHubPath(id) + '#city-industry-priorities';
+          const returnUrl = cityReportOrigin + cityHubPath(id) + '#business-' + priority.id;
           assert.equal(brief.length, 1, name + ' ' + priority.id);
           assert.ok(brief[0].includes('/URI (' + returnUrl + ')'), returnUrl);
           assert.ok(tracker.getWorksheet('Field test').getCell('A3').text.startsWith(priority.test));

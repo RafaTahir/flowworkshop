@@ -59,8 +59,8 @@ export const jakartaCityHub: CityHubContent = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital tools for sellers',
-      scope: 'Help a market trader or small multi-outlet business reconcile recorded sales and QRIS settlements.',
+      title: 'Match QRIS payments to recorded sales',
+      scope: 'Use fictional transactions to help a market trader or a small business with several shops spot missing or incorrect payments.',
       demand: {
         title: 'Digital payments are part of local trading',
         reading: 'Bank Indonesia’s Jakarta report links continued growth in non-cash payments to widening QRIS acceptance.',
@@ -91,8 +91,8 @@ export const jakartaCityHub: CityHubContent = {
     },
     {
       id: 'retail',
-      title: 'Retail at a local market',
-      scope: 'Test one small household-goods assortment at a market in one administrative city.',
+      title: 'Test household goods over two market days',
+      scope: 'Sell a small range at one permitted stall in a single administrative city. Record what shoppers ask for when an item runs out.',
       demand: {
         title: 'Check the gap in one shopping area',
         reading: 'Household consumption represented 63.24% of Jakarta’s economy by expenditure, and wholesale, retail and vehicle repair generated 18.24% of regional value added at current prices.',
@@ -122,7 +122,7 @@ export const jakartaCityHub: CityHubContent = {
     },
     {
       id: 'food-service',
-      title: 'Prepared food for pickup or delivery',
+      title: 'Compare lunch pickup with delivery',
       scope: 'Test one weekday menu from a compliant kitchen in one Jakarta delivery zone.',
       demand: {
         title: 'Accommodation and food service grew',

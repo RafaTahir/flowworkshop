@@ -26,7 +26,7 @@ test('each of the 72 selections exports only its own test, evidence, qualificati
       assert.ok(tracker.getCell('A3').text.startsWith(priority.test));
       assert.equal(evidence.getCell('A3').text, priority.scope);
       assert.equal(evidence.rowCount, 9);
-      assert.equal(sources.getCell('C6').hyperlink, cityReportOrigin + cityHubPath(id) + '#city-industry-priorities');
+      assert.equal(sources.getCell('C6').hyperlink, cityReportOrigin + cityHubPath(id) + '#business-' + priority.id);
       let sourceRow = 7;
       for (const link of priority.links ?? []) {
         assert.deepEqual(sources.getCell('C' + sourceRow++).value, { text: link.title, hyperlink: new URL(link.url, cityReportOrigin).href });

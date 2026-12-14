@@ -14,7 +14,7 @@ import { cityGuideTabs, cityGuideTop } from './cityGuideSections.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
 import { CityLocalTime } from './CityLocalTime.ts';
-import { businessDownload, cityReportDownloads } from './cityReportSections.ts';
+import { businessAnchor, businessDownload, cityReportDownloads } from './cityReportSections.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
   media: ReturnType<typeof cityFlyoverMedia>;
@@ -160,7 +160,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
     el('div', { className: 'city-hub-body' },
       el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { city: guide.id, market: page.market, onClick: onMarketClick }) }),
       el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),
-      section(priorities, el('div', { className: 'city-hub-disclosures' },
+      section(priorities, el('div', { className: 'city-hub-disclosures', onClick: onMarketClick },
         guide.research && el('div', { className: 'city-hub-evidence' },
           el('h3', null, guide.research.pilot.title),
           el('p', null, guide.research.pilot.action),
@@ -172,7 +172,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
         ),
         guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail', 'data-business': priority.id },
           el('summary', null, el('strong', null, priority.title), el('span', null, priority.scope)),
-          el('div', { className: 'city-hub-detail-content' },
+          el('div', { className: 'city-hub-detail-content city-business-body', id: businessAnchor(priority.id) },
             el(BusinessDownloads, { city: guide.id, item: priority }),
             el('div', { className: 'city-hub-grid' },
               cityHubPriorityEvidence(priority).map(({ label, evidence }) => el(Evidence, { key: label, label, evidence })),

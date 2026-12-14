@@ -40,7 +40,7 @@ export const kualaLumpurCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'digital-services', title: 'Digital services', scope: 'A foreign-owned or local B2B software or IT services pilot. Choose one workflow and check whether the activity is regulated.',
+      id: 'digital-services', title: 'Test a faster way to send invoices', scope: 'Try software for one business task such as invoicing, bookings or stock checks. Local and foreign-owned providers should check whether the activity is regulated.',
       demand: {
         title: 'Local information and communication output', reading: 'The Economic Census records RM124,248 million in gross output for information and communication establishments in Kuala Lumpur.',
         scope: `${territory}, MYR gross output`, period: '2022 Economic Census reference year',
@@ -66,7 +66,7 @@ export const kualaLumpurCityHub: CityHubContent = {
       links: [{ title: 'Read the detailed Kuala Lumpur digital-services route', url: '/#/city/kuala-lumpur/launch-path' }],
     },
     {
-      id: 'retail', title: 'Retail', scope: 'An apparel or footwear shop or pop-up. Test the product range within one trading area.',
+      id: 'retail', title: 'Take preorders for clothing or shoes', scope: 'Test one range in a single shopping area before opening a shop or pop-up.',
       demand: {
         title: 'Household spending on clothing and footwear', reading: 'Kuala Lumpur households spent an average of RM141 per month on clothing and footwear, 1.7% of total household expenditure.',
         scope: `${territory}, MYR per household per month`, period: '2024 Household Expenditure Survey',
@@ -92,7 +92,7 @@ export const kualaLumpurCityHub: CityHubContent = {
       test: 'Compare three local alternatives, then test paid orders for one range in an approved short-format venue or via preorders. Track returns, fulfilment costs and margin before committing to a shop.',
     },
     {
-      id: 'food-service', title: 'Food service', scope: 'A meal service, restaurant or catering offer. Confirm the chosen format and venue before the first paid sale.',
+      id: 'food-service', title: 'Test a menu before committing to rent', scope: 'Choose a meal service, restaurant or catering offer. Confirm the format and venue before the first paid sale.',
       demand: {
         title: 'Spending on restaurants and accommodation', reading: 'Kuala Lumpur households spent an average of RM1,346 per month on restaurants and accommodation services combined, 16.5% of total household expenditure.',
         scope: `${territory}, MYR per household per month`, period: '2024 Household Expenditure Survey',

@@ -36,7 +36,7 @@ export const singaporeCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'digital-services', title: 'Digital services', scope: 'A B2B software or IT consultancy pilot. Start with one workflow and one buyer role.',
+      id: 'digital-services', title: 'Would a buyer switch to your software?', scope: 'Ask one business buyer to compare an everyday task using their current tool and your software or IT service.',
       demand: {
         title: 'SME digital adoption', reading: 'IMDA reported that 95.1% of Singapore SMEs adopted technology in at least one digital area in 2024, up from 94.5% in 2023.',
         scope: 'Singapore SMEs, share of enterprises measured by IMDA', period: '2024 compared with 2023',
@@ -65,7 +65,7 @@ export const singaporeCityHub: CityHubContent = {
       links: [{ title: 'Read Singapore’s detailed launch paths', url: '/#/city/singapore/launch-path' }],
     },
     {
-      id: 'retail', title: 'Retail', scope: 'A specialist retail shop or short pop-up. Define the merchandise and trade area before choosing a unit.',
+      id: 'retail', title: 'Try a pop-up before signing a lease', scope: 'Choose one specialist product range and shopping area. Use a short pop-up or preorders to measure paid demand.',
       demand: {
         title: 'Retail sales excluding vehicles', reading: 'Singapore retail sales excluding motor vehicles, parts and accessories increased 2.5% year over year at current prices, while mini-marts and convenience stores declined 5.6%.',
         scope: 'Singapore retail establishments, sales value excluding product taxes', period: 'September 2026 versus September 2025',
@@ -92,7 +92,7 @@ export const singaporeCityHub: CityHubContent = {
       test: 'Test one product range through an approved short-format venue or preorder. Record visits, paid orders, returns and margin before comparing two lease proposals.',
     },
     {
-      id: 'food-service', title: 'Food service', scope: 'A prepared-food service or restaurant. Choose the actual format before budgeting or comparing sellers.',
+      id: 'food-service', title: 'Track repeat orders for one menu', scope: 'Choose a prepared-food service or restaurant format before comparing sellers and costs. Focus on one meal period.',
       demand: {
         title: 'Different food formats sold differently', reading: 'Reported restaurant sales increased 2.6% from a year earlier, while food court and other eating-place sales declined 4.2%.',
         scope: 'Singapore food and beverage establishments, sales value excluding product taxes', period: 'September 2026 versus September 2025',

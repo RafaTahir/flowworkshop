@@ -21,7 +21,7 @@ const cityHubAnchors = new Set<string>([
 
 function revealSection(anchor: string, restoreSource: boolean) {
   let target = document.getElementById(anchor);
-  if (target?.classList.contains('city-market-findings')) {
+  if (target?.matches('.city-market-findings, .city-business-body')) {
     const topic = target.closest('details');
     if (!topic) return;
     topic.open = true;
@@ -46,10 +46,11 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   const target = event.target;
   if (!(target instanceof Element)) return;
-  const topic = target.closest<HTMLDetailsElement>('.city-market-topic');
-  const findings = topic?.querySelector('.city-market-findings');
+  const topic = target.closest<HTMLDetailsElement>('.city-market-topic, details[data-business]');
+  const findings = topic?.querySelector('.city-market-findings, .city-business-body');
   if (!topic || !findings) return;
   const source = target.closest<HTMLAnchorElement>('a[href]');
+  if (source?.hasAttribute('download')) return;
   const summary = target.closest('summary');
   if (!source && !summary) return;
   // The summary's default action toggles the disclosure after the click.
@@ -63,7 +64,7 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
       cityGuideSource: source ? { href: source.href, index: Array.from(findings.querySelectorAll('a')).indexOf(source) } : null,
     },
     '',
-    closing ? '#city-local-market' : hash,
+    closing ? (topic.dataset.business ? '#city-industry-priorities' : '#city-local-market') : hash,
   );
 }
 

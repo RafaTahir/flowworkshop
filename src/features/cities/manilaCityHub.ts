@@ -56,8 +56,8 @@ export const manilaCityHub: CityHubContent = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services for shops',
-      scope: 'Help an independent shop owner reconcile cash and QR sales at the end of a shift.',
+      title: 'Check cash and QR sales at closing',
+      scope: 'Use fictional transactions to help an independent shop owner compare two ways of checking sales at the end of a shift.',
       demand: {
         title: 'Digital payments in retail',
         reading: 'Digital methods accounted for 64.7% of the number of monthly retail payment transactions in 2025, up from 57.4% in 2024.',
@@ -89,8 +89,8 @@ export const manilaCityHub: CityHubContent = {
     },
     {
       id: 'retail',
-      title: 'Neighborhood retail',
-      scope: 'Test repeat purchases for a small household-goods assortment in one barangay.',
+      title: 'Find the household goods people buy again',
+      scope: 'Offer a small range in one barangay. Track which items sell again before extending the lease.',
       demand: {
         title: 'Start with a specific catchment',
         reading: 'The census records 1,902,590 residents citywide. Identify who can reach the chosen pickup point at the time you will trade, then check the items they already buy.',
@@ -121,7 +121,7 @@ export const manilaCityHub: CityHubContent = {
     },
     {
       id: 'food-service',
-      title: 'Prepared meals',
+      title: 'Take lunch preorders near workplaces',
       scope: 'Try one weekday lunch menu near a workplace cluster using an appropriately permitted kitchen.',
       demand: {
         title: 'Formal food and lodging sales near Manila',

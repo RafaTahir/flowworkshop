@@ -98,7 +98,7 @@ export const parisCityHub = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services',
+      title: 'Quote a paid software trial',
       scope: 'Software development and implementation for business or institutional buyers.',
       demand: {
         title: 'One observed Paris municipal software purchase',
@@ -144,7 +144,7 @@ export const parisCityHub = {
     },
     {
       id: 'retail',
-      title: 'Retail',
+      title: 'Compare two streets for a market stall',
       scope: 'A small physical shop, market stall or pop-up serving an arrondissement catchment.',
       demand: {
         title: 'Who actually shops in Paris Centre',
@@ -182,7 +182,7 @@ export const parisCityHub = {
     },
     {
       id: 'food-service',
-      title: 'Food service',
+      title: 'Test one dish with residents and visitors',
       scope: 'Restaurants and takeaway food sold from a suitable Paris premises.',
       demand: {
         title: 'Visitor activity near Paris food-service sites',

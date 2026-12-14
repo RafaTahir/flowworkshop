@@ -252,6 +252,8 @@
 .city-jump-dialog .city-hub-kicker { margin-bottom: 6px; }
 .city-jump-dialog .city-report-tiles > button { border-color: var(--city-line); font-size: .93rem; font-weight: 550; }
 .city-jump-dialog .city-report-tiles > button:is(:hover,:focus-visible) { background: #e7eee4; border-color: var(--city-link); }
+.city-jump-dialog .city-business-jumps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.city-jump-dialog .city-business-jumps > button { justify-content: center; text-align: center; padding-inline: 5px; font-size: clamp(.82rem, 3.75vw, .93rem); }
 .city-jump-dialog .city-report-voice { flex-direction: column; gap: 6px; }
 .city-jump-dialog .city-report-voice [role="status"] { font-size: .9rem; }
 .city-jump-ny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }

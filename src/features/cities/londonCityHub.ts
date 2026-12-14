@@ -111,7 +111,7 @@ export const londonCityHub = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services',
+      title: 'Offer software setup for a fixed fee',
       scope: 'Software implementation and related business services in London.',
       demand: {
         title: 'Growth in London information and communication output',
@@ -156,7 +156,7 @@ export const londonCityHub = {
     },
     {
       id: 'retail',
-      title: 'Retail',
+      title: 'Use pop-up sales to set a rent limit',
       scope: 'Physical retail, excluding motor vehicles and motorcycles.',
       demand: {
         title: 'Shoppers by retail area and time',
@@ -201,7 +201,7 @@ export const londonCityHub = {
     },
     {
       id: 'food-service',
-      title: 'Food service',
+      title: 'Take prepaid orders for one meal',
       scope: 'Cafés, takeaway and other food-service premises.',
       demand: {
         title: 'Café and restaurant spending context',

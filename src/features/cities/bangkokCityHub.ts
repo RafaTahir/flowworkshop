@@ -124,8 +124,8 @@ export const bangkokCityHub = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services',
-      scope: 'Software implementation and related business services based in Bangkok.',
+      title: 'Show how software handles one routine task',
+      scope: 'Offer a Bangkok business a paid trial in Thai or English. Agree on one task and what the trial covers.',
       demand: {
         title: 'Historical software and consultancy operating income',
         reading: 'Bangkok establishments in computer programming, consultancy and related activities recorded about THB 30.64 billion in operating income for 2021.',
@@ -166,8 +166,8 @@ export const bangkokCityHub = {
     },
     {
       id: 'retail',
-      title: 'Retail',
-      scope: 'Retail trade excluding motor vehicle and motorcycle sales.',
+      title: 'Compare two locations for a shop',
+      scope: 'Check prices and foot traffic in two Bangkok neighbourhoods before ordering stock. Exclude motor vehicle and motorcycle sales.',
       demand: {
         title: 'Historical retail operating income',
         reading: 'Bangkok retail establishments outside motor vehicles and motorcycles recorded about THB 705.80 billion in 2021 operating income.',
@@ -208,8 +208,8 @@ export const bangkokCityHub = {
     },
     {
       id: 'food-service',
-      title: 'Food service',
-      scope: 'Bangkok food and beverage operations with a premises-specific plan.',
+      title: 'Try one menu at a small venue',
+      scope: 'Choose a Bangkok food or drink venue and check how its floor area affects the approvals needed before serving.',
       demand: {
         title: 'Historical food and beverage operating income',
         reading: 'Bangkok food and beverage establishments recorded about THB 127.87 billion in operating income in 2021.',

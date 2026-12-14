@@ -1,4 +1,6 @@
 import { cityHubSections } from './cityHubPresentation.ts';
+import { cityHubContent } from './cityHubContent.ts';
+import { businessAnchor } from './cityReportSections.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import { marketTopics } from './evidence/index.ts';
 import { marketSignalSections } from './marketSignals/index.ts';
@@ -18,6 +20,18 @@ export const guideJumps = [
 ];
 
 const names = new Map<string, string>();
+const businessLabels = {
+  finance: ['Finance', 'investing', 'finance and investing', 'stock screening', 'shariah stock screening', 'sharia stock screening'],
+  'digital-services': ['Digital services', 'digital', 'digital tools'],
+  retail: ['Retail', 'retail trade', 'retail opportunity'],
+  'food-service': ['Food service', 'food', 'food services', 'foodservice'],
+};
+
+export function businessJumps(city: ReleasedCityId) {
+  return cityHubContent[city].priorities.map(({ id, title }) => ({
+    id: businessAnchor(id), label: businessLabels[id][0], title, aliases: businessLabels[id],
+  }));
+}
 const boroughMaps = new Map<string, string>();
 for (const row of boroughGeography) {
   const borough = row.name.toLowerCase();
@@ -70,6 +84,11 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
     if (page) return page.href.startsWith('#') ? page.href.slice(1) : page.href;
     const map = boroughMaps.get(section);
     if (map) return map;
+  }
+  if (city) {
+    const business = businessJumps(city).find(({ title, aliases }) =>
+      normalize(title) === section || aliases.some(alias => normalize(alias) === section));
+    if (business) return business.id;
   }
   return names.get(section) ?? null;
 }

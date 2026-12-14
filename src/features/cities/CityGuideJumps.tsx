@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { List, X } from 'lucide-react';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { CityGuideLinks } from './CityHubView';
-import { cityGuideTabs, guideJumps, newYorkShortcuts, researchJumps, spokenGuideSection } from './cityGuideSections';
+import { businessJumps, cityGuideTabs, guideJumps, newYorkShortcuts, researchJumps, spokenGuideSection } from './cityGuideSections';
 import type { ReleasedCityId } from '../../data/cityReleases';
 
 export default function CityGuideJumps({ city, cityName, jump }: {
@@ -107,7 +107,7 @@ export default function CityGuideJumps({ city, cityName, jump }: {
         {open && <div className="city-report-voice" data-active={listening}>
           {listening && <span>{city === 'new-york'
             ? 'Say a section or borough, like “Spending” or “Queens”.'
-            : 'Say one section, like “Spending”.'}</span>}
+            : 'Say one section, like “Spending” or “Retail”.'}</span>}
           <SpeakAnswer label="Say a section" localOnly onActivityChange={active => {
             setListening(active);
             if (active) setNotice('');
@@ -126,10 +126,11 @@ export default function CityGuideJumps({ city, cityName, jump }: {
         </div>}
         {[
           { title: 'Market research', items: researchJumps },
+          { title: 'Business opportunities', items: businessJumps(city) },
           { title: cityName + ' guide', items: guideJumps },
         ].map(({ title, items }) => <div key={title} role="group" aria-label={title}>
           <p className="city-hub-kicker">{title}</p>
-          <div className="city-report-tiles">
+          <div className={'city-report-tiles' + (items.length === 3 ? ' city-business-jumps' : '')}>
             {items.map(({ id, label }) =>
               <button key={id} type="button" onClick={() => go(id)}>{label}</button>)}
           </div>

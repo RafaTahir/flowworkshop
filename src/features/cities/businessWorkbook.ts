@@ -2,7 +2,7 @@ import { cityHubPath, isReleasedCity, type ReleasedCityId } from '../../data/cit
 import { buildSelectionWorkbook, selectionFirstDataRow, type SelectionSheet } from '../../lib/selectionWorkbook.ts';
 import { cityHubContent, type CityHubPriority } from './cityHubContent.ts';
 import { cityHubPriorityEvidence } from './cityHubPresentation.ts';
-import { cityReportOrigin } from './cityReportSections.ts';
+import { businessAnchor, cityReportOrigin } from './cityReportSections.ts';
 
 function fieldTest(priority: CityHubPriority): SelectionSheet {
   return {
@@ -38,7 +38,7 @@ export async function buildBusinessWorkbook(city: ReleasedCityId, priorityId: st
   if (!priority) throw new RangeError('Choose an opportunity available in this city.');
 
   const topics = cityHubPriorityEvidence(priority);
-  const guideUrl = cityReportOrigin + cityHubPath(city) + '#city-industry-priorities';
+  const guideUrl = cityReportOrigin + cityHubPath(city) + '#' + businessAnchor(priority.id);
   return buildSelectionWorkbook({
     title: `Flow  /  ${guide.name}  /  ${priority.title}`,
     subtitle: priority.scope,
@@ -63,7 +63,7 @@ export async function buildBusinessWorkbook(city: ReleasedCityId, priorityId: st
         widths: [18, 26, 47, 30, 29],
         editableColumns: [4],
         rows: [
-          ['City guide', 'Flow', { text: guide.name + ' business opportunities', hyperlink: guideUrl }],
+          ['City guide', 'Flow', { text: guide.name + ' · ' + priority.title, hyperlink: guideUrl }],
           ...(priority.links ?? []).map(link => ['Related', 'Flow', { text: link.title, hyperlink: new URL(link.url, cityReportOrigin).href }]),
           ...topics.flatMap(({ label, evidence }) => evidence.sources.map(source => [
             label, source.publisher, { text: source.title, hyperlink: source.url }, evidence.period,

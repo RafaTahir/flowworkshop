@@ -95,7 +95,7 @@ export const berlinCityHub = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services',
+      title: 'Track approval time for a software change',
       scope: 'Software implementation and related IT services for Berlin businesses.',
       demand: {
         title: 'Turnover of Berlin-based IT services organisations',
@@ -136,7 +136,7 @@ export const berlinCityHub = {
     },
     {
       id: 'retail',
-      title: 'Retail',
+      title: 'Test a product range before renting a shop',
       scope: 'Physical retail or short market trials, excluding motor vehicle trade.',
       demand: {
         title: 'Berlin retail sales rose in 2025',
@@ -177,7 +177,7 @@ export const berlinCityHub = {
     },
     {
       id: 'food-service',
-      title: 'Food service',
+      title: 'Track repeat orders for one meal',
       scope: 'Restaurants, cafés and takeaway formats in Berlin.',
       demand: {
         title: 'Restaurant turnover after adjusting for prices',

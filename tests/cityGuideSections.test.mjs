@@ -2,13 +2,31 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cityHubMarkup } from '../scripts/city-hub-html.ts';
 import { releasedCities } from '../src/data/cityReleases.ts';
-import { cityGuideTabs, guideJumps, researchJumps, spokenGuideSection } from '../src/features/cities/cityGuideSections.ts';
+import { businessJumps, cityGuideTabs, guideJumps, researchJumps, spokenGuideSection } from '../src/features/cities/cityGuideSections.ts';
+
+test('opportunity tiles and exact spoken requests point to the same local evidence', () => {
+  for (const { id } of releasedCities) {
+    const items = businessJumps(id);
+    assert.equal(items.length, 3);
+    for (const item of items) {
+      assert.equal(spokenGuideSection('Open ' + item.title, id), item.id);
+      assert.equal(spokenGuideSection(item.label, id), item.id);
+    }
+    assert.equal(spokenGuideSection('Show me retail', id), 'business-retail');
+    assert.equal(spokenGuideSection('Food service', id), 'business-food-service');
+    assert.equal(spokenGuideSection('Shariah stock screening', id), id === 'new-york' ? 'business-finance' : null);
+    assert.equal(spokenGuideSection('Digital services', id), id === 'new-york' ? null : 'business-digital-services');
+    assert.equal(spokenGuideSection('retail and food service', id), null);
+    assert.equal(spokenGuideSection('Do not open retail', id), null);
+  }
+});
 
 test('every guide offers the same destinations, with a static text link for each main section', () => {
   const destinations = [...researchJumps, ...guideJumps];
   assert.equal(new Set(destinations.map(item => item.id)).size, 14);
   for (const { id } of releasedCities) {
     const html = cityHubMarkup(id);
+    for (const business of businessJumps(id)) assert.equal(html.split('id="' + business.id + '"').length, 2, id + ' ' + business.id);
     for (const topic of destinations) assert.equal(html.split('id="' + topic.id + '"').length, 2, id + ' ' + topic.id);
     for (const tab of cityGuideTabs) assert.ok(html.includes('href="#' + tab.id + '"'), id + ' ' + tab.nav);
     assert.ok(!html.includes('Say a section'));

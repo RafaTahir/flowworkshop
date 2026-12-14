@@ -55,7 +55,7 @@ export const mexicoCityHub: CityHubContent = {
   },
   priorities: [
     {
-      id: 'digital-services', title: 'Digital business tools', scope: 'An invoicing or workflow product for small organisations in one buyer group.',
+      id: 'digital-services', title: 'Test an invoice checker with sample data', scope: 'An invoicing or workflow product for small organisations in one buyer group.',
       demand: {
         title: 'Test a workflow buyers already use', reading: 'The tax authority uses version 4.0 of the digital fiscal receipt, including specified information about the recipient. Ask small businesses how they gather, validate and correct this information.',
         scope: 'Mexican electronic invoicing · an input topic for a local test', period: 'CFDI 4.0, only valid version from April 2023',
@@ -83,7 +83,7 @@ export const mexicoCityHub: CityHubContent = {
       test: 'Show a sample workflow using fictional data. Run a small paid pilot with one buyer group and record invoice corrections, time saved and repeat use.',
     },
     {
-      id: 'retail', title: 'Retail trade', scope: 'A focused storefront or an approved pop-up in one Mexico City demarcation.',
+      id: 'retail', title: 'Compare three shops before a pop-up', scope: 'A focused storefront or an approved pop-up in one Mexico City demarcation.',
       demand: {
         title: 'Compare candidate trading areas', reading: 'Iztapalapa represented 19.3% of the city’s economic units in the census summary. Test at a single street or local market before treating that count as a sales opportunity.',
         scope: 'Mexico City economic units by demarcation', period: '2023 reference, 2024 Economic Censuses',
@@ -103,7 +103,7 @@ export const mexicoCityHub: CityHubContent = {
       test: 'Compare three nearby stores and trial a narrow assortment at an approved venue. Record actual paid baskets, refunds, staffing and contribution.',
     },
     {
-      id: 'food-service', title: 'Food service', scope: 'A short lunch-service test in a weekday work or study catchment.',
+      id: 'food-service', title: 'Test a weekday lunch menu', scope: 'A short lunch trial near workplaces or places of study.',
       demand: {
         title: 'Pick a workday catchment', reading: 'Cuauhtémoc and Miguel Hidalgo together represented 39.5% of the people working in the covered census units. Use the location data to choose a few blocks and estimate how many people buy lunch there.',
         scope: 'Mexico City census employment by demarcation', period: '2023 reference, 2024 Economic Censuses',

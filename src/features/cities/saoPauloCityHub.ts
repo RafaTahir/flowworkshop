@@ -114,7 +114,7 @@ export const saoPauloCityHub = {
   priorities: [
     {
       id: 'digital-services',
-      title: 'Digital services',
+      title: 'Offer one software change to three buyers',
       scope: 'Software implementation, IT consulting and related business services.',
       demand: {
         title: 'Technology employment as a buyer-discovery signal',
@@ -155,7 +155,7 @@ export const saoPauloCityHub = {
     },
     {
       id: 'retail',
-      title: 'Retail',
+      title: 'Compare one basket across two neighbourhoods',
       scope: 'Consumer retail and small physical shop or pop-up formats.',
       demand: {
         title: 'Sales revenue in the São Paulo retail survey',
@@ -201,7 +201,7 @@ export const saoPauloCityHub = {
     },
     {
       id: 'food-service',
-      title: 'Food service',
+      title: 'Compare meal orders on workdays and event days',
       scope: 'Restaurants, takeaways and other prepared-food services.',
       demand: {
         title: 'Visitor activity for food-service catchment research',

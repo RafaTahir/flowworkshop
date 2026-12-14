@@ -101,6 +101,19 @@ async function checkGuide(touch) {
       await landed('city-market-' + key, '[data-topic="' + key + '"][open] > summary');
     }
     await open();
+    if (touch) await speak('Show me Shariah stock screening');
+    else await activate(button('Finance'));
+    const finance = '[data-business="finance"][open] > summary';
+    await landed('business-finance', finance);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await trigger.waitFor();
+    await landed('business-finance', finance);
+    await activate(page.locator(finance));
+    await page.waitForURL(guide.href + '#city-industry-priorities');
+    await open();
+    await activate(button('Retail'));
+    await landed('business-retail', '[data-business="retail"][open] > summary');
+    await open();
     await activate(button('Sources'));
     await landed('city-research-sources');
     if (!touch) {
