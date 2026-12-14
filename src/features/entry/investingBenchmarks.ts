@@ -1,5 +1,6 @@
 import type { MetricSeries } from '../cities/marketSignals/types.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { preferenceReading } from '../nyc/halalInvestingInterest.ts';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 
 export const marketEvidenceFile = {
@@ -14,6 +15,15 @@ export function marketBriefFile(borough?: AtlasBoroughId) {
     title: 'Download market brief (PDF)',
     url: '/nyc/investing/market-brief' + scope + '.pdf',
     download: 'flow-nyc-investing-market-brief' + scope + '.pdf',
+  };
+}
+
+export function preferencesFile(borough?: AtlasBoroughId) {
+  const suffix = borough ? '-' + borough : '';
+  return {
+    title: 'Download preference charts (PDF)',
+    url: '/nyc/investing/preferences' + suffix + '.pdf',
+    download: 'flow-nyc-investing-preferences' + suffix + '.pdf',
   };
 }
 
@@ -105,6 +115,7 @@ export const subscriptionRevenue = investingBenchmarks[3];
 
 export function benchmarkText() {
   return [
+    ...preferenceReading(), '',
     ownershipBenchmark.title, ownershipBenchmark.scope, ownershipBenchmark.period,
     ...ownershipBenchmark.points.map(p => p.label + ' · ' + p.value + '%'),
     ownershipBenchmark.note,

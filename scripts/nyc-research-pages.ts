@@ -9,8 +9,8 @@ import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.t
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
-import { marketBriefFile, marketEvidenceFile } from '../src/features/entry/investingBenchmarks.ts';
-import { forumBenchmarks, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { forumBenchmarks, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
+import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
@@ -734,6 +734,19 @@ function cashSettingsMarkup() {
   </details>`;
 }
 
+function preferenceMarkup() {
+  const table = (caption: string, points: readonly { label: string; value: number }[], total?: number) =>
+    `<table><caption>${escapeHtml(caption)}</caption><tbody>${points.map(point =>
+      `<tr><th scope="row">${escapeHtml(point.label)}</th><td>${point.value}${total ? ' of ' + total : '%'}</td></tr>`).join('')}</tbody></table>`;
+  return `<details class="flow-preferences"><summary>${escapeHtml(preferenceStudy.title)}</summary>
+    ${table(preferenceStudy.topics + ' · ' + halalInvestingInterest.period, topicShares)}
+    ${paragraphs([preferenceStudy.rounding, preferenceStudy.scope])}
+    ${productPreferences.map(group => table(group.title, group.points, group.total)).join('')}
+    ${paragraphs([preferenceStudy.method, preferenceStudy.caution, preferenceStudy.test])}
+    ${linkMarkup(preferencesFile())}
+    ${paragraphs([preferenceStudy.credit])}${linkList(preferenceSources)}</details>`;
+}
+
 function demandEvidenceMarkup() {
   const forum = forumBenchmarks[0];
   const forumRows = forumBenchmarks.map(series =>
@@ -746,7 +759,7 @@ function demandEvidenceMarkup() {
     <tbody>${subscriptionRevenue.points.map(point =>
       `<tr><th scope="row">${point.label}</th><td>$${point.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
     ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}`;
-  return comparisons + investingEvidence.map(group => {
+  return preferenceMarkup() + comparisons + investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
       ${paragraphs([finding.period, finding.finding, finding.question])}
       ${linkList(finding.sources)}</li>`).join('\n');
@@ -887,6 +900,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
+      .flow-preferences summary { min-height: 44px; font-weight: 650; cursor: pointer; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
       .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }
@@ -1005,6 +1019,13 @@ export function nycResearchHtml(): Plugin {
         const { paidPilotWorkbook } = await import('../src/features/pilot/pilotWorkbooks.ts');
         const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
         return buildSelectionWorkbook(paidPilotWorkbook({ A: {}, B: {} }, borough));
+      },
+    });
+    investingFiles.set(preferencesFile(borough).url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { investingPreferencesPdf } = await import('../src/features/entry/investingPreferencesPdf.ts');
+        return investingPreferencesPdf(borough);
       },
     });
     investingFiles.set(marketBriefFile(borough).url, {

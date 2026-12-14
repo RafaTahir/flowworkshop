@@ -16,3 +16,69 @@ export const halalInvestingInterest = {
   },
   license: { title: 'Dataset license · CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
 };
+
+// HalalWallet, snapshot 2026-04-26_v1.2. The NY row reports rounded shares,
+// while the two investingWizardAnswers steps report counts for the whole site.
+export const topicShares = [
+  { label: 'Vehicle financing', value: 31 },
+  { label: 'Halal investing', value: 23 },
+  { label: 'Home financing', value: 18 },
+  { label: 'Bank accounts', value: 13 },
+  { label: 'Financial health', value: 8 },
+  { label: 'Business financing', value: 5 },
+  { label: 'Estate planning', value: 3 },
+  { label: 'Retirement', value: 0 },
+] as const;
+
+export const productPreferences = [
+  {
+    title: 'How much control did visitors want?',
+    total: 46,
+    points: [
+      { label: 'Hands-off', value: 21 },
+      { label: 'Some control', value: 17 },
+      { label: 'Full control', value: 8 },
+    ],
+  },
+  {
+    title: 'Which screening approach did they choose?',
+    total: 45,
+    points: [
+      { label: 'Strict AAOIFI', value: 24 },
+      { label: 'Moderate', value: 10 },
+      { label: 'Basic sector avoidance', value: 6 },
+      { label: 'Need guidance', value: 5 },
+    ],
+  },
+] as const;
+
+export const preferenceSources = [
+  halalInvestingInterest.dataset,
+  { title: 'Published tables · NY topics and investing questions 4 and 5 (JSON)', url: halalInvestingInterest.table.url },
+  halalInvestingInterest.license,
+] as const;
+
+export const preferenceStudy = {
+  title: 'Halal investing preferences',
+  summary: '23% chose investing in a sample of 39 New York State responses. See the other topics and two sitewide questions.',
+  topics: 'New York State · 39 responses',
+  rounding: 'HalalWallet rounded each share separately. The eight shares total 101%.',
+  scope: 'Sitewide · No New York breakdown for these two questions',
+  caution: 'Visitors chose to use a commercial comparison site. Answers to the two questions cannot be paired. These figures do not measure NYC demand or willingness to pay.',
+  method: 'AAOIFI is the Accounting and Auditing Organization for Islamic Financial Institutions. The options are HalalWallet’s own labels.',
+  test: 'Show volunteers a plain-language stock result and a version with the screening rule and calculation. Ask which they would use first and why.',
+  credit: 'Flow adapted labels and charts from HalalWallet’s 2026 report under CC BY 4.0.',
+} as const;
+
+export function preferenceReading() {
+  return [
+    preferenceStudy.title, halalInvestingInterest.period, preferenceStudy.topics,
+    ...topicShares.map(row => row.label + ' · ' + row.value + '%'),
+    preferenceStudy.rounding, '', preferenceStudy.scope,
+    ...productPreferences.flatMap(group => [
+      group.title, ...group.points.map(p => p.label + ' · ' + p.value + ' of ' + group.total),
+    ]),
+    preferenceStudy.method, preferenceStudy.caution, 'Test in New York City', preferenceStudy.test,
+    preferenceStudy.credit, ...preferenceSources.map(source => source.title + ' · ' + source.url),
+  ];
+}

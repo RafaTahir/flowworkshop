@@ -176,6 +176,34 @@ async function download(page, name, filename, role = 'button') {
   return readFile(await file.path());
 }
 
+async function checkPreferences(page, selector, workbook) {
+  const study = page.locator(selector);
+  const toggle = study.locator('summary');
+  await toggle.tap();
+  assert.equal(await study.getByRole('table').count(), 3);
+  assert.equal(await study.getByRole('row').count(), 15);
+  if (selector === '.fi-preferences') {
+    const consistent = await study.getByRole('table').evaluateAll(tables => tables.every(table => {
+      const tracks = Array.from(table.querySelectorAll('.fi-revenue > span'), bar => bar.getBoundingClientRect().width);
+      return tracks.length && Math.min(...tracks) > 0 && Math.max(...tracks) - Math.min(...tracks) < 1;
+    }));
+    assert.ok(consistent, 'Each set of answers uses one consistent bar scale');
+  }
+  for (const value of ['23%', '21 of 46', '24 of 45']) {
+    assert.ok(await study.getByText(value, { exact: true }).isVisible());
+  }
+  await expectWidth(page, 320);
+  const pdf = await downloadPdf(page, 'Download preference charts', 'flow-nyc-investing-preferences.pdf', 'link');
+  for (const value of ['New York State', '39 responses', 'Answers out of 46', 'Answers out of 45', 'Strict AAOIFI', 'CC BY 4.0']) {
+    assert.ok(pdf.includes(value), value);
+  }
+  assert.equal(workbook.getWorksheet('NY topics').getCell('B7').value, 0.23);
+  const sheet = workbook.getWorksheet('Product preferences');
+  assert.equal(sheet.getCell('E6').result, 21 / 46);
+  assert.equal(sheet.getCell('E9').result, 24 / 45);
+  await toggle.tap();
+}
+
 async function downloadPdf(page, name, filename, role) {
   const bytes = await download(page, name + ' (PDF)', filename, role);
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
@@ -447,6 +475,7 @@ try {
     assert.ok(workbook.getWorksheet('Delegates') && workbook.getWorksheet('Subscriptions'));
     assert.equal(workbook.getWorksheet('Household investing').getCell('B6').value, 0.38);
     assert.equal(workbook.getWorksheet('Paying customers').getCell('B7').value, 12000);
+    await checkPreferences(page, '.fi-preferences', workbook);
     assert.equal(await page.locator('.fi-ownership').getByText('38%').count(), 1);
     assert.equal(await page.locator('.fi-benchmarks').getByText('Over 12,000', { exact: true }).count(), 1);
     const brief = await downloadPdf(page, 'Download market brief', 'flow-nyc-investing-market-brief.pdf', 'link');
@@ -550,6 +579,7 @@ try {
     const nativeBook = new ExcelJS.Workbook();
     await nativeBook.xlsx.load(marketWorkbook);
     assert.equal(nativeBook.getWorksheet('Household investing').getCell('B6').value, 0.38);
+    await checkPreferences(page, '.flow-preferences', nativeBook);
     const nativeResearch = await downloadPdf(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.pdf', 'link');
     checkFundExport(nativeResearch, 10000);
     assert.ok(nativeResearch.includes(pennyName + ' · ' + pennyCost));
