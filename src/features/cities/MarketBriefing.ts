@@ -12,21 +12,14 @@ const metricLabels = {
   screening: { label: 'Shariah-compliant investing', icon: Store },
 };
 
-function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof typeof metricLabels }) {
-  const id = 'market-' + kind;
-  const { label, icon } = metricLabels[kind];
+export function MarketChart({ series, headingId }: { series: MetricSeries; headingId: string }) {
   const min = Math.min(0, ...series.points.map(p => p.value));
   const max = Math.max(series.scaleMax ?? 0, ...series.points.map(p => p.value));
   const span = max - min || 1;
   const zero = -min * 100 / span;
   const digits = Math.max(4, ...series.points.map(point => marketNumber.format(point.value).length));
 
-  return el('article', { className: 'mb-metric mb-' + kind, 'aria-labelledby': id },
-    el('div', { className: 'mb-kicker' },
-      el(icon, { size: 17, strokeWidth: 1.6, 'aria-hidden': true }), label),
-    el('h3', { id, tabIndex: -1 }, series.title),
-    el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
-    el('table', { className: 'mb-chart', 'aria-labelledby': id, style: { '--mb-number-width': digits + 'ch' } as CSSProperties },
+  return el('table', { className: 'mb-chart', 'aria-labelledby': headingId, style: { '--mb-number-width': digits + 'ch' } as CSSProperties },
       el('thead', null, el('tr', null, el('th', { scope: 'col' }, 'Observation'), el('th', { scope: 'col' }, series.unit))),
       el('tbody', null, series.points.map(({ label, value }) => {
         const edge = (value - min) * 100 / span;
@@ -36,7 +29,18 @@ function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof type
               el('i', { className: 'mb-ink', style: { left: Math.min(zero, edge) + '%', width: Math.abs(edge - zero) + '%' } }),
               el('i', { className: 'mb-zero', style: { left: zero + '%' } })),
             el('span', { className: 'mb-value' }, marketNumber.format(value)))));
-      }))),
+      })));
+}
+
+function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof typeof metricLabels }) {
+  const id = 'market-' + kind;
+  const { label, icon } = metricLabels[kind];
+  return el('article', { className: 'mb-metric mb-' + kind, 'aria-labelledby': id },
+    el('div', { className: 'mb-kicker' },
+      el(icon, { size: 17, strokeWidth: 1.6, 'aria-hidden': true }), label),
+    el('h3', { id, tabIndex: -1 }, series.title),
+    el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
+    el(MarketChart, { series, headingId: id }),
     el('p', { className: 'mb-note' }, series.note),
     el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
       series.sources.map(source => el('li', { key: source.url },
@@ -66,7 +70,8 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
       el('div', null, el('h2', { id: 'city-local-market', tabIndex: -1 }, 'The local market'),
         el('p', { className: 'mb-focus' }, 'Featured market · ', data.focus)),
       el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.map(item =>
-        el('a', { key: item.id, href: '#' + item.id }, item.label)))),
+        el('a', { key: item.id, href: '#' + item.id }, item.label)),
+        el('a', { className: 'mb-compare', href: '/pricing?city=' + city }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
       el(MarketMetric, { series: data.demand, kind: 'demand' }), el(MarketMetric, { series: data.spending, kind: 'spending' })),
     el('div', { className: 'mb-decision' },

@@ -2,7 +2,45 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { annualBalances, annualCostRows, annualCostsCheckedOn } from '../src/features/entry/investingAnnualCosts.ts';
 import { annualBalances as routeBalances } from '../src/features/entry/investingFilters.ts';
-import { investingProducts } from '../src/features/entry/investingResearchData.ts';
+import { annualComparisonFor, investingFilters, investingProducts } from '../src/features/entry/investingResearchData.ts';
+import { investingCostWorkbook } from '../src/features/entry/investingCostWorkbook.ts';
+import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
+import ExcelJS from 'exceljs';
+
+test('annual fee exports keep the selection, assumptions and linked sources for each balance', () => {
+  for (const balance of annualBalances) {
+    for (const filter of Object.keys(investingFilters)) {
+      const costs = annualComparisonFor(filter, balance);
+      const [fees, assumptions, sources] = investingCostWorkbook(filter, balance).sheets;
+      assert.deepEqual(fees.rows.map(row => row.slice(0, 3)), costs.map(cost => [
+        cost.name, cost.proposed ? 'Proposed' : 'Published', cost.amount,
+      ]));
+      assert.deepEqual(assumptions.rows.map(row => row[3]), costs.map(cost => cost.basis));
+      assert.deepEqual(sources.rows.map(row => row[1].hyperlink),
+        costs.flatMap(cost => [cost.source, ...(cost.references ?? [])].map(source => source.url)));
+    }
+  }
+});
+
+test('annual fee Excel cells distinguish alternatives, ranges, zero fees and unavailable accounts', async () => {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await buildSelectionWorkbook(investingCostWorkbook('all', 100)));
+  const fees = book.getWorksheet('Annual costs');
+  const prices = new Map();
+  fees.eachRow((row, number) => {
+    if (number >= 6) prices.set(row.getCell('A').value, [row.getCell('D').value, row.getCell('F').value]);
+  });
+  assert.deepEqual(prices.get('Robinhood self-directed cash account'), [0, null]);
+  assert.deepEqual(prices.get('Musaffa Managed'), [null, null]);
+  assert.deepEqual(prices.get('Zoya Pro'), [59.99, 119.99]);
+  assert.deepEqual(prices.get('Musaffa Premium'), [200, 240]);
+  assert.deepEqual(prices.get('Wahed Invest'), [60, 60.49]);
+  assert.equal(fees.getCell('E6').result, 0.6);
+  assert.match(fees.getCell('E6').formula, /D6\/100/);
+  assert.match(fees.getCell('G7').formula, /F7\/100/);
+  assert.equal(fees.conditionalFormattings[0].rules[0].type, 'dataBar');
+  assert.equal(book.getWorksheet('Sources').getCell('B6').hyperlink, 'https://flowworkshop.vercel.app/nyc/investing/pilot');
+});
 
 test('annual costs share the route presets and cover each product plus a marked proposed price', () => {
   assert.equal(annualBalances, routeBalances);

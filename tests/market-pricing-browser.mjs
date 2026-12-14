@@ -3,6 +3,8 @@ import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import ExcelJS from 'exceljs';
+import {marketSignals} from '../src/features/cities/marketSignals/index.ts';
 
 const {chromium} = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173';
@@ -25,8 +27,36 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('compare'),'tokyo');
     await page.getByRole('button',{name:'Competitors',exact:true}).click();
     assert.ok(await page.getByRole('heading',{name:/Naivas Westlands/i}).isVisible());
+    await page.getByRole('button', { name: 'Spending', exact: true }).click();
+    assert.equal(new URL(page.url()).searchParams.get('topic'), 'spending');
     await page.reload();
     await page.getByRole('button',{name:'Change Tokyo'}).waitFor();
+    await page.getByRole('button', { name: 'Spending', pressed: true }).waitFor();
+    for (const id of ['nairobi', 'tokyo']) {
+      const measure = marketSignals[id].spending;
+      const chart = page.getByRole('table', { name: measure.title, exact: true });
+      assert.equal(await chart.locator('tbody tr').count(), measure.points.length);
+    }
+    const [excel] = await Promise.all([
+      page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel' }).click(),
+    ]);
+    assert.equal(excel.suggestedFilename(), 'flow-nairobi-tokyo-spending.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(await readFile(await excel.path()));
+    assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Comparison', 'Nairobi', 'Tokyo', 'Sources']);
+    assert.equal(workbook.getWorksheet('Tokyo').getCell('B6').value, marketSignals.tokyo.spending.points[0].value);
+    await page.getByRole('button', { name: 'Demographics', exact: true }).click();
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click(),
+    ]);
+    assert.equal(pdf.suggestedFilename(), 'flow-nairobi-tokyo-demographics.pdf');
+    assert.equal((await readFile(await pdf.path())).subarray(0, 5).toString(), '%PDF-');
+    assert.equal(await page.getByRole('table', { name: 'Urban population' }).count(), 2);
+    await page.getByRole('button', { name: 'Change Nairobi' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'London', exact: true }).click();
+    await page.getByRole('button', { name: 'Demographics', pressed: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('topic'), 'demographics');
+    assert.equal(await page.getByText(/PDF sent to downloads/).count(), 0);
     const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download free sample',exact:true}).click()]);
     assert.equal(download.suggestedFilename(),'flow-workbook-sample.xlsx');
     assert.equal((await readFile(await download.path())).subarray(0,2).toString(),'PK');
@@ -55,6 +85,12 @@ try {
   await page.getByRole('link',{name:'Download your workbook'}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('city'),'tokyo');
   assert.equal(await page.getByRole('button',{name:'Change Tokyo'}).count(),1);
+  await page.goto(origin+'/pricing?city=tokyo&compare=london&topic=competitors&session_id=cs_test_example');
+  await page.getByRole('link',{name:'Download your workbook'}).waitFor();
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  const publicUrl = new URL(await page.locator('.comparison-actions a').getAttribute('href'));
+  assert.equal(publicUrl.search, '?city=tokyo&compare=london&topic=competitors');
   await page.goto(origin+'/#/plans');
   await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/pricing');
   console.log('Pricing passed on 320px and desktop, including pair selection, sample download, unavailable checkout, test payment failure and recovery.');

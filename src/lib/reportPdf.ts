@@ -151,7 +151,7 @@ export function createReportPdf({ title, subtitle, description }: {
     writeLines(wrapped(text, paper.bodyWidth), 6.3, set, 1.5);
   }
 
-  function links(sources: readonly SourceLink[], label: string | false = 'Sources') {
+  function links(sources: readonly SourceLink[], label: string | false = 'Sources', format: 'full' | 'title' = 'full') {
     const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
     if (!urls.length) return;
     if (label) heading(label);
@@ -159,11 +159,12 @@ export function createReportPdf({ title, subtitle, description }: {
       font(9.3, ink.darkTeal, true);
       const lines = wrapped(sourceTitle, paper.bodyWidth);
       font(8.0, ink.slate);
-      const urlLines = wrapped(url, paper.bodyWidth);
+      const urlLines = format === 'full' ? wrapped(url, paper.bodyWidth) : [];
       requireSpace((lines.length + urlLines.length) * 4.35 + 2);
       font(9.3, ink.darkTeal, true);
       for (const line of lines) {
         doc.textWithLink(line, paper.left, y, { url });
+        if (format === 'title') rule(paper.left, y + 0.7, paper.left + doc.getTextWidth(line), y + 0.7, ink.teal, 0.16);
         y += 4.35;
       }
       font(8.0, ink.slate);
@@ -173,6 +174,7 @@ export function createReportPdf({ title, subtitle, description }: {
       }
       y += 2;
     }
+    if (format === 'title') y += 4;
   }
 
   function table(

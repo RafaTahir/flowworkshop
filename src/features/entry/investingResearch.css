@@ -101,7 +101,8 @@
 .fi-cost-method summary { padding: .35rem .25rem; scroll-margin-block-start: 5rem; }
 .fi-cost-body { padding: .5rem .25rem .75rem; }
 .fi-cost-body .fi-filter { margin: 0 0 .5rem; }
-.fi-cost-body h3 { font-weight: 700; margin: 1rem 0 .25rem; font-size: 1.2rem; }
+.fi-cost-heading { margin: 1rem 0 .25rem; }
+.fi-cost-body h3 { font-weight: 700; margin: 0; font-size: 1.2rem; }
 .fi-annual-rows { list-style: none; margin: .75rem 0; padding: 0; }
 .fi-annual-rows > li { border-top: 1px solid var(--fi-border); padding: .8rem 0 .35rem; overflow-wrap: anywhere; }
 .fi-annual-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .1rem 1rem; }

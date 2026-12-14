@@ -10,6 +10,8 @@ export type AnnualCostRow = {
   name: string;
   kind: Exclude<InvestingFilter, 'all'>;
   amount: string;
+  feeUsd: number | null;
+  secondFeeUsd?: number;
   basis: string;
   source: FeeSource;
   references?: readonly FeeSource[];
@@ -67,8 +69,24 @@ function dollars(amount: number) {
   return currency.format(amount).replace(/\.00$/, '');
 }
 
+function annualFee(feeUsd: number) {
+  return { amount: dollars(feeUsd), feeUsd: Math.round(feeUsd * 100) / 100 };
+}
+
+function feePair(feeUsd: number, secondFeeUsd: number, separator: '–' | ' or ', suffix = '') {
+  return {
+    amount: dollars(feeUsd) + separator + dollars(secondFeeUsd) + suffix,
+    feeUsd: Math.round(feeUsd * 100) / 100,
+    secondFeeUsd: Math.round(secondFeeUsd * 100) / 100,
+  };
+}
+
+function manzilTradingFee(fullyInvestedBalance: AnnualBalance) {
+  return annualFee(manzilTrading.annualFixedFee + fullyInvestedBalance * manzilInvestedAssetRate);
+}
+
 export function manzilTradingAnnualAmount(fullyInvestedBalance: AnnualBalance) {
-  return dollars(manzilTrading.annualFixedFee + fullyInvestedBalance * manzilInvestedAssetRate);
+  return manzilTradingFee(fullyInvestedBalance).amount;
 }
 
 export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
@@ -81,7 +99,7 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
   return [
     {
       name: 'Proposed $5 screening plan', kind: 'screening', proposed: true,
-      amount: dollars(5 * 12),
+      ...annualFee(5 * 12),
       basis: 'Twelve $5 payments for screening explanations and alerts would equal '
         + (60 / balance).toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 2 })
         + ' of this example balance. The pilot asks volunteers to choose an option and collects no payments.',
@@ -89,21 +107,21 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     },
     {
       name: 'Zoya Pro', kind: 'screening',
-      amount: '$59.99–$119.99 yearly',
+      ...feePair(59.99, 119.99, '–', ' yearly'),
       basis: `U.S. App Store one-year Pro listings. Twelve monthly payments at $9.99 or $14.99 total ${dollars(9.99 * 12)} or ${dollars(14.99 * 12)}, respectively. Zoya’s help center lists $14.99/month or $119.99/year for the U.S. Check your offer at checkout. Tax may apply.`,
       source: { title: 'Zoya U.S. App Store purchases', url: 'https://apps.apple.com/us/app/zoya-halal-investing-app/id1447547610' },
       references: [zoyaStandardPriceSource],
     },
     {
       name: 'Musaffa Premium', kind: 'screening',
-      amount: `${dollars(musaffaPremium.prepaidAnnual)} or ${dollars(musaffaPremium.monthly * 12)}`,
+      ...feePair(musaffaPremium.prepaidAnnual, musaffaPremium.monthly * 12, ' or '),
       basis: `U.S. brochure price for the research subscription. One ${dollars(musaffaPremium.prepaidAnnual)} prepaid year or twelve ${dollars(musaffaPremium.monthly)} monthly payments. Advisory accounts use separate fee schedules. ${musaffaPremium.storePrices}`,
       source: musaffaPremium.feeSource,
       references: [musaffaPremium.featureSource, musaffaPremium.storeSource],
     },
     {
       name: 'Musaffa Self-Directed', kind: 'selfDirected',
-      amount: dollars(selfDirectedAssetFee ? balance * 0.0025 : 5 * 12),
+      ...annualFee(selfDirectedAssetFee ? balance * 0.0025 : 5 * 12),
       basis: (selfDirectedAssetFee ? 'Direct advisory fee of 0.25% a year on $24,000–$99,999 advised.' : 'Direct advisory fee of $5 a month below $24,000 advised.')
         + (balance === 100 ? ' The standard opening minimum is $100. Of that, $15 is initially held as cash for fees. That cash remains yours.' : '')
         + ' Apple separately lists Invest Monthly at $15, or $180 for twelve payments. Confirm which charges apply to your account.',
@@ -117,7 +135,7 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     {
       name: manzilTrading.name,
       kind: 'selfDirected',
-      amount: manzilTradingAnnualAmount(balance),
+      ...manzilTradingFee(balance),
       basis: `Standard Core plan with the full example balance invested. ${dollars(manzilTrading.annualFixedFee)} a year plus ${manzilTrading.assetFeeLabel} of invested assets. The percentage fee excludes uninvested cash. Account terms and separate broker or fund fees can vary.`
         + (balance === manzilTrading.minimumAssets ? ' This balance meets the $100 Core minimum.' : ''),
       source: manzilTrading.feeSource,
@@ -125,7 +143,7 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     },
     {
       name: 'Robinhood self-directed cash account', kind: 'selfDirected',
-      amount: '$0',
+      ...annualFee(0),
       basis: 'Account opening and maintenance. Robinhood charges $0 commissions for U.S.-listed stocks and ETFs in the app or website. Regulatory sale and outgoing transfer fees are separate.'
         + (balance === robinhoodOutboundTransfer.fee ? ' A full or partial outgoing brokerage transfer through ACATS costs ' + dollars(robinhoodOutboundTransfer.fee) + ', the entire example balance.' : ''),
       source: { title: 'Robinhood U.S. account and trading fees', url: 'https://robinhood.com/us/en/support/articles/trading-fees-on-robinhood/' },
@@ -133,7 +151,7 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     },
     {
       name: 'Wahed Invest', kind: 'managed',
-      amount: `$60–${dollars(60 + balance * 0.0049)}`,
+      ...feePair(60, 60 + balance * 0.0049, '–'),
       basis: 'Wrap bounds at 0%–100% fee-eligible holdings. $60 fixed plus 0.49% on the eligible portion of the combined balance. Wahed uses the greater of portfolio or net liquidation value and exempts Wahed-fund holdings from the percentage charge. Fund and some custody expenses are separate.'
         + (balance === 100 ? ' This balance meets Wahed’s $100 U.S. starting minimum.' : ''),
       source: { title: 'Wahed October 2026 wrap brochure (SEC IAPD)', url: 'https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1060902#page=6' },
@@ -142,7 +160,8 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     },
     {
       name: 'Musaffa Managed', kind: 'managed',
-      amount: balance < 500 ? 'Below $500 minimum' : dollars(managedAssetFee ? balance * 0.0075 : managedMonthlyFee * 12),
+      ...(balance < 500 ? { amount: 'Below $500 minimum', feeUsd: null }
+        : annualFee(managedAssetFee ? balance * 0.0075 : managedMonthlyFee * 12)),
       basis: balance < 500
         ? 'Musaffa lists $500 to start its managed portfolio. It may waive the minimum individually. This example uses the published terms.'
         : (managedAssetFee ? 'Annual wrap fee of 0.75% on $15,000–$99,999 managed.' : `Wrap fee of ${dollars(managedMonthlyFee)} a month at this balance.`)
@@ -152,19 +171,19 @@ export function annualCostRows(balance: AnnualBalance): AnnualCostRow[] {
     },
     {
       name: 'SPUS', kind: 'fund',
-      amount: dollars(balance * 0.0045),
+      ...annualFee(balance * 0.0045),
       basis: 'Annual fund operating expenses of 0.45%, assuming the full balance is held in SPUS. Brokerage costs and the bid–ask spread can apply separately.',
       source: { title: 'SPUS March 2026 summary prospectus (SEC EDGAR)', url: 'https://www.sec.gov/Archives/edgar/data/1742912/000199937126007133/spus-497k_033026.htm' },
     },
     {
       name: hlalFund.name, kind: 'fund',
-      amount: dollars(balance * hlalOperatingExpenseRate),
+      ...annualFee(balance * hlalOperatingExpenseRate),
       basis: `Annual fund operating expenses of ${hlalFund.expenseLabel}, assuming the full balance is held in HLAL. Brokerage charges and the bid–ask spread can apply separately.`,
       source: hlalFund.source,
     },
     {
       name: 'Robinhood Gold', kind: 'mainstream',
-      amount: `$50 or ${dollars(5 * 12)}`,
+      ...feePair(50, 5 * 12, ' or '),
       basis: 'Optional membership. One $50 annual payment or twelve $5 monthly payments after any trial. Brokerage and margin charges are separate.',
       source: { title: 'Robinhood Gold Agreement', url: 'https://cdn.robinhood.com/assets/robinhood/legal/Robinhood%20Gold%20Agreement.pdf#page=1' },
     },

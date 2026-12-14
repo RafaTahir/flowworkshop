@@ -1,0 +1,101 @@
+import type { SelectionSheet, SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import type { ResearchComparison } from './comparisonResearch.ts';
+
+export function comparisonWorkbook({ topic, cities, label, note }: ResearchComparison): SelectionWorkbook {
+  const sheets: SelectionSheet[] = [];
+
+  if (topic === 'opportunity') {
+    sheets.push({
+      name: 'Pilot ideas',
+      title: 'What to test',
+      columns: ['City', 'Featured market', 'Hypothesis', 'First test', 'Your results'],
+      widths: [21, 27, 41, 52, 30],
+      editableColumns: [4],
+      rows: cities.map(({ name, focus, pilot }) => [name, focus!, pilot!.hypothesis, pilot!.test, null]),
+    });
+  } else if (topic === 'demographics') {
+    const population = cities[0].series!;
+    sheets.push({
+      name: 'Population',
+      title: population.title,
+      description: population.period + '. ' + population.note,
+      columns: ['City', 'Coverage', 'Year', population.unit, 'Your notes'],
+      widths: [23, 37, 14, 35, 35],
+      barColumn: 3,
+      barMax: population.scaleMax,
+      editableColumns: [4],
+      numberFormats: [undefined, undefined, '0', '#,##0'],
+      rows: cities.flatMap(({ name, series }) => series!.points.map(point =>
+        [name, series!.scope, Number(point.label), point.value, null])),
+    });
+  } else if (topic !== 'regulations') {
+    sheets.push({
+      name: 'Comparison',
+      title: 'Measures and coverage',
+      columns: ['City', 'Featured market', 'Measure', 'Coverage', 'Period', 'Your notes'],
+      widths: [21, 28, 33, 34, 26, 28],
+      editableColumns: [5],
+      rows: cities.map(({ name, focus, series }) => [
+        name, focus!, series!.title + ' (' + series!.unit + ')', series!.scope, series!.period, null,
+      ]),
+    });
+
+    // Local measures can have different currencies, reporting periods and scales.
+    for (const city of cities) {
+      const series = city.series!;
+      const decimals = Math.max(...series.points.map(({ value }) => String(value).split('.')[1]?.length ?? 0));
+      sheets.push({
+        name: city.name,
+        title: city.name + ' · ' + series.title,
+        description: series.scope + ', ' + series.period + '. ' + series.note,
+        columns: ['Observation', series.unit, 'Your notes'],
+        widths: [43, 44, 46],
+        editableColumns: [2],
+        barColumn: 1,
+        barMax: series.scaleMax,
+        numberFormats: [undefined, decimals ? '#,##0.' + '0'.repeat(decimals) : '#,##0'],
+        rows: series.points.map(point => [point.label, point.value, null]),
+      });
+    }
+  }
+
+  if (topic === 'competitors') {
+    sheets.push({
+      name: 'Offers',
+      title: 'Competing offers',
+      columns: ['City', 'Business', 'Offer', 'Sales channel', 'Coverage', 'Your notes'],
+      widths: [20, 29, 42, 27, 30, 25],
+      editableColumns: [5],
+      rows: cities.flatMap(city => city.rivals!.map(rival => [
+        city.name, { text: rival.name, hyperlink: rival.source.url }, rival.offer, rival.channel, rival.scope, null,
+      ])),
+    });
+  }
+
+  if (cities.some(city => city.finding)) {
+    sheets.push({
+      name: topic === 'regulations' ? 'Regulations' : 'Local context',
+      title: topic === 'regulations' ? 'Local requirements' : 'Local context',
+      columns: ['City', 'Finding', 'Details', 'Coverage', 'Period', 'Your notes'],
+      widths: [20, 32, 52, 25, 21, 24],
+      editableColumns: [5],
+      rows: cities.flatMap(({ name, finding }) => finding
+        ? [[name, finding.title, finding.detail, finding.scope, finding.period, null]]
+        : []),
+    });
+  }
+
+  sheets.push({
+    name: 'Sources',
+    columns: ['City', 'Original source', 'Your notes'],
+    widths: [23, 82, 36],
+    editableColumns: [2],
+    rows: cities.flatMap(city => city.sources.map(source =>
+      [city.name, { text: source.title, hyperlink: source.url }, null])),
+  });
+  return {
+    title: cities.map(city => city.name).join(' and ') + ' · ' + label,
+    subtitle: topic === 'demographics' ? 'Both cities use the same population scale and the UN definition of an urban centre.' : note,
+    sheets,
+  };
+}

@@ -53,6 +53,32 @@ function CashSettings() {
   </details>;
 }
 
+function AnnualCostDownload({ filter, balance }: { filter: InvestingFilter; balance: AnnualBalance }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function download() {
+    setBusy(true);
+    setMessage('Preparing your workbook…');
+    try {
+      const { downloadInvestingCosts } = await import('./investingCostWorkbook');
+      await downloadInvestingCosts(filter, balance);
+      setMessage('Annual costs sent to downloads.');
+    } catch {
+      setMessage('Could not prepare the workbook. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="fi-export">
+    <button className="fe-button" type="button" onClick={download} disabled={busy}>
+      <Download size={16} aria-hidden="true" /> Download costs (Excel)
+    </button>
+    <p className="fi-export-status" role="status">{message}</p>
+  </div>;
+}
+
 function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; balance: AnnualBalance }) {
   const [result, setResult] = useState<{ text?: string } | null>(null);
   const output = useRef<HTMLTextAreaElement>(null);
@@ -228,7 +254,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             else setVoiceHint('Choose $100, $1,000, $10,000 or $25,000.');
           }}/>}
           {voiceHint && <p className="fi-note" role="status">{voiceHint}</p>}
-          <h3 aria-live="polite" aria-atomic="true">{annualFeeHeading(balance)}</h3>
+          <div className="fi-section-head fi-cost-heading">
+            <h3 aria-live="polite" aria-atomic="true">{annualFeeHeading(balance)}</h3>
+            <AnnualCostDownload key={filter + balance} filter={filter} balance={balance} />
+          </div>
           <p className="fi-note">{annualCostNote}</p>
           <ul className="fi-annual-rows" role="list" aria-label="Annual fee examples">
             {annualComparisonFor(filter, balance).map(row => <li key={row.name}>
