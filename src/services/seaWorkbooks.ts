@@ -2,7 +2,8 @@ import type { SelectionWorkbook, WorkbookValue } from '../lib/selectionWorkbook.
 import { MARKETS } from '../data/marketCatalog.ts';
 import { MARKET_FUNDAMENTALS, MARKET_SNAPSHOT_META } from '../data/marketSnapshot.ts';
 import { buildMarketPlanExport, type MarketPlansState } from './marketPlans.ts';
-import { CITIES, FACTORS, METHODOLOGY, evaluateCity, type PlannerState } from './entryPlanner.ts';
+import { FACTORS, METHODOLOGY, evaluateCity, type PlannerState } from './entryPlanner.ts';
+import { entryGeography, entryResearchCities, type EntryResearchScope } from './entryResearchScope.ts';
 
 export function marketPlanWorkbook(plans: MarketPlansState, selected: readonly string[]): SelectionWorkbook {
   const plan = buildMarketPlanExport(plans, selected);
@@ -43,29 +44,32 @@ export function marketShortlistWorkbook(selected: readonly string[]): SelectionW
   };
 }
 
-export function entryPlannerWorkbook(state: PlannerState, today: string): SelectionWorkbook {
-  const scope = 'Jakarta covers the province. Manila covers the City of Manila. Scores reflect your documented preparation.';
+export function entryPlannerWorkbook(state: PlannerState, today: string, scope: EntryResearchScope = 'both'): SelectionWorkbook {
+  const cities = entryResearchCities(scope);
+  const assessments = cities.map(city => ({ city, assessment: evaluateCity(state, city.id, today) }));
+  const geography = scope === 'both'
+    ? 'Jakarta covers the province. Manila covers the City of Manila.'
+    : entryGeography[scope] + '.';
   const profile = state.profile;
   return {
-    title: 'City research notebook', subtitle: 'Saved research as of ' + today, sheets: [{
+    title: scope === 'both' ? 'City research notebook' : cities[0].name + ' research notebook',
+    subtitle: 'Saved research as of ' + today, sheets: [{
       name: 'Profile', columns: ['Business profile', 'Your answer'], widths: [30, 66], editableColumns: [1], rows: [
         ['Segment', profile.segment], ['Phase', profile.phase], ['Industry', profile.industry],
         ['Business description', profile.businessDescription], ['Cash runway (months)', profile.runwayMonths],
       ],
     }, {
-      name: 'Assessment summary', description: scope + ' ' + METHODOLOGY, columns: ['City', 'Documented factors (of 5)', 'Recorded score (of 100)', 'Assessment date'],
-      widths: [24, 31, 31, 25], rows: CITIES.map(c => { const result = evaluateCity(state, c.id, today); return [c.name, result.qualifiedCount, result.score, today]; }),
+      name: 'Assessment summary', description: geography + ' Scores reflect your documented preparation. ' + METHODOLOGY,
+      columns: ['City', 'Documented factors (of 5)', 'Recorded score (of 100)', 'Assessment date'],
+      widths: [24, 31, 31, 25], rows: assessments.map(({ city, assessment }) => [city.name, assessment.qualifiedCount, assessment.score, today]),
     }, {
       name: 'Evidence', description: 'Saved user assessments. A blank rating is unknown. Review date, link and business scope before relying on a rating.',
       columns: ['City', 'Factor', 'Weight (%)', 'Your rating (1–5)', 'Your notes', 'Source', 'Observation date', 'Documentation check'],
       widths: [22, 36, 16, 22, 66, 48, 24, 60], editableColumns: [3, 4, 5, 6],
-      rows: CITIES.flatMap(c => {
-        const assessment = evaluateCity(state, c.id, today);
-        return FACTORS.map((factor, i) => {
-          const item = state.evidence[c.id][factor.id];
-          return [c.name, factor.label, factor.weight, item.rating, item.note, item.sourceUrl, item.observedOn, assessment.factors[i].reason];
-        });
-      }),
+      rows: assessments.flatMap(({ city, assessment }) => FACTORS.map((factor, i) => {
+        const item = state.evidence[city.id][factor.id];
+        return [city.name, factor.label, factor.weight, item.rating, item.note, item.sourceUrl, item.observedOn, assessment.factors[i].reason];
+      })),
     }],
   };
 }

@@ -1,0 +1,27 @@
+.notebook-files {
+  --mph-panel: var(--ws-panel); --mph-soft: var(--ws-soft); --mph-border: var(--ws-border);
+  --mph-text: var(--ws-text); --mph-muted: var(--ws-text); --mph-teal: var(--ws-accent);
+  display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 14px;
+  margin-bottom: 18px; padding: 14px; border: 1px solid var(--ws-border); border-radius: 14px; background: var(--ws-panel);
+}
+.notebook-file-scope { flex: 1 1 388px; min-width: 0; }
+.notebook-file-scope strong { font-size: 14px; font-weight: 650; }
+.notebook-city-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.notebook-city-picker > [role=group] { display: flex; gap: 4px; }
+.notebook-city-picker > [role=group] button, .notebook-city-picker .flow-voice button {
+  min-height: 44px; padding: 6px 10px; border-radius: 9px;
+  border: 1px solid var(--ws-border); font-size: 13px; color: var(--ws-text); font-weight: 550;
+  background: var(--ws-panel);
+}
+.notebook-city-picker > [role=group] button:is([aria-pressed=true], :hover), .notebook-city-picker .flow-voice button:hover {
+  color: var(--ws-accent); background: var(--ws-accent-soft); border-color: var(--ws-accent);
+}
+.notebook-city-picker .flow-voice { font-size: 13px; line-height: 1.55; }
+.notebook-city-picker .flow-voice textarea { color-scheme: light; font-size: 16px; }
+.notebook-file-scope > [role=status] { font-size: 12px; line-height: 1.5; color: var(--ws-text); }
+@media (max-width: 460px) {
+  .notebook-files { padding: 11px; }
+  .notebook-city-picker > [role=group] { width: 100%; }
+  .notebook-city-picker > [role=group] button { padding-inline: 6px; flex: 1 1 auto; }
+  .notebook-files .country-files { width: 100%; }
+}

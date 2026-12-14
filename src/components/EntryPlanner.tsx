@@ -1,10 +1,10 @@
 import { TileDate, TileNote, TileNumber, TileSelect } from '../features/voice/AnswerTiles';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Info, Layers3, LayoutDashboard, MapPin, Plus, Settings2, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Info, Layers3, LayoutDashboard, MapPin, Plus, Settings2, ShieldCheck, X } from 'lucide-react';
 import { CITIES, FACTORS, METHODOLOGY, createPlannerState, evaluateCity, getProfileContext, parsePlannerState, type CityId, type Evidence, type FactorId, type PlannerState, type Profile } from '../services/entryPlanner';
 import { CityEvidenceMap } from './visual/CityEvidenceMap';
 import { EvidenceComparison } from './visual/EvidenceComparison';
-import WorkbookDownload from './WorkbookDownload';
+import NotebookDownloads from './NotebookDownloads';
 import './EntryPlanner.css';
 
 const STORAGE_KEY = 'flow-entry-planner-v1';
@@ -104,17 +104,6 @@ export default function EntryPlanner() {
   function confirmSavedExport() {
     return !dirty || window.confirm('Export the last saved research? Your unsaved evidence changes will not be included.');
   }
-  function exportWorkspace() {
-    if (!confirmSavedExport()) return;
-    const payload = {
-      methodologyVersion: 'entry-preparation-v1', methodology: METHODOLOGY, factors: FACTORS,
-      assessmentDate: today, geography: { jakarta: 'Jakarta province, excluding Greater Jakarta', manila: 'City of Manila, excluding the rest of Metro Manila' },
-      exportedAt: new Date().toISOString(), limitation: 'User-entered research and heuristic preparation indicators. Sources have not been independently verified. No survival probability or legal advice.',
-      workspace: state, assessments: evaluations.map(({ city, result }) => ({ city: city.name, ...result })),
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'flow-entry-research.json'; anchor.click(); URL.revokeObjectURL(url);
-  }
 
   return <main className="visual-workspace">
     <aside className="workspace-rail" aria-label="Workspace navigation">
@@ -134,8 +123,9 @@ export default function EntryPlanner() {
     <div className="workspace-content">
       <div className="workspace-titlebar">
         <div><div className="workspace-breadcrumb"><span>SOUTHEAST ASIA</span><ChevronRight size={12} /> CITY RESEARCH</div><h1>{view === 'overview' ? 'Market workspace' : view === 'compare' ? 'Compare cities' : 'Evidence ledger'}</h1></div>
-        <div className="workspace-title-actions"><button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button><WorkbookDownload className="workspace-export" filename="flow-entry-research.xlsx" beforeExport={confirmSavedExport} makeReport={async () => (await import('../services/seaWorkbooks')).entryPlannerWorkbook(state, today)}/><button className="workspace-export" aria-label="Export research" onClick={exportWorkspace}><ArrowDownToLine size={15} /><span>Export research (.json)</span></button></div>
+        <div className="workspace-title-actions"><button className="workspace-status" onClick={() => openDrawer('methodology')}><span className="workspace-dot" /> Your research <Info size={13} /></button></div>
       </div>
+      <NotebookDownloads state={state} today={today} beforeExport={confirmSavedExport}/>
 
       <div className="workspace-context">
         <button className="profile-switch" aria-label="Edit business profile" onClick={() => openDrawer('profile')}><span className="profile-initial">{segments[state.profile.segment][0]}</span><span><strong>{industryName}</strong><small>{segments[state.profile.segment]} <span>·</span> {phases[state.profile.phase]}</small></span><Settings2 size={14} /></button>

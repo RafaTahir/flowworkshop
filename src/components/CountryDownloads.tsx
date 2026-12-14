@@ -5,7 +5,9 @@ import type { SelectionWorkbook } from '../lib/selectionWorkbook';
 import './CountryDownloads.css';
 
 type Props = {
-  kind: 'plan' | 'shortlist';
+  kind: 'plan' | 'shortlist' | 'notebook';
+  filename?: string;
+  beforeExport?: () => boolean;
   disabled?: boolean;
   pdf: () => Promise<Uint8Array>;
   workbook: () => Promise<SelectionWorkbook>;
@@ -13,21 +15,21 @@ type Props = {
 };
 type Format = 'pdf' | 'xlsx' | 'json';
 
-export default function CountryDownloads({ kind, disabled, pdf, workbook, json }: Props) {
+export default function CountryDownloads({ kind, disabled, pdf, workbook, json, filename, beforeExport }: Props) {
   const [busy, setBusy] = useState<Format | null>(null);
   const [message, setMessage] = useState('');
-  const title = kind === 'plan' ? 'market plan' : 'country comparison';
+  const title = { plan: 'market plan', shortlist: 'country comparison', notebook: 'notebook' }[kind];
   const choices = [
     { id: 'pdf', label: 'PDF', name: 'Download ' + title + ' PDF', icon: FileText },
     { id: 'xlsx', label: 'Excel', name: 'Download Excel workbook', icon: FileSpreadsheet },
-    { id: 'json', label: 'JSON', name: kind === 'plan' ? 'Export market plan' : 'Export shortlist', icon: Braces },
+    { id: 'json', label: 'JSON', name: { plan: 'Export market plan', shortlist: 'Export shortlist', notebook: 'Export research' }[kind], icon: Braces },
   ] as const;
 
   async function save(format: Format) {
-    if (busy || disabled) return;
+    if (busy || disabled || (beforeExport && !beforeExport())) return;
     setBusy(format);
     setMessage('');
-    const name = 'flow-market-' + kind + '.' + format;
+    const name = (filename ?? 'flow-market-' + kind) + '.' + format;
     try {
       if (format === 'pdf') {
         const bytes = await pdf();
