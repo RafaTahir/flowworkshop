@@ -52,7 +52,7 @@ const spending: Record<ReleasedCityId, Reading> = {
   jakarta: change('Q3 2026', 'Q3 2025', 'Q3 2026 vs Q3 2025 · Median room rate'),
   'ho-chi-minh-city': { kind: 'ratio', numerator: 'Food service', denominator: 'Accommodation', label: 'Food service vs accommodation' },
   sydney: change('2026', '2025', 'Year to June 2026 vs prior year'),
-  auckland: change('Jun 2026', 'Jun 2025', 'Year to June 2026 vs prior year'),
+  auckland: change('Sep 2026', 'Sep 2025', 'Year to September 2026 vs prior year'),
   lagos: { kind: 'ratio', numerator: '75th percentile', denominator: '25th percentile', label: '75th vs 25th percentile of monthly food spending' },
   nairobi: change('2022', '2021'),
   'cape-town': change('Mar 2026', 'Mar 2025', 'March 2026 vs March 2025 · Room rate'),

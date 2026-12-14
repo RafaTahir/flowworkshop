@@ -242,14 +242,14 @@ export const pacificSignals = {
     focus: 'City-centre grocery and meal pickup in Auckland',
     demand: aucklandLunch,
     spending: {
-      title: 'Auckland regional retail sales', unit: 'NZD million', period: 'Years ended June 2025 and 2026',
+      title: 'Auckland regional retail sales', unit: 'NZD million', period: 'Years ended September 2025 and 2026',
       scope: 'Auckland region, all retail industries, excluding GST',
       note: 'Flow summed four rounded quarterly sales figures for each year at current prices. Regional totals cannot isolate city-centre grocery pickup orders.',
       points: [
-        { label: 'Jun 2025', value: 10_788 + 12_356 + 11_280 + 11_105 },
-        { label: 'Jun 2026', value: 11_265 + 12_956 + 11_931 + 11_861 },
+        { label: 'Sep 2025', value: 12_356 + 11_280 + 11_105 + 11_265 },
+        { label: 'Sep 2026', value: 12_956 + 11_931 + 11_861 + 12_173 },
       ],
-      sources: [{ title: 'Stats NZ · September 2026, table 7, Auckland (Excel)', url: 'https://www.stats.govt.nz/assets/Uploads/Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/retail-trade-survey-september-2026-quarter.xlsx' }],
+      sources: [{ title: 'Stats NZ · September 2026 retail sales, table 7, Auckland row 11 (Excel)', url: 'https://www.stats.govt.nz/assets/Uploads/Retail-trade-survey/Retail-trade-survey-September-2026-quarter/Download-data/retail-trade-survey-september-2026-quarter.xlsx' }],
     },
     competition: {
       title: 'Regulated grocers’ combined Auckland share', unit: '% of grocery sales', scaleMax: 100, period: '2024 and 2025 annual grocery reports',

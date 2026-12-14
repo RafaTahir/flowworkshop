@@ -53,13 +53,18 @@ test('Paris and Singapore use operator receipts and Auckland reports two separat
   for (const [id, amounts, source, change] of [
     ['paris', [124.5, 134.1], 'mini-site.louvre.fr', '+7.7%'],
     ['singapore', [134.5, 144], 'www.mandai.com', '+7.1%'],
-    ['auckland', [45529, 48013], 'www.stats.govt.nz', '+5.5%'],
+    ['auckland', [46006, 48921], 'www.stats.govt.nz', '+6.3%'],
   ]) {
     const { spending } = marketSignals[id];
     assert.deepEqual(spending.points.map(point => point.value), amounts);
     assert.ok(spending.sources.every(item => new URL(item.url).hostname === source));
     assert.equal(spending.insight.display, change);
   }
+  const { spending } = marketSignals.auckland;
+  assert.equal(spending.period, 'Years ended September 2025 and 2026');
+  assert.deepEqual(spending.points.map(point => point.label), ['Sep 2025', 'Sep 2026']);
+  assert.equal(spending.insight.label, 'Year to September 2026 vs prior year');
+  assert.ok(spending.sources[0].url.endsWith('/retail-trade-survey-september-2026-quarter.xlsx'));
 });
 
 test('Jakarta pairs the same hotel quarters and keeps hotel credits separate from rates', () => {
