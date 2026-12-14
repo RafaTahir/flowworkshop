@@ -1,5 +1,6 @@
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import type { MarketSignals } from './types.ts';
+import { aucklandLunch } from './aucklandLunch.ts';
 
 const singaporeTourism = {
   title: 'Singapore Department of Statistics · Tourism indicators',
@@ -241,13 +242,7 @@ export const pacificSignals = {
   },
   auckland: {
     focus: 'City-centre grocery and meal pickup in Auckland',
-    demand: {
-      title: 'Airport passenger movements', unit: 'million movements', period: 'Year ended June 2026',
-      scope: 'Auckland Airport, domestic and international traffic',
-      note: 'The operator includes transits in international movements. Arrivals and departures both count, and some passengers never visit central Auckland.',
-      points: [{ label: 'Domestic', value: 8.6 }, { label: 'International', value: 10.5 }],
-      sources: [{ title: 'Auckland Airport · FY2026 passenger movements in its NZX filing', url: 'https://www.nzx.com/announcements/478150' }],
-    },
+    demand: aucklandLunch,
     spending: {
       title: 'Auckland regional retail sales', unit: 'NZD million', period: 'Years ended June 2025 and 2026',
       scope: 'Auckland region, all retail industries, excluding GST',
@@ -270,8 +265,8 @@ export const pacificSignals = {
       { name: 'New World Metro Queen Street', offer: 'City-centre groceries at 125 Queen Street.', channel: 'Queen Street store', scope: 'Central Auckland', source: { title: 'New World Metro · Queen Street', url: 'https://www.newworld.co.nz/upper-north-island/auckland/metro-queen-street' } },
     ],
     opportunity: {
-      hypothesis: 'People arriving in the city centre may buy a ready-to-eat meal near their accommodation, where Metro supermarkets already offer groceries.',
-      test: 'Offer a fixed-price pickup meal through one central hostel. Record guests shown the offer, paid pickups and ingredient cost across two arrival windows.',
+      hypothesis: 'A quick lunch pickup could appeal to people on Queen Street who want to skip the supermarket queue.',
+      test: 'Try the same meal and price near 45 and 210 Queen Street on matching weekdays from noon to 2 pm. Compare paid pickups per 100 offers and margin after food, packaging and staffing.',
     },
   },
 } satisfies Partial<Record<ReleasedCityId, MarketSignals>>;

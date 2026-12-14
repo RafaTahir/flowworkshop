@@ -1,4 +1,5 @@
 import type { CityMarketEvidence, MarketFinding } from './types.ts'
+import { aucklandLunch } from '../marketSignals/aucklandLunch.ts'
 
 const finding = (title: string, detail: string, scope: string, period: string, ...sources: MarketFinding['sources']): MarketFinding =>
   ({ title, detail, scope, period, sources })
@@ -65,10 +66,9 @@ export const otherMarketEvidence = {
         'The Economic Monitor reports NZ$26.08 billion in consumer spending in Auckland, with annual spending growth of 0.3%. Use the regional total as context, then measure the actual basket and timing at a city-centre site.',
         'Auckland region, reported consumer spending', 'Year ended 30 June 2026',
         { title: 'Auckland Council Economic Monitor 2026, consumer spending', url: 'https://www.aucklandeconomicmonitor.com/s/auckland-economic-monitor-2026-report.pdf#page=20' }),
-      finding('Auckland Airport handled 19.04 million passenger movements',
-        'The airport operator reports 19.04 million passenger movements, up 1.6% from the previous year. The 10.5 million international movements include transit passengers. Use a separate local count for people who reach a city-centre shop.',
-        'Auckland Airport, domestic and international passenger movements', 'Year ended 30 June 2026',
-        { title: 'Auckland Airport FY2026 results filed with NZX', url: 'https://www.nzx.com/announcements/478150' }),
+      finding('Two lunch locations to compare on Queen Street',
+        'Flow calculated weekday averages of 3,967 crossings at 45 Queen Street and 3,330 at 210 Queen Street from Heart of the City counts. A person can pass both counters. Count how many people see the offer and how many pay at each location.',
+        aucklandLunch.scope, aucklandLunch.period, ...aucklandLunch.sources),
     ],
     competitors: [
       finding('Woolworths Metro, Albert Street',
