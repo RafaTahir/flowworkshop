@@ -13,7 +13,10 @@ const syntheticCohorts = {
   A: { price: 5, qualified: 40, paid: 8, spend: 100, eligible: 5, renewed: 4 },
   B: { qualified: 0 },
 };
-const privatePilots = [{ ...blankPilot(), ...syntheticCohorts.A }, blankPilot()];
+const privatePilots = [
+  { ...blankPilot(), ...syntheticCohorts.A, conversionTarget: 12, costTarget: 20, renewalTarget: 75 },
+  blankPilot(),
+];
 
 function captureDownloads(t) {
   const blobs = new Map();
@@ -95,14 +98,42 @@ test('editable pilot workbooks retain actual counts, zero, missing values and li
   assert.equal(cells.C7.v, 0);
   assert.equal(cells.C8, undefined);
   const rates = comparison.Sheets['Calculated measures'];
-  assert.equal(rates.B6.v, '20%');
-  assert.equal(rates.B7.v, '$12.50');
-  assert.equal(rates.B8.v, '80%');
+  assert.equal(rates.B6.v, 0.2);
+  assert.equal(rates.B6.z, '0.0%');
+  assert.equal(rates.B7.v, 12.5);
+  assert.equal(rates.B7.z, '"$"#,##0.00');
+  assert.equal(rates.B8.v, 0.8);
   assert.equal(rates.C6.v, 'Undefined');
   assert.equal(rates.C7.v, 'Unknown');
-  assert.match(rates.B6.f, /'Cohort inputs'!B8\/'Cohort inputs'!B7/);
 
   const privateBook = await capture('private.xlsx', () => downloadPrivatePilotWorkbook('private.txt', privatePilots));
-  assert.equal(privateBook.Sheets['Calculated measures'].B6.v, '20%');
-  assert.equal(privateBook.Sheets['Calculated measures'].C6.v, 'Unknown');
+  const pilot = privateBook.Sheets['Calculated measures'];
+  assert.equal(pilot.B6.v, 0.2);
+  assert.equal(pilot.C6.v, 'Unknown');
+  assert.deepEqual([pilot.B9.v, pilot.B10.v, pilot.B11.v], [0.12, 20, 0.75]);
+  assert.equal(pilot.C9.v, 'Unknown');
+  assert.equal(privateBook.Sheets['Cohort inputs'].B7.v, 0.12);
+  assert.equal(privateBook.Sheets['Cohort inputs'].B7.z, '0.0%');
+
+  for (const [file, end, metrics] of [[comparison, 13, 3], [privateBook, 17, 6]]) {
+    const inputs = file.Sheets['Cohort inputs'];
+    const results = file.Sheets['Calculated measures'];
+    assert.equal(inputs['!autofilter'].ref, 'A5:C' + end);
+    for (const column of ['B', 'C']) {
+      const check = inputs[column + (end + 2)];
+      assert.equal(check.v, 'OK');
+      assert.ok(check.f.includes('COUNTIF(') && check.f.includes('MOD('));
+      assert.ok(check.f.includes('Check inputs') && check.f.length < 8192);
+      for (let row = 6; row < 6 + metrics; row++) {
+        const formula = results[column + row].f;
+        assert.ok(formula.includes("'Cohort inputs'!$" + column + '$' + (end + 2) + '="OK"'));
+        assert.ok(formula.includes("'Cohort inputs'!$" + column + '$6:$' + column + '$' + end + ',MATCH('));
+        assert.ok(formula.includes("'Cohort inputs'!$A$6:$A$" + end + ',0)'));
+        assert.doesNotMatch(formula, /TEXT\(|'Cohort inputs'![BC]\d/);
+      }
+    }
+    assert.match(results.B6.f, /MATCH\("First-month paying subscribers"/);
+    assert.match(results.B7.f, /MATCH\("Acquisition spend for this cohort \(USD\)"/);
+    assert.match(results.B8.f, /MATCH\("Successful second-month payments"/);
+  }
 });

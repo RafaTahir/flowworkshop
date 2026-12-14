@@ -16,6 +16,10 @@ export type SelectionSheet = {
   choices?: Record<number, readonly string[]>;
   widths?: number[];
   numberFormats?: (string | undefined)[];
+  /** Format a row of comparable measures after the leftmost label. */
+  measureFormats?: (string | undefined)[];
+  /** Zero-based rows with rates on the same fixed 0–100% scale. */
+  rateRows?: number[];
 };
 export type SelectionWorkbook = { title: string; subtitle: string; sheets: SelectionSheet[] };
 export const selectionFirstDataRow = 6;
@@ -92,14 +96,30 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         cell.fill = fill(total ? colors.mint : editable ? colors.input : index % 2 ? colors.pale : colors.paper);
         cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
         cell.border = { bottom: { style: 'hair', color: { argb: 'FFD4DCCE' } } };
-        if (data.numberFormats?.[column]) cell.numFmt = data.numberFormats[column]!;
+        const format = (column > 0 && !total ? data.measureFormats?.[index] : undefined) ?? data.numberFormats?.[column];
+        if (format) cell.numFmt = format;
         lines = Math.max(lines, ...displayed(value).split('\n').map(s => Math.max(1, Math.ceil(s.length / Math.max(8, widths[column] * .82 - 2)))));
       });
       row.height = Math.min(409, Math.max(26, lines * 15 + 9));
     });
     const last = selectionFirstDataRow + data.rows.length - 1 - (data.hasTotalRow ? 1 : 0);
     if (last >= selectionFirstDataRow) {
-      sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: widths.length } };
+      if (data.rateRows?.length) {
+        // Keep rate bars on their specific measures. Dollar costs have no percentage scale.
+        for (const [index, rateRow] of data.rateRows.entries()) {
+          const row = selectionFirstDataRow + rateRow;
+          const rule = {
+            type: 'dataBar' as const, priority: index + 1, gradient: false, minLength: 0, maxLength: 100,
+            color: { argb: 'FFA9D8BF' }, cfvo: [{ type: 'num' as const, value: 0 }, { type: 'num' as const, value: 1 }],
+          };
+          sheet.addConditionalFormatting({
+            ref: 'B' + row + ':' + sheet.getColumn(widths.length).letter + row,
+            rules: [rule],
+          });
+        }
+      } else {
+        sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: widths.length } };
+      }
       if (data.barColumn !== undefined) {
         const col = sheet.getColumn(data.barColumn + 1).letter;
         const numbers = data.rows.map(r => r[data.barColumn!]).filter((x): x is number => typeof x === 'number');

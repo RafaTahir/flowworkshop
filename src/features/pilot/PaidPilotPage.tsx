@@ -10,7 +10,7 @@ import { boroughPlanTitle } from '../entry/planBookmarks';
 import { collectionLocation, screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
-import { paidPilotCollectionNote, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
+import { paidPilotCollectionNote, paidPilotExcel, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
 import { PaidPilotTerms } from './PaidPilotTerms';
 import { PilotLocationPicker } from './PilotLocationPicker';
 import { openPaidPilotSession, savePaidPilotSession } from './paidPilotSession';
@@ -80,6 +80,7 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
 
 export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId }) {
   const route = paidPilotRoute(borough);
+  const template = paidPilotExcel(borough);
   const [session, setSession] = useState(() => openPaidPilotSession(borough));
   const [arm, setArm] = useState<PaidPilotArm>('A');
   const [measureIndex, setMeasureIndex] = useState(0);
@@ -319,9 +320,9 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
         <button className="fe-button fe-ink" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('pdf')}>
           <Download size={16} aria-hidden="true"/>Download results PDF
         </button>
-        <button className="fe-button" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('xlsx')}>
+        {observed || unsaved ? <button className="fe-button" type="button" disabled={exporting} onClick={() => void download('xlsx')}>
           Download editable Excel
-        </button>
+        </button> : <a className="fe-button" href={template.url} download={template.download}>{template.title}</a>}
         <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('text')}>
           Download results<span aria-hidden="true"> (.txt)</span>
         </button>

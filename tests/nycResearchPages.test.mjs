@@ -312,6 +312,7 @@ test('paid pilot documents keep worksheets, next steps and collection scope with
     assert.match(worksheet, /Participants may live anywhere/);
     assert.notEqual(worksheet, formatPaidPilotWorksheet());
     assert.ok(html.includes(`href="${worksheetPath}" download="${worksheetFilename}">Download blank worksheet</a>`));
+    assert.ok(html.includes(`href="${worksheetPath.slice(0, -4)}.xlsx" download="${worksheetFilename.slice(0, -4)}.xlsx">Download blank Excel workbook</a>`));
     assert.ok(html.includes(`href="${screeningPath}">Back to the screening test</a>`));
     assert.ok(html.includes(`href="${launchPlanPath}">Back to the launch plan</a>`));
     assert.ok(render(screeningPath).includes(`href="${path}">Compare paid pilots</a>`));
