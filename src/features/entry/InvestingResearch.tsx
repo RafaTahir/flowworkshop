@@ -19,7 +19,7 @@ import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingCostVisuals } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
-import { forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
+import { explanationTallyFile, forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
 import '../voice/answers.css';
 import {
@@ -114,6 +114,7 @@ function VolunteerPreview() {
 
 function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
   const pdf = preferencesFile(borough);
+  const tally = explanationTallyFile(borough);
   return <details className="fi-preferences">
     <summary>
       <span><strong>{preferenceStudy.title}</strong>{preferenceStudy.summary}</span>
@@ -136,9 +137,12 @@ function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
     <div className="fi-preference-notes">
       <p>{preferenceStudy.caution}</p>
       <p><strong>Try this in {borough === 'bronx' ? 'the Bronx' : boroughGeography.find(row => row.id === borough)?.name ?? 'New York City'}</strong> {preferenceStudy.test}</p>
-      <p>Switch the order between conversations. Ask about price separately. Flow saves no answers here.</p>
+      <p>Switch the order between conversations. Enter group totals in Excel to see how choices differ by order. Flow saves no answers here. Ask about price separately.</p>
       <div className="fi-preference-actions">
         <VolunteerPreview/>
+        <a className="fe-button" href={tally.url} download={tally.download}>
+          <Download size={16} aria-hidden="true" /> {tally.title}
+        </a>
         <a className="fe-button" href={pdf.url} download={pdf.download}>
           <Download size={16} aria-hidden="true" /> {pdf.title}
         </a>

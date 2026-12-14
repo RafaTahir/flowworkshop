@@ -18,6 +18,11 @@ export function marketBriefFile(borough?: AtlasBoroughId) {
   };
 }
 
+export function explanationTallyFile(borough?: AtlasBoroughId) {
+  const filename = 'flow-nyc-explanations-' + (borough ?? 'citywide') + '.xlsx';
+  return { title: 'Tally choices in Excel', url: '/nyc/investing/examples/' + filename, download: filename };
+}
+
 export function preferencesFile(borough?: AtlasBoroughId) {
   const suffix = borough ? '-' + borough : '';
   return {

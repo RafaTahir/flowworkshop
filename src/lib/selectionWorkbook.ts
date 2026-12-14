@@ -13,6 +13,8 @@ export type SelectionSheet = {
   barColumn?: number;
   barMax?: number;
   editableColumns?: number[];
+  /** Require non-negative whole counts in input cells of these zero-based columns. */
+  wholeCountColumns?: number[];
   choices?: Record<number, readonly string[]>;
   widths?: number[];
   headerHeight?: number;
@@ -141,6 +143,12 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
           cell.dataValidation = {
             type: 'list', formulae: ['"' + choices.join(',') + '"'], allowBlank: true,
             showErrorMessage: true, errorTitle: 'Choose a listed option', error: choices.join(' · '),
+          };
+        } else if (editable && data.wholeCountColumns?.includes(column)) {
+          cell.dataValidation = {
+            type: 'whole', operator: 'greaterThanOrEqual', formulae: [0], allowBlank: true,
+            showErrorMessage: true, errorStyle: 'stop', errorTitle: 'Check the count',
+            error: 'Enter a whole number of zero or more. Leave unused columns blank.',
           };
         }
         cell.font = { name: 'Aptos', size: 11, bold: total || column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
