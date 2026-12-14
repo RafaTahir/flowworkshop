@@ -4,6 +4,7 @@ export type MarketInsight = {
   kind: 'change' | 'ratio' | 'share' | 'points' | 'difference';
   value: number;
   display: string;
+  printDisplay?: string;
   label: string;
   numerator: string;
   denominator?: string;

@@ -4,7 +4,7 @@ import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 type SourceLink = { title: string; url: string };
 export type ReportChapter = { title: string; label: string };
 type ChartPoint = { label: string; value: number };
-type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; valueSuffix?: string; insight?: { display: string; label: string } };
+type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; valueSuffix?: string; insight?: { display: string; label: string; printDisplay?: string } };
 type Ink = readonly [number, number, number];
 
 const paper = {
@@ -57,15 +57,16 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
 
   function contents(entries: readonly ReportChapter[], layout: 'list' | 'row' = 'list') {
     if (entries.length < 2) return;
-    const rowWidth = (paper.bodyWidth - 2 * (entries.length - 1)) / entries.length;
+    const columns = entries.length > 5 ? 4 : entries.length;
+    const rowWidth = (paper.bodyWidth - 2 * (columns - 1)) / columns;
     font(8.5, ink.darkTeal, true);
-    const inline = layout === 'row' && entries.length >= 3 && entries.length <= 5 &&
+    const inline = layout === 'row' && entries.length >= 3 && entries.length <= 8 &&
       entries.every(({ label }) => doc.getTextWidth(label) <= rowWidth - 10);
-    // A single row has no contents heading. Give the worksheet the extra space.
+    // The compact grid has no contents heading. Give the worksheet the extra space.
     if (inline && compactHeader && !description) y -= 4;
-    const height = inline ? 14 : 11 + Math.ceil(entries.length / 2) * 10.5;
+    const height = inline ? 3.5 + Math.ceil(entries.length / columns) * 10.5 : 11 + Math.ceil(entries.length / 2) * 10.5;
     requireSpace(height + 36);
-    index = { top: y, entries, columns: inline ? entries.length : 2 };
+    index = { top: y, entries, columns: inline ? columns : 2 };
     y += height;
   }
 
@@ -378,9 +379,11 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
       if (insight && i + barRows >= points.length) {
         fill(ink.mint, paper.left, y - 3, paper.bodyWidth, 11);
         font(12, ink.darkTeal, true);
-        doc.text(insight.display, paper.left + 4, y + 4);
+        const amount = insight.printDisplay ?? insight.display;
+        doc.text(amount, paper.left + 4, y + 4);
+        const labelLeft = paper.left + Math.max(30, 10 + doc.getTextWidth(amount));
         font(9, ink.navy, true);
-        doc.text(insight.label, paper.left + 30, y + 3.7);
+        doc.text(insight.label, labelLeft, y + 3.7);
         y += 14;
       }
       y += 2;

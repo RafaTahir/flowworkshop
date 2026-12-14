@@ -31,7 +31,8 @@ test('demand uses comparable periods, complete shares and explicit gaps for perc
     const { insight } = demand;
     assert.ok(insight && Number.isFinite(insight.value), id);
     assert.deepEqual(marketInsight(id, 'demand', { ...demand, points: [...demand.points].reverse() }), insight);
-    assert.ok(cityHubDownload(id).includes(insight.display + ' · ' + insight.label));
+    assert.ok(cityHubDownload(id).includes((insight.printDisplay ?? insight.display) + ' · ' + insight.label));
+    if (insight.kind === 'points') assert.match(insight.printDisplay, /percentage points?$/);
   }
   for (const [id, kind, display] of [
     ['new-york', 'share', '80.6%'], ['london', 'share', '28.1%'], ['bangkok', 'change', '-3.2%'],

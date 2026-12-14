@@ -17,11 +17,18 @@ const publicOrigin = 'https://flowworkshop.vercel.app';
 
 type PdfWriter = ReturnType<typeof createReportPdf>;
 
-function metric(pdf: PdfWriter, series: MetricSeries) {
+function metric(pdf: PdfWriter, series: MetricSeries, pairCounters = false) {
   pdf.caption(series.period + ' · ' + series.scope);
   pdf.barChart(series);
-  pdf.table(['Observation', 'Value (' + series.unit + ')'],
-    series.points.map(({ label, value }) => [label, number.format(value)]), [0.58, 0.42]);
+  const rows = series.points.map(({ label, value }) => [label, number.format(value)]);
+  if (pairCounters) {
+    // Keep all six Auckland counters, the survey note and the source links with the chart.
+    const half = Math.ceil(rows.length / 2);
+    pdf.table(['Counter', 'Avg. crossings', 'Counter', 'Avg. crossings'],
+      rows.slice(0, half).map((row, i) => [...row, ...(rows[half + i] ?? ['', ''])]), [0.28, 0.22, 0.28, 0.22]);
+  } else {
+    pdf.table(['Observation', 'Value (' + series.unit + ')'], rows, [0.58, 0.42]);
+  }
   pdf.paragraph(series.note);
   pdf.links(series.sources, 'Sources', 'title');
 }
@@ -150,20 +157,21 @@ export async function buildCityReportPdf(
   const guide = cityHubContent[city];
   const signals = marketSignals[city];
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
-  const singleChart = requested.length === 1 && (requested[0] === 'demand' || requested[0] === 'spending');
-  const compact = singleChart || requested[0] === 'competition' || requested[0] === 'opportunity';
+  const chartFirst = requested[0] === 'demand' || requested[0] === 'spending';
+  const compact = chartFirst || requested[0] === 'competition' || requested[0] === 'opportunity';
   const pdf = createReportPdf({
     title: guide.name,
     subtitle: pilotOnly ? 'Pilot worksheet' : compact ? signals.focus : 'Market-entry guide',
     compactHeader: compact,
-    description: pilotOnly ? signals.focus : compact ? undefined : signals.focus + '. ' + guide.description,
+    description: pilotOnly ? signals.focus : chartFirst && requested.length > 1 ? guide.description
+      : compact ? undefined : signals.focus + '. ' + guide.description,
   });
 
   const chapters = requested.map(id => cityReportSections.find(section => section.id === id)!);
   if (chapters.length >= 3) pdf.contents(chapters.map(({ label }) => ({ title: label, label })), compact ? 'row' : 'list');
 
   const renderers: Record<CityReportSection, () => void> = {
-    demand: () => metric(pdf, signals.demand),
+    demand: () => metric(pdf, signals.demand, city === 'auckland' && requested.length > 1),
     spending: () => metric(pdf, signals.spending),
     competition: () => {
       const { competition, rivals } = signals;

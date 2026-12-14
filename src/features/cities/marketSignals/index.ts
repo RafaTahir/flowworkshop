@@ -47,7 +47,7 @@ export function marketSignalsText(city: ReleasedCityId): string[] {
     if (!series) continue;
     lines.push(label.toUpperCase(), series.title, series.scope + ' · ' + series.period, 'Unit: ' + series.unit);
     for (const point of series.points) lines.push(point.label + ' | ' + marketNumber.format(point.value));
-    if ('insight' in series && series.insight) lines.push(series.insight.display + ' · ' + series.insight.label);
+    if ('insight' in series && series.insight) lines.push((series.insight.printDisplay ?? series.insight.display) + ' · ' + series.insight.label);
     lines.push(series.note, ...series.sources.map(source => source.title + ' — ' + source.url), '');
   }
   lines.push('COMPETITION', 'Selected competing offers');

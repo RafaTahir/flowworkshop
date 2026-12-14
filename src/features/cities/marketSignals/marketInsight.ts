@@ -83,5 +83,8 @@ export function marketInsight(city: ReleasedCityId, topic: 'demand' | 'spending'
   const display = difference ? gap.format(value) + (reading.kind === 'points' ? ' pp' : '')
     : reading.kind === 'ratio' ? value.toFixed(2) + '×'
       : (reading.kind === 'share' ? share : delta).format(value);
-  return { ...reading, value, display };
+  const printDisplay = reading.kind === 'points'
+    ? gap.format(value) + (Math.abs(value) === 1 ? ' percentage point' : ' percentage points')
+    : undefined;
+  return { ...reading, value, display, printDisplay };
 }
