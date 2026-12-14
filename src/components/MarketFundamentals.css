@@ -105,13 +105,19 @@ html.light .mf-bar { background: linear-gradient(90deg, #3d7bd0, #168b84); box-s
   .mf-metric-switch button { min-height: 44px; padding: 7px 11px; font-size: 12px; }
   .mf-chart-context { align-items: start; font-size: 11px; gap: 9px; }
   .mf-chart-context>span:last-child { display: grid; text-align: right; gap: 0; }
-  .mf-axis, .mf-row { grid-template-columns: 92px minmax(0, 1fr) 69px; column-gap: 10px; }
-  .mf-axis { font-size: 11px; }
-  .mf-row { min-height: 45px; }
-  .mf-country { gap: 6px; }
+  /* Give the scale and every track the same full width beneath the labels. */
+  .mf-axis { grid-template-columns: 0 minmax(0, 1fr) 0; column-gap: 0; margin-bottom: 0; }
+  .mf-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "country value" "track track";
+    gap: 4px 10px;
+    padding-block: 8px;
+  }
+  .mf-country { grid-area: country; gap: 6px; }
   .mf-country>span { font-size: 18px; }
-  .mf-country>strong { font-size: 12px; }
-  .mf-value { font-size: 14px; }
+  .mf-country>strong { font-size: 13px; }
+  .mf-value { grid-area: value; }
+  .mf-track { grid-area: track; height: 20px; }
   .mf-bar { height: 12px; }
   .mf-chart-footer { align-items: start; flex-direction: column; gap: 6px; margin-top: 14px; padding-top: 13px; }
   .mf-chart-footer>span { font-size: 11px; }

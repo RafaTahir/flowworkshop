@@ -1,5 +1,6 @@
-import { ArrowRight, ArrowUpRight, Info, MoveHorizontal, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Info, MoveHorizontal, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useCountryTable } from './useCountryTable';
 import { MARKETS } from '../data/marketCatalog';
 import { MARKET_FUNDAMENTALS, MARKET_SNAPSHOT_META } from '../data/marketSnapshot';
 import CountryDownloads from './CountryDownloads';
@@ -15,17 +16,7 @@ interface MarketComparisonProps {
 
 export default function MarketComparison({ selectedCountries, onClose, onReference, referenceMode, children }: MarketComparisonProps) {
   const markets = MARKETS.filter(market => selectedCountries.includes(market.id));
-  const tableScroll = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  useEffect(() => {
-    const element = tableScroll.current;
-    if (!element) return;
-    const update = () => setOverflows(element.scrollWidth > element.clientWidth + 1);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [markets.length]);
+  const { tableScroll, paged, column, goTo, navigate, overflows } = useCountryTable(markets.length);
   function exportShortlist() {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -39,8 +30,19 @@ export default function MarketComparison({ selectedCountries, onClose, onReferen
   return <section className="explorer-comparison" id="market-comparison" aria-labelledby="comparison-title" tabIndex={-1}>
     <div className="explorer-comparison-heading"><div><span className="explorer-eyebrow">YOUR SHORTLIST</span><h2 id="comparison-title">Your markets, side by side.</h2></div><button aria-label="Close market comparison" onClick={onClose}><X size={20} /></button></div>
     <p className="explorer-comparison-intro">Compare where to start your research. Follow each country's own sources before making an entry decision.</p>
-    {overflows && <p className="comparison-scroll-hint"><MoveHorizontal size={16} aria-hidden="true" />{markets.length} markets · scroll sideways to compare. Research labels stay in view.</p>}
-    {markets.length ? <div className="explorer-comparison-scroll" ref={tableScroll} role="region" aria-label="Selected markets comparison table" tabIndex={0}><table><caption className="sr-only">Selected markets, common-year 2023 historical national figures, and official research starting points. No business-fit ranking.</caption><thead><tr><th scope="col">Research lens</th>{markets.map(market => <th scope="col" key={market.id}><span>{market.flag}</span>{market.name}</th>)}</tr></thead><tbody><tr><th scope="row">Population · 2023</th>{markets.map(market => <td key={market.id}>{MARKET_FUNDAMENTALS[market.countryCode] ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(MARKET_FUNDAMENTALS[market.countryCode].population) : 'Unavailable'}</td>)}</tr><tr><th scope="row">GDP · 2023 · current US$</th>{markets.map(market => <td key={market.id}>{MARKET_FUNDAMENTALS[market.countryCode] ? new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(MARKET_FUNDAMENTALS[market.countryCode].gdpUsd) : 'Unavailable'}</td>)}</tr><tr><th scope="row">City to explore</th>{markets.map(market => <td key={market.id}>{market.city}</td>)}</tr><tr><th scope="row">Business setup</th>{markets.map(market => <td key={market.id}><a href={market.setup.url} target="_blank" rel="noopener noreferrer">{market.setup.name}<ArrowUpRight size={13} /></a></td>)}</tr><tr><th scope="row">Country statistics</th>{markets.map(market => <td key={market.id}><a href={market.statistics.url} target="_blank" rel="noopener noreferrer">{market.statistics.name}<ArrowUpRight size={13} /></a></td>)}</tr><tr><th scope="row">City & location</th>{markets.map(market => <td key={market.id}><a href={market.cityPortal.url} target="_blank" rel="noopener noreferrer">{market.cityPortal.name}<ArrowUpRight size={13} /></a></td>)}</tr></tbody></table></div> : <div className="explorer-comparison-empty"><Info size={20} /><p>Choose two or more country cards above to build your comparison.</p><a href="#explore-markets" onClick={event => { event.preventDefault(); document.getElementById('explore-markets')?.scrollIntoView({ behavior: 'smooth' }); }}>Choose markets <ArrowRight size={15} /></a></div>}
+    {paged ? <div className="comparison-pager">
+      <button type="button" disabled={column === 0} aria-label="Previous country" aria-controls="country-metrics" onClick={() => goTo(column - 1)}>
+        <ChevronLeft size={18} aria-hidden="true"/>
+      </button>
+      <div className="comparison-scroll-hint">
+        <strong role="status">{markets[column]?.name} · {column + 1} of {markets.length}</strong>
+        <span>{markets.length} markets · scroll sideways</span>
+      </div>
+      <button type="button" disabled={column === markets.length - 1} aria-label="Next country" aria-controls="country-metrics" onClick={() => goTo(column + 1)}>
+        <ChevronRight size={18} aria-hidden="true"/>
+      </button>
+    </div> : overflows && <p className="comparison-scroll-hint"><MoveHorizontal size={16} aria-hidden="true" />{markets.length} markets · scroll sideways to compare. Research labels stay in view.</p>}
+    {markets.length ? <div className="explorer-comparison-scroll" ref={tableScroll} id="country-metrics" onKeyDown={navigate} role="region" aria-label="Selected markets comparison table" tabIndex={0}><table><caption className="sr-only">Selected markets, common-year 2023 historical national figures, and official research starting points. No business-fit ranking.</caption><thead><tr><th scope="col">Research lens</th>{markets.map(market => <th scope="col" key={market.id}><span>{market.flag}</span>{market.name}</th>)}</tr></thead><tbody><tr><th scope="row">Population · 2023</th>{markets.map(market => <td key={market.id}>{MARKET_FUNDAMENTALS[market.countryCode] ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(MARKET_FUNDAMENTALS[market.countryCode].population) : 'Unavailable'}</td>)}</tr><tr><th scope="row">GDP · 2023 · current US$</th>{markets.map(market => <td key={market.id}>{MARKET_FUNDAMENTALS[market.countryCode] ? new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(MARKET_FUNDAMENTALS[market.countryCode].gdpUsd) : 'Unavailable'}</td>)}</tr><tr><th scope="row">City to explore</th>{markets.map(market => <td key={market.id}>{market.city}</td>)}</tr><tr><th scope="row">Business setup</th>{markets.map(market => <td key={market.id}><a href={market.setup.url} target="_blank" rel="noopener noreferrer">{market.setup.name}<ArrowUpRight size={13} /></a></td>)}</tr><tr><th scope="row">Country statistics</th>{markets.map(market => <td key={market.id}><a href={market.statistics.url} target="_blank" rel="noopener noreferrer">{market.statistics.name}<ArrowUpRight size={13} /></a></td>)}</tr><tr><th scope="row">City & location</th>{markets.map(market => <td key={market.id}><a href={market.cityPortal.url} target="_blank" rel="noopener noreferrer">{market.cityPortal.name}<ArrowUpRight size={13} /></a></td>)}</tr></tbody></table></div> : <div className="explorer-comparison-empty"><Info size={20} /><p>Choose two or more country cards above to build your comparison.</p><a href="#explore-markets" onClick={event => { event.preventDefault(); document.getElementById('explore-markets')?.scrollIntoView({ behavior: 'smooth' }); }}>Choose markets <ArrowRight size={15} /></a></div>}
     <div className="explorer-comparison-footer">
       <span><Info size={14} />2023 historical snapshot · World Bank series via DataHub · not a market ranking</span>
       {markets.length > 0 && <CountryDownloads kind="shortlist" json={exportShortlist}
