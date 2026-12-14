@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import ExcelJS from 'exceljs';
-import { cityReportPdfFilename, cityReportSections } from '../src/features/cities/cityReportSections.ts';
+import { cityReportSections } from '../src/features/cities/cityReportSections.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
@@ -67,7 +67,7 @@ async function report(mobile) {
   }
   async function expectExcel(names) {
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(await save(excel, 'flow-sydney-market-data.xlsx'));
+    await book.xlsx.load(await save(excel, 'flow-sydney-' + names.join('-').toLowerCase() + '.xlsx'));
     assert.deepEqual(book.worksheets.map(sheet => sheet.name), [...names, 'Sources']);
   }
 
@@ -127,7 +127,7 @@ async function report(mobile) {
     await button('Use Demand, Spending').click();
     await expectSelection(['Demand', 'Spending']);
     assert.deepEqual(downloads, []);
-    const bytes = await save(pdf, cityReportPdfFilename('sydney').replace(/\.pdf$/, '-selected.pdf'));
+    const bytes = await save(pdf, 'flow-sydney-demand-spending.pdf');
     assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
     await retry.waitFor();
     await mic.click();

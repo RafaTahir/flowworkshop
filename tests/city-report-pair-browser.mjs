@@ -8,16 +8,18 @@ import { unzipSync } from 'fflate';
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const url = new URL('/cities/sydney', process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').href;
 const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
-const guide = 'flow-sydney-market-guide.pdf', selectedGuide = 'flow-sydney-market-guide-selected.pdf';
+const guide = 'flow-sydney-market-guide.pdf', selectedGuide = 'flow-sydney-pilot-kit.pdf';
 const data = 'flow-sydney-market-data.xlsx';
-const full = 'flow-sydney-market-kit.zip', selected = 'flow-sydney-market-kit-selected.zip';
+const full = 'flow-sydney-market-kit.zip', selected = 'flow-sydney-pilot-kit.zip';
+const marketBrief = 'flow-sydney-market-brief.zip';
 const brief = ['Demand', 'Spending', 'Competition'];
 const pilot = ['Competition', 'Opportunity'];
 const all = [...brief, 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
 
 async function unpack(bytes, pdf, sections) {
   const files = unzipSync(bytes);
-  assert.deepEqual(Object.keys(files).sort(), [data, pdf].sort());
+  const workbook = pdf === guide ? data : pdf.replace('.pdf', '.xlsx');
+  assert.deepEqual(Object.keys(files).sort(), [workbook, pdf].sort());
   const report = Buffer.from(files[pdf]);
   assert.equal(report.subarray(0, 5).toString(), '%PDF-');
   assert.match(report.subarray(-100).toString(), /%%EOF/);
@@ -25,7 +27,7 @@ async function unpack(bytes, pdf, sections) {
   // Short guides omit the linked contents and PDF outline.
   assert.deepEqual(Array.from(bookmarks, match => match[1]), sections.length >= 3 ? sections : []);
   const book = new ExcelJS.Workbook();
-  await book.xlsx.load(files[data]);
+  await book.xlsx.load(files[workbook]);
   if (sections.includes('Opportunity')) assert.equal(book.getWorksheet('Opportunity').getCell('F5').text, 'Occupied nights');
   return { files, sheets: book.worksheets.map(sheet => sheet.name) };
 }
@@ -84,7 +86,7 @@ try {
 
   await retry.waitFor();
   await choose(preset('Market brief'), brief, 'Market brief');
-  const market = await unpack(await save(pair, selected), selectedGuide, brief);
+  const market = await unpack(await save(pair, marketBrief), 'flow-sydney-market-brief.pdf', brief);
   assert.deepEqual(market.sheets, ['Demand', 'Spending', 'Benchmark', 'Family breakfast', 'Competitors', 'Sources']);
   await retry.waitFor();
   await choose(preset('Pilot kit'), pilot, 'Pilot kit');
@@ -112,7 +114,7 @@ try {
     assert.equal(new URL(await link.getAttribute('href'), url).href, url + '/' + path);
   }
   assert.equal(await retry.count(), 0);
-  assert.deepEqual(downloads, [full, selected, selected, selected, selected], 'A failed ZIP must never download a substitute automatically');
+  assert.deepEqual(downloads, [full, marketBrief, selected, selected, selected], 'A failed ZIP must never download a substitute automatically');
   await context.close();
   console.log('Sydney ZIP exports passed at 320px, including published files, quick selections, custom sections, retry and fallback.');
 } finally {

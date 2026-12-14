@@ -15,12 +15,13 @@ export type CityReportSection = typeof cityReportSections[number]['id'];
 export const cityDataSections: readonly CityReportSection[] = cityReportSections.map(section => section.id);
 
 export const cityReportPresets: readonly {
+  slug: string;
   label: string;
   sections: readonly CityReportSection[];
   description: string;
 }[] = [
-  { label: 'Market brief', sections: ['demand', 'spending', 'competition'], description: 'Demand, customer spending and competitors with source links.' },
-  { label: 'Pilot kit', sections: ['competition', 'opportunity'], description: 'Competitor comparisons, a printable worksheet and an Excel tracker for two offers.' },
+  { label: 'Market brief', slug: 'market-brief', sections: ['demand', 'spending', 'competition'], description: 'Demand, customer spending and competitors with source links.' },
+  { label: 'Pilot kit', slug: 'pilot-kit', sections: ['competition', 'opportunity'], description: 'Competitor comparisons, a printable worksheet and an Excel tracker for two offers.' },
 ];
 
 export function cityReportPdfPath(city: ReleasedCityId) {
@@ -31,14 +32,21 @@ export function cityReportPdfFilename(city: ReleasedCityId) {
   return 'flow-' + city + '-market-guide.pdf';
 }
 
-export function cityReportDownloads(city: ReleasedCityId, full: boolean) {
-  const pdf = cityReportPdfFilename(city);
+export function cityReportDownloads(city: ReleasedCityId, sections: readonly CityReportSection[] = cityDataSections) {
+  const selected = cityDataSections.filter(id => sections.includes(id));
+  const full = selected.length === cityDataSections.length;
+  const preset = cityReportPresets.find(pick =>
+    pick.sections.length === selected.length && pick.sections.every(id => selected.includes(id)));
+  const topics = selected.map(id => id === 'plan' ? '90-day-plan' : id).join('-');
+  const stem = 'flow-' + city + '-' + (preset?.slug ?? topics);
   return {
+    full,
+    preset,
     paths: { pdf: cityReportPdfPath(city), xlsx: '/cities/' + city + '/data.xlsx' },
-    names: {
-      pdf: full ? pdf : pdf.replace(/\.pdf$/, '-selected.pdf'),
+    names: full ? {
+      pdf: cityReportPdfFilename(city),
       xlsx: 'flow-' + city + '-market-data.xlsx',
-      zip: 'flow-' + city + '-market-kit' + (full ? '' : '-selected') + '.zip',
-    },
+      zip: 'flow-' + city + '-market-kit.zip',
+    } : { pdf: stem + '.pdf', xlsx: stem + '.xlsx', zip: stem + '.zip' },
   };
 }

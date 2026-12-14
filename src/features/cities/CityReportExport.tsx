@@ -38,11 +38,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const [voiceSession, setVoiceSession] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const unavailable = listening || !selected.length;
-  const full = selected.length === allSections.length;
   const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
-  const preset = cityReportPresets.find(pick =>
-    pick.sections.length === selected.length && pick.sections.every(id => selected.includes(id)));
-  const { names, paths } = cityReportDownloads(cityId, full);
+  const { full, preset, names, paths } = cityReportDownloads(cityId, selected);
+  const fullNames = cityReportDownloads(cityId).names;
 
   function describeSelection() {
     if (preset) return preset.description;
@@ -208,8 +206,8 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
         <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
           {retry && <a href={retry.url} download={names[retry.format]}>{formats[retry.format].retry}</a>}
-          {failed && failed !== 'xlsx' && <a href={paths.pdf} download={cityReportDownloads(cityId, true).names.pdf}>Download the full PDF</a>}
-          {failed && failed !== 'pdf' && <a href={paths.xlsx} download={names.xlsx}>Download the full workbook</a>}
+          {failed && failed !== 'xlsx' && <a href={paths.pdf} download={fullNames.pdf}>Download the full PDF</a>}
+          {failed && failed !== 'pdf' && <a href={paths.xlsx} download={fullNames.xlsx}>Download the full workbook</a>}
         </div>
       </div>
     </dialog>

@@ -12,8 +12,10 @@ async function readDownload(url: string, signature: string, signal: AbortSignal)
 
 export async function buildCityReportPair(city: ReleasedCityId, sections: readonly CityReportSection[], signal: AbortSignal) {
   signal.throwIfAborted();
-  const full = cityDataSections.every(section => sections.includes(section));
-  const { names, paths } = cityReportDownloads(city, full);
+  if (!sections.length || sections.some(id => !cityDataSections.includes(id))) {
+    throw new RangeError('Choose at least one valid report section.');
+  }
+  const { full, names, paths } = cityReportDownloads(city, sections);
   const pdf = full
     ? await readDownload(paths.pdf, '%PDF-', signal)
     : await (await import('./cityReportPdf.ts')).buildCityReportPdf(city, sections);
