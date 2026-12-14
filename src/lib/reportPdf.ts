@@ -369,7 +369,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     y += 8;
   }
 
-  function barChart({ title: chartTitle, unit, points, scaleMax, valueSuffix = '', insight }: Chart) {
+  function barChart({ title: chartTitle, unit, points, scaleMax, valueSuffix = '', insight }: Chart, compactRows = false) {
     if (!points.length) return;
     const barRows = 14;
     for (let i = 0; i < points.length; i += barRows) {
@@ -378,7 +378,7 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
         font(9, ink.navy);
         return wrapped(label, 51);
       });
-      const rowHeights = labels.map(label => Math.max(9, label.length * 4.1 + 2.6));
+      const rowHeights = labels.map(label => Math.max(compactRows ? 7.5 : 9, label.length * 4.1 + 2.6));
       requireSpace(rowHeights.reduce((sum, height) => sum + height, 0) + 23 + (insight ? 14 : 0));
       heading(i ? chartTitle + ' (continued)' : chartTitle);
       caption(scaleMax === undefined ? unit : unit + ' · scale to ' + figures.format(scaleMax) + valueSuffix);

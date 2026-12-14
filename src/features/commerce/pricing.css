@@ -126,6 +126,30 @@ h1,h2,h3 { font-family:var(--serif); font-weight:400; }
 .comparison-sources li { margin-bottom: 10px; }
 .comparison-city a svg { vertical-align: -.13em; }
 .comparison-actions { margin-top: 22px; }
+.topic-opener, .export-heading button, .export-topics button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem; color:#1b513c;
+  font-weight:620; font-size:.94rem; background:transparent; border:0; padding:0; min-height:44px;
+}
+.topic-opener { flex-wrap:wrap; justify-content:start; margin-bottom:.6rem; scroll-margin-top:1rem; }
+.topic-opener:hover, .export-heading button:hover { text-decoration:underline; text-underline-offset:.22em; }
+.topic-opener span { padding:.28rem .6rem; background:#e4ecde; border-radius:3rem; font-size:.82rem; font-weight:550; }
+#report-topics { padding:clamp(.85rem,2vw,1.3rem); border-radius:1rem; border:1px solid var(--line); background:#fffef9; margin:0 0 1rem; }
+.export-heading { display:flex; flex-wrap:wrap; gap:0 1rem; align-items:center; justify-content:space-between; margin-bottom:.7rem; }
+.export-heading strong { font:400 clamp(1.4rem,2.4vw,2rem)/1.2 var(--serif); letter-spacing:-.03em; }
+.export-heading button { text-decoration:underline; text-underline-offset:.2rem; }
+.export-topics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; margin-bottom:.9rem; }
+.export-topics button { border:1px solid #b9cabe; padding:.78rem .5rem; border-radius:.6rem; font-weight:550; }
+.export-topics button[aria-pressed='true'] { background:#1b4f3b; color:#fff; border-color:#1b4f3b; }
+.export-topics button[aria-pressed='false']:enabled:hover { background:#edf0e7; }
+.export-topics button svg { flex-shrink:0; }
+.comparison-actions button:disabled { opacity:.58; }
+.comparison-actions .flow-voice { font-size:.92rem; }
+@media(max-width:1070px) { .export-topics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:590px) {
+  .export-topics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; }
+  .export-topics button { gap:.25rem; font-size:.83rem; padding:.62rem .16rem; }
+  .export-topics button svg { width:14px; }
+}
 .comparison-files { display: flex; flex-wrap: wrap; gap: 10px; }
 .comparison-files .button { color: var(--dark); background: transparent; }
 .comparison-files .report-button { background: var(--dark); color: #fffefa; border: 1px solid var(--dark); }

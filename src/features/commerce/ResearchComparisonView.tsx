@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Check, FileSpreadsheet, FileText, Link2 } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import ComparisonDownloads from './ComparisonDownloads';
 import { cityHubPath } from '../../data/cityReleases';
-import { downloadFile } from '../../lib/downloadText';
 import { MarketChart, MarketReading } from '../cities/MarketBriefing';
 import '../cities/marketBriefing.css';
 import {
   comparisonResearch, comparisonTopics,
-  type ComparisonCity, type ComparisonTopic, type ResearchComparison,
+  type ComparisonCity, type ComparisonTopic,
 } from './comparisonResearch';
-import { marketWorkbookPricingPath, type MarketWorkbookPair } from './offer';
+import type { MarketWorkbookPair } from './offer';
 import { guideFromComparison } from './comparisonLinks';
 
 function CityFindings({ city, topic }: { city: ComparisonCity; topic: ComparisonTopic }) {
@@ -53,80 +52,6 @@ function CityFindings({ city, topic }: { city: ComparisonCity; topic: Comparison
   </article>;
 }
 
-function ComparisonActions({ comparison, pair }: { comparison: ResearchComparison; pair: MarketWorkbookPair }) {
-  const [working, setWorking] = useState<'pdf' | 'xlsx' | null>(null);
-  const [status, setStatus] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
-  const active = useRef(true);
-  useEffect(() => {
-    active.current = true;
-    return () => { active.current = false; };
-  }, []);
-
-  async function download(format: 'pdf' | 'xlsx') {
-    if (working) return;
-    const label = format === 'pdf' ? 'PDF' : 'Excel file';
-    const filename = ['flow', pair.first, pair.second, comparison.topic].join('-') + '.' + format;
-    setWorking(format);
-    setStatus('Preparing your ' + label + '…');
-    try {
-      let file: Blob;
-      if (format === 'pdf') {
-        const { buildComparisonPdf } = await import('./comparisonPdf');
-        if (!active.current) return;
-        const bytes = buildComparisonPdf(comparison);
-        file = new Blob([new Uint8Array(bytes).buffer], { type: 'application/pdf' });
-      } else {
-        const [{ comparisonWorkbook }, { buildSelectionWorkbook }] = await Promise.all([
-          import('./comparisonWorkbook'), import('../../lib/selectionWorkbook'),
-        ]);
-        if (!active.current) return;
-        const bytes = await buildSelectionWorkbook(comparisonWorkbook(comparison));
-        file = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      }
-      if (!active.current) return;
-      downloadFile(filename, file);
-      setStatus(label + ' sent to downloads.');
-    } catch {
-      if (active.current) setStatus('Couldn’t prepare the ' + label + '. Please try again.');
-    } finally {
-      if (active.current) setWorking(null);
-    }
-  }
-
-  async function copyLink() {
-    // Build a public research URL even when this page was opened from a receipt.
-    const url = new URL(marketWorkbookPricingPath(pair), location.origin);
-    url.searchParams.set('topic', comparison.topic);
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setCopied(true);
-      setShareUrl('');
-    } catch {
-      setShareUrl(url.href);
-    }
-  }
-
-  return <div className="comparison-actions">
-    <div className="comparison-files">
-      <button type="button" className="button report-button" disabled={!!working} onClick={() => void download('pdf')}>
-        <FileText size={17} />Download PDF
-      </button>
-      <button type="button" className="button outline" disabled={!!working} onClick={() => void download('xlsx')}>
-        <FileSpreadsheet size={17} />Download Excel
-      </button>
-      <button type="button" className="button copy-comparison" onClick={() => void copyLink()}>
-        {copied ? <Check size={17} /> : <Link2 size={17} />}{copied ? 'Link copied' : 'Copy link'}
-      </button>
-    </div>
-    <p className="small" role="status">{status || (comparison.topic === 'opportunity'
-      ? 'Excel includes a results tab for each city. Compare two offers and track sales and costs.'
-      : comparison.label + ' for both cities, with sources.')}</p>
-    {shareUrl && <p className="small">Copy this link <a href={shareUrl}>{shareUrl}</a></p>}
-  </div>;
-}
-
 interface ComparisonProps {
   pair: MarketWorkbookPair;
   topic: ComparisonTopic;
@@ -152,6 +77,6 @@ export default function ResearchComparisonView({ pair, topic, onTopic }: Compari
     <div className="evidence-pair">
       {comparison.cities.map(city => <CityFindings key={city.id + topic} city={city} topic={topic} />)}
     </div>
-    <ComparisonActions key={pair.first + '/' + pair.second + '/' + topic} pair={pair} comparison={comparison} />
+    <ComparisonDownloads key={pair.first + '/' + pair.second + '/' + topic} pair={pair} comparison={comparison} />
   </section>;
 }

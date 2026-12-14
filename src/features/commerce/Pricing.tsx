@@ -5,6 +5,7 @@ import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from
 import ResearchComparisonView from './ResearchComparisonView';
 import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
 import { relatedMarkets } from './relatedMarkets';
+import { readIncludedTopics } from './comparisonSelection';
 import { spokenGlobeCity } from '../../lib/globeLandingState';
 import { downloadFile } from '../../lib/downloadText';
 import SpeakAnswer from '../voice/SpeakAnswer';
@@ -308,6 +309,8 @@ export default function Pricing() {
     const url = new URL(marketWorkbookPricingPath(next), location.origin);
     const selectedTopic = new URLSearchParams(location.search).get('topic');
     if (selectedTopic && comparisonTopics.some(item => item.key === selectedTopic)) url.searchParams.set('topic', selectedTopic);
+    const included = readIncludedTopics(new URLSearchParams(location.search));
+    if (included) url.searchParams.set('include', included.join(','));
     history.replaceState(null, '', url);
     setPair(next);
     setParams(url.searchParams);

@@ -136,7 +136,8 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         const value = values[column] ?? null;
         const url = typeof value === 'string' && /^https?:\/\/\S+$/.test(value);
         cell.value = url ? { text: value as string, hyperlink: value as string } : value;
-        const link = cell.type === ExcelJS.ValueType.Hyperlink;
+        const link = cell.type === ExcelJS.ValueType.Hyperlink ||
+          (value != null && typeof value === 'object' && 'formula' in value && value.formula.startsWith('HYPERLINK("#'));
         const editable = !total && data.editableColumns?.includes(column) && !(value && typeof value === 'object');
         const choices = data.choices?.[column];
         if (editable && choices?.length) {
