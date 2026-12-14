@@ -22,6 +22,21 @@ test('Jakarta compares the same breakfast offers in standalone and paired workbo
   }
 });
 
+test('the walks compare one variable at a time in each city’s currency', () => {
+  const paired = pair('cape-town', 'kuala-lumpur');
+  for (const [index, id, a, b, unit, currency] of [
+    [1, 'cape-town', 'Hotel lobby', 'City meeting point', 'hotel referral', 'ZAR'],
+    [2, 'kuala-lumpur', '10 am departure', '3 pm departure', 'invitation', 'MYR'],
+  ]) {
+    for (const sheet of [single(id)[0], paired.sheets[index]]) {
+      assert.deepEqual(sheet.rows.map(row => row[1]), [a, b, a, b]);
+      assert.equal(sheet.columns[5], 'Attendees');
+      assert.equal(sheet.columns[10], 'Contribution per ' + unit);
+      assert.ok(sheet.title.endsWith(currency));
+    }
+  }
+});
+
 test('each city measures conversion separately from volume and contribution in local currency', () => {
   assert.deepEqual(Object.keys(cityPilotMeasures).sort(), releasedCities.map(c => c.id).sort());
   for (const { id } of releasedCities) {

@@ -28,7 +28,7 @@ const readings: Record<ReleasedCityId, Reading> = {
   auckland: change('Jun 2026', 'Jun 2025', 'Year to June 2026 vs prior year'),
   lagos: { kind: 'ratio', numerator: '75th percentile', denominator: '25th percentile', label: '75th vs 25th percentile of monthly food spending' },
   nairobi: change('2022', '2021'),
-  'cape-town': change('2024', '2023'),
+  'cape-town': change('Mar 2026', 'Mar 2025', 'March 2026 vs March 2025 · Room rate'),
   mumbai: change('FY 2025–26', 'FY 2024–25'),
   dubai: change('2025', '2024'),
   shanghai: change('2025', '2024'),

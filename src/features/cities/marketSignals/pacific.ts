@@ -12,6 +12,8 @@ const klTourism = [
   { title: 'DOSM · 2023–24 domestic visitors and receipts, charts 3–4', url: 'https://www.dosm.gov.my/uploads/release-content/file_20250918104116.pdf#page=6' },
   { title: 'DOSM · Domestic Tourism by State 2025', url: 'https://www.dosm.gov.my/uploads/release-content/file_20260915163914.pdf#page=11' },
 ];
+const petronasTickets = { title: 'PETRONAS Twin Towers · Weekend prices and entry times', url: 'https://www.petronastwintowers.com.my/plan-your-visit/admission-ticketing/' };
+const klTowerTickets = { title: 'KL Tower · Choose a date and deck for Malaysian rates', url: 'https://ticket.kltower.com/' };
 const bangkokTourism = {
   title: 'National Statistical Office · Thailand Statistical Yearbook 2026, table 17.2',
   url: 'https://www.nso.go.th/public/e-book/Statistical-Yearbook/SYB-2026_webPage/File_SYB/2026/17/T_17.2_2026.pdf',
@@ -71,19 +73,23 @@ export const pacificSignals = {
       points: [{ label: '2023', value: 11 }, { label: '2024', value: 14 }, { label: '2025', value: 16.9 }], sources: klTourism,
     },
     competition: {
-      title: 'Tuesday opening window at two towers', unit: 'scheduled hours', period: 'Regular Tuesday schedules checked December 2026',
-      scope: 'Two publicly ticketed Kuala Lumpur viewpoints',
-      note: 'PETRONAS lists 9 am–10:30 pm and Kuala Lumpur Tower 9 am–10 pm. These are opening windows. A timed tower visit lasts less.',
-      points: [{ label: 'PETRONAS Twin Towers', value: 13.5 }, { label: 'Kuala Lumpur Tower', value: 13 }],
-      sources: [{ title: 'PETRONAS Twin Towers · Admission and hours', url: 'https://www.petronastwintowers.com.my/plan-your-visit/admission-ticketing/' }, { title: 'Kuala Lumpur Tower · Operating hours', url: 'https://kltower.com/faq' }],
+      title: 'What a weekend tower visit costs', unit: 'MYR per adult', period: 'Checked December 14, 2026',
+      scope: 'Malaysian visitors aged 13–59 with MyKad · Kuala Lumpur',
+      note: 'KL Tower prices are for December 19. PETRONAS lists its normal weekend rate. These are three separate tickets. Check the date and eligibility before quoting a price.',
+      points: [{ label: 'KL Tower Observation Deck', value: 30 }, { label: 'PETRONAS Twin Towers', value: 45 }, { label: 'KL Tower Sky Terrace', value: 50 }],
+      sources: [
+        klTowerTickets, petronasTickets,
+        { title: 'KL Tower · Age bands and dated admission', url: 'https://kltower.com/terms-and-conditions' },
+        { title: 'KL Tower · Hours and weather policy', url: 'https://kltower.com/faq' },
+      ],
     },
     rivals: [
-      { name: 'PETRONAS Twin Towers', offer: 'A timed visit to the Skybridge and observation deck.', channel: 'Official attraction ticketing', scope: 'Kuala Lumpur City Centre', source: { title: 'Suria KLCC · PETRONAS Twin Towers visitor experience', url: 'https://www.suriaklcc.com.my/attractions/petronas-twin-towers' } },
-      { name: 'Kuala Lumpur Tower', offer: 'City views from the tower’s observation areas.', channel: 'Official tower website and ticketing', scope: 'Bukit Nanas, Kuala Lumpur', source: { title: 'Kuala Lumpur Tower · Visitor experiences', url: 'https://kltower.com/' } },
+      { name: 'PETRONAS Twin Towers', offer: 'Weekend hours run from 9 am to 10:30 pm. Arrive 15 minutes before the booked slot. Last admission is 9:30 pm.', channel: 'Timed tickets online', scope: 'Kuala Lumpur City Centre', source: petronasTickets },
+      { name: 'Kuala Lumpur Tower', offer: 'Open daily from 9 am to 10 pm. The Sky Terrace depends on weather. The Observation Deck has its own ticket.', channel: 'Online, kiosk or ticket counter', scope: 'Bukit Nanas, Kuala Lumpur', source: klTowerTickets },
     ],
     opportunity: {
       hypothesis: 'Domestic day visitors with limited time may book a short skyline walk that fits around a tower visit.',
-      test: 'Offer the walk at two departure times on matched weekends. Compare paid bookings per invitation and attendance by departure time.',
+      test: 'Try the same walk at 10 am and 3 pm on matched weekends. Keep the price fixed and tower tickets separate. Compare paid bookings per 100 invitations, attendance and missed connections.',
     },
   },
   bangkok: {

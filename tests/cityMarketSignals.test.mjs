@@ -57,6 +57,42 @@ test('Jakarta pairs the same hotel quarters and keeps hotel credits separate fro
   assert.doesNotMatch(cityHubDownload('jakarta'), /Monthly consumption per resident|November 2025 tourism/);
 });
 
+test('Kuala Lumpur compares separate Malaysian weekend tickets and preserves the age overlap', () => {
+  const { competition, rivals, opportunity } = marketSignals['kuala-lumpur'];
+  assert.deepEqual(competition.points.map(p => [p.label, p.value]), [
+    ['KL Tower Observation Deck', 30], ['PETRONAS Twin Towers', 45], ['KL Tower Sky Terrace', 50],
+  ]);
+  assert.match(competition.scope, /13–59 with MyKad/);
+  assert.match(competition.note, /December 19.*normal weekend/);
+  assert.ok(competition.sources.some(s => s.url === 'https://ticket.kltower.com/'));
+  assert.ok(competition.sources.some(s => s.url === 'https://kltower.com/terms-and-conditions'));
+  assert.match(rivals[0].offer, /15 minutes.*9:30 pm/);
+  assert.match(rivals[1].offer, /weather/);
+  assert.match(opportunity.test, /10 am and 3 pm.*tickets separate/);
+  assert.doesNotMatch(cityHubDownload('kuala-lumpur'), /Tuesday opening/);
+});
+
+test('Cape Town uses actual March observations and solo private walk quotes', () => {
+  const { demand, spending, competition, rivals, opportunity } = marketSignals['cape-town'];
+  assert.deepEqual(demand.points.map(p => p.label), ['Mar 2024', 'Mar 2025', 'Mar 2026']);
+  assert.deepEqual(spending.points.map(p => p.label), demand.points.map(p => p.label));
+  assert.deepEqual(demand.points.map(p => p.value), [72.6, 72.7, 73.5]);
+  assert.equal(demand.scaleMax, 100);
+  assert.deepEqual(spending.points.map(p => p.value), [2404, 2694, 2659]);
+  assert.equal(spending.insight.display, '-1.3%');
+  assert.equal(spending.sources[0].url, demand.sources[0].url);
+  assert.match(demand.note, /27 participants.*sample changes/);
+  assert.match(spending.note, /excluding meals/);
+  assert.deepEqual(competition.points.map(p => [p.label, p.value]), [[rivals[0].name, 948], [rivals[1].name, 1400]]);
+  assert.match(competition.scope, /Three hours, one adult/);
+  assert.deepEqual(competition.sources.map(s => s.url), rivals.map(item => item.source.url));
+  assert.match(opportunity.test, /registered guide.*per referral/);
+  const brief = cityHubDownload('cape-town');
+  assert.match(brief, /ZAR 882.*ZAR 1,390/);
+  assert.ok(brief.includes('https://www.westerncape.gov.za/service/registration-tourist-guide'));
+  assert.doesNotMatch(brief, /breakfast bundle|early takeaway/);
+});
+
 test('Auckland keeps each Queen Street lunch count separate from purchases and regional sales', () => {
   const { demand, opportunity } = marketSignals.auckland;
   assert.deepEqual(demand.points.map(p => [p.label, p.value]), [

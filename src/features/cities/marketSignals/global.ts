@@ -43,9 +43,17 @@ const dubaiCarrefour = {
   url: 'https://dubaiairports.ae/experiences/shops/details/carrefour-market',
 };
 
-const capeTownTourism = {
-  title: 'Cape Town Tourism · Economic value of tourism, 2024 edition, summary table',
-  url: 'https://research.capetown.travel/wp-content/uploads/2025/07/CoCT-EVT-June-2025.pdf#page=3',
+const capeTownMarch = {
+  title: 'Cape Town Tourism · March results, pp. 6–8 and definitions, p. 16',
+  url: 'https://research.capetown.travel/wp-content/uploads/2026/05/Cape-Town-Tourism-Accommodation-Performance-Review-Forecast-Report-April-2026-Survey.pdf#page=6',
+};
+const motherCityWalk = {
+  title: 'Everlasting Private Tours · The Mother City Walk, private price for one',
+  url: 'https://www.everlastingtours.co.za/tours/cape-town-mother-city-walk',
+};
+const capeCityWalk = {
+  title: 'Cape Hikes & Tours · City walk, prices by party size',
+  url: 'https://capehikesandtours.co.za/tours/city-walk',
 };
 
 const mumbaiAnnual2024 = {
@@ -142,44 +150,41 @@ export const globalSignals = {
     },
   },
   'cape-town': {
-    focus: 'Weekday hotel stays in central Cape Town',
+    focus: 'Weekday city walks booked through Cape Town hotels',
     demand: {
-      title: 'Overseas overnight visits to Cape Town',
-      unit: 'overnight visits',
-      period: 'Calendar years 2023 and 2024, same report edition',
-      scope: 'City of Cape Town, overseas tourists who stay overnight',
-      note: 'Cape Town Tourism’s study models city volumes from South African Tourism data and local evidence. The series covers all reasons for travel, including leisure and business.',
-      points: [{ label: '2023', value: 1238567 }, { label: '2024', value: 1315663 }],
-      sources: [capeTownTourism],
+      title: 'Share of available room nights sold',
+      unit: '% occupancy', scaleMax: 100,
+      period: 'March 2024–2026, actual results',
+      scope: 'Cape Town Tourism accommodation survey · All days',
+      note: 'The 2026 survey covered 27 participants across the metro. The sample changes each year and can include the Winelands. Ask a hotel how many guests it could reach on weekdays.',
+      points: [{ label: 'Mar 2024', value: 72.6 }, { label: 'Mar 2025', value: 72.7 }, { label: 'Mar 2026', value: 73.5 }],
+      sources: [capeTownMarch],
     },
     spending: {
-      title: 'Direct overseas tourist spending in Cape Town',
-      unit: 'ZAR billion',
-      period: 'Calendar years 2023 and 2024, current prices, same report edition',
-      scope: 'City of Cape Town, estimated direct spending by overseas overnight tourists',
-      note: 'The study models spending across a whole visit. The published city total combines shopping, food, accommodation and other categories.',
-      points: [{ label: '2023', value: 17.1 }, { label: '2024', value: 16.4 }],
-      sources: [capeTownTourism],
+      title: 'Average rate per room night sold',
+      unit: 'ZAR per room night',
+      period: 'March 2024–2026, actual results',
+      scope: 'Cape Town Tourism accommodation survey · Changing sample',
+      note: 'Properties report net room revenue after discounts, excluding meals and extras. A guest’s budget for a walk still needs a separate test.',
+      points: [{ label: 'Mar 2024', value: 2404 }, { label: 'Mar 2025', value: 2694 }, { label: 'Mar 2026', value: 2659 }],
+      sources: [capeTownMarch],
     },
     competition: {
-      title: 'Room capacity at two central Cape Town hotels',
-      unit: 'hotel rooms',
-      period: 'Operator listings checked December 2026',
-      scope: 'Two named hotels in the central business district',
-      note: 'Published property capacity gives the scale of these two operators. Ask each property about actual room availability and breakfast hours for the test dates.',
-      points: [{ label: 'Holiday Inn Express', value: 171 }, { label: 'ONOMO Inn on the Square', value: 165 }],
-      sources: [
-        { title: 'IHG · Cape Town City Centre property details', url: 'https://www.ihg.com/holidayinnexpress/hotels/us/en/cape-town/cptst/hoteldetail/amenities' },
-        { title: 'ONOMO Hotels · Inn on the Square property details', url: 'https://www.onomohotels.com/en/hotel/onomo-hotel-cape-town-inn-on-the-square/' },
-      ],
+      title: 'A private city walk for one guest',
+      unit: 'ZAR per booking',
+      period: 'Listed December 14, 2026',
+      scope: 'Central Cape Town · Three hours, one adult',
+      note: 'These are advertised prices. The meeting point, transport and entrance fees differ. Check taxes, extras and the final price for your date.',
+      points: [{ label: 'Everlasting Private Tours', value: 948 }, { label: 'Cape Hikes & Tours', value: 1400 }],
+      sources: [motherCityWalk, capeCityWalk],
     },
     rivals: [
-      { name: 'Holiday Inn Express Cape Town City Centre', offer: 'City-centre rooms, breakfast and meeting rooms', channel: 'Direct hotel booking', scope: 'Cape Town central business district', source: { title: 'IHG · Cape Town City Centre property', url: 'https://www.ihg.com/holidayinnexpress/hotels/us/en/cape-town/cptst/hoteldetail' } },
-      { name: 'ONOMO Hotel Inn on the Square', offer: 'Hotel rooms, meeting facilities and an on-site restaurant', channel: 'Direct hotel booking', scope: 'Greenmarket Square, Cape Town', source: { title: 'ONOMO Hotels · Inn on the Square property', url: 'https://www.onomohotels.com/en/hotel/onomo-hotel-cape-town-inn-on-the-square/' } },
+      { name: 'Everlasting Private Tours', offer: 'The Mother City Walk lists ZAR 948 for one private guest. The shared option lists ZAR 790 for one guest.', channel: 'Select private or shared online', scope: 'Castle of Good Hope meeting point', source: motherCityWalk },
+      { name: 'Cape Hikes & Tours', offer: 'Includes hotel pickup and Castle entry. For two guests the price falls to ZAR 950 each.', channel: 'Direct enquiry for a private walk', scope: 'Cape Town city centre', source: capeCityWalk },
     ],
     opportunity: {
-      hypothesis: 'Independent weekday travellers leaving before regular breakfast service may pay for a central room with an early takeaway breakfast.',
-      test: 'With an existing lodging operator, alternate the normal room and the breakfast bundle over two matched workweeks. Compare paid bookings per qualified inquiry, fulfilled early pickups and contribution margin.',
+      hypothesis: 'A hotel lobby meeting point could make a guided walk easier for weekday guests to book.',
+      test: 'With a hotel and registered guide, alternate lobby and city meeting points on matched weekdays. Keep the price and route fixed. Compare paid bookings per referral, attendance and margin after guide and hotel fees.',
     },
   },
   mumbai: {

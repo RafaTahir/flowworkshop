@@ -14,10 +14,10 @@ export const cityLaunchPilots = {
     measure: "Compare paid orders, spoilage and repeat purchases for the same pickup day each week."
   },
   "cape-town": {
-    introduction: "Compare city-centre hotels and plan a trial of a weekday outing that guests can book at reception.",
-    title: "Test a weekday visitor service with a city-centre hotel",
-    action: "Compare what ONOMO and Holiday Inn Express already offer guests. Ask one willing hotel to trial a bookable local outing at its reception on weekdays.",
-    measure: "Record bookings per referral, cancellations and what remains after the hotel and operator are paid."
+    introduction: "Compare guided walks and test a weekday departure with one city-centre hotel.",
+    title: "Test a weekday walk from a hotel lobby",
+    action: "Partner with one willing hotel and a registered guide. Try the same walk from the lobby or a nearby city meeting point on comparable weekdays.",
+    measure: "Record paid bookings per referral, attendance and what remains after paying the guide and the hotel."
   },
   shanghai: {
     introduction: "Compare the visitor services on East Nanjing Road and plan a trial of a bilingual shopping guide.",
