@@ -40,10 +40,12 @@ const LABELS = new Set(['singapore', 'tokyo', 'dubai', 'london', 'new-york', 'sa
 export default function GlobeScene({ layer = 'day', selected, region, spinning, onSelect, onHover, onInteract, controlsRef, navigation }: GlobeSceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<GlobeInstance | null>(null);
+  const requestImage = useRef<(layer: EarthLayer) => void>();
   const latest = useRef({ layer, selected, region, spinning, onSelect, onHover, onInteract, navigation });
   latest.current = { layer, selected, region, spinning, onSelect, onHover, onInteract, navigation };
   const lostView = useRef<GlobeView>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [imageError, setImageError] = useState<EarthLayer | null>(null);
   const reduceMotion = useReducedMotion();
   const reducedMotion = useRef(reduceMotion); reducedMotion.current = reduceMotion;
 
@@ -62,8 +64,12 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     let contextCanvas: HTMLCanvasElement | undefined;
     let contextLost: ((event: Event) => void) | undefined;
     let markerLabels: ReturnType<typeof globeMarkerLabels> | undefined;
+    let image: HTMLImageElement | undefined;
     const abort = new AbortController();
     const releaseWorld = () => {
+      requestImage.current = undefined;
+      if (image) image.onload = image.onerror = null;
+      image = undefined;
       observer?.disconnect();
       markerLabels?.dispose();
       if (visibility) document.removeEventListener('visibilitychange', visibility);
@@ -83,17 +89,38 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
       .then(response => response.ok ? response.json() : null)
       .then(data => Array.isArray(data?.features) ? data.features : [])
       .catch(() => []);
+    // Fetch in parallel with the renderer. Keep city links and geography usable
+    // without a texture, and ignore late responses after switching day/night.
+    const applyImage = () => {
+      const world = globe.current;
+      if (!world || !image?.complete || !image.naturalWidth) return;
+      world.globeImageUrl(image.src).showGraticules(false)
+        .polygonCapColor(feature => !latest.current.navigation && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)');
+    };
+    requestImage.current = requestedLayer => {
+      if (image) image.onload = image.onerror = null;
+      const next = new Image();
+      image = next;
+      next.crossOrigin = 'anonymous';
+      setImageError(null);
+      next.onload = applyImage;
+      next.onerror = () => setImageError(requestedLayer);
+      next.src = EARTH_TEXTURES[requestedLayer];
+    };
     import('globe.gl').then(({ default: Globe }) => {
       if (disposed) return;
-      const world = new Globe(element, { animateIn: !reducedMotion.current, rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' } });
       const guide = latest.current.navigation;
+      const world = new Globe(element, {
+        waitForGlobeReady: false, animateIn: !guide && !reducedMotion.current,
+        rendererConfig: { alpha: true, antialias: true, powerPreference: 'low-power' },
+      });
       globe.current = world;
       const cities = guide
         ? guide.cities.filter(city => globeMarkerMatchesRegion(city, latest.current.region))
         : GLOBE_CITIES;
       world.width(element.clientWidth).height(element.clientHeight)
-        .backgroundColor('rgba(0,0,0,0)').globeImageUrl(EARTH_TEXTURES[latest.current.layer]).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
-        .polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac55' : 'rgba(0,0,0,0)')
+        .backgroundColor('rgba(0,0,0,0)').showGraticules(true).showAtmosphere(true).atmosphereColor('#4dc8dd').atmosphereAltitude(.17)
+        .polygonAltitude(.0015).polygonCapColor(feature => !guide && seaFeature(feature) ? '#54dcac77' : '#417f76ad')
         .polygonSideColor('rgba(0,0,0,0)').polygonStrokeColor(feature => !guide && seaFeature(feature) ? '#a6ffdd' : '#8dbfc933').polygonsTransitionDuration(0)
         .htmlElementsData([...cities]).htmlLat('lat').htmlLng('lng').htmlAltitude(.015)
         .htmlTransitionDuration(0).htmlElement(data => {
@@ -118,9 +145,9 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
           return button;
         });
       const material = world.globeMaterial();
-      // The material is supplied by the renderer; no external texture requests.
-      if ('color' in material) material.color.set('#ffffff');
+      if ('color' in material) material.color.set('#12405a');
       if ('shininess' in material) material.shininess = 8;
+      applyImage();
       const controls = world.controls();
       controls.enablePan = false;
       controls.minDistance = 138;
@@ -202,11 +229,14 @@ export default function GlobeScene({ layer = 'day', selected, region, spinning, 
     if (reduceMotion) world.pointOfView(world.pointOfView(), 0);
   }, [spinning, selected, status, reduceMotion]);
 
-  useEffect(() => { if (status === 'ready') globe.current?.globeImageUrl(EARTH_TEXTURES[layer]); }, [layer, status]);
+  useEffect(() => { requestImage.current?.(layer); }, [layer]);
 
   return <div className={`flow-globe-scene${region === SEA_REGION && !selected ? ' is-sea-focus' : ''}`}>
     <div ref={host} className={`globe-canvas${status === 'failed' ? ' is-failed' : ''}`} />
-    {status === 'loading' && <div className="globe-load" role="status"><span className="globe-load-orbit" /><span>Opening up your world…</span></div>}
+    {!navigation && status === 'loading' && <div className="globe-load" role="status"><span className="globe-load-orbit" /><span>Opening up your world…</span></div>}
+    {status === 'ready' && imageError === layer && <button className="gl-retry-image" type="button" onClick={() => requestImage.current?.(layer)}>
+      Retry {layer === 'day' ? 'Earth imagery' : 'night lights'}
+    </button>}
     {status === 'failed' && <CanvasGlobe layer={layer} selected={selected} region={region} spinning={spinning} onSelect={onSelect} onHover={onHover} onInteract={onInteract} controlsRef={controlsRef}
       navigation={navigation && lostView.current ? { ...navigation, initialView: lostView.current } : navigation}/>}
   </div>;

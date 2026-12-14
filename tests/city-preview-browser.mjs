@@ -115,7 +115,8 @@ async function exercise(width) {
       await activate(button(dialog, 'Regions'));
       await activate(button(dialog, region));
       const heading = dialog.getByRole('heading', { name: region, exact: true });
-      await page.waitForFunction(name => document.activeElement?.textContent === name, region);
+      // The jump button has the same text as the heading until the next frame.
+      await heading.and(page.locator(':focus')).waitFor();
       assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >= el.closest('dialog').querySelector('header').getBoundingClientRect().bottom - 1));
       assert.equal(page.url(), before);
     }

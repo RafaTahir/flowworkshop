@@ -139,8 +139,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         if (key === 'ArrowLeft' || key === 'ArrowRight') { event.preventDefault(); controls.current?.rotate(key === 'ArrowRight' ? 1 : -1); }
         if (key === '+' || key === '=' || key === '-') { event.preventDefault(); controls.current?.zoom(key === '-' ? -1 : 1); }
       }}>
+      {!ready && <div className="gl-loading" role="status" aria-label="Opening globe">
+        <img src="/globe/world-poster.webp" alt="" width="512" height="512" />
+      </div>}
       <ErrorBoundary fallback={<GraphicsUnavailable onFailure={onUnavailable}/>}>
-        <Suspense fallback={<p role="status" className="gl-loading">Opening globe…</p>}>
+        <Suspense fallback={null}>
           <GlobeScene layer={layer} selected={null} region={region} spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
             controlsRef={controls} navigation={navigation}/>
         </Suspense>
