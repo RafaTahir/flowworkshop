@@ -1,4 +1,4 @@
-import { cityDataSections, cityReportSections, type CityReportSection } from './cityReportSections.ts';
+import { cityDataSections, cityReportPresets, cityReportSections, type CityReportSection } from './cityReportSections.ts';
 
 const sectionNames = new Map<string, CityReportSection>(cityReportSections.map(section =>
   [section.label.toLowerCase().replace(/-/g, ' '), section.id] as const));
@@ -23,7 +23,13 @@ export function spokenReportSections(raw: string): readonly CityReportSection[] 
   if (/^(?:all(?: seven| 7)?(?: sections)?|everything|(?:the )?(?:full|whole|entire) report)$/.test(text)) return cityDataSections;
   const selected = new Set<CityReportSection>();
   for (const item of text.split(/\s*,\s*and\s+|\s*,\s*|\s+and\s+|\s*&\s*/)) {
-    const section = sectionNames.get(item.replace(/^(?:the|a) /, ''));
+    const name = item.replace(/^(?:the|a) /, '');
+    const preset = cityReportPresets.find(pick => pick.label.toLowerCase() === name);
+    if (preset) {
+      for (const section of preset.sections) selected.add(section);
+      continue;
+    }
+    const section = sectionNames.get(name);
     if (!section) return null;
     selected.add(section);
   }

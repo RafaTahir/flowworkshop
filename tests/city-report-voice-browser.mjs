@@ -101,6 +101,17 @@ async function report(mobile) {
     assert.ok(!await retry.isVisible(), 'Changing sections must invalidate the earlier file');
     assert.equal(downloads.length, 1);
     await expectExcel(['Demand', 'Spending']);
+    for (const [preset, labels] of [
+      ['Market brief', ['Demand', 'Spending', 'Competition']],
+      ['Pilot kit', ['Competition', 'Opportunity']],
+    ]) {
+      await mic.tap();
+      await review.fill(preset);
+      await button('Use ' + labels.join(', ')).tap();
+      await expectSelection(labels);
+      assert.equal(await button(preset).getAttribute('aria-pressed'), 'true');
+      assert.ok(!await retry.isVisible());
+    }
     await mic.tap();
     await review.fill('all sections');
     await button('Use all sections').tap();

@@ -2,7 +2,7 @@ import { useContext, useEffect, useImperativeHandle, useRef, useState } from 're
 import { CityExportContext } from './CitySectionExport';
 import { Check, Download, FileArchive, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
-import { cityDataSections, cityReportDownloads, cityReportSections, type CityReportSection } from './cityReportSections';
+import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSections, type CityReportSection } from './cityReportSections';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
@@ -40,7 +40,21 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const unavailable = listening || !selected.length;
   const full = selected.length === allSections.length;
   const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
+  const preset = cityReportPresets.find(pick =>
+    pick.sections.length === selected.length && pick.sections.every(id => selected.includes(id)));
   const { names, paths } = cityReportDownloads(cityId, full);
+
+  function describeSelection() {
+    if (preset) return preset.description;
+    if (single) {
+      if (cityId === 'new-york' && single.id === 'competition') return 'Local competitors and Shariah screening subscriptions.';
+      if (cityId === 'sydney' && single.id === 'competition') return 'Family buffet prices and an editable room comparison in Excel.';
+      return single.description + '.';
+    }
+    if (full) return 'Full guide with research, a pilot worksheet and a 90-day plan.';
+    if (!selected.length) return 'Choose a shortcut, tap sections or say what you need.';
+    return 'Your selected sections and their source links.';
+  }
 
   // Let browsers finish reading a file even if the dialog or route closes immediately afterwards.
   function releaseFile() {
@@ -81,7 +95,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     else setNotice('Selection unchanged. Try saying “demand and spending” or tap a section.');
     requestAnimationFrame(() => {
       if (!dialog.current?.open) return;
-      dialog.current.querySelector<HTMLButtonElement>(next ? '[aria-pressed="true"]' : '.city-report-voice button')?.focus();
+      dialog.current.querySelector<HTMLButtonElement>(next ? '.city-report-tiles [aria-pressed="true"]' : '.city-report-voice button')?.focus();
     });
   }
 
@@ -155,13 +169,15 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <h2 id="city-report-title">Customize PDF or Excel</h2>
           <button className="city-report-close" type="button" aria-label="Close download options" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
         </div>
-        <p className="city-report-intro" aria-live="polite">{single
-          ? <><strong>{cityName} · {single.label}</strong><br/>{cityId === 'new-york' && single.id === 'competition'
-            ? 'Local competitors and Shariah screening subscriptions' : single.description}.</>
-          : <>Choose sections from the {cityName} guide. Both formats include source links.</>}</p>
+        <p className="city-report-intro" aria-live="polite" aria-atomic="true">
+          <strong>{cityName}{single ? ' · ' + single.label : preset ? ' · ' + preset.label : ''}</strong>
+          <span>{selected.length} of {allSections.length} selected</span>
+          <span>{describeSelection()}</span>
+        </p>
         {cityId === 'new-york' && <a className="city-report-specialty" href="/nyc/investing#fi-costs">Compare Shariah investing fees in Excel</a>}
-        <div className="city-report-selection">
-          <span aria-live="polite">{selected.length} of {allSections.length} selected</span>
+        <div className="city-report-selection" role="group" aria-label="Quick selections">
+          {cityReportPresets.map(pick => <button type="button" key={pick.label} aria-pressed={pick === preset}
+            title={pick.description} onClick={() => changeSelection(pick.sections)}>{pick.label}</button>)}
           <button type="button" disabled={full} onClick={() => changeSelection(allSections)}>Select all</button>
           <button type="button" disabled={!selected.length} onClick={() => changeSelection([])}>Clear</button>
         </div>
@@ -172,7 +188,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           {voiceSession !== null && !working && <div className="city-report-voice" data-active={listening} onFocus={event => {
             if (event.target instanceof HTMLTextAreaElement) event.currentTarget.scrollIntoView({ block: 'center' });
           }}>
-            {listening && <span>Name the sections you want, like “demand and spending”.</span>}
+            {listening && <span>Say “market brief”, “pilot kit” or name sections like “demand and spending”.</span>}
             <SpeakAnswer key={voiceSession} localOnly label="Say sections" suggestAnswer={suggestedReportSections}
               onActivityChange={setListening} onAnswer={acceptSections} maxLength={400}/>
           </div>}
@@ -188,7 +204,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
             <FileArchive size={18} aria-hidden="true" />Both (ZIP)
           </button>
         </div>
-        <p className="city-report-help">Share the PDF, edit the gold cells in Excel or save both in one ZIP.{selected.includes('opportunity') && ' Opportunity compares sales and costs for two offers.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
+        <p className="city-report-help">Share the PDF, edit the gold cells in Excel or save both in one ZIP. Both files include source links.</p>
         <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
           {retry && <a href={retry.url} download={names[retry.format]}>{formats[retry.format].retry}</a>}

@@ -11,16 +11,22 @@ const browser = await chromium.launch({ headless: true, channel: process.env.FLO
 const guide = 'flow-sydney-market-guide.pdf', selectedGuide = 'flow-sydney-market-guide-selected.pdf';
 const data = 'flow-sydney-market-data.xlsx';
 const full = 'flow-sydney-market-kit.zip', selected = 'flow-sydney-market-kit-selected.zip';
+const brief = ['Demand', 'Spending', 'Competition'];
+const pilot = ['Competition', 'Opportunity'];
+const all = [...brief, 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
 
-async function unpack(bytes, pdf) {
+async function unpack(bytes, pdf, sections) {
   const files = unzipSync(bytes);
   assert.deepEqual(Object.keys(files).sort(), [data, pdf].sort());
   const report = Buffer.from(files[pdf]);
   assert.equal(report.subarray(0, 5).toString(), '%PDF-');
   assert.match(report.subarray(-100).toString(), /%%EOF/);
+  const bookmarks = report.toString('latin1').matchAll(/\/Title \(([^)]*)\)\s*\/Parent \d+ 0 R/g);
+  // Short guides omit the linked contents and PDF outline.
+  assert.deepEqual(Array.from(bookmarks, match => match[1]), sections.length >= 3 ? sections : []);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(files[data]);
-  assert.equal(book.getWorksheet('Opportunity').getCell('F5').text, 'Occupied nights');
+  if (sections.includes('Opportunity')) assert.equal(book.getWorksheet('Opportunity').getCell('F5').text, 'Occupied nights');
   return { files, sheets: book.worksheets.map(sheet => sheet.name) };
 }
 
@@ -43,10 +49,30 @@ try {
   await page.getByRole('button', { name: 'Customize PDF or Excel' }).tap();
   const dialog = page.getByRole('dialog', { name: 'Customize PDF or Excel' });
   const button = name => dialog.getByRole('button', { name, exact: true });
+  const quick = dialog.getByRole('group', { name: 'Quick selections', exact: true });
+  const preset = name => quick.getByRole('button', { name, exact: true });
+  const tiles = dialog.getByRole('group', { name: 'Report sections' });
+  const tile = name => tiles.getByRole('button', { name, exact: true });
   const pair = button('Download both (ZIP)');
   const retry = dialog.getByRole('link', { name: 'Save ZIP again', exact: true });
+  async function expectSelection(sections, active = null) {
+    const pressed = await tiles.getByRole('button', { pressed: true }).allTextContents();
+    assert.deepEqual(pressed.map(text => text.trim()), sections);
+    for (const name of ['Market brief', 'Pilot kit']) {
+      assert.equal(await preset(name).getAttribute('aria-pressed'), String(active === name));
+    }
+    for (const name of ['Select all', 'Clear']) assert.equal(await preset(name).getAttribute('aria-pressed'), null);
+    assert.equal(await retry.count(), 0, 'Changing sections must clear the previous ZIP');
+  }
+  async function choose(control, sections, active) {
+    const before = downloads.length;
+    await control.tap();
+    await expectSelection(sections, active);
+    assert.equal(downloads.length, before, 'Choosing sections cannot start a download');
+  }
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
-  const complete = await unpack(await save(pair, full), guide);
+  await expectSelection(all);
+  const complete = await unpack(await save(pair, full), guide, all);
   for (const name of ['Demand', 'Spending', 'Competitors', 'Local evidence', '90-day plan', 'Sources']) {
     assert.ok(complete.sheets.includes(name), name);
   }
@@ -56,18 +82,26 @@ try {
     assert.ok((await response.body()).equals(complete.files[name]), name + ' must match the published file');
   }
 
-  await button('Clear').tap();
+  await retry.waitFor();
+  await choose(preset('Market brief'), brief, 'Market brief');
+  const market = await unpack(await save(pair, selected), selectedGuide, brief);
+  assert.deepEqual(market.sheets, ['Demand', 'Spending', 'Benchmark', 'Family breakfast', 'Competitors', 'Sources']);
+  await retry.waitFor();
+  await choose(preset('Pilot kit'), pilot, 'Pilot kit');
+  const kit = await unpack(await save(pair, selected), selectedGuide, pilot);
+  assert.deepEqual(kit.sheets, ['Benchmark', 'Family breakfast', 'Competitors', 'Opportunity', 'Sources']);
+  await retry.waitFor();
+  await choose(tile('Demand'), ['Demand', ...pilot]);
+  await choose(preset('Clear'), []);
   assert.ok(await pair.isDisabled());
-  assert.equal(await retry.count(), 0);
-  const tiles = dialog.getByRole('group', { name: 'Report sections' });
-  for (const name of ['Competition', 'Opportunity']) await tiles.getByRole('button', { name, exact: true }).tap();
+  await choose(tile('Competition'), ['Competition']);
+  await choose(tile('Opportunity'), pilot, 'Pilot kit');
   const bytes = await save(pair, selected);
-  const partial = await unpack(bytes, selectedGuide);
-  assert.deepEqual(partial.sheets, ['Benchmark', 'Family breakfast', 'Competitors', 'Opportunity', 'Sources']);
+  const partial = await unpack(bytes, selectedGuide, pilot);
+  assert.deepEqual(partial.sheets, kit.sheets);
   assert.ok(partial.files[selectedGuide].length < complete.files[guide].length);
   assert.ok(bytes.equals(await save(retry, selected)), 'Repeat save must reuse the selected ZIP');
-  await button('Select all').tap();
-  assert.equal(await retry.count(), 0);
+  await choose(preset('Select all'), all);
 
   await page.route(url + '/data.xlsx', route => route.fulfill({ status: 503, body: 'Unavailable' }), { times: 1 });
   const failure = page.waitForResponse(response => response.url() === url + '/data.xlsx' && response.status() === 503);
@@ -78,9 +112,9 @@ try {
     assert.equal(new URL(await link.getAttribute('href'), url).href, url + '/' + path);
   }
   assert.equal(await retry.count(), 0);
-  assert.deepEqual(downloads, [full, selected, selected], 'A failed ZIP must never download a substitute automatically');
+  assert.deepEqual(downloads, [full, selected, selected, selected, selected], 'A failed ZIP must never download a substitute automatically');
   await context.close();
-  console.log('Sydney ZIP exports passed at 320px, including published files, custom sections, retry and fallback.');
+  console.log('Sydney ZIP exports passed at 320px, including published files, quick selections, custom sections, retry and fallback.');
 } finally {
   await browser.close();
 }

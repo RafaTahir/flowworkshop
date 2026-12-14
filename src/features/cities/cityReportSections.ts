@@ -14,6 +14,15 @@ export type CityReportSection = typeof cityReportSections[number]['id'];
 
 export const cityDataSections: readonly CityReportSection[] = cityReportSections.map(section => section.id);
 
+export const cityReportPresets: readonly {
+  label: string;
+  sections: readonly CityReportSection[];
+  description: string;
+}[] = [
+  { label: 'Market brief', sections: ['demand', 'spending', 'competition'], description: 'Demand, customer spending and competitors with source links.' },
+  { label: 'Pilot kit', sections: ['competition', 'opportunity'], description: 'Competitor comparisons, a printable worksheet and an Excel tracker for two offers.' },
+];
+
 export function cityReportPdfPath(city: ReleasedCityId) {
   return '/cities/' + city + '/guide.pdf';
 }
