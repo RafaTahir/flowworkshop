@@ -54,6 +54,11 @@ async function verifyDownload(page, plan, count) {
   const publicUrl = 'https://flowworkshop.vercel.app' + plan.path;
   assert.equal(milestones.getCell('F10').hyperlink, publicUrl);
   assert.equal(workbook.getWorksheet('Sources').getCell('B6').hyperlink, publicUrl);
+  if (plan.path.endsWith('/queens')) {
+    const sources = workbook.getWorksheet('Sources').getColumn('B').values.map(cell => cell?.hyperlink);
+    assert.ok(sources.includes('https://flowworkshop.vercel.app/nyc/muslim-markets?borough=queens'));
+    assert.equal(sources.filter(url => url?.includes('field-card-queens') && url.endsWith('.pdf')).length, 3);
+  }
   assert.ok(workbook.getWorksheet('Evidence').getCell('B6').text);
 }
 

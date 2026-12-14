@@ -7,7 +7,7 @@ import { actionPlanWorkbook } from '../src/features/entry/actionPlanWorkbook.ts'
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughInvestingPlanPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { actionStepIds } from '../src/features/entry/planMetadata.ts';
-import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { atlasPath, boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { NYC_SECTORS } from '../src/features/nyc/sectors.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
@@ -33,6 +33,12 @@ test('each city, NYC industry and borough exports its own tasks, progress, evide
     plan.phases.map((p, i) => [p.day, p.title, [1, 2, 0][i], 2, [.5, 1, 0][i], p.deliverable]), url);
     const links = new Set(sources.rows.flat().map(cell => cell?.hyperlink ?? cell));
     assert.ok(links.has(url), url);
+    if (plan.tools) {
+      const borough = url.split('/').pop();
+      assert.ok(links.has(base + atlasPath({ borough, layer: 'finance' })), borough);
+      assert.ok(links.has(base + '/nyc/investing/paid-pilots/' + borough));
+      assert.equal([...links].filter(link => typeof link === 'string' && link.endsWith('.pdf') && link.includes(borough)).length, 3);
+    }
     for (const item of plan.findings) {
       assert.ok(evidence.rows.some(row => row.includes(item.reading) && row.includes(item.period)), item.title);
       for (const source of [item, ...(item.relatedSources ?? [])]) assert.ok(links.has(source.url), source.url);

@@ -4,7 +4,7 @@ import {
 import { checklistStatus, type buildActionPlan } from './actionPlan.ts';
 import type { ActionStepId } from './planMetadata.ts';
 
-type Plan = ReturnType<typeof buildActionPlan>;
+type Plan = ReturnType<typeof buildActionPlan> & { tools?: { title: string; url: string }[] };
 
 export function actionPlanWorkbook(plan: Plan, completed: readonly ActionStepId[], publicLink: string): SelectionWorkbook {
   const status = checklistStatus(plan.phases, completed);
@@ -41,8 +41,11 @@ export function actionPlanWorkbook(plan: Plan, completed: readonly ActionStepId[
     ]),
   ];
   for (const line of plan.contextCredits) {
-    const credit = line.match(/^(.+): (https?:\/\/\S+)$/);
+    const credit = line.match(/^(.+)(?:: | · )(https?:\/\/\S+)$/);
     sources.push(credit ? ['Credit', { text: credit[1], hyperlink: credit[2] }, 'Market data'] : ['Credit', line, 'Market data']);
+  }
+  for (const tool of plan.tools ?? []) {
+    sources.push(['Pilot tool', { text: tool.title, hyperlink: tool.url.replace(/\.html$/, '.pdf') }, plan.city]);
   }
   const selection = plan.city + ' · ' + plan.industry;
   return {

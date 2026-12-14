@@ -143,10 +143,10 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
     </header>
     {!borough && nextTask}
     <div className="fe-actions">
-      <button className="fe-button fe-ink" type="button" disabled={exporting} onClick={() => void download('header', 'pdf')}>
-        <Download size={17} aria-hidden="true"/>Download plan PDF
+      <button className="fe-button fe-ink fe-plan-download" aria-label="Download plan PDF" type="button" disabled={exporting} onClick={() => void download('header', 'pdf')}>
+        <Download size={17} aria-hidden="true"/><span><span className="fe-plan-verb">Download </span>plan PDF</span>
       </button>
-      <button className="fe-button" type="button" disabled={exporting} onClick={() => void download('header', 'xlsx')}>
+      <button className="fe-button fe-plan-download" type="button" disabled={exporting} onClick={() => void download('header', 'xlsx')}>
         <Sheet size={17} aria-hidden="true"/>Track in Excel
       </button>
       <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting} onClick={() => void download('header', 'text')}>
