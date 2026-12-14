@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { unzipSync } from 'fflate';
+import ExcelJS from 'exceljs';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
 import { dividendFile, dividendSummary } from '../src/features/nyc/dividendReturns.ts';
 import { localInvestingFindings } from '../src/features/entry/investingResearchData.ts';
@@ -98,10 +99,30 @@ try {
   await page.goto(custom + '#fi-demand');
   await page.reload();
   await checkArea(page, 'queens');
+  const example = page.locator('.fi-purification');
+  await example.locator('summary').tap();
+  for (const transcript of ['ten or five hundred', 'five hundred shares']) {
+    await page.evaluate(text => { window.boroughTranscript = text; }, transcript);
+    await button(example, 'Say a share count').tap();
+    await button(example, 'Finish speaking').tap();
+    assert.equal(await example.getByRole('textbox', { name: 'Review your spoken answer' }).inputValue(), transcript);
+    assert.equal(await button(example, '100').getAttribute('aria-pressed'), 'true');
+    await button(example, 'Use this answer').tap();
+  }
+  assert.equal(await button(example, '500').getAttribute('aria-pressed'), 'true');
+  const [exampleFile] = await Promise.all([page.waitForEvent('download'), link(example, 'Edit shares (Excel)').tap()]);
+  assert.equal(exampleFile.suggestedFilename(), 'flow-nyc-dividend-examples-500-shares.xlsx');
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Download Queens research kit (ZIP)').tap()]);
-  assert.equal(file.suggestedFilename(), 'flow-nyc-queens-investing-kit-screening-25000.zip');
+  assert.equal(file.suggestedFilename(), 'flow-nyc-queens-investing-kit-screening-25000-500-shares.zip');
   const members = unzipSync(await readFile(await file.path()));
-  assert.ok(members['08 Screening comparison.pdf']);
+  assert.ok(members['09 Screening comparison.pdf']);
+  assert.ok(Buffer.from(members['Dividend examples/Dividend calculations.pdf']).includes('500 shares'));
+  for (const bytes of [members['Dividend examples/Change share counts.xlsx'], await readFile(await exampleFile.path())]) {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(bytes));
+    assert.equal(workbook.worksheets[0].getCell('C6').value, 500);
+    assert.equal(workbook.worksheets[0].getCell('I7').result, 0.65);
+  }
   assert.deepEqual(Object.keys(members).filter(name => name.startsWith('Launch plans/')).sort(),
     ['Launch plans/Queens.pdf', 'Launch plans/Queens.xlsx']);
   await say(page, 'All boroughs');

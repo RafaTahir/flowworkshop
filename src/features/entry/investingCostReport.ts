@@ -2,15 +2,16 @@ import type { TextReport } from '../../lib/textReportPdf.ts';
 import { bankAccessNotes, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendNotes } from '../nyc/dividendReturns.ts';
 import { halalSh } from '../nyc/halalSh.ts';
+import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 import { annualFeeShare, type AnnualCostRow } from './investingAnnualCosts.ts';
 import { investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
 import { annualComparisonFor, annualFeeHeading, investingChecks, investingComparisonText, investingEvidence, investingProductsFor, investingResearchText } from './investingResearchData.ts';
 
-export function investingDocument(filter: InvestingFilter | undefined, balance: AnnualBalance) {
+export function investingDocument(filter: InvestingFilter | undefined, balance: AnnualBalance, shares: ExampleShares = defaultShares) {
   return {
     title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
     subtitle: 'U.S. services and local market evidence',
-    lines: filter ? investingComparisonText(filter, balance) : investingResearchText(balance),
+    lines: filter ? investingComparisonText(filter, balance) : investingResearchText(balance, shares),
     ...investingCostVisuals(filter ?? 'all', balance, !filter),
   };
 }

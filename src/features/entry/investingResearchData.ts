@@ -7,6 +7,7 @@ import { screeningPriceCheck, zoyaPro } from '../nyc/screeningPlans.ts';
 import { annualCostRows, hlalFund, manzilTrading, manzilTradingAnnualAmount, musaffaPremium, robinhoodOutboundTransfer, zoyaStandardPriceSource } from './investingAnnualCosts.ts';
 import { formatScreeningExample, screeningExampleViews } from './screeningExample.ts';
 import { formatDividendPurification } from './dividendPurification.ts';
+import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 import { formatFundHoldings, fundHoldings } from './fundHoldings.ts';
 import { cashSettings, formatCashSettings } from './cashSettings.ts';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation.ts';
@@ -391,14 +392,14 @@ export function investingComparisonText(filter: InvestingFilter, balance: Annual
   ].join('\n');
 }
 
-export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance): string {
+export function investingResearchText(balance: AnnualBalance = defaultAnnualBalance, shares: ExampleShares = defaultShares): string {
   const findingLines = (finding: InvestingFinding) => ['', finding.title, finding.period, finding.finding, finding.question, ...exportSources(finding.sources)];
   return [
     'Halal investing in New York', nycInvestingTakeaway, '', investingComparisonText('all', balance),
     '', 'What the evidence says about NYC demand', investingDemandNote,
       '', ...benchmarkText(),
     ...investingEvidence.flatMap(group => ['', group.title, ...group.findings.flatMap(findingLines)]),
-    '', 'What to check before launch', formatCashSettings(), formatDividendPurification(), ...investingChecks.flatMap(findingLines),
+    '', 'What to check before launch', formatCashSettings(), formatDividendPurification(shares), ...investingChecks.flatMap(findingLines),
     'Compare paid pilots · https://flowworkshop.vercel.app/nyc/investing/paid-pilots',
     '', 'Preview the proposed $5 screening plan', ...screeningExampleViews.map(formatScreeningExample),
   ].join('\n');

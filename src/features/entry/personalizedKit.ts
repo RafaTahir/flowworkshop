@@ -7,9 +7,10 @@ import { investingKitFile } from './investingBenchmarks.ts';
 import { investingDocument } from './investingCostReport.ts';
 import { investingCostWorkbook } from './investingCostWorkbook.ts';
 import { defaultAnnualBalance, investingFilters, type AnnualBalance, type InvestingFilter } from './investingFilters.ts';
-import { feesMember, guideMember, investingKitEntries } from './investingKit.ts';
+import { feesMember, guideMember, investingKitEntries, paymentMembers } from './investingKit.ts';
+import { defaultShares, type ExampleShares } from './historicalPayments.ts';
 
-export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId | undefined, filter: InvestingFilter, balance: AnnualBalance) {
+export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId | undefined, filter: InvestingFilter, balance: AnnualBalance, shares: ExampleShares = defaultShares) {
   // Keep only this borough's known research files. Never merge user progress or interview results into a public kit.
   const names = new Set(investingKitEntries(borough).map(file => file.name));
   const files = unzipSync(base, {
@@ -22,21 +23,29 @@ export async function personalizeKit(base: Uint8Array, borough: AtlasBoroughId |
     }
   }
   files[feesMember] = await buildSelectionWorkbook(investingCostWorkbook(filter, balance));
-  if (balance !== defaultAnnualBalance) {
-    files[guideMember] = await textReportPdf(investingDocument(undefined, balance));
+  if (shares !== defaultShares) {
+    const [{ historicalPaymentsPdf }, { historicalPaymentsWorkbook }] = await Promise.all([
+      import('./historicalPaymentsPdf.ts'), import('./historicalPaymentsWorkbook.ts'),
+    ]);
+    files[paymentMembers[0]] = historicalPaymentsPdf(shares);
+    files[paymentMembers[1]] = await buildSelectionWorkbook(historicalPaymentsWorkbook(shares));
+  }
+  if (balance !== defaultAnnualBalance || shares !== defaultShares) {
+    files[guideMember] = await textReportPdf(investingDocument(undefined, balance, shares));
   }
   if (filter !== 'all') {
-    files['08 ' + investingFilters[filter] + ' comparison.pdf'] = await textReportPdf(investingDocument(filter, balance));
+    files['09 ' + investingFilters[filter] + ' comparison.pdf'] = await textReportPdf(investingDocument(filter, balance));
   }
   return zipSync(files, { level: 0 });
 }
 
-export async function downloadSelectedKit(borough: AtlasBoroughId | undefined, filter: InvestingFilter, balance: AnnualBalance, signal: AbortSignal) {
+export async function downloadSelectedKit(borough: AtlasBoroughId | undefined, filter: InvestingFilter, balance: AnnualBalance, signal: AbortSignal, shares: ExampleShares = defaultShares) {
   const kit = investingKitFile(borough);
   const response = await fetch(kit.url, { signal });
   if (!response.ok) throw new Error('Research kit unavailable');
-  const bytes = await personalizeKit(new Uint8Array(await response.arrayBuffer()), borough, filter, balance);
+  const bytes = await personalizeKit(new Uint8Array(await response.arrayBuffer()), borough, filter, balance, shares);
   if (signal.aborted) return;
-  const filename = kit.download.replace(/\.zip$/, '-' + filter + '-' + balance + '.zip');
+  const quantity = shares === defaultShares ? '' : '-' + shares + '-shares';
+  const filename = kit.download.replace(/\.zip$/, '-' + filter + '-' + balance + quantity + '.zip');
   downloadFile(filename, new Blob([bytes.slice().buffer], { type: 'application/zip' }));
 }

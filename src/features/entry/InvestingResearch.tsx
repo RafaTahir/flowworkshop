@@ -15,7 +15,8 @@ import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { comparisonCardFile, comparisonCards, volunteerComparison } from './screeningExample';
-import { dividendPurification } from './dividendPurification';
+import { dividendExamples } from './dividendPurification';
+import { defaultShares, exampleShares, historicalPayments, paymentFiles, spokenExampleShares, type ExampleShares } from './historicalPayments';
 import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingDocument } from './investingCostReport';
@@ -409,7 +410,58 @@ function AnnualCostDownload({ filter, balance }: { filter: InvestingFilter; bala
   </div>;
 }
 
-function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; balance: AnnualBalance }) {
+function DividendExamples({ shares, onChoose }: { shares: ExampleShares; onChoose: (count: ExampleShares) => void }) {
+  const [hint, setHint] = useState('');
+  const [open, setOpen] = useState(false);
+  const { heading, description, examples } = dividendExamples(shares);
+  const amounts = historicalPayments(shares);
+  function select(count: ExampleShares) {
+    setHint('');
+    onChoose(count);
+  }
+  return <details className="fi-launch-detail fi-purification" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{heading}</summary>
+    <p id="fi-purification" tabIndex={-1}>{description}</p>
+    <div className="fi-example-choice">
+      <fieldset className="fi-filter">
+        <legend>Example shares</legend>
+        <div className="fe-tabs">
+          {exampleShares.map(n => <button type="button" key={n} aria-pressed={shares === n} onClick={() => select(n)}>{n}</button>)}
+        </div>
+      </fieldset>
+      {open && <SpeakAnswer localOnly label="Say a share count" maxLength={70} onAnswer={answer => {
+        const n = spokenExampleShares(answer);
+        if (n) select(n);
+        else setHint('Choose one example. Say “ten”, “one hundred” or “five hundred”.');
+      }}/>}
+    </div>
+    {hint && <p className="fi-note" role="status">{hint}</p>}
+    <div className="fi-payment-summary" aria-live="polite" aria-atomic="true">
+      <p>Estimates for {shares} shares</p>
+      {amounts.map(row => <div key={row.fund}>
+        <span>{row.fund} · {row.period}</span>
+        <strong>${row.amount.toFixed(2)}</strong>
+        <span>of ${row.gross.toFixed(2)} in dividends</span>
+      </div>)}
+    </div>
+    <div className="fi-market-files">{paymentFiles(shares).map((file, index) =>
+      <a key={file.url} className={index ? 'fe-button' : 'fe-button fe-ink'} href={file.url} download={file.download}>
+        <Download size={16} aria-hidden="true" />{file.title}
+      </a>)}
+    </div>
+    <ul className="fi-purification-examples" role="list">
+      {examples.map(example => <li key={example.fund} className="fi-evidence">
+        <h3>{example.title}</h3>
+        <p className="fi-period">{example.period}</p>
+        <p>{example.calculation}</p>
+        <p className="fi-question">{example.responsibility}</p>
+        <Sources sources={example.sources} />
+      </li>)}
+    </ul>
+  </details>;
+}
+
+function InvestingDownload({ filter, balance, shares = defaultShares }: { filter?: InvestingFilter; balance: AnnualBalance; shares?: ExampleShares }) {
   const [result, setResult] = useState<{ text?: string } | null>(null);
   const output = useRef<HTMLTextAreaElement>(null);
   const title = filter ? 'Comparison' : 'Research';
@@ -421,8 +473,9 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   }, [result]);
 
   async function download() {
-    const document = investingDocument(filter, balance);
-    const filename = filter ? 'flow-us-investing-comparison.txt' : investingResearchFilename;
+    const document = investingDocument(filter, balance, shares);
+    const filename = filter ? 'flow-us-investing-comparison.txt' : shares === defaultShares ? investingResearchFilename
+      : investingResearchFilename.replace(/\.txt$/, '-' + shares + '-shares.txt');
     try {
       await downloadReportPdf(filename, document);
       setResult({});
@@ -442,11 +495,11 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   </div>;
 }
 
-function InvestingKit({ borough, name, filter, balance }: {
-  borough?: AtlasBoroughId; name?: string; filter: InvestingFilter; balance: AnnualBalance;
+function InvestingKit({ borough, name, filter, balance, shares }: {
+  borough?: AtlasBoroughId; name?: string; filter: InvestingFilter; balance: AnnualBalance; shares: ExampleShares;
 }) {
   const kit = investingKitFile(borough);
-  const custom = filter !== 'all' || balance !== defaultAnnualBalance;
+  const custom = filter !== 'all' || balance !== defaultAnnualBalance || shares !== defaultShares;
   const [status, setStatus] = useState<'ready' | 'busy' | 'sent' | 'failed'>('ready');
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -458,7 +511,7 @@ function InvestingKit({ borough, name, filter, balance }: {
     setStatus('busy');
     try {
       const { downloadSelectedKit } = await import('./personalizedKit');
-      await downloadSelectedKit(borough, filter, balance, controller.signal);
+      await downloadSelectedKit(borough, filter, balance, controller.signal, shares);
       if (!controller.signal.aborted) setStatus('sent');
     } catch {
       if (!controller.signal.aborted) setStatus('failed');
@@ -471,11 +524,11 @@ function InvestingKit({ borough, name, filter, balance }: {
     {custom
       ? <button type="button" {...props} disabled={status === 'busy'} onClick={save}>{label}</button>
       : <a {...props} href={kit.url} download={kit.download}>{label}</a>}
-    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, two volunteer tests and Excel trackers for payments, costs and renewals. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example</strong></p>
+    <p id="fi-kit-summary">Includes {name ? 'the ' + name + ' launch plan' : 'all five borough plans'}, two volunteer tests and Excel trackers for payments, costs and renewals. <strong>{investingFilters[filter]} · ${balance.toLocaleString('en-US')} example{shares !== defaultShares && ' · ' + shares + ' shares'}</strong></p>
     {custom && <div className="fi-kit-status" role="status">
       {status === 'busy' && 'Preparing your PDFs and workbooks…'}
       {status === 'sent' && 'Your selected kit was sent to downloads.'}
-      {status === 'failed' && <>Couldn’t prepare your selection. Try again or get all products at ${defaultAnnualBalance.toLocaleString('en-US')}.
+      {status === 'failed' && <>Couldn’t prepare your selection. Try again or get all products at ${defaultAnnualBalance.toLocaleString('en-US')} with 100-share examples.
         {' '}<a href={kit.url} download={kit.download}>Download standard kit (ZIP)</a></>}
     </div>}
   </>;
@@ -525,6 +578,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
   const products = investingProductsFor(filter);
   const explicitBalance = readAnnualBalance(balanceParam);
   const balance = explicitBalance ?? defaultAnnualBalance;
+  const [shares, setShares] = useState<ExampleShares>(defaultShares);
   const costs = useRef<HTMLDetailsElement>(null);
   const activity = useRef<HTMLDetailsElement>(null);
   const [costsOpen, setCostsOpen] = useState(false);
@@ -618,8 +672,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         <p className="fi-test-cue">One question. Free, $5 a month or neither?</p>
       </div>
       <div className="fi-downloads">
-        <InvestingDownload key={balance} balance={balance}/>
-        <InvestingKit key={[originBorough, filter, balance].join('/')} borough={originBorough} name={boroughName} filter={filter} balance={balance}/>
+        <InvestingDownload key={balance + '/' + shares} balance={balance} shares={shares}/>
+        <InvestingKit key={[originBorough, filter, balance, shares].join('/')} borough={originBorough} name={boroughName} filter={filter} balance={balance} shares={shares}/>
         <p className="fe-date">Sources checked <time dateTime={investingReview.date}>{investingReview.label}</time></p>
       </div>
     </header>
@@ -774,19 +828,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
         {boroughName ? 'Open the ' + boroughName + ' investing plan' : 'Choose a borough investing plan'}
       </a>
       <CashSettings/>
-      <details className="fi-launch-detail fi-purification">
-        <summary>{dividendPurification.heading}</summary>
-        <p id="fi-purification" tabIndex={-1}>{dividendPurification.description}</p>
-        <ul className="fi-purification-examples" role="list">
-          {dividendPurification.examples.map(example => <li key={example.fund} className="fi-evidence">
-            <h3>{example.title}</h3>
-            <p className="fi-period">{example.period}</p>
-            <p>{example.calculation}</p>
-            <p className="fi-question">{example.responsibility}</p>
-            <Sources sources={example.sources} />
-          </li>)}
-        </ul>
-      </details>
+      <DividendExamples shares={shares} onChoose={setShares}/>
       <ul className="fi-evidence-list" role="list">
         {investingChecks.map(finding => <li key={finding.title} className="fi-evidence">
           <h3>{finding.title}</h3>

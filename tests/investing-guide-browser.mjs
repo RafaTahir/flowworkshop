@@ -329,7 +329,21 @@ async function checkDividendExamples(page, withJavaScript) {
   assert.ok(await panel.evaluate(el => el.open));
   await panel.getByText(/per share comes to \$0\.48/).waitFor();
   await panel.getByText(/1\.66% quarterly factor to the dividend gives an estimated \$0\.13/).waitFor();
-  assert.equal(await panel.getByRole('link').count(), 6);
+  assert.equal(await panel.locator('a[href^="https:"]').count(), 6);
+  assert.equal(await panel.locator('a[download]').count(), withJavaScript ? 2 : 6);
+  if (withJavaScript) {
+    await panel.getByRole('button', { name: '10', exact: true }).tap();
+    assert.deepEqual(await panel.locator('.fi-payment-summary strong').allTextContents(), ['$0.05', '$0.01']);
+    const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'See the math (PDF)' }).tap()]);
+    assert.equal(file.suggestedFilename(), 'flow-nyc-dividend-examples-10-shares.pdf');
+    const text = pdfText(await readFile(await file.path()));
+    assert.ok(text.includes('$0.012948'));
+    await panel.getByRole('button', { name: '500', exact: true }).tap();
+    assert.deepEqual(await panel.locator('.fi-payment-summary strong').allTextContents(), ['$2.40', '$0.65']);
+    const [research] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download research (PDF)' }).tap()]);
+    assert.equal(research.suggestedFilename(), 'flow-nyc-halal-investing-research-500-shares.pdf');
+    assert.match(pdfText(await readFile(await research.path())), /for 500 shares entitled to all three/);
+  }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 

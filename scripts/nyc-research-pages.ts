@@ -16,6 +16,7 @@ import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFil
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../src/features/nyc/halalInvestingInterest.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
+import { exampleShares, paymentFiles } from '../src/features/entry/historicalPayments.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
 import { allIndustriesOption, nycStarterChecklist } from '../src/features/entry/planMetadata.ts';
 import {
@@ -742,7 +743,10 @@ function dividendPurificationMarkup() {
     ${paragraphs([example.period, example.calculation, example.responsibility])}
     ${linkList(example.sources)}</li>`).join('\n');
   return `<details><summary>${escapeHtml(heading)}</summary>
-    <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p><ul>${rows}</ul></details>`;
+    <p id="fi-purification" tabindex="-1">${escapeHtml(description)}</p>
+    <p>Choose a share count for the examples. The full guide and kit use 100 shares.</p>
+    ${exampleShares.map(n => '<p>' + n + ' shares · ' + paymentFiles(n).map(file => linkMarkup(file)).join(' · ') + '</p>').join('')}
+    <ul>${rows}</ul></details>`;
 }
 
 function cashSettingsMarkup() {
@@ -1178,6 +1182,24 @@ export function nycResearchHtml(): Plugin {
         const { actionPlanWorkbook } = await import('../src/features/entry/actionPlanWorkbook.ts');
         const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
         return buildSelectionWorkbook(actionPlanWorkbook(plan, [], 'https://flowworkshop.vercel.app' + path));
+      },
+    });
+  }
+  for (const shares of exampleShares) {
+    const [pdf, workbook] = paymentFiles(shares);
+    investingFiles.set(pdf.url, {
+      contentType: 'application/pdf',
+      async render() {
+        const { historicalPaymentsPdf } = await import('../src/features/entry/historicalPaymentsPdf.ts');
+        return historicalPaymentsPdf(shares);
+      },
+    });
+    investingFiles.set(workbook.url, {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { historicalPaymentsWorkbook } = await import('../src/features/entry/historicalPaymentsWorkbook.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(historicalPaymentsWorkbook(shares));
       },
     });
   }

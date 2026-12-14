@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dividendPurification, formatDividendPurification } from '../src/features/entry/dividendPurification.ts';
+import { exampleShares, paymentFiles, spokenExampleShares } from '../src/features/entry/historicalPayments.ts';
+import { investingDocument } from '../src/features/entry/investingCostReport.ts';
+
+test('one spoken count changes only the historical examples and their two matching files', () => {
+  for (const [answer, expected] of [['use ten shares',10],['100',100],['Five hundred shares.',500],['a hundred',100]]) {
+    assert.equal(spokenExampleShares(answer), expected);
+  }
+  for (const value of ['skip','10 or 500','250','-10','not ten','one share','10.5 shares','ten thousand']) {
+    assert.equal(spokenExampleShares(value), null);
+  }
+  const names = new Set();
+  for (const count of exampleShares) {
+    const text = investingDocument(undefined, 25000, count).lines;
+    assert.ok(text.includes(formatDividendPurification(count)));
+    assert.ok(text.includes('for ' + count + ' shares entitled to all three'));
+    assert.ok(text.includes('Annual fees at $25,000'));
+    for (const file of paymentFiles(count)) {
+      assert.ok(file.download.includes('-' + count + '-shares.'));
+      assert.equal(file.url, '/nyc/investing/examples/' + file.download);
+      names.add(file.download);
+    }
+  }
+  assert.equal(names.size, 6);
+});
 
 test('the 100-share examples distinguish a per-share amount from a percent of dividends', () => {
   const [hlal, spus] = dividendPurification.examples;

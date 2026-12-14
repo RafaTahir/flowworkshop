@@ -13,7 +13,7 @@ const selected = origin + guide + '?filter=screening&balance=25000';
 const citywide = 'flow-nyc-citywide-investing-kit.zip';
 const research = '04 Competitors and launch checks.pdf';
 const costs = '07 Annual costs.xlsx';
-const comparison = '08 Screening comparison.pdf';
+const comparison = '09 Screening comparison.pdf';
 const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island'];
 const screening = [
   ['Proposed $5 screening plan', 60, null], ['Zoya Pro', 59.99, 119.99],
@@ -65,7 +65,11 @@ async function checkKit(page, control, activate, scope) {
   assert.equal(await file.failure(), null);
   const kit = unzipSync(await readFile(await file.path()));
   const names = Object.keys(kit);
-  assert.equal(names.length, queens ? 21 : custom ? 30 : 29);
+  assert.equal(names.length, queens ? 23 : custom ? 32 : 31);
+  assert.ok(pdfText(kit['Dividend examples/Dividend calculations.pdf']).includes('100 shares'));
+  const payments = new ExcelJS.Workbook();
+  await payments.xlsx.load(Buffer.from(kit['Dividend examples/Change share counts.xlsx']));
+  assert.equal(payments.getWorksheet('Examples').getCell('I7').result, 0.13);
   const dividends = kit['08 Dividend returns - ' + (queens ? 'Queens' : 'New York City') + '.pdf'];
   assert.match(pdfText(dividends), queens ? /In Queens, 188,780 of 1,193,520/ : /In New York City, 855,450 of 4,211,700/);
   const prices = kit['Price choice/Monthly screening prices.pdf'];

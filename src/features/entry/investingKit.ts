@@ -4,6 +4,7 @@ import { explanationTallyFile, marketBriefFile, marketEvidenceFile, monthlyScree
 import { defaultAnnualBalance } from './investingFilters.ts';
 import { investingResearchDownloadPath } from './investingResearchData.ts';
 import { comparisonCardFile } from './screeningExample.ts';
+import { paymentFiles } from './historicalPayments.ts';
 import { atlasDownload, atlasWorkbookFile } from '../nyc/atlasDownloads.ts';
 import { boroughGeography, type AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { dividendFile } from '../nyc/dividendReturns.ts';
@@ -15,6 +16,7 @@ const cardTitles = { en: 'English', ar: 'Arabic', bn: 'Bengali' };
 export const annualCostsPath = '/nyc/investing/flow-nyc-investing-all-' + defaultAnnualBalance + '-annual-costs.xlsx';
 export const guideMember = '04 Competitors and launch checks.pdf';
 export const feesMember = '07 Annual costs.xlsx';
+export const paymentMembers = ['Dividend examples/Dividend calculations.pdf', 'Dividend examples/Change share counts.xlsx'] as const;
 
 export function investingKitEntries(borough?: AtlasBoroughId) {
   const areas = boroughGeography.filter(row => !borough || row.id === borough);
@@ -28,6 +30,7 @@ export function investingKitEntries(borough?: AtlasBoroughId) {
     { name: '06 Compare boroughs.xlsx', path: atlasWorkbookFile('finance').path },
     { name: feesMember, path: annualCostsPath },
     { name: '08 Dividend returns - ' + label + '.pdf', path: dividendFile(borough).url },
+    ...paymentFiles().map((file, index) => ({ name: paymentMembers[index], path: file.url })),
     { name: 'Price choice/Monthly screening prices.pdf', path: monthlyScreeningFiles[0].url },
     { name: 'Price choice/Monthly screening prices.xlsx', path: monthlyScreeningFiles[1].url },
     ...areas.flatMap(row => ['.pdf', '.xlsx'].map(extension => ({
