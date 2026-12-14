@@ -18,7 +18,7 @@ export const halalInvestingInterest = {
 };
 
 // HalalWallet, snapshot 2026-04-26_v1.2. The NY row reports rounded shares,
-// while the two investingWizardAnswers steps report counts for the whole site.
+// while each investingWizardAnswers step reports its own count for the whole site.
 export const topicShares = [
   { label: 'Vehicle financing', value: 31 },
   { label: 'Halal investing', value: 23 },
@@ -50,21 +50,41 @@ export const productPreferences = [
       { label: 'Need guidance', value: 5 },
     ],
   },
+  {
+    title: 'What was the investment goal?',
+    total: 52,
+    points: [
+      { label: 'Passive income', value: 17 },
+      { label: 'Long-term wealth', value: 13 },
+      { label: 'Retirement', value: 13 },
+      { label: 'Not sure', value: 6 },
+      { label: 'Halal stocks specifically', value: 3 },
+    ],
+  },
+  {
+    title: 'Interest in picking individual stocks',
+    total: 8,
+    points: [{ label: 'Yes', value: 6 }, { label: 'No', value: 2 }],
+  },
 ] as const;
 
 export const preferenceSources = [
   halalInvestingInterest.dataset,
-  { title: 'Published tables · NY topics and investing questions 4 and 5 (JSON)', url: halalInvestingInterest.table.url },
+  { title: 'Published tables · NY topics and investing steps 1, 4, 5 and 8 (JSON)', url: halalInvestingInterest.table.url },
   halalInvestingInterest.license,
 ] as const;
 
+const [, , goals, stocks] = productPreferences;
 export const preferenceStudy = {
   title: 'Halal investing preferences',
-  summary: '23% chose investing in a sample of 39 New York State responses. See the other topics and two sitewide questions.',
+  summary: '23% of 39 New York State responses selected investing. Explore goals, screening preferences and interest in picking stocks across the site.',
   topics: 'New York State · 39 responses',
   rounding: 'HalalWallet rounded each share separately. The eight shares total 101%.',
-  scope: 'Sitewide · No New York breakdown for these two questions',
-  caution: 'Visitors chose to use a commercial comparison site. Answers to the two questions cannot be paired. These figures do not measure NYC demand or willingness to pay.',
+  scope: 'Sitewide · No New York breakdown',
+  picking: `Halal stocks were the goal in ${goals.points[4].value} of ${goals.total} answers. On a separate question, ${stocks.points[0].value} of ${stocks.total} answers indicated interest in picking stocks.`,
+  pickingLimit: 'Only eight answers were recorded at this step. The data cannot show whether the same visitors answered both questions.',
+  ask: 'What was the last investment decision you made, and how did you choose?',
+  caution: 'Visitors chose to use this site. Answers cannot be paired across questions. These figures do not measure NYC demand or willingness to pay.',
   method: 'AAOIFI is the Accounting and Auditing Organization for Islamic Financial Institutions. The options are HalalWallet’s own labels.',
   test: 'Show volunteers a plain-language stock result and a version with the screening rule and calculation. Ask which they would use first and why.',
   credit: 'Flow adapted labels and charts from HalalWallet’s 2026 report under CC BY 4.0.',
@@ -78,7 +98,8 @@ export function preferenceReading() {
     ...productPreferences.flatMap(group => [
       group.title, ...group.points.map(p => p.label + ' · ' + p.value + ' of ' + group.total),
     ]),
-    preferenceStudy.method, preferenceStudy.caution, 'Test in New York City', preferenceStudy.test,
+    preferenceStudy.pickingLimit, preferenceStudy.method, preferenceStudy.caution,
+    'Test in New York City', preferenceStudy.ask, preferenceStudy.test,
     preferenceStudy.credit, ...preferenceSources.map(source => source.title + ' · ' + source.url),
   ];
 }

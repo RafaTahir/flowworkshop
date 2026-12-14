@@ -50,7 +50,7 @@ test('New York topics retain rounded shares while US product questions use separ
   const preferences = workbook.getWorksheet('Product preferences');
   for (const [sheet, range, filter, notes] of [
     [topics, 'B6:B13', 'A5:C13', 3],
-    [preferences, 'E6:E12', 'A5:F12', 6],
+    [preferences, 'E6:E19', 'A5:F19', 6],
   ]) {
     const context = sheet.getCell('A3').value;
     assert.ok(context.includes(halalInvestingInterest.period));
@@ -79,12 +79,15 @@ test('New York topics retain rounded shares while US product questions use separ
   for (let i = 6; i <= 13; i++) assert.equal(topics.getCell('B' + i).numFmt, '0%');
 
   assert.match(preferences.getCell('A3').value, /self-selected US.*not representative.*no New York breakdown.*cannot be paired/);
-  assert.equal(preferences.rowCount, 12);
-  const [control, screening] = productPreferences;
+  assert.equal(preferences.rowCount, 19);
+  const [control, screening, goals, stocks] = productPreferences;
   const responses = [
     [control.title, 'Hands-off', 21, 46], [control.title, 'Some control', 17, 46], [control.title, 'Full control', 8, 46],
     [screening.title, 'Strict AAOIFI', 24, 45], [screening.title, 'Moderate', 10, 45],
     [screening.title, 'Basic sector avoidance', 6, 45], [screening.title, 'Need guidance', 5, 45],
+    [goals.title, 'Passive income', 17, 52], [goals.title, 'Long-term wealth', 13, 52],
+    [goals.title, 'Retirement', 13, 52], [goals.title, 'Not sure', 6, 52], [goals.title, 'Halal stocks specifically', 3, 52],
+    [stocks.title, 'Yes', 6, 8], [stocks.title, 'No', 2, 8],
   ];
   for (const [index, expected] of responses.entries()) {
     const row = preferences.getRow(6 + index);
@@ -94,6 +97,7 @@ test('New York topics retain rounded shares while US product questions use separ
     assert.equal(share.result, expected[2] / expected[3]);
     assert.match(share.formula, /^IFERROR\(/);
     assert.ok(share.formula.includes(`C${row.number}/D${row.number}`));
+    assert.ok(share.formula.includes(`INT(C${row.number})`) && share.formula.includes(`INT(D${row.number})`));
     assert.doesNotMatch(share.formula, /\$/);
   }
   const links = workbook.getWorksheet('Sources').getColumn(2).values;

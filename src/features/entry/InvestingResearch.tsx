@@ -121,7 +121,7 @@ function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
       <ChevronDown size={21} aria-hidden="true" />
     </summary>
     <div className="fi-benchmark-pair">
-      <section>
+      <section className="fi-state-topics">
         <p className="fi-label">{preferenceStudy.topics}</p>
         <h3>What brought visitors to HalalWallet?</h3>
         <PreferenceTable title={'Topic choices · ' + halalInvestingInterest.period} points={topicShares} />
@@ -130,8 +130,20 @@ function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
       <section>
         <p className="fi-label">{preferenceStudy.scope}</p>
         <h3>How visitors wanted to invest</h3>
-        {productPreferences.map(group => <PreferenceTable key={group.title} {...group} />)}
+        {productPreferences.slice(0, 2).map(group => <PreferenceTable key={group.title} {...group} />)}
         <p>{preferenceStudy.method}</p>
+      </section>
+      <section>
+        <p className="fi-label">{preferenceStudy.scope}</p>
+        <h3>Investing goals</h3>
+        <PreferenceTable {...productPreferences[2]} />
+      </section>
+      <section>
+        <p className="fi-label">{preferenceStudy.scope}</p>
+        <h3>Choosing stocks</h3>
+        <PreferenceTable {...productPreferences[3]} />
+        <p>{preferenceStudy.pickingLimit}</p>
+        <p><strong>Ask locally</strong> {preferenceStudy.ask}</p>
       </section>
     </div>
     <div className="fi-preference-notes">

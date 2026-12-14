@@ -25,9 +25,12 @@ test('volunteers see the same fictional result in either order with no price pro
   }
 });
 
-test('the full research includes rounded New York shares and two independent sitewide questions', () => {
+test('the full research separates rounded New York shares and four sitewide questions', () => {
   const research = investingResearchText();
   assert.equal(topicShares.reduce((sum, p) => sum + p.value, 0), 101);
+  assert.deepEqual(productPreferences.map(group => group.total), [46, 45, 52, 8]);
+  assert.match(preferenceStudy.picking, /3 of 52 answers.*6 of 8 answers/);
+  assert.ok(research.includes(preferenceStudy.pickingLimit) && research.includes(preferenceStudy.ask));
   for (const point of topicShares) assert.ok(research.includes(point.label + ' · ' + point.value + '%'));
   for (const group of productPreferences) {
     assert.equal(group.points.reduce((sum, p) => sum + p.value, 0), group.total);

@@ -31,7 +31,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   };
   const preferences: SelectionSheet = {
     name: 'Product preferences',
-    title: 'Control and screening preferences among US website visitors',
+    title: 'Investing goals, control, screening and stock picking',
     description: `${halalInvestingInterest.period} · These self-selected US responses are not representative and have no New York breakdown. Each question has its own sample. Answers cannot be paired across questions. ${attribution}`,
     columns: ['Question', 'Answer', 'Responses', 'Sample size', 'Share of answers', 'Field notes'],
     widths: [31, 29, 16, 16, 26, 36], editableColumns: [5], barColumn: 4, barMax: 1,
@@ -40,10 +40,10 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   };
   for (const { title, total, points } of productPreferences) {
     for (const { label, value } of points) {
-      // Keep the question and sample on every row so sorting cannot mix the two denominators.
+      // Keep the question and sample together when the reader sorts the table.
       const row = selectionFirstDataRow + preferences.rows.length;
       const share = {
-        formula: `IFERROR(IF(AND(COUNT(C${row}:D${row})=2,C${row}>=0,C${row}<=D${row}),C${row}/D${row},"n.a."),"n.a.")`,
+        formula: `IFERROR(IF(AND(COUNT(C${row}:D${row})=2,C${row}>=0,D${row}>0,C${row}<=D${row},INT(C${row})=C${row},INT(D${row})=D${row}),C${row}/D${row},"n.a."),"n.a.")`,
         result: value / total,
       };
       preferences.rows.push([title, label, value, total, share, null]);

@@ -762,7 +762,7 @@ function preferenceMarkup() {
     ${table(preferenceStudy.topics + ' · ' + halalInvestingInterest.period, topicShares)}
     ${paragraphs([preferenceStudy.rounding, preferenceStudy.scope])}
     ${productPreferences.map(group => table(group.title, group.points, group.total)).join('')}
-    ${paragraphs([preferenceStudy.method, preferenceStudy.caution, preferenceStudy.test])}
+    ${paragraphs([preferenceStudy.pickingLimit, preferenceStudy.method, preferenceStudy.caution, preferenceStudy.ask, preferenceStudy.test])}
     <p>Switch the order between conversations and ask about price separately.</p>
     <ul>${[false, true].map(first => '<li>' + linkMarkup({ ...comparisonCardFile(first),
       title: 'Volunteer card · ' + (first ? 'Calculation first' : 'Summary first') + ' (PDF)' }) + '</li>').join('')}</ul>

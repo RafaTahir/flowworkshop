@@ -187,8 +187,8 @@ async function checkPreferences(page, selector, workbook) {
   const study = page.locator(selector);
   const toggle = study.locator('summary');
   await toggle.tap();
-  assert.equal(await study.getByRole('table').count(), 3);
-  assert.equal(await study.getByRole('row').count(), 15);
+  assert.equal(await study.getByRole('table').count(), 5);
+  assert.equal(await study.getByRole('row').count(), 22);
   if (selector === '.fi-preferences') {
     const consistent = await study.getByRole('table').evaluateAll(tables => tables.every(table => {
       const tracks = Array.from(table.querySelectorAll('.fi-revenue > span'), bar => bar.getBoundingClientRect().width);
@@ -196,18 +196,20 @@ async function checkPreferences(page, selector, workbook) {
     }));
     assert.ok(consistent, 'Each set of answers uses one consistent bar scale');
   }
-  for (const value of ['23%', '21 of 46', '24 of 45']) {
+  for (const value of ['23%', '21 of 46', '24 of 45', '3 of 52', '6 of 8']) {
     assert.ok(await study.getByText(value, { exact: true }).isVisible());
   }
   await expectWidth(page, 320);
   const pdf = await downloadPdf(page, 'Download preference charts', 'flow-nyc-investing-preferences.pdf', 'link');
-  for (const value of ['New York State', '39 responses', 'Answers out of 46', 'Answers out of 45', 'Strict AAOIFI', 'CC BY 4.0']) {
+  for (const value of ['New York State', '39 responses', 'Answers out of 46', 'Answers out of 45', 'Strict AAOIFI', '3 of 52', '6 of 8', 'CC BY 4.0']) {
     assert.ok(pdf.includes(value), value);
   }
   assert.equal(workbook.getWorksheet('NY topics').getCell('B7').value, 0.23);
   const sheet = workbook.getWorksheet('Product preferences');
   assert.equal(sheet.getCell('E6').result, 21 / 46);
   assert.equal(sheet.getCell('E9').result, 24 / 45);
+  assert.equal(sheet.getCell('E17').result, 3 / 52);
+  assert.equal(sheet.getCell('E18').result, 6 / 8);
   await toggle.tap();
 }
 

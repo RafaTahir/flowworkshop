@@ -15,13 +15,13 @@ export function investingPreferencesPdf(borough?: AtlasBoroughId) {
     unit: 'Share of 39 responses (%) · ' + halalInvestingInterest.period,
     points: topicShares.slice(0, 3), scaleMax: 100,
   });
-  pdf.caption('HalalWallet recorded eight topics. These percentages refer to the state, with no city or borough breakdown.');
-  for (const group of productPreferences) {
+  for (const group of productPreferences.slice(0, 2)) {
     pdf.barChart({
       title: group.title, unit: 'Sitewide · Answers out of ' + group.total + ' · No state breakdown',
       points: group.points, scaleMax: group.total,
     });
   }
+  pdf.caption('Sitewide · ' + preferenceStudy.picking);
   pdf.caption(preferenceStudy.method + ' ' + preferenceStudy.caution);
   pdf.heading(place + ' · Try this with volunteers');
   pdf.paragraph(preferenceStudy.test);

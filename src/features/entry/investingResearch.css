@@ -252,7 +252,7 @@
 .fi-preferences .fi-preference-table th { width: 44%; padding-right: .25rem; }
 .fi-preferences .fi-preference-table td { padding-left: .2rem; }
 .fi-preference-table .fi-revenue { grid-template-columns: minmax(0, 1fr) 7.5ch; }
-.fi-preferences section:first-child .fi-revenue { grid-template-columns: minmax(0, 1fr) 4ch; }
+.fi-preferences .fi-state-topics .fi-revenue { grid-template-columns: minmax(0, 1fr) 4ch; }
 .fi-preference-table .fi-revenue > span { background: #ebece2; }
 .fi-preference-notes { padding: 0 clamp(1rem, 2vw, 1.6rem) 1rem; font-size: .94rem; overflow-wrap: anywhere; }
 .fi-preference-notes p + p, .fi-preference-notes .fe-button { margin-block-start: .9rem; }
