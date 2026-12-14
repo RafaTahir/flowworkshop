@@ -47,14 +47,14 @@ async function report(mobile) {
   const button = name => dialog.getByRole('button', { name, exact: true });
   const mic = button('Say sections');
   const review = dialog.getByRole('textbox', { name: 'Review your spoken answer' });
-  const pdf = button('Download PDF'), excel = button('Download Excel');
+  const pdf = button('Download PDF'), excel = button('Download Excel'), pair = button('Download both (ZIP)');
   const retry = dialog.getByRole('link', { name: /Save selected .* again/ });
   const activate = locator => mobile ? locator.tap() : locator.click();
 
   async function expectSelection(expected, pending = false) {
     const pressed = tiles.getByRole('button', { pressed: true });
     assert.deepEqual((await pressed.allTextContents()).map(value => value.trim()), expected);
-    for (const control of [pdf, excel]) assert.equal(await control.isDisabled(), pending || !expected.length);
+    for (const control of [pdf, excel, pair]) assert.equal(await control.isDisabled(), pending || !expected.length);
     if (pending) assert.ok(!await retry.isVisible(), 'Pending speech must hide the old file');
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
       el.getBoundingClientRect().width <= innerWidth + 1), 'Report controls overflow the viewport');

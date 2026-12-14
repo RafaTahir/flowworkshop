@@ -21,3 +21,15 @@ export function cityReportPdfPath(city: ReleasedCityId) {
 export function cityReportPdfFilename(city: ReleasedCityId) {
   return 'flow-' + city + '-market-guide.pdf';
 }
+
+export function cityReportDownloads(city: ReleasedCityId, full: boolean) {
+  const pdf = cityReportPdfFilename(city);
+  return {
+    paths: { pdf: cityReportPdfPath(city), xlsx: '/cities/' + city + '/data.xlsx' },
+    names: {
+      pdf: full ? pdf : pdf.replace(/\.pdf$/, '-selected.pdf'),
+      xlsx: 'flow-' + city + '-market-data.xlsx',
+      zip: 'flow-' + city + '-market-kit' + (full ? '' : '-selected') + '.zip',
+    },
+  };
+}

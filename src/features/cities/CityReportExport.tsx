@@ -1,14 +1,19 @@
 import { useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { CityExportContext } from './CitySectionExport';
-import { Check, Download, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Download, FileArchive, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
-import { cityDataSections, cityReportPdfFilename, cityReportPdfPath, cityReportSections, type CityReportSection } from './cityReportSections';
+import { cityDataSections, cityReportDownloads, cityReportSections, type CityReportSection } from './cityReportSections';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
 
 const allSections = cityDataSections;
-type FileFormat = 'pdf' | 'xlsx';
+type FileFormat = 'pdf' | 'xlsx' | 'zip';
+const formats = {
+  pdf: { message: 'Preparing your PDF…', mime: 'application/pdf', retry: 'Save selected PDF again' },
+  xlsx: { message: 'Preparing your spreadsheet…', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', retry: 'Save selected Excel file again' },
+  zip: { message: 'Preparing your PDF and Excel workbook…', mime: 'application/zip', retry: 'Save ZIP again' },
+};
 
 function requestDownload(url: string, filename: string) {
   const link = document.createElement('a');
@@ -23,6 +28,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const opener = useRef<HTMLButtonElement | null>(null);
   const openReport = useContext(CityExportContext);
   const version = useRef(0);
+  const pairRequest = useRef<AbortController | null>(null);
   const cached = useRef<Partial<Record<FileFormat, string>>>({});
   const [selected, setSelected] = useState<readonly CityReportSection[]>(allSections);
   const [working, setWorking] = useState<FileFormat | null>(null);
@@ -34,15 +40,12 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const unavailable = listening || !selected.length;
   const full = selected.length === allSections.length;
   const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
-  const pdfFilename = cityReportPdfFilename(cityId);
-  const names = {
-    pdf: full ? pdfFilename : pdfFilename.replace(/\.pdf$/, '-selected.pdf'),
-    xlsx: 'flow-' + cityId + '-market-data.xlsx',
-  };
-  const paths = { pdf: cityReportPdfPath(cityId), xlsx: '/cities/' + cityId + '/data.xlsx' };
+  const { names, paths } = cityReportDownloads(cityId, full);
 
   // Let browsers finish reading a file even if the dialog or route closes immediately afterwards.
   function releaseFile() {
+    pairRequest.current?.abort();
+    pairRequest.current = null;
     for (const url of Object.values(cached.current)) {
       if (url) window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }
@@ -99,28 +102,37 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
     if (working || unavailable) return;
     const current = ++version.current;
     setWorking(format);
-    setNotice(format === 'pdf' ? 'Preparing your PDF…' : 'Preparing your spreadsheet…');
+    setNotice(formats[format].message);
     setFailed(null);
     setRetry(null);
     try {
-      let url = full ? paths[format] : cached.current[format];
+      let url = full && format !== 'zip' ? paths[format] : cached.current[format];
       if (!url) {
-        const build = format === 'pdf'
-          ? (await import('./cityReportPdf')).buildCityReportPdf
-          : (await import('./cityDataWorkbook')).buildCityDataWorkbook;
+        let bytes: Uint8Array;
+        if (format === 'zip') {
+          const controller = new AbortController();
+          pairRequest.current = controller;
+          const { buildCityReportPair } = await import('./cityReportPair');
+          if (current !== version.current) return;
+          bytes = await buildCityReportPair(cityId, selected, controller.signal);
+        } else {
+          const build = format === 'pdf'
+            ? (await import('./cityReportPdf')).buildCityReportPdf
+            : (await import('./cityDataWorkbook')).buildCityDataWorkbook;
+          if (current !== version.current) return;
+          bytes = await build(cityId, selected);
+        }
         if (current !== version.current) return;
-        const bytes = await build(cityId, selected);
-        if (current !== version.current) return;
-        const type = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-        url = URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer], { type }));
+        url = URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer], { type: formats[format].mime }));
         cached.current[format] = url;
       }
-      if (!full) setRetry({ format, url });
+      if (!full || format === 'zip') setRetry({ format, url });
       requestDownload(url, names[format]);
       if (current === version.current) setNotice('Download requested. Check your browser’s downloads.');
     } catch {
       if (current !== version.current) return;
-      setNotice('Your file could not be prepared. Try again or download the full version.');
+      setNotice(format === 'zip' ? 'Couldn’t prepare both files. Try again or download each file separately.'
+        : 'Your file could not be prepared. Try again or download the full version.');
       setFailed(format);
     } finally {
       if (current === version.current) setWorking(null);
@@ -165,19 +177,23 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
               onActivityChange={setListening} onAnswer={acceptSections} maxLength={400}/>
           </div>}
         </div>
-        <div className="city-report-downloads">
-          <button className="city-report-save" type="button" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('pdf')}>
-            <Download size={17} aria-hidden="true"/> Download PDF
+        <div className="city-report-downloads" role="group" aria-label="Download selection">
+          <button className="city-report-save" type="button" aria-label="Download PDF" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('pdf')}>
+            <Download size={18} aria-hidden="true"/>PDF
           </button>
-          <button className="city-report-sheet" type="button" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('xlsx')}>
-            <FileSpreadsheet size={17} aria-hidden="true" /> Download Excel
+          <button className="city-report-sheet" type="button" aria-label="Download Excel" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('xlsx')}>
+            <FileSpreadsheet size={18} aria-hidden="true" />Excel
+          </button>
+          <button className="city-report-sheet city-report-pair" type="button" aria-label="Download both (ZIP)" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('zip')}>
+            <FileArchive size={18} aria-hidden="true" />Both (ZIP)
           </button>
         </div>
-        <p className="city-report-help">Share a PDF or edit the gold cells in Excel.{selected.includes('opportunity') && ' Opportunity compares sales and costs for two offers.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
+        <p className="city-report-help">Share the PDF, edit the gold cells in Excel or save both in one ZIP.{selected.includes('opportunity') && ' Opportunity compares sales and costs for two offers.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
         <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
-          {retry && <a href={retry.url} download={names[retry.format]}>Save selected {retry.format === 'pdf' ? 'PDF' : 'Excel file'} again</a>}
-          {failed && <a href={paths[failed]} download={failed === 'pdf' ? pdfFilename : names.xlsx}>Download the full {failed === 'pdf' ? 'PDF' : 'workbook'}</a>}
+          {retry && <a href={retry.url} download={names[retry.format]}>{formats[retry.format].retry}</a>}
+          {failed && failed !== 'xlsx' && <a href={paths.pdf} download={cityReportDownloads(cityId, true).names.pdf}>Download the full PDF</a>}
+          {failed && failed !== 'pdf' && <a href={paths.xlsx} download={names.xlsx}>Download the full workbook</a>}
         </div>
       </div>
     </dialog>
