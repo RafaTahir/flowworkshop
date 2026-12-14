@@ -24,6 +24,12 @@ export function paidPilotRoute(borough?: AtlasBoroughId) {
   };
 }
 
+export function paidPilotExcel(borough?: AtlasBoroughId) {
+  const { path, worksheetFilename } = paidPilotRoute(borough);
+  const download = worksheetFilename.replace(/\.txt$/, '.xlsx');
+  return { title: 'Download blank Excel workbook', url: path + '/' + download, download };
+}
+
 export function readPaidPilotBorough(pathname: string): AtlasBoroughId | undefined {
   return boroughGeography.find(({ id }) => pathname === paidPilotPath + '/' + id)?.id;
 }

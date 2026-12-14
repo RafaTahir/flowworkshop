@@ -30,7 +30,7 @@ import { bengaliBoroughNames, screeningBengali } from '../src/features/pilot/scr
 import { screeningCardLanguages, screeningFieldCardFor, type ScreeningCardLanguage } from '../src/features/pilot/screeningFieldCards.ts';
 import { screeningOfferExample } from '../src/features/pilot/screeningOfferExample.ts';
 import { collectionLocation, screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
-import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
+import { paidPilotChannelFinding, paidPilotCollectionNote, paidPilotExcel, paidPilotPath, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute, readPaidPilotBorough } from '../src/features/pilot/paidPilotGuide.ts';
 import { formatPaidPilotWorksheet, paidPilotMethods } from '../src/features/pilot/paidPilotResults.ts';
 import { paidPilotRehearsal, paidPilotTerms } from '../src/features/pilot/paidPilotRenewal.ts';
 import { screeningLimit, screeningOptions, screeningQuestion, screeningReportingSource, screeningScenario, screeningSource } from '../src/features/pilot/screeningTally.ts';
@@ -681,6 +681,7 @@ function paidPilotStartMarkup(path: string, borough?: AtlasBoroughId) {
     ...boroughGeography.map(({ id, name }) => ({ title: name, url: paidPilotRoute(id).path })),
   ];
   return `${paragraphs([scope])}
+    <p class="flow-brief-download">${linkMarkup(paidPilotExcel(borough))}</p>
     ${paidPilotTermsMarkup()}
     <details class="flow-paid-pilot-locations"><summary>Change collection location</summary>
       <p>Open Borough unspecified for the unassigned worksheet or for earlier unassigned comparisons in the interactive app.</p>
@@ -996,6 +997,14 @@ export function nycResearchHtml(): Plugin {
   const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
   const investingFiles = new Map<string, { contentType: string; render: () => Promise<Uint8Array> }>();
   for (const borough of pilotLocations) {
+    investingFiles.set(paidPilotExcel(borough).url, {
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      async render() {
+        const { paidPilotWorkbook } = await import('../src/features/pilot/pilotWorkbooks.ts');
+        const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
+        return buildSelectionWorkbook(paidPilotWorkbook({ A: {}, B: {} }, borough));
+      },
+    });
     investingFiles.set(marketBriefFile(borough).url, {
       contentType: 'application/pdf',
       async render() {

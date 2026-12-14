@@ -10,7 +10,7 @@ import { boroughPlanTitle } from '../entry/planBookmarks';
 import { collectionLocation, screeningPilotPath } from './screeningPilotRoute';
 import { TileDate, TileNumber, TileSelect, type NumberKeypad } from '../voice/AnswerTiles';
 import { numericTileValue } from '../voice/spokenValues';
-import { paidPilotCollectionNote, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
+import { paidPilotCollectionNote, paidPilotExcel, paidPilotPaymentNote, paidPilotPaymentSource, paidPilotRoute } from './paidPilotGuide';
 import { PaidPilotTerms } from './PaidPilotTerms';
 import { PilotLocationPicker } from './PilotLocationPicker';
 import { openPaidPilotSession, savePaidPilotSession } from './paidPilotSession';
@@ -68,6 +68,9 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
       <th scope="row">{metric.name}</th>
       {[metric, b[index]].map((row, column) => <td key={column}>
         <strong>{row.value}</strong>
+        {row.unit === '%' && row.actual !== null && <span className="pp-rate" aria-hidden="true">
+          <span style={{ width: row.actual + '%' }}/>
+        </span>}
         {(row.numerator.value !== null || row.denominator.value !== null) && <small>{row.detail}</small>}
       </td>)}
     </tr>)}
@@ -80,6 +83,7 @@ function CohortComparison({ results }: { results: PaidPilotResults }) {
 
 export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId }) {
   const route = paidPilotRoute(borough);
+  const template = paidPilotExcel(borough);
   const [session, setSession] = useState(() => openPaidPilotSession(borough));
   const [arm, setArm] = useState<PaidPilotArm>('A');
   const [measureIndex, setMeasureIndex] = useState(0);
@@ -315,20 +319,25 @@ export default function PaidPilotPage({ borough }: { borough?: AtlasBoroughId })
         {reading.context.map(note => <p className="pp-context" key={note}>{note}</p>)}
         {reading.next && <button type="button" className="fe-small-link pp-view" onClick={enterNextObservation}>{reading.next.label}<ArrowRight size={16} aria-hidden="true"/></button>}
       </div>
-      <div className="pp-actions">
-        <button className="fe-button fe-ink" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('pdf')}>
-          <Download size={16} aria-hidden="true"/>Download results PDF
-        </button>
-        <button className="fe-button" type="button" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('xlsx')}>
-          Download editable Excel
-        </button>
-        <button className="fe-small-link fe-text-export" type="button" title="Download plain text" disabled={exporting || (!unsaved && !observed)} onClick={() => void download('text')}>
-          Download results<span aria-hidden="true"> (.txt)</span>
-        </button>
-        <a className="fe-button" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Download blank worksheet PDF</a>
-        <a className="fe-small-link fe-text-export" href={route.worksheetPath} download={route.worksheetFilename} title="Download plain text">
-          Download blank worksheet<span aria-hidden="true"> (.txt)</span>
-        </a>
+      <div className="pp-actions pp-downloads">
+        {observed || unsaved ? <>
+          <button className="fe-button fe-ink" type="button" disabled={exporting} onClick={() => void download('pdf')}>
+            <Download size={16} aria-hidden="true"/>Download results PDF
+          </button>
+          <button className="fe-button" type="button" disabled={exporting} onClick={() => void download('xlsx')}>
+            Download editable Excel
+          </button>
+        </> : <>
+          <a className="fe-button fe-ink" href={template.url} download={template.download}>{template.title}</a>
+          <a className="fe-button" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Download blank worksheet PDF</a>
+        </>}
+        <div className="pp-alternates">
+          {(observed || unsaved) && <>
+            <a className="fe-small-link" href={reportPdfFilename(route.worksheetPath)} download={reportPdfFilename(route.worksheetFilename)}>Blank PDF</a>
+            <button className="fe-small-link fe-text-export" type="button" aria-label="Download results" title="Download plain text" disabled={exporting} onClick={() => void download('text')}>Results (.txt)</button>
+          </>}
+          <a className="fe-small-link fe-text-export" href={route.worksheetPath} download={route.worksheetFilename} title="Download plain text" aria-label="Download blank worksheet">Blank (.txt)</a>
+        </div>
       </div>
       {copy && <textarea ref={output} className="pp-copy" aria-label="Paid pilot results text" readOnly value={formatPaidPilotResults(session.results, undefined, borough)}/>}
       <p className="pp-feedback" role="status">{message}</p>

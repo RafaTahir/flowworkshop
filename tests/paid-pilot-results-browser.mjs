@@ -261,7 +261,8 @@ try {
     await page.waitForURL(results);
     await expectFresh(page);
     assert.equal(await readSaved(page), null, 'The screening tally must not seed paid results');
-    assert.equal(await button(page, 'Download results').isDisabled(), true);
+    assert.equal(await button(page, 'Download results').count(), 0);
+    assert.ok(await link(page, 'Download blank Excel workbook').isVisible());
     const editRequests = [];
     const recordEditRequest = request => {
       const url = new URL(request.url());

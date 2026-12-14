@@ -2,13 +2,13 @@ import { downloadSelectionWorkbook, selectionFirstDataRow } from '../../lib/sele
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
 import { collectionLocation } from './screeningPilotRoute.ts';
 import { paidPilotFields, paidPilotMetrics, type PaidPilotResults } from './paidPilotResults.ts';
-import { fields, metricText, pilotMetrics, type PilotKey, type PilotValues } from './pilotMath.ts';
+import { fields, pilotMetrics, type PilotKey, type PilotValues } from './pilotMath.ts';
 import { screeningLimit, screeningOptions, tallyTotal, type ScreeningTally } from './screeningTally.ts';
 
 const metricInputs = [
-  { numerator: 'paid', denominator: 'qualified', format: '0.0%' },
-  { numerator: 'spend', denominator: 'paid', format: '$0.00' },
-  { numerator: 'renewed', denominator: 'eligible', format: '0.0%' },
+  { numerator: 'paid', denominator: 'qualified' },
+  { numerator: 'spend', denominator: 'paid' },
+  { numerator: 'renewed', denominator: 'eligible' },
 ] as const;
 
 function filenameAsWorkbook(filename: string): string {
@@ -46,82 +46,127 @@ export function downloadScreeningWorkbook(filename: string, tally: ScreeningTall
   });
 }
 
+type Input = typeof fields[number];
+type PilotInput = Partial<Record<PilotKey, number>> & { channel?: string; observedOn?: string; decision?: string };
+const money = '"$"#,##0.00';
+const rate = '0.0%';
+const targets = ['conversionTarget', 'costTarget', 'renewalTarget'] as const;
+
+function excelValue(field: Input, cohort: PilotInput) {
+  const value = cohort[field.key];
+  if (value == null) return null;
+  return field.unit === 'percent' ? value / 100 : value;
+}
+
 function cohortCalculator(
-  inputFields: readonly { key: PilotKey; label: string }[],
-  cohorts: readonly (Partial<Record<PilotKey, number>> & { channel?: string; observedOn?: string; decision?: string })[],
+  inputFields: readonly Input[],
+  cohorts: readonly PilotInput[],
   names: readonly [string, string],
   subtitle: string,
-  readings: string[][],
+  readings: { name: string; actual: number | null; unit: string; value?: string }[][],
   includeTargets = false,
 ) {
   const inputs = 'Cohort inputs';
-  const rowStart = selectionFirstDataRow;
   const columns = ['B', 'C'] as const;
-  const cell = (column: string, field: PilotKey) => `'${inputs}'!${column}${rowStart + inputFields.findIndex(input => input.key === field)}`;
-  const ratio = ({ numerator, denominator, format }: typeof metricInputs[number], column: string) => {
-    const a = cell(column, numerator);
-    const b = cell(column, denominator);
-    const exceeds = (numerator: PilotKey, denominator: PilotKey) => {
-      const left = cell(column, numerator);
-      const right = cell(column, denominator);
-      return `AND(COUNT(${left},${right})=2,${left}>${right})`;
+  const rows = [
+    ...inputFields.map(field => [field.label, ...cohorts.map(cohort => excelValue(field, cohort))]),
+    ['Acquisition channel', ...cohorts.map(cohort => cohort.channel ?? null)],
+    ['Observed through (YYYY-MM-DD)', ...cohorts.map(cohort => cohort.observedOn ?? null)],
+    ...(includeTargets ? [['Decision', ...cohorts.map(cohort => cohort.decision ?? null)]] : []),
+  ];
+  const first = selectionFirstDataRow;
+  const last = first + rows.length - 1;
+  const range = (column: string) => `$${column}$${first}:$${column}$${last}`;
+  const fieldFor = (key: PilotKey) => inputFields.find(field => field.key === key)!;
+  const quoted = (key: PilotKey) => '"' + fieldFor(key).label.replace(/"/g, '""') + '"';
+  // A sort can move an observation anywhere in the table, including past the metadata.
+  const lookup = (column: string, key: PilotKey, sheet = '') =>
+    `INDEX(${sheet}${range(column)},MATCH(${quoted(key)},${sheet}${range('A')},0))`;
+  const check = (column: string) => {
+    const cell = (key: PilotKey) => lookup(column, key);
+    const exceeds = (child: PilotKey, parent: PilotKey) => {
+      const a = cell(child), b = cell(parent);
+      return `AND(COUNT(${a},${b})=2,${a}>${b})`;
     };
-    const invalid = [exceeds('paid', 'qualified'), exceeds('eligible', 'paid'), exceeds('renewed', 'eligible'),
-      `AND(NOT(ISBLANK(${a})),OR(NOT(ISNUMBER(${a})),${a}<0))`, `AND(NOT(ISBLANK(${b})),OR(NOT(ISNUMBER(${b})),${b}<0))`];
-    const zero = includeTargets ? 'Unknown' : 'Undefined';
-    return `IFERROR(IF(OR(${invalid.join(',')}),"Check inputs",IF(ISBLANK(${b}),"Unknown",IF(${b}=0,"${zero}",IF(ISBLANK(${a}),"Unknown",TEXT(${a}/${b},"${format}"))))),"Check inputs")`;
+    const invalid = inputFields.flatMap(({ key, unit }) => {
+      const x = cell(key);
+      const fraction = unit === 'count' ? `,MOD(${x},1)<>0`
+        : unit === 'money' && !includeTargets ? `,ROUND(${x},2)<>${x}` : '';
+      return [
+        `COUNTIF(${range('A')},${quoted(key)})<>1`,
+        `AND(NOT(ISBLANK(${x})),OR(NOT(ISNUMBER(${x})),${x}<0,${x}>${unit === 'percent' ? 1 : 1000000000}${fraction}))`,
+      ];
+    });
+    invalid.push(exceeds('paid', 'qualified'), exceeds('eligible', 'paid'), exceeds('renewed', 'eligible'));
+    if (!includeTargets) invalid.push(exceeds('eligible', 'qualified'), exceeds('renewed', 'qualified'), exceeds('renewed', 'paid'));
+    return `IFERROR(IF(OR(${invalid.join(',')}),"Check inputs","OK"),"Check inputs")`;
   };
-  const inputRows = inputFields.map(({ key, label }) => [label, ...cohorts.map(cohort => cohort[key] ?? null)]);
+  const source = `'${inputs}'!`;
+  const checked = (column: string, formula: string) =>
+    `IFERROR(IF(${source}$${column}$${last + 2}="OK",${formula},"Check inputs"),"Check inputs")`;
+  const ratio = ({ numerator, denominator }: typeof metricInputs[number], column: string) => {
+    const a = lookup(column, numerator, source);
+    const b = lookup(column, denominator, source);
+    const zero = includeTargets ? 'Unknown' : 'Undefined';
+    return checked(column, `IF(ISBLANK(${b}),"Unknown",IF(${b}=0,"${zero}",IF(ISBLANK(${a}),"Unknown",${a}/${b})))`);
+  };
   return {
-    title: (includeTargets ? 'Private subscription pilot comparison' : 'NYC paid pilot cohort comparison'),
+    title: includeTargets ? 'Private subscription pilot comparison' : 'NYC paid pilot cohort comparison',
     subtitle,
     sheets: [{
       name: inputs,
       columns: ['Editable input', ...names],
-      rows: [
-        ...inputRows,
-        ['Acquisition channel', ...cohorts.map(cohort => cohort.channel ?? null)],
-        ['Observed through (YYYY-MM-DD)', ...cohorts.map(cohort => cohort.observedOn ?? null)],
-        ...(includeTargets ? [['Decision', ...cohorts.map(cohort => cohort.decision ?? null)]] : []),
-      ],
+      rows: [...rows, ['Input check', ...columns.map(column => ({ formula: check(column), result: 'OK' }))]],
+      hasTotalRow: true,
       editableColumns: [1, 2],
-      widths: [46, 25, 25],
+      measureFormats: inputFields.map(field => field.unit === 'percent' ? rate : field.unit === 'money' ? money : '#,##0'),
+      widths: [50, 27, 27],
     }, {
       name: 'Calculated measures',
+      description: 'Edit the gold cells on Cohort inputs. Green bars show shares from 0% to 100%. A missing figure leaves a result unknown.' +
+        (includeTargets ? '' : ' Division by zero is undefined.'),
       columns: ['Measure', ...names],
       rows: [
-        ...metricInputs.map((metric, index) => [readings[index][0], ...columns.map((column, i) => ({
-          formula: ratio(metric, column), result: readings[index][i + 1],
-        }))]),
-        ...(includeTargets ? [
-          ['Target paid conversion (%)', ...columns.map(column => ({ formula: `IF(ISBLANK(${cell(column, 'conversionTarget')}),"Unknown",${cell(column, 'conversionTarget')})` }))],
-          ['Maximum acquisition cost (USD)', ...columns.map(column => ({ formula: `IF(ISBLANK(${cell(column, 'costTarget')}),"Unknown",${cell(column, 'costTarget')})` }))],
-          ['Target month-two renewal (%)', ...columns.map(column => ({ formula: `IF(ISBLANK(${cell(column, 'renewalTarget')}),"Unknown",${cell(column, 'renewalTarget')})` }))],
-        ] : []),
+        ...metricInputs.map((metric, index) => [readings[0][index].name, ...columns.map((column, i) => {
+          const { actual, unit, value } = readings[i][index];
+          return {
+            formula: ratio(metric, column),
+            result: actual === null ? value ?? 'Unknown' : unit === '%' ? actual / 100 : actual,
+          };
+        })]),
+        ...(includeTargets ? targets.map(key => [fieldFor(key).label, ...columns.map((column, i) => {
+          const x = lookup(column, key, source);
+          return {
+            formula: checked(column, `IF(ISBLANK(${x}),"Unknown",${x})`),
+            result: excelValue(fieldFor(key), cohorts[i]) ?? 'Unknown',
+          };
+        })]) : []),
       ],
-      widths: [46, 25, 25],
+      rateRows: [0, 2],
+      measureFormats: [rate, money, rate, rate, money, rate],
+      widths: [50, 27, 27],
     }],
   };
 }
 
-export function downloadPaidPilotWorkbook(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {
-  const cohortB = paidPilotMetrics(results.B);
-  const readings = paidPilotMetrics(results.A).map((metric, index) => [metric.name, metric.value, cohortB[index].value]);
-  return downloadSelectionWorkbook(filenameAsWorkbook(filename), cohortCalculator(
+export function paidPilotWorkbook(results: PaidPilotResults, borough?: AtlasBoroughId) {
+  const readings = [paidPilotMetrics(results.A), paidPilotMetrics(results.B)];
+  return cohortCalculator(
     paidPilotFields, [results.A, results.B], ['Cohort A', 'Cohort B'],
-    collectionLocation(borough) + ' · Edit the aggregate counts on Cohort inputs to recalculate. A blank cell means unknown.',
+    collectionLocation(borough) + ' · Edit the gold cells, then open Calculated measures. Leave unknowns blank. Use whole numbers for counts.',
     readings,
-  ));
+  );
+}
+
+export function downloadPaidPilotWorkbook(filename: string, results: PaidPilotResults, borough?: AtlasBoroughId) {
+  return downloadSelectionWorkbook(filenameAsWorkbook(filename), paidPilotWorkbook(results, borough));
 }
 
 export function downloadPrivatePilotWorkbook(filename: string, pilots: readonly [PilotValues, PilotValues]) {
-  const cohortB = pilotMetrics(pilots[1]);
-  const readings = pilotMetrics(pilots[0]).map((metric, index) => [
-    metric.name, metricText(metric.actual, metric.unit), metricText(cohortB[index].actual, metric.unit),
-  ]);
+  const readings = pilots.map(pilotMetrics);
   return downloadSelectionWorkbook(filenameAsWorkbook(filename), cohortCalculator(
     fields, pilots, ['Pilot A', 'Pilot B'],
-    'Latest saved workspace observations. Inputs and targets can be edited in this copy.',
+    'Edit the gold cells in this copy. Enter targets as percentages, such as 20%. Open Calculated measures to see results.',
     readings, true,
   ));
 }

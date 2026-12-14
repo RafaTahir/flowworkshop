@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import ExcelJS from 'exceljs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -94,6 +95,26 @@ async function changeScope(page, scope) {
   await location.tap();
 }
 
+async function checkExcel(page, scope, entered = false) {
+  const control = entered ? button(page, 'Download editable Excel') : link(page, 'Download blank Excel workbook');
+  const name = filename(scope, entered ? 'comparison' : 'worksheet').replace(/\.txt$/, '.xlsx');
+  if (!entered) assert.equal(await control.getAttribute('href'), scoped(paid, scope) + '/' + name);
+  const [file] = await Promise.all([page.waitForEvent('download'), control.tap()]);
+  assert.equal(file.suggestedFilename(), name);
+  assert.equal(await file.failure(), null);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await readFile(await file.path()));
+  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Cohort inputs', 'Calculated measures']);
+  const [inputs, results] = book.worksheets;
+  assert.ok(inputs.getCell('A3').value.includes(locationLabel(scope)));
+  assert.equal(inputs.getCell('B7').value, entered ? 20 : null);
+  assert.equal(inputs.getCell('B8').value, entered ? 4 : null);
+  assert.equal(results.getCell('B6').result, entered ? 0.2 : 'Unknown');
+  assert.equal(results.getCell('C6').result, 'Unknown');
+  assert.equal(results.getCell('B6').numFmt, '0.0%');
+  assert.match(results.getCell('B7').formula, /MATCH\("Acquisition spend/);
+}
+
 async function download(page, control, scope, kind) {
   const [file] = await Promise.all([page.waitForEvent('download'), control.press('Enter')]);
   assert.equal(file.suggestedFilename(), filename(scope, kind));
@@ -119,8 +140,10 @@ try {
     assert.equal(await planLink.getAttribute('href'), scoped(paid, 'Queens'));
     await planLink.tap();
     await expectPilot(page, 'Queens', 'Unknown');
+    await checkExcel(page, 'Queens');
     await enterPaid(page, 20, 4);
     await expectPilot(page, 'Queens', '20%');
+    await checkExcel(page, 'Queens', true);
     const queensReport = await download(page, button(page, 'Download results'), 'Queens', 'comparison');
     assert.ok(queensReport.includes('4 first-month paying subscribers ÷ 20 qualified offers'));
 
@@ -212,6 +235,7 @@ try {
         assert.ok((await main.innerText()).includes(locationLabel(scope)));
         assert.equal(await back(page).getAttribute('href'), scoped(screening, scope));
         assert.equal(await button(page, 'Save measure').count(), 0);
+        await checkExcel(page, scope);
         const worksheet = link(page, 'Download blank worksheet');
         assert.equal(await worksheet.getAttribute('href'), scoped(paid, scope) + '/' + filename(scope, 'worksheet'));
         const notes = await download(page, worksheet, scope, 'worksheet');
