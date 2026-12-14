@@ -21,7 +21,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
   const target = useRef({ ...initial });
   const displayed = useRef({ ...initial });
   const generation = useRef(0);
-  const loadLayer = useRef<((layer: EarthLayer) => void) | null>(null);
+  const loadLayer = useRef<((layer: EarthLayer, retry?: boolean) => void) | null>(null);
   const reduceMotion = useReducedMotion();
   const reduced = useRef(reduceMotion); reduced.current = reduceMotion;
   useEffect(() => { if (reduceMotion) { generation.current++; view.current = interruptGlobeFlight(displayed.current); target.current = interruptGlobeFlight(displayed.current); } }, [reduceMotion]);
@@ -40,7 +40,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     const guide = latest.current.navigation;
     const cities = guide?.cities ?? GLOBE_CITIES;
     let ready = false;
-    let w = 1, h = 1, frame = 0, disposed = false, lastFrame = 0;
+    let w = 1, h = 1, pixel = 1, frame = 0, disposed = false, lastFrame = 0;
     const abort = new AbortController();
     let geography: FeatureCollection | null = null;
     let textureWorker: Worker | null = null, bitmap: ImageBitmap | null = null, busy = false;
@@ -58,13 +58,19 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
           if (isCurrentGlobeFrame(event.data.pose, generation.current)) { bitmap?.close(); bitmap = event.data.bitmap; bitmapPose = event.data.pose; textureVersion++; }
           else event.data.bitmap.close();
         }
-        if (event.data.type === 'failed') { setTextureState(old => ({ ...old, [event.data.layer]: 'failed' })); loadedLayers.delete(event.data.layer); }
+        if (event.data.type === 'failed') { setTextureState(old => ({ ...old, [event.data.layer]: 'failed' })); loadedLayers.delete(event.data.layer); lastTextureRequest = ''; }
         if (event.data.type !== 'loaded') busy = false;
       };
-      textureWorker.onerror = () => { textureWorker?.terminate(); textureWorker = null; busy = false; bitmap?.close(); bitmap = null; textureVersion++; if (!disposed) setTextureState({ day: 'failed', night: 'failed' }); };
+      textureWorker.onerror = () => {
+        if (disposed) return;
+        textureWorker?.terminate(); textureWorker = null; loadLayer.current = null;
+        busy = false; bitmap?.close(); bitmap = null; textureVersion++;
+        setTextureState({ day: 'failed', night: 'failed' });
+      };
       const requested = new Set<EarthLayer>();
-      loadLayer.current = layer => {
-        if (requested.has(layer)) return;
+      loadLayer.current = (layer, retry = false) => {
+        if (requested.has(layer) && !retry) return;
+        if (retry) setTextureState(old => ({ ...old, [layer]: 'loading' }));
         requested.add(layer);
         fetch(EARTH_TEXTURES[layer], { signal: abort.signal }).then(r => { if (!r.ok) throw new Error('Texture unavailable'); return r.blob(); })
           .then(blob => createImageBitmap(blob, {
@@ -87,14 +93,13 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     const markerLabels = guide ? globeMarkerLabels(element, () => displayed.current.zoom) : undefined;
     const resize = () => {
       w = element.clientWidth; h = element.clientHeight;
-      const pixel = Math.min(window.devicePixelRatio || 1, 1.7);
-      surface.width = w * pixel; surface.height = h * pixel;
-      context.setTransform(pixel, 0, 0, pixel, 0, 0);
+      pixel = Math.min(window.devicePixelRatio || 1, 1.7);
     };
     const observer = new ResizeObserver(resize); observer.observe(element); resize();
     fetch('/globe/countries.json', { signal: abort.signal }).then(r => { if (!r.ok) throw new Error('Geography unavailable'); return r.json(); }).then(data => { geography = data; }).catch(() => { /* Graticule and city navigation remain available. */ });
     const fly = (next: typeof target.current) => { generation.current++; target.current = next; if (reduced.current) view.current = { ...next }; };
     props.controlsRef.current = {
+      retryImage: () => loadLayer.current?.(latest.current.layer ?? 'day', true),
       zoom: direction => { fly({ ...target.current, zoom: Math.max(.75, Math.min(3.7, target.current.zoom * (direction > 0 ? 1.25 : .8))) }); },
       reset: () => { const { lng, lat, zoom } = guide ? globeHomeView : globeRegionView(SEA_REGION); fly({ lng, lat, zoom }); },
       focus: city => fly({ lng: city.lng, lat: city.lat, zoom: 2.6 }),
@@ -128,7 +133,7 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     const render = (time: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(render);
-      if (document.hidden || time - lastFrame < 1000 / 30) return;
+      if (document.hidden || !w || !h || time - lastFrame < 1000 / 30) return;
       const delta = Math.min(60, time - lastFrame); lastFrame = time;
       if (latest.current.spinning && !latest.current.selected && !reduced.current && pointers.size === 0) target.current.lng += delta * .0012;
       const lngDiff = ((target.current.lng - view.current.lng + 540) % 360 + 360) % 360 - 180;
@@ -149,9 +154,15 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
       displayed.current = { ...drawView };
       const radius = base * drawView.zoom;
       projection.translate([cx,cy]).scale(radius).rotate([-drawView.lng,-drawView.lat]);
-      const renderKey = `${w}:${h}:${drawView.lng.toFixed(2)}:${drawView.lat.toFixed(2)}:${drawView.zoom.toFixed(3)}:${layer}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}:${latest.current.region}`;
+      const renderKey = `${w}:${h}:${pixel}:${drawView.lng.toFixed(2)}:${drawView.lat.toFixed(2)}:${drawView.zoom.toFixed(3)}:${layer}:${textureVersion}:${latest.current.selected?.id || ''}:${!!geography}:${latest.current.region}`;
       if (renderKey === lastRenderKey) return;
       lastRenderKey = renderKey;
+      // Assigning either canvas dimension erases the previous frame, even when
+      // the value is unchanged. Resize only alongside its replacement drawing.
+      const width = Math.round(w * pixel), height = Math.round(h * pixel);
+      if (surface.width !== width) surface.width = width;
+      if (surface.height !== height) surface.height = height;
+      context.setTransform(pixel, 0, 0, pixel, 0, 0);
       context.clearRect(0,0,w,h);
       const glow = context.createRadialGradient(cx,cy,radius*.91,cx,cy,radius*1.19);
       glow.addColorStop(0,'#4cadbb00');glow.addColorStop(.32,'#55bcd544');glow.addColorStop(.48,'#368caa13');glow.addColorStop(1,'#28788d00');
@@ -199,6 +210,10 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     return()=>{disposed=true;markerLabels?.dispose();loadLayer.current=null;textureWorker?.terminate();bitmap?.close();abort.abort();cancelAnimationFrame(frame);observer.disconnect();props.controlsRef.current=null;surface.removeEventListener('pointerdown',pointerdown);surface.removeEventListener('pointermove',pointermove);surface.removeEventListener('pointerup',pointerup);surface.removeEventListener('pointercancel',pointerup);surface.removeEventListener('lostpointercapture',pointerup);surface.removeEventListener('wheel',wheel);};
   }, [props.controlsRef]);
   useEffect(() => { loadLayer.current?.(props.layer ?? 'day'); }, [props.layer]);
+  useEffect(() => {
+    const active = props.layer ?? 'day';
+    props.navigation?.onImageError(loadLayer.current && textureState[active] === 'failed' ? active : null);
+  }, [props.navigation, props.layer, textureState]);
   return <div className="canvas-globe" ref={host} aria-label="Interactive globe in compatibility mode">
     <canvas ref={canvas} aria-hidden="true"/>
     {(props.navigation?.cities ?? GLOBE_CITIES).map(city => {
