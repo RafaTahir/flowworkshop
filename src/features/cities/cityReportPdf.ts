@@ -4,6 +4,7 @@ import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClima
 import { atlasPopulationByCity, atlasPopulationSource, populationYears } from './atlasPopulation.ts';
 import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { cityHubContent } from './cityHubContent.ts';
+import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
 import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
@@ -23,6 +24,28 @@ function metric(pdf: PdfWriter, series: MetricSeries) {
     series.points.map(({ label, value }) => [label, number.format(value)]), [0.58, 0.42]);
   pdf.paragraph(series.note);
   pdf.links(series.sources, 'Sources', 'title');
+}
+
+function opportunity(pdf: PdfWriter, city: ReleasedCityId) {
+  const { hypothesis, test } = marketSignals[city].opportunity;
+  const { setup, reached, converted, quantity, currency, unit } = cityPilotMeasures[city];
+  const hourly = city === 'toronto' || city === 'berlin';
+  pdf.paragraph(hypothesis);
+  pdf.heading('How to run it', 99);
+  pdf.paragraph(test);
+  pdf.comparisonGrid(setup, [
+    reached, converted, quantity, 'Receipts after refunds (' + currency + ')', 'Direct costs (' + currency + ')',
+    ...(hourly ? ['Guide hours'] : []),
+  ]);
+  const base = reached.toLowerCase();
+  pdf.heading('Compare the results', 19);
+  pdf.paragraph([
+    'Conversion (%) = ' + converted.toLowerCase() + ' / ' + base + ' × 100',
+    city === 'auckland' ? 'Paid pickups per 100 offers = paid pickups / offers made × 100'
+      : quantity + ' per ' + unit + ' = ' + quantity.toLowerCase() + ' / ' + base,
+    'Contribution per ' + (hourly ? 'guide hour' : unit) + ' = (receipts - direct costs) / ' + (hourly ? 'guide hours' : base),
+  ].join('\n'));
+  pdf.links(pilotSources(city), 'Evidence behind the test', 'title');
 }
 
 function atlas(pdf: PdfWriter, city: ReleasedCityId) {
@@ -126,10 +149,12 @@ export async function buildCityReportPdf(
 
   const guide = cityHubContent[city];
   const signals = marketSignals[city];
+  const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
   const pdf = createReportPdf({
     title: guide.name,
-    subtitle: 'Market-entry guide',
-    description: requested.length === 1 && requested[0] === 'spending' ? signals.focus : signals.focus + '. ' + guide.description,
+    subtitle: pilotOnly ? 'Pilot worksheet' : 'Market-entry guide',
+    compactHeader: pilotOnly,
+    description: pilotOnly || (requested.length === 1 && requested[0] === 'spending') ? signals.focus : signals.focus + '. ' + guide.description,
   });
 
   const chapters = requested.map(id => cityReportSections.find(section => section.id === id)!);
@@ -152,13 +177,7 @@ export async function buildCityReportPdf(
         metric(pdf, screeningBenchmark);
       }
     },
-    opportunity: () => {
-      pdf.heading('Hypothesis');
-      pdf.paragraph(signals.opportunity.hypothesis);
-      pdf.heading('First test');
-      pdf.paragraph(signals.opportunity.test);
-      pdf.links(pilotSources(city), 'Evidence behind the test');
-    },
+    opportunity: () => opportunity(pdf, city),
     atlas: () => atlas(pdf, city),
     evidence: () => evidence(pdf, city),
     plan: () => {
@@ -181,7 +200,7 @@ export async function buildCityReportPdf(
   for (const section of chapters) {
     const { id } = section;
     const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
-    const keepWith = series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : 23;
+    const keepWith = series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
     pdf.section(section.label, undefined, keepWith);
     renderers[id]();
   }

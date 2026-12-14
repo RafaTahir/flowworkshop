@@ -6,29 +6,31 @@ export type PilotMeasures = {
   quantity: string;
   currency: string;
   unit: string;
-  setup?: [string, string];
+  setup: [string, string];
 };
 
 // Count each eligible visit, group or offer once in conversion. Volume can be higher.
 function measure(
   reached: string, converted: string, quantity: string, currency: string, unit: string,
-  setup?: PilotMeasures['setup'],
+  setup: PilotMeasures['setup'],
 ): PilotMeasures {
-  return { reached, converted, quantity, currency, unit, ...(setup ? { setup } : {}) };
+  return { reached, converted, quantity, currency, unit, setup };
 }
 
-function visits(currency: string, quantity: string, setup?: PilotMeasures['setup']) {
+function visits(currency: string, quantity: string, setup: PilotMeasures['setup']) {
   return measure('Qualified visits', 'Visits with paid bookings', quantity, currency, 'qualified visit', setup);
 }
 
 export const cityPilotMeasures = {
-  'new-york': measure('Qualified page visits', 'Visits with paid bookings', 'Paid seats', 'USD', 'qualified page visit'),
-  'san-francisco': visits('USD', 'Paid seats'),
+  'new-york': measure('Qualified page visits', 'Visits with paid bookings', 'Paid seats', 'USD', 'qualified page visit',
+    ['First departure', 'Second departure']),
+  'san-francisco': visits('USD', 'Paid seats', ['First weekday', 'Second weekday']),
   toronto: visits('CAD', 'Paid bookings', ['Short route', 'Longer route']),
-  'mexico-city': measure('Qualified referrals', 'Referrals with paid bookings', 'Paid seats', 'MXN', 'qualified referral'),
+  'mexico-city': measure('Qualified referrals', 'Referrals with paid bookings', 'Paid seats', 'MXN', 'qualified referral',
+    ['First departure', 'Second departure']),
   'sao-paulo': visits('BRL', 'Attendees', ['Event weekend', 'Ordinary weekend']),
-  london: visits('GBP', 'Paid seats'),
-  paris: visits('EUR', 'Paid bookings'),
+  london: visits('GBP', 'Paid seats', ['First departure', 'Second departure']),
+  paris: visits('EUR', 'Paid bookings', ['Earlier meeting', 'Later meeting']),
   berlin: visits('EUR', 'Paid bookings', ['Short walk', 'Longer walk']),
 
   lagos: measure('Offers made', 'Offers with paid orders', 'Paid orders', 'NGN', 'offer',
@@ -42,13 +44,16 @@ export const cityPilotMeasures = {
   mumbai: measure('Shoppers given an offer', 'Paying shoppers', 'Paid orders', 'INR', 'shopper reached',
     ['Two-item bundle', 'À la carte']),
 
-  bangkok: measure('Offers made', 'Offers with a sale', 'Paid covers', 'THB', 'offer'),
+  bangkok: measure('Offers made', 'Offers with a sale', 'Paid covers', 'THB', 'offer',
+    ['First evening', 'Second evening']),
   'kuala-lumpur': measure('Invitations sent', 'Invitations with a sale', 'Attendees', 'MYR', 'invitation',
     ['10 am departure', '3 pm departure']),
-  singapore: measure('Referred visitors', 'Visitors with paid bookings', 'Completed visits', 'SGD', 'referred visitor'),
+  singapore: measure('Referred visitors', 'Visitors with paid bookings', 'Completed visits', 'SGD', 'referred visitor',
+    ['First session', 'Second session']),
   jakarta: measure('Inquiries', 'Inquiries with paid bookings', 'Paid room nights', 'IDR', 'inquiry',
     ['Room only', 'With breakfast']),
-  manila: measure('Groups invited', 'Paying groups', 'Attendees', 'PHP', 'group invited'),
+  manila: measure('Groups invited', 'Paying groups', 'Attendees', 'PHP', 'group invited',
+    ['Earlier walk', 'Later walk']),
   'ho-chi-minh-city': measure('Qualified inquiries', 'Inquiries with paid deposits', 'Covers', 'VND', 'qualified inquiry',
     ['Tuesday lunch', 'Thursday lunch']),
   shanghai: measure('Visitors approached', 'Paying visitors', 'Paid baskets', 'CNY', 'visitor approached',

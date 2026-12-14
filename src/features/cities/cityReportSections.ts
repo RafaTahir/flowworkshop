@@ -4,7 +4,7 @@ export const cityReportSections = [
   { id: 'demand', label: 'Demand', description: 'Local demand measures, chart and source notes' },
   { id: 'spending', label: 'Spending', description: 'Spending figures, chart and scope' },
   { id: 'competition', label: 'Competition', description: 'Comparison chart and named local businesses' },
-  { id: 'opportunity', label: 'Opportunity', description: 'A local hypothesis and a test you can run' },
+  { id: 'opportunity', label: 'Opportunity', description: 'A printable pilot worksheet and an editable Excel comparison' },
   { id: 'atlas', label: 'City atlas', description: 'Population, density and climate figures' },
   { id: 'evidence', label: 'Local evidence', description: 'Market findings and practical industry context' },
   { id: 'plan', label: '90-day plan', description: 'What to do at 30, 60 and 90 days' },

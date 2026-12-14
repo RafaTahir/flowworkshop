@@ -297,6 +297,45 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     y += 5;
   }
 
+  // Keep both options and all of their write-in rows together on a printed sheet.
+  function comparisonGrid(options: readonly [string, string], fields: readonly string[]) {
+    const fieldWidth = 66;
+    const optionWidth = (paper.bodyWidth - fieldWidth) / 2;
+    font(10, ink.white, true);
+    const labels = options.map(label => wrapped(label, optionWidth - 8));
+    const header = 11 + Math.max(...labels.map(lines => lines.length)) * 4.4;
+    font(9.5, ink.navy);
+    const rows = fields.map(field => wrapped(field, fieldWidth - 8));
+    const heights = rows.map(lines => 5 + lines.length * 4.4);
+    const height = header + heights.reduce((a, b) => a + b, 0);
+    requireSpace(height + 3);
+    const top = y - 1;
+    fill(ink.navy, paper.left, top, fieldWidth, header);
+    font(10.5, ink.white, true);
+    doc.text('What to record', paper.left + 4, top + header / 2 + 1.3);
+    labels.forEach((lines, i) => {
+      const x = paper.left + fieldWidth + i * optionWidth;
+      fill(i ? ink.mint : ink.darkTeal, x, top, optionWidth, header);
+      font(8, i ? ink.darkTeal : ink.mint, true);
+      doc.text(i ? 'TEST B' : 'TEST A', x + 4, top + 5.3);
+      font(10, i ? ink.navy : ink.white, true);
+      lines.forEach((line, index) => doc.text(line, x + 4, top + 11 + index * 4.4));
+    });
+    y = top + header;
+    rows.forEach((lines, i) => {
+      const bottom = y + heights[i];
+      fill(ink.cream, paper.left, y, fieldWidth, heights[i]);
+      font(9.5, ink.navy);
+      lines.forEach((line, index) => doc.text(line, paper.left + 4, y + 5.9 + index * 4.4));
+      for (const slot of [0, 1]) {
+        const x = paper.left + fieldWidth + slot * optionWidth;
+        rule(x + 4, bottom - 2, x + optionWidth - 4, bottom - 2, ink.muted, .15);
+      }
+      y = bottom;
+    });
+    y += 8;
+  }
+
   function barChart({ title: chartTitle, unit, points, scaleMax, valueSuffix = '', insight }: Chart) {
     if (!points.length) return;
     const barRows = 14;
@@ -391,5 +430,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, paragraph, caption, links, sourceEntry, table, barChart, lineChart, finish };
+  return { contents, section, heading, paragraph, caption, links, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }

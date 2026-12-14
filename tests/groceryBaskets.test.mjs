@@ -58,6 +58,7 @@ test('all 24 opportunity reports link the price benchmarks and named offers used
     const pair = comparisonResearch({ first: id, second: id === 'tokyo' ? 'london' : 'tokyo' }, 'opportunity');
     assert.deepEqual(pair.cities[0].sources, pilot, id);
     const pdf = Buffer.from(await buildCityReportPdf(id, ['opportunity'])).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, id + ' printable pilot stays together');
     for (const url of urls) {
       const escaped = url.replace(/[()]/g, match => '\\' + match);
       assert.ok(pdf.includes('/URI (' + escaped + ')'), id + ' · ' + url);

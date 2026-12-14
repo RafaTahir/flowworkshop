@@ -100,7 +100,7 @@ export function pilotResultSheet(city: ReleasedCityId, name = 'Opportunity'): Se
       ...(hourly ? [ratio] : []), amount],
     rows: tests.map((label, i) => {
       const row = selectionFirstDataRow + i;
-      return [label, setup?.[i % 2] ?? null, null, null, conversionFormula(row), null, volumeFormula(row, perHundred),
+      return [label, setup[i % 2], null, null, conversionFormula(row), null, volumeFormula(row, perHundred),
         null, null, contribution(row), ...(hourly ? [null] : []), contributionRate(row, hourly), null];
     }),
   };

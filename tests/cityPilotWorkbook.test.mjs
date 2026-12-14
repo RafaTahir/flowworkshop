@@ -55,7 +55,9 @@ test('each city measures conversion separately from volume and contribution in l
     assert.equal(numberFormats[6], '#,##0.00');
     assert.deepEqual(sheets[0].wholeCountColumns, [2, 3, 5], id);
     assert.deepEqual(rows.map(row => row[0]), ['A', 'B', 'A repeat', 'B repeat']);
-    assert.deepEqual(rows.map(row => row[1]), setup ? [...setup, ...setup] : [null, null, null, null], id);
+    assert.equal(new Set(setup).size, 2, id);
+    assert.ok(setup.every(label => label.trim()), id);
+    assert.deepEqual(rows.map(row => row[1]), [...setup, ...setup], id);
     assert.equal(numberFormats[4], '0.0%');
     assert.deepEqual(editableColumns, [1, 2, 3, 5, 7, 8, ...(hourly ? [10] : []), rate + 1]);
     for (const [i, row] of rows.entries()) {
