@@ -1,12 +1,32 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { NYC_SOURCES } from '../nyc/sources.ts';
+import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
+import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import { investingBenchmarks, ownershipBenchmark, payingCustomers } from './investingBenchmarks.ts';
 
 export function investingBenchmarksWorkbook(): SelectionWorkbook {
+  const boroughs: SelectionSheet = {
+    name: 'NYC boroughs',
+    title: 'Local evidence and tests for the five boroughs',
+    description: 'Select a borough to open its launch plan. The 2025 ACS estimates the share of all households with only a cellular internet subscription. Approximate 90% margins are in percentage points. Household figures and local programs cannot establish demand for a paid app.',
+    columns: ['Borough plan', 'Cellular-only share', '90% margin of error', 'Date and source', 'Local evidence', 'What to test', 'Your notes'],
+    widths: [21, 23, 18, 22, 41, 35, 24],
+    barColumn: 1, barMax: 1, editableColumns: [6],
+    numberFormats: [undefined, '0.0%', '"±"0.0" pp"'],
+    rows: boroughMarketEvidence.map(({ id, name, share, margin, period, source, finding, check }) => [
+      { text: name, hyperlink: 'https://flowworkshop.vercel.app' + boroughInvestingPlanPath(id) },
+      share / 100, margin, { text: period, hyperlink: source.url }, finding, check, null,
+    ]),
+  };
   const sources: SelectionSheet = {
     name: 'Sources',
     columns: ['Measure', 'Original source'],
     widths: [42, 86],
-    rows: [],
+    rows: [
+      ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
+      ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
+      ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
+    ],
   };
   for (const series of [ownershipBenchmark, payingCustomers]) {
     for (const source of series.sources) {
@@ -63,7 +83,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   });
   return {
     title: 'New York investing benchmarks',
-    subtitle: 'Household investment survey, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [ownership, customers, ...sheets, sources],
+    subtitle: 'Borough evidence, household investment survey, worldwide customers, Manhattan forum activity and company-wide revenue.',
+    sheets: [boroughs, ownership, customers, ...sheets, sources],
   };
 }

@@ -35,8 +35,8 @@ async function withGuest(width, exercise, { javaScriptEnabled = true, storageSta
       return new URL(request.url()).origin === origin && ['GET', 'HEAD'].includes(request.method()) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(30_000);
-    page.setDefaultNavigationTimeout(45_000);
+    page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 30_000);
+    page.setDefaultNavigationTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 45_000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await exercise(page);
@@ -95,7 +95,7 @@ async function checkHandoff(page) {
       'The download and borough switch must precede the next task');
   } else {
     await page.getByRole('link', { name: '‹ Home', exact: true }).focus();
-    for (const control of [download, page.getByRole('button', { name: 'Save plan' }),
+    for (const control of [page.getByRole('button', { name: 'Download plan PDF', exact: true }), download, page.getByRole('button', { name: 'Save plan' }),
       page.getByRole('button', { name: 'Copy public link' }), change, jump]) {
       await page.keyboard.press('Tab');
       assert.ok(await control.evaluate(node => node === document.activeElement), 'Expected keyboard focus on ' + await control.innerText());
@@ -142,6 +142,10 @@ try {
     await openQueens.tap();
     await expectQueensPlan(page, 0);
     await checkHandoff(page);
+    const brief = await captureDownload(page, page.getByRole('link', { name: 'Queens brief (PDF)' }), 'flow-nyc-investing-market-brief-queens.pdf');
+    assert.ok(brief.toString('latin1').includes('https://flowworkshop.vercel.app/nyc/investing/pilot/queens'));
+    const book = await captureDownload(page, page.getByRole('link', { name: 'Compare all five (Excel)' }), 'flow-nyc-investing-market-evidence.xlsx');
+    assert.equal(book.subarray(0, 2).toString(), 'PK');
     assert.deepEqual(await downloadPlan(page), blank);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
@@ -188,6 +192,11 @@ try {
 
     await page.getByRole('link', { name: 'Choose another borough', exact: true }).tap();
     await page.waitForURL(origin + launchPlans.slice(0, -1));
+    const comparison = page.getByRole('table', { name: /Households with only a cellular/ });
+    await comparison.waitFor();
+    assert.equal(await comparison.getByRole('row').count(), 6);
+    assert.ok(await comparison.getByText('18.7%', { exact: true }).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.getByRole('navigation', { name: 'Borough launch plans' }).getByRole('link', { name: 'Staten Island', exact: true }).tap();
     await page.waitForURL(origin + statenPlan);
     await progress(page, 0);
@@ -247,6 +256,9 @@ try {
       assert.equal(await nativeDownload.getAttribute('href'), launchPlans + file);
       assert.equal(await nativeDownload.getAttribute('download'), file);
       await firstScreen(nativeDownload);
+      const localLink = main.getByRole('link', { name: name + ' brief (PDF)', exact: true });
+      assert.equal(await localLink.getAttribute('href'), '/nyc/investing/market-brief-' + plan.split('/').pop() + '.pdf');
+      assert.equal(await main.getByRole('link', { name: 'Compare all five (Excel)' }).count(), 1);
       const contents = await captureDownload(page, nativeDownload, file);
       assert.deepEqual(contents, expected);
       const titles = [...contents.toString().matchAll(/^\[ \] (.+)$/gm)].map(match => match[1]);

@@ -7,6 +7,7 @@ import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { buildActionPlan, checklistStatus, formatActionPlan } from './actionPlan';
 import { buildBoroughInvestingPlan } from './boroughInvestingPlan';
+import { BoroughSnapshot } from './BoroughEvidence';
 import { screeningRuleChangeLink } from './screeningExample';
 import { boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import { boroughPlanTitle } from './planBookmarks';
@@ -162,6 +163,7 @@ export default function ActionBrief({ city, industry, day, borough }: { city: Gl
         : <a href={'/nyc/industries' + (chosen !== 'all' ? '/' + chosen : '')}><Building2 aria-hidden="true"/>{chosen === 'all' ? 'Research all 20 industries' : 'Open the industry evidence'}</a>}
     </div>}
 
+    {borough && <BoroughSnapshot borough={borough}/>}
     <section className="fe-tracker" aria-labelledby="checklist-heading">
       <div className="fe-tracker-head">
         <div><h2 id="checklist-heading">Your {status.days}-day plan</h2>

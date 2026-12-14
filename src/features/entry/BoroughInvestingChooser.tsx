@@ -4,6 +4,7 @@ import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
 import SpeakAnswer from '../voice/SpeakAnswer';
 import { boroughInvestingChooser, boroughInvestingPlanPath } from './boroughInvestingRoute';
 import { boroughPlanPreviews } from './boroughPlanPreviews';
+import { BoroughAccessChart } from './BoroughEvidence';
 import { resolveSpokenChoice } from './selection';
 
 const boroughs = boroughGeography.map(({ id, name }) => ({ id, label: name, href: boroughInvestingPlanPath(id) }));
@@ -50,5 +51,6 @@ export default function BoroughInvestingChooser() {
       <a href="/nyc/investing#fi-products">Compare investing products</a>
       <a href={atlasBasePath}>Compare boroughs on the atlas</a>
     </nav>
+    {!narrowed && <BoroughAccessChart/>}
   </article>;
 }
