@@ -211,6 +211,25 @@
 
 .fi-evidence-group { border-bottom: 1px solid var(--fi-border); }
 .fi-benchmarks { margin-block: 1.2rem .7rem; }
+.fi-preferences { margin-bottom: 1rem; border: 1px solid var(--fi-border); border-radius: .8rem; background: var(--fi-tint); }
+.fi-preferences summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 2vw, 1.6rem); color: var(--fi-muted); line-height: 1.5; font-size: .93rem; cursor: pointer; scroll-margin-block-start: 5rem; }
+.fi-preferences summary::-webkit-details-marker { display: none; }
+.fi-preferences summary strong { display: block; color: var(--fi-ink); margin-bottom: .25rem; font: 400 clamp(1.55rem, 3vw, 2rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.fi-preferences summary svg { flex-shrink: 0; color: var(--fi-link); }
+.fi-preferences[open] summary svg { transform: rotate(180deg); }
+.fi-preferences .fi-benchmark-pair { margin-inline: clamp(.4rem, 1.2vw, 1rem); }
+.fi-preferences .fi-preference-table { table-layout: fixed; font-size: .9rem; overflow-wrap: anywhere; }
+.fi-preferences .fi-preference-table caption { color: var(--fi-ink); font-weight: 650; }
+.fi-preferences .fi-preference-table th { width: 44%; padding-right: .25rem; }
+.fi-preferences .fi-preference-table td { padding-left: .2rem; }
+.fi-preference-table .fi-revenue { grid-template-columns: minmax(0, 1fr) 7.5ch; }
+.fi-preferences section:first-child .fi-revenue { grid-template-columns: minmax(0, 1fr) 4ch; }
+.fi-preference-table .fi-revenue > span { background: #ebece2; }
+.fi-preference-notes { padding: 0 clamp(1rem, 2vw, 1.6rem) 1rem; font-size: .94rem; overflow-wrap: anywhere; }
+.fi-preference-notes p + p, .fi-preference-notes .fe-button { margin-block-start: .9rem; }
+.fi-preference-notes .fe-button + p { margin-top: 1rem; font-size: .85rem; color: var(--fi-muted); }
+.fi-preference-notes strong { display: block; margin-bottom: .2rem; }
+.fi-preference-notes .fe-button { max-width: 100%; white-space: normal; }
 .fi-benchmark-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .fi-benchmark-pair > section { --tone: var(--fi-link); display: flex; flex-direction: column; min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); padding-bottom: .65rem; border: 1px solid var(--fi-border); border-top: 4px solid var(--tone); border-radius: .7rem; background: var(--fi-panel); }
 .fi-benchmark-pair > section + section { --tone: #875d24; }

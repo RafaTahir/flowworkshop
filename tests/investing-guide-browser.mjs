@@ -210,7 +210,7 @@ async function measureOverview(page, width, height) {
 }
 
 function demandGroups(page) {
-  return page.locator('section[aria-labelledby="fi-demand"] > details');
+  return page.locator('section[aria-labelledby="fi-demand"] > details:is(.fi-evidence-group, .flow-demand-group)');
 }
 
 function demandToLaunch(page) {
@@ -219,6 +219,9 @@ function demandToLaunch(page) {
 }
 
 async function expectClosedDemandGroups(page) {
+  const preferences = page.locator('section[aria-labelledby="fi-demand"] details:is(.fi-preferences, .flow-preferences)');
+  assert.equal(await preferences.count(), 1);
+  assert.equal(await preferences.evaluate(node => node.open), false);
   const groups = demandGroups(page);
   const summaries = groups.locator('summary');
   assert.equal(await groups.count(), demandTitles.length);

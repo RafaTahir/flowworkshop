@@ -1,4 +1,5 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
@@ -18,14 +19,46 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       share / 100, margin, { text: period, hyperlink: source.url }, finding, check, null,
     ]),
   };
+  const attribution = `Data released July 2, 2026. ${preferenceStudy.credit}`;
+  const topics: SelectionSheet = {
+    name: 'NY topics',
+    title: halalInvestingInterest.title,
+    description: `${halalInvestingInterest.scope} · ${halalInvestingInterest.period}. ${preferenceStudy.rounding} Visitors chose to respond. These responses cannot establish NYC demand for a paid app. ${attribution}`,
+    columns: ['Topic selected', 'Published share', 'Field notes'],
+    widths: [36, 35, 55], editableColumns: [2], barColumn: 1, barMax: 1,
+    numberFormats: [undefined, '0%'],
+    rows: topicShares.map(({ label, value }) => [label, value / 100, null]),
+  };
+  const preferences: SelectionSheet = {
+    name: 'Product preferences',
+    title: 'Control and screening preferences among US website visitors',
+    description: `${halalInvestingInterest.period} · These self-selected US responses are not representative and have no New York breakdown. Each question has its own sample. Answers cannot be paired across questions. ${attribution}`,
+    columns: ['Question', 'Answer', 'Responses', 'Sample size', 'Share of answers', 'Field notes'],
+    widths: [31, 29, 16, 16, 26, 36], editableColumns: [5], barColumn: 4, barMax: 1,
+    numberFormats: [undefined, undefined, '#,##0', '#,##0', '0.0%'],
+    rows: [],
+  };
+  for (const { title, total, points } of productPreferences) {
+    for (const { label, value } of points) {
+      // Keep the question and sample on every row so sorting cannot mix the two denominators.
+      const row = selectionFirstDataRow + preferences.rows.length;
+      const share = {
+        formula: `IFERROR(IF(AND(COUNT(C${row}:D${row})=2,C${row}>=0,C${row}<=D${row}),C${row}/D${row},"n.a."),"n.a.")`,
+        result: value / total,
+      };
+      preferences.rows.push([title, label, value, total, share, null]);
+    }
+  }
   const sources: SelectionSheet = {
     name: 'Sources',
+    description: `Select a source to open it. ${preferenceStudy.method}`,
     columns: ['Measure', 'Original source'],
     widths: [42, 86],
     rows: [
       ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
+      ...preferenceSources.map(source => ['NY topics and Product preferences', { text: source.title, hyperlink: source.url }]),
     ],
   };
   for (const series of [ownershipBenchmark, payingCustomers]) {
@@ -83,7 +116,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   });
   return {
     title: 'New York investing benchmarks',
-    subtitle: 'Borough evidence, household investment survey, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, ownership, customers, ...sheets, sources],
+    subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
+    sheets: [boroughs, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

@@ -5,6 +5,7 @@ import { boroughMarketEvidence, cellularSource } from '../src/features/entry/bor
 import { benchmarkText, investingBenchmarks, ownershipBenchmark, payingCustomers } from '../src/features/entry/investingBenchmarks.ts';
 import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
 import { investingBenchmarksWorkbook } from '../src/features/entry/investingBenchmarksWorkbook.ts';
+import { halalInvestingInterest, preferenceSources, productPreferences } from '../src/features/nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
@@ -42,11 +43,74 @@ test('boroughs link to local plans and dated evidence, with household shares and
   }
 });
 
+test('New York topics retain rounded shares while US product questions use separate, sortable samples', async () => {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
+  const topics = workbook.getWorksheet('NY topics');
+  const preferences = workbook.getWorksheet('Product preferences');
+  for (const [sheet, range, filter, notes] of [
+    [topics, 'B6:B13', 'A5:C13', 3],
+    [preferences, 'E6:E12', 'A5:F12', 6],
+  ]) {
+    const context = sheet.getCell('A3').value;
+    assert.ok(context.includes(halalInvestingInterest.period));
+    assert.match(context, /July 2, 2026.*adapted.*HalalWallet.*CC BY 4\.0/i);
+    assert.equal(sheet.autoFilter, filter);
+    const bars = sheet.conditionalFormattings[0];
+    assert.equal(bars.ref, range);
+    assert.equal(bars.rules[0].type, 'dataBar');
+    assert.deepEqual(bars.rules[0].cfvo.map(stop => stop.value), [0, 1]);
+    for (let i = 6; i <= sheet.rowCount; i++) {
+      const note = sheet.getRow(i).getCell(notes);
+      assert.equal(note.value, null);
+      assert.equal(note.fill.fgColor.argb, 'FFFFF1CC');
+    }
+  }
+
+  assert.match(topics.getCell('A3').value, /New York State.*39 responses.*rounded.*101%.*cannot establish NYC demand/);
+  assert.deepEqual(topics.getRow(5).values.slice(1), ['Topic selected', 'Published share', 'Field notes']);
+  assert.deepEqual(topics.getColumn(1).values.slice(6), [
+    'Vehicle financing', 'Halal investing', 'Home financing', 'Bank accounts',
+    'Financial health', 'Business financing', 'Estate planning', 'Retirement',
+  ]);
+  const shares = topics.getColumn(2).values.slice(6);
+  assert.deepEqual(shares, [.31, .23, .18, .13, .08, .05, .03, 0]);
+  assert.equal(Math.round(shares.reduce((sum, share) => sum + share, 0) * 100), 101);
+  for (let i = 6; i <= 13; i++) assert.equal(topics.getCell('B' + i).numFmt, '0%');
+
+  assert.match(preferences.getCell('A3').value, /self-selected US.*not representative.*no New York breakdown.*cannot be paired/);
+  assert.equal(preferences.rowCount, 12);
+  const [control, screening] = productPreferences;
+  const responses = [
+    [control.title, 'Hands-off', 21, 46], [control.title, 'Some control', 17, 46], [control.title, 'Full control', 8, 46],
+    [screening.title, 'Strict AAOIFI', 24, 45], [screening.title, 'Moderate', 10, 45],
+    [screening.title, 'Basic sector avoidance', 6, 45], [screening.title, 'Need guidance', 5, 45],
+  ];
+  for (const [index, expected] of responses.entries()) {
+    const row = preferences.getRow(6 + index);
+    assert.deepEqual(row.values.slice(1, 5), expected);
+    const share = row.getCell(5);
+    assert.equal(share.numFmt, '0.0%');
+    assert.equal(share.result, expected[2] / expected[3]);
+    assert.match(share.formula, /^IFERROR\(/);
+    assert.ok(share.formula.includes(`C${row.number}/D${row.number}`));
+    assert.doesNotMatch(share.formula, /\$/);
+  }
+  const links = workbook.getWorksheet('Sources').getColumn(2).values;
+  for (const source of preferenceSources) {
+    assert.ok(links.some(cell => cell?.text === source.title && cell.hyperlink === source.url), source.title);
+  }
+  for (const source of [halalInvestingInterest.dataset, halalInvestingInterest.table, halalInvestingInterest.license]) {
+    assert.ok(links.some(cell => cell?.hyperlink === source.url), source.url);
+  }
+});
+
 test('investing benchmark tabs keep event counts and company revenue separate with sourced annual changes', async () => {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
-    ['NYC boroughs', 'Household investing', 'Paying customers', 'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
+    ['NYC boroughs', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
+      'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {
     const sheet = workbook.getWorksheet(series.name);

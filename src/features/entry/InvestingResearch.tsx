@@ -17,7 +17,9 @@ import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingCostVisuals } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
-import { forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, subscriptionRevenue } from './investingBenchmarks';
+import { forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
+import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -56,12 +58,62 @@ function CashSettings() {
   </details>;
 }
 
-function InvestingBenchmarks({ brief }: { brief: ReturnType<typeof marketBriefFile> }) {
+function PreferenceTable({ title, points, total }: {
+  title: string; points: readonly { label: string; value: number }[]; total?: number;
+}) {
+  return <table className="fi-preference-table">
+    <caption>{title}{total ? ' · ' + total + ' answers' : ''}</caption>
+    <tbody>{points.map(({ label, value }) => <tr key={label}>
+      <th scope="row">{label}</th>
+      <td><span className="fi-revenue">
+        <span aria-hidden="true"><i style={{ width: value * 100 / (total ?? 100) + '%' }} /></span>
+        {total ? value + ' of ' + total : value + '%'}
+      </span></td>
+    </tr>)}</tbody>
+  </table>;
+}
+
+function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
+  const pdf = preferencesFile(borough);
+  return <details className="fi-preferences">
+    <summary>
+      <span><strong>{preferenceStudy.title}</strong>{preferenceStudy.summary}</span>
+      <ChevronDown size={21} aria-hidden="true" />
+    </summary>
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">{preferenceStudy.topics}</p>
+        <h3>What brought visitors to HalalWallet?</h3>
+        <PreferenceTable title={'Topic choices · ' + halalInvestingInterest.period} points={topicShares} />
+        <p>{preferenceStudy.rounding}</p>
+      </section>
+      <section>
+        <p className="fi-label">{preferenceStudy.scope}</p>
+        <h3>How visitors wanted to invest</h3>
+        {productPreferences.map(group => <PreferenceTable key={group.title} {...group} />)}
+        <p>{preferenceStudy.method}</p>
+      </section>
+    </div>
+    <div className="fi-preference-notes">
+      <p>{preferenceStudy.caution}</p>
+      <p><strong>Try this in {borough === 'bronx' ? 'the Bronx' : boroughGeography.find(row => row.id === borough)?.name ?? 'New York City'}</strong> {preferenceStudy.test}</p>
+      <a className="fe-button fe-ink" href={pdf.url} download={pdf.download}>
+        <Download size={16} aria-hidden="true" /> {pdf.title}
+      </a>
+      <p>{preferenceStudy.credit}</p>
+      <Sources sources={preferenceSources} />
+    </div>
+  </details>;
+}
+
+function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
+  const brief = marketBriefFile(borough);
   const forum = forumBenchmarks[0];
   const revenue = subscriptionRevenue;
   const maxRevenue = Math.max(...revenue.points.map(point => point.value));
 
   return <div className="fi-benchmarks">
+    <PreferenceStudy borough={borough} />
     <div className="fi-benchmark-pair">
       <section>
         <p className="fi-label">Household survey · {ownershipBenchmark.period}</p>
@@ -431,7 +483,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
-      <InvestingBenchmarks brief={marketBriefFile(originBorough)} />
+      <InvestingBenchmarks borough={originBorough} />
       <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
         <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
