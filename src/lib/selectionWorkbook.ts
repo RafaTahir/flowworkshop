@@ -18,8 +18,11 @@ export type SelectionSheet = {
   choices?: Record<number, readonly string[]>;
   widths?: number[];
   headerHeight?: number;
-  /** A read-only summary below the filter, using the same columns, rate bar and number formats. */
-  summary?: { title: string; description: string; columns: string[]; rows: WorkbookValue[][] };
+  /** A read-only summary below the filter. It can show a rate separate from the editable data above. */
+  summary?: {
+    title: string; description: string; columns: string[]; rows: WorkbookValue[][];
+    barColumn?: number; numberFormats?: (string | undefined)[];
+  };
   numberFormats?: (string | undefined)[];
   /** Format a row of comparable measures after the leftmost label. */
   measureFormats?: (string | undefined)[];
@@ -70,6 +73,8 @@ function rateBar(priority: number, argb: string) {
 function renderSummary(sheet: Worksheet, data: SelectionSheet, headerHeight: number) {
   if (!data.summary) return;
   const { columns, title, description, rows } = data.summary;
+  const barColumn = data.summary.barColumn ?? data.barColumn;
+  const formats = data.summary.numberFormats ?? data.numberFormats;
   const start = summaryFirstDataRow(data.rows.length);
   for (const [i, line] of [title, description].entries()) {
     const row = sheet.getRow(start - 3 + i);
@@ -79,7 +84,7 @@ function renderSummary(sheet: Worksheet, data: SelectionSheet, headerHeight: num
     cell.fill = fill(i ? colors.pale : colors.ink);
     cell.font = { name: 'Aptos', size: i ? 11 : 15, bold: !i, color: { argb: i ? colors.ink : 'FFFFFFFF' } };
     cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
-    row.height = i ? 42 : 34;
+    row.height = i ? Math.max(42, 9 + 15 * wrappedLines(line, data.widths?.reduce((a, b) => a + b, 0) ?? 120)) : 34;
   }
   const heading = sheet.getRow(start - 1);
   heading.height = headerHeight;
@@ -90,16 +95,16 @@ function renderSummary(sheet: Worksheet, data: SelectionSheet, headerHeight: num
     row.height = 42;
     row.values = values;
     row.eachCell((cell, column) => {
-      const isRate = column - 1 === data.barColumn;
+      const isRate = column - 1 === barColumn;
       cell.font = { name: 'Aptos', size: isRate ? 13 : 11, bold: column < 3 || isRate, color: { argb: colors.ink } };
       cell.fill = fill(i % 2 ? colors.pale : colors.mint);
       cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
-      const format = data.numberFormats?.[column - 1];
+      const format = formats?.[column - 1];
       if (format) cell.numFmt = format;
     });
   });
-  if (data.barColumn !== undefined) {
-    const col = sheet.getColumn(data.barColumn + 1).letter;
+  if (barColumn !== undefined) {
+    const col = sheet.getColumn(barColumn + 1).letter;
     sheet.addConditionalFormatting({
       ref: col + start + ':' + col + (start + rows.length - 1),
       rules: [rateBar(2, 'FF88C8AD')],

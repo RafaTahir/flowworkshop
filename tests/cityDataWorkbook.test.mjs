@@ -107,6 +107,15 @@ test('Excel keeps editable fields, conversion formulas, milestone dropdowns and 
   assert.deepEqual(bar.cfvo, [{ type: 'num', value: 0 }, { type: 'num', value: 1 }]);
   assert.deepEqual([bar.minLength, bar.maxLength], [0, 100], 'A 0% conversion should have a zero-width bar');
   const plan = excel.getWorksheet('90-day plan');
+  assert.equal(plan.getCell('C13').result, 3);
+  assert.equal(plan.getCell('D13').formula, 'COUNTIF($F$6:$F$8,"Blocked")');
+  assert.equal(plan.getCell('E13').formula, '3-SUM(A13:D13)');
+  assert.equal(plan.getCell('F13').formula, 'A13/3');
+  assert.equal(plan.getCell('F13').numFmt, '0%');
+  assert.equal(plan.getCell('G13').result, 'Open the next checklist');
+  assert.match(plan.getCell('G13').formula, /IF\(D13>0,"Resolve blockers"/);
+  assert.equal(plan.conditionalFormattings[0].ref, 'F13:F13');
+  assert.match(plan.getCell('A11').text, /Sightseeing Guide license/);
   for (let row = 6; row <= 8; row++) {
     assert.equal(plan.getCell('F' + row).dataValidation.type, 'list');
     assert.ok(plan.getCell('F' + row).dataValidation.formulae[0].includes('Done'));

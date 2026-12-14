@@ -4,6 +4,8 @@ import { releasedCities } from '../src/data/cityReleases.ts';
 import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
 import { marketSignals, pilotSources } from '../src/features/cities/marketSignals/index.ts';
 import { cityReportSections } from '../src/features/cities/cityReportSections.ts';
+import { pilotRules } from '../src/features/cities/evidence/pilotRules.ts';
+import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 import { annualBalances, investingFilters } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
 import { investingComparisonText, investingResearchText } from '../src/features/entry/investingResearchData.ts';
@@ -45,6 +47,26 @@ test('each full city guide keeps the four main sections with their source links'
     checkSources(pages[1], spending.sources, id);
     checkSources(pages[2], [...competition.sources, ...rivals.map(rival => rival.source)], id);
     checkSources(pages[3], pilotSources(id), id);
+    checkPlanLinks(pages.at(-1), id);
+  }
+});
+
+function checkPlanLinks(page, id) {
+  const route = 'https://flowworkshop.vercel.app/#/entry/' + id;
+  checkSources(page, [
+    { url: route },
+    ...[30, 60, 90].map(day => ({ url: route + '?day=' + day })),
+    ...pilotRules[id].sources,
+    ...(cityHubContent[id].research?.sources ?? []),
+    ...(id === 'new-york' ? [{ url: 'https://flowworkshop.vercel.app/nyc/investing/launch-plans' }] : []),
+  ], id);
+}
+
+test('all 24 standalone plans keep the checklists and pilot references on a single printed page', async () => {
+  for (const { id } of releasedCities) {
+    const contents = Buffer.from(await buildCityReportPdf(id, ['plan'])).toString('latin1');
+    assert.equal(contents.match(/\/Type \/Page\b/g).length, 1, id);
+    checkPlanLinks({ contents }, id);
   }
 });
 

@@ -214,6 +214,45 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     writeLines(wrapped(text, paper.bodyWidth), 6.3, set, 1.5);
   }
 
+  function milestone(step: { day: number; title: string; action: string; outcome: string }, url: string) {
+    const left = paper.left + 34;
+    const width = paper.right - left - 3;
+    font(12, ink.navy, true);
+    const titles = wrapped(step.title, width);
+    font(10, ink.navy);
+    const actions = wrapped(step.action, width);
+    font(9.5, ink.darkTeal, true);
+    const outcomes = wrapped(step.outcome, width);
+    const height = 10 + titles.length * 5.6 + actions.length * 4.65 + outcomes.length * 4.7;
+    requireSpace(height);
+    const top = y - 3;
+    fill(ink.cream, paper.left, top, paper.bodyWidth, height);
+    fill(ink.navy, paper.left, top, 29, height);
+    fill(ink.teal, paper.left, top, 1.2, height);
+    const center = paper.left + 15;
+    font(12, ink.white, true);
+    doc.text('Day ' + step.day, center, top + height / 2 - 1, { align: 'center' });
+    font(8, ink.mint, true);
+    doc.text('Checklist', center, top + height / 2 + 4, { align: 'center' });
+    rule(center - 6, top + height / 2 + 5, center + 6, top + height / 2 + 5, ink.mint, .17);
+    doc.link(paper.left, top, 29, height, { url });
+    let lineY = top + 7;
+    function draw(lines: string[], leading: number) {
+      for (const line of lines) {
+        doc.text(line, left, lineY);
+        lineY += leading;
+      }
+    }
+    font(12, ink.navy, true);
+    draw(titles, 5.6);
+    font(10, ink.navy);
+    draw(actions, 4.65);
+    lineY += 1;
+    font(9.5, ink.darkTeal, true);
+    draw(outcomes, 4.7);
+    y += height + 3;
+  }
+
   function pairedLinks(sources: readonly SourceLink[], label: string) {
     const urls = sources.filter(({ url }) => /^https?:\/\//i.test(url));
     if (!urls.length) return;
@@ -465,5 +504,5 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
   }
 
   headers();
-  return { contents, section, heading, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
+  return { contents, section, heading, milestone, paragraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, finish };
 }

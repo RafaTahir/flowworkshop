@@ -8,6 +8,8 @@ import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
 import { cityReportSections, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
+import { pilotRules } from './evidence/pilotRules.ts';
+import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { marketSignals, pilotSources } from './marketSignals/index.ts';
 import { writeScreeningPrices } from '../nyc/screeningPricesPdf.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
@@ -158,10 +160,11 @@ export async function buildCityReportPdf(
   const signals = marketSignals[city];
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
   const chartFirst = requested[0] === 'demand' || requested[0] === 'spending';
-  const compact = chartFirst || requested[0] === 'competition' || requested[0] === 'opportunity';
+  const planFirst = requested[0] === 'plan';
+  const compact = chartFirst || requested[0] === 'competition' || requested[0] === 'opportunity' || planFirst;
   const pdf = createReportPdf({
     title: guide.name,
-    subtitle: pilotOnly ? 'Pilot worksheet' : compact ? signals.focus : 'Market-entry guide',
+    subtitle: pilotOnly ? 'Pilot worksheet' : planFirst ? 'Market entry' : compact ? signals.focus : 'Market-entry guide',
     compactHeader: compact,
     description: pilotOnly ? signals.focus : chartFirst && requested.length > 1 ? guide.description
       : compact ? undefined : signals.focus + '. ' + guide.description,
@@ -191,19 +194,18 @@ export async function buildCityReportPdf(
     atlas: () => atlas(pdf, city),
     evidence: () => evidence(pdf, city),
     plan: () => {
-      pdf.table(['When', 'Milestone', 'Action and outcome'], guide.phases.map(phase => [
-        'Day ' + phase.day,
-        phase.title,
-        phase.action + '\n' + phase.outcome,
-      ]), [0.14, 0.24, 0.62]);
-      if (guide.research) {
-        pdf.heading(guide.research.pilot.title);
-        pdf.paragraph(guide.research.pilot.introduction);
-        pdf.paragraph(guide.research.pilot.action);
-        pdf.caption(guide.research.pilot.measure);
-        pdf.links(guide.research.sources);
-      }
-      pdf.links([{ title: 'Open the interactive 90-day plan', url: new URL(cityHubPlanPath(city), publicOrigin).href }], 'Plan link');
+      const plan = (day?: number) => new URL(cityHubPlanPath(city, day), publicOrigin).href;
+      pdf.caption('Select a day to open its checklist. Each step ends with the result to record.');
+      for (const phase of guide.phases) pdf.milestone(phase, plan(phase.day));
+      const check = pilotRules[city];
+      pdf.heading('Pilot check · ' + signals.focus);
+      pdf.paragraph(check.detail);
+      pdf.caption(check.scope + ' · ' + check.period);
+      pdf.pairedLinks([
+        { title: 'Open the interactive 90-day plan', url: plan() },
+        ...(city === 'new-york' ? [{ title: homeInvestingPlanLink.title, url: new URL(homeInvestingPlanLink.url, publicOrigin).href }] : []),
+        ...check.sources, ...(guide.research?.sources ?? []),
+      ], 'Plan and sources');
     },
   };
 
@@ -212,7 +214,7 @@ export async function buildCityReportPdf(
     const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
     // Keep the price chart, offer table and publisher links together in longer selections too.
     const keepWith = id === 'competition' ? 180 : series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
-    pdf.section(section.label, undefined, keepWith);
+    pdf.section(section.label, undefined, id === 'plan' && !planFirst ? 220 : keepWith);
     renderers[id]();
   }
   return pdf.finish();
