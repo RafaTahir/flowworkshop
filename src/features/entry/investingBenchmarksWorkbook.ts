@@ -1,5 +1,4 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
-import { screeningTestPrice } from '../cities/marketSignals/newYorkInvesting.ts';
 import { bankAccessNotes, bankAccessReport, bankingExperience } from '../nyc/bankAccess.ts';
 import { dividendAreas, dividendCity, dividendNotes, dividendSources } from '../nyc/dividendReturns.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
@@ -9,6 +8,7 @@ import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence.ts';
 import { fundHoldings, fundPositions, hlalNetAssets, spusNetAssets } from './fundHoldings.ts';
 import { investingBenchmarks, ownershipBenchmark, payingCustomers, subscriptionEconomics, subscriptionRevenue } from './investingBenchmarks.ts';
+import { estimateExpenses, expenseCaps, expenseFields, initialPilotExpenses, type PilotExpenses } from './pilotExpenses.ts';
 
 function dividendReturnSheet(): SelectionSheet {
   const first = selectionFirstDataRow;
@@ -120,15 +120,12 @@ function subscriptionSheet(): SelectionSheet {
   };
 }
 
-function pilotExpenseSheet(): SelectionSheet {
-  const rows: [string, number | null, string][] = [
-    ['Monthly price (USD)', screeningTestPrice, 'Proposed price per subscription. Replace it with the price you want to test.'],
-    ['Paying subscribers', null, 'Enter a whole count. Assume one full payment per subscriber this month.'],
-    ['Payment or store fees (USD)', null, 'Total processing and app store fees for those payments. Count each fee once.'],
-    ['Market data (USD)', null, 'Monthly data licenses and any usage charges for this pilot.'],
-    ['Infrastructure (USD)', null, 'Monthly hosting, storage and other infrastructure for this pilot.'],
-    ['Acquisition spend (USD)', null, 'Total customer acquisition expense for the same month.'],
-  ];
+function pilotExpenseSheet(scenario: PilotExpenses): SelectionSheet {
+  const totals = estimateExpenses(scenario);
+  const rows = expenseFields.map(({ key, label, hint }) => {
+    const value = scenario[key];
+    return [label, value == null ? null : Number.isFinite(value) ? value : 'Check input', hint];
+  });
   const last = selectionFirstDataRow + rows.length - 1;
   const labels = `$A$${selectionFirstDataRow}:$A$${last}`;
   const inputs = `$B$${selectionFirstDataRow}:$B$${last}`;
@@ -138,13 +135,13 @@ function pilotExpenseSheet(): SelectionSheet {
   const expenses = `ROUND(SUM(${costs.join(',')})*100,0)`;
   const invalid = [
     ...rows.map(([name]) => `COUNTIF(${labels},"${name}")<>1`),
-    `COUNT(${inputs})<>COUNTA(${inputs})`, `MIN(${inputs})<0`, `MAX(${inputs})>1000000000`,
+    `COUNT(${inputs})<>COUNTA(${inputs})`, `MIN(${inputs})<0`, `MAX(${inputs})>${expenseCaps.input}`,
     `AND(NOT(ISBLANK(${price})),${price}=0)`, `INT(${count})<>${count}`,
-    `SUMPRODUCT(--(ROUND(${inputs},2)<>${inputs}))>0`, `${billings}>999999999999999`,
+    `SUMPRODUCT(--(ROUND(${inputs},2)<>${inputs}))>0`, `${billings}>${expenseCaps.billingCents}`,
   ].join(',');
-  const estimate = (cents: string) => ({
+  const estimate = (cents: string, cached: number | null) => ({
     formula: `IFERROR(IF(OR(${invalid}),"Check inputs",IF(COUNTBLANK(${inputs}),"Unknown",(${cents})/100)),"Check inputs")`,
-    result: 'Unknown',
+    result: cached ?? (totals.status === 'invalid' ? 'Check inputs' : 'Unknown'),
   });
   const usd = '"$"#,##0.00;[Red]("$"#,##0.00)';
   return {
@@ -157,11 +154,19 @@ function pilotExpenseSheet(): SelectionSheet {
       description: 'These estimates use only your inputs. Other operating costs, refunds and taxes are excluded. This scenario cannot establish profitability in NYC.',
       columns: ['Monthly estimate', 'USD', 'Calculation'], numberFormats: [undefined, usd],
       rows: [
-        ['Subscription billings', estimate(billings), 'Monthly price × paying subscribers'],
-        ['Listed expenses', estimate(expenses), 'Payment or store fees, market data, infrastructure and acquisition spend'],
-        ['Amount remaining', estimate(billings + '-' + expenses), 'Billings less the four listed expenses. Parentheses show a shortfall.'],
+        ['Subscription billings', estimate(billings, totals.billings), 'Monthly price × paying subscribers'],
+        ['Listed expenses', estimate(expenses, totals.expenses), 'Payment or store fees, market data, infrastructure and acquisition spend'],
+        ['Amount remaining', estimate(billings + '-' + expenses, totals.remaining), 'Billings less the four listed expenses. Parentheses show a shortfall.'],
       ],
     },
+  };
+}
+
+export function pilotExpensesWorkbook(inputs: PilotExpenses): SelectionWorkbook {
+  return {
+    title: 'Flow  /  New York pilot expenses',
+    subtitle: 'One month of subscription billings and four expense categories in USD.',
+    sheets: [pilotExpenseSheet(inputs)],
   };
 }
 
@@ -363,6 +368,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, profile, bankSurvey, topics, preferences, ownership, customers, ...sheets, pilotExpenseSheet(), sources],
+    sheets: [boroughs, bankAccess, dividends, planAssets, holdings, profile, bankSurvey, topics, preferences, ownership, customers, ...sheets, pilotExpenseSheet(initialPilotExpenses), sources],
   };
 }

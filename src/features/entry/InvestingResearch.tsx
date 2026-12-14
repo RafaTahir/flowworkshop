@@ -14,6 +14,7 @@ import SpeakAnswer from '../voice/SpeakAnswer';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute';
 import { paidPilotRoute } from '../pilot/paidPilotGuide';
 import ScreeningExamplePanel from './ScreeningExamplePanel';
+import PilotExpenseEstimate from './PilotExpenseEstimate';
 import { comparisonCardFile, comparisonCards, volunteerComparison } from './screeningExample';
 import { dividendExamples } from './dividendPurification';
 import { defaultShares, exampleShares, historicalPayments, paymentFiles, spokenExampleShares, type ExampleShares } from './historicalPayments';
@@ -412,10 +413,11 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
           </tr>)}</tbody>
         </table>
         <p>{revenue.note}</p>
-        <p className="fi-expense-test">{test}</p>
+        <p className="fi-expense-test">{test} <a href="#fi-pilot-expenses">Try it here</a></p>
         <Sources sources={revenue.sources} />
       </section>
     </BenchmarkGroup>
+    <PilotExpenseEstimate/>
     <div className="fi-market-files">
       {[brief, marketEvidenceFile].map(file => <a key={file.url} className={file === brief ? 'fe-button fe-ink' : 'fe-button'}
         href={file.url} download={file.download}>
@@ -749,7 +751,8 @@ export default function InvestingResearch({ selected = null, balanceParam = null
       setRecovery(null);
       const section = investingGuideSections.find(item => '#' + item.id === window.location.hash);
       const id = window.location.hash.slice(1);
-      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== 'fi-plan-assets' && id !== cashSettings.id) return;
+      if (!section && id !== 'fi-costs' && id !== 'fi-purification' && id !== 'fi-plan-assets' &&
+        id !== 'fi-pilot-expenses' && id !== cashSettings.id) return;
       const heading = document.getElementById(id);
       const disclosure = heading?.closest('details');
       if (disclosure) disclosure.open = true;
@@ -847,6 +850,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             {(filter === 'all' || filter === 'screening') && <section className="fi-monthly-offers" aria-labelledby="fi-offer-heading">
               <h3 id="fi-offer-heading">How does $5 a month compare?</h3>
               <p>Compare eight monthly offers from four screeners. Enter a checkout price in Excel to see the difference over twelve payments.</p>
+              <p><a href="#fi-pilot-expenses">Estimate your own pilot expenses</a></p>
               <div className="fi-market-files">
                 {monthlyScreeningFiles.map(file => <a key={file.url} className="fe-button" href={file.url} download={file.download}>
                   <Download size={16} aria-hidden="true"/>{file.title}

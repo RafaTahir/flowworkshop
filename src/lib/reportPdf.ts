@@ -4,7 +4,7 @@ import { boldReportFont, regularReportFont } from './reportPdfFont.ts';
 
 type SourceLink = { title: string; url: string };
 export type ReportChapter = { title: string; label: string };
-type ChartPoint = { label: string; value: number };
+type ChartPoint = { label: string; value: number; displayValue?: string };
 type Chart = { title: string; unit: string; points: readonly ChartPoint[]; scaleMax?: number; valueSuffix?: string; insight?: { display: string; label: string; printDisplay?: string } };
 type Ink = readonly [number, number, number];
 
@@ -454,14 +454,14 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
       const plotWidth = 79;
       const multiplier = plotWidth / (peak - baseline || 1);
       const zero = plotLeft - baseline * multiplier;
-      slice.forEach(({ value }, index) => {
+      slice.forEach(({ value, displayValue }, index) => {
         const height = rowHeights[index];
         fill(ink.cream, plotLeft, y - 3.7, plotWidth, 4.5);
         rule(zero, y - 4.2, zero, y + 1.2, ink.muted, 0.17);
         if (value) fill(ink.teal, Math.min(zero, zero + value * multiplier), y - 3.7,
           Math.abs(value * multiplier), 4.5);
         font(9, ink.navy, true);
-        doc.text(figures.format(value) + valueSuffix, paper.right, y, { align: 'right' });
+        doc.text(displayValue ?? figures.format(value) + valueSuffix, paper.right, y, { align: 'right' });
         font(9, ink.navy);
         labels[index].forEach((line, lineIndex) => doc.text(line, paper.left, y + lineIndex * 4.1));
         y += height;

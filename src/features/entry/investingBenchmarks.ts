@@ -95,7 +95,7 @@ export const subscriptionEconomics = {
   ],
   scope: 'Company-wide · Business and consumer subscriptions',
   note: 'Costs exceeded revenue in both years. They include payment and app store fees, market data and infrastructure. The accounts give no New York City breakdown.',
-  test: 'For the $5 pilot, enter your own monthly costs in the Pilot expenses tab. Track customer acquisition separately.',
+  test: 'For the $5 pilot, use the Pilot expenses tab. Enter acquisition spend once in its own row.',
   sources: [
     { title: 'Musaffa · Audited results, FS-7', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000313/musaffaformca091826.pdf#page=71' },
     { title: 'Musaffa · Revenue and cost definitions', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000313/musaffaformca091826.pdf#page=77' },
@@ -180,6 +180,7 @@ export function benchmarkText(borough?: AtlasBoroughId) {
     ...subscriptionEconomics.rows.map(row => [row.year, ...subscriptionLines.map(line =>
       line.label + ' ' + subscriptionUsd(row[line.key]))].join(' · ')),
     subscriptionEconomics.note, subscriptionEconomics.test,
+    marketEvidenceFile.title + ' · ' + new URL(marketEvidenceFile.url, 'https://flowworkshop.vercel.app').href,
     ...subscriptionRevenue.sources.map(source => source.title + ' · ' + source.url),
   ];
 }
