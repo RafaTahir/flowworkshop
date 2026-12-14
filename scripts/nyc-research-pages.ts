@@ -8,6 +8,7 @@ import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestin
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
+import { bankAccessNotes, bankAccessReport, bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
 import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
 import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, preferencesFile, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
@@ -565,6 +566,7 @@ function boroughSnapshotMarkup(path: string) {
   return `<section>
     <h2>${escapeHtml(row.check)}</h2>
     <p>${escapeHtml(row.period)} · ${escapeHtml(row.finding)} ${linkMarkup(row.source)}</p>
+    <p>${escapeHtml(bankAccessSummary(row.id))} ${linkMarkup({ title: 'NYC household data', url: bankAccessReport.url })}</p>
     ${linkList([{ ...marketBriefFile(row.id), title: row.name + ' brief (PDF)' }, { ...marketEvidenceFile, title: 'Compare all five (Excel)' }])}
   </section>`;
 }
@@ -772,6 +774,17 @@ function preferenceMarkup() {
     ${paragraphs([preferenceStudy.credit])}${linkList(preferenceSources)}</details>`;
 }
 
+function bankAccessMarkup() {
+  const rows = [...bankAccessReport.boroughs, bankAccessReport.city].map(row =>
+    `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.percent.toFixed(1)}%</td><td>${row.households.toLocaleString('en-US')}</td></tr>`).join('');
+  return `<details class="flow-bank-access"><summary>${escapeHtml(bankAccessNotes.title)}</summary>
+    ${paragraphs([bankAccessSummary(), bankAccessNotes.scope])}
+    <table><caption>Households without a bank account · 2023</caption>
+      <thead><tr><th scope="col">Area</th><th scope="col">Share</th><th scope="col">Count</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${paragraphs([bankAccessNotes.rounding, bankAccessNotes.test])}${linkMarkup(bankAccessReport)}</details>`;
+}
+
 function demandEvidenceMarkup() {
   const forum = forumBenchmarks[0];
   const forumRows = forumBenchmarks.map(series =>
@@ -784,7 +797,7 @@ function demandEvidenceMarkup() {
     <tbody>${subscriptionRevenue.points.map(point =>
       `<tr><th scope="row">${point.label}</th><td>$${point.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
     ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}`;
-  return preferenceMarkup() + comparisons + investingEvidence.map(group => {
+  return preferenceMarkup() + bankAccessMarkup() + comparisons + investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
       ${paragraphs([finding.period, finding.finding, finding.question])}
       ${linkList(finding.sources)}</li>`).join('\n');
@@ -928,7 +941,7 @@ export function renderNycResearchPage(template: string, page: ResearchPage) {
       .flow-paid-pilot-locations [aria-current="page"] { font-weight: 650; }
       .flow-atlas-notes details { margin-inline-start: .75rem; }
       .flow-demand-group { border-bottom: 1px solid #ccdad1; }
-      .flow-preferences summary { min-height: 44px; font-weight: 650; cursor: pointer; }
+      :is(.flow-preferences, .flow-bank-access) summary { min-height: 44px; font-weight: 650; cursor: pointer; }
       .flow-demand-group summary { min-height: 44px; }
       .flow-demand-group summary h3 { display: inline; font-weight: 650; }
       .flow-demand-group summary small { margin-inline-start: .35rem; font-weight: 400; }

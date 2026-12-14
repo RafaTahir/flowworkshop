@@ -7,6 +7,7 @@ import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBr
 import { investingBenchmarksWorkbook } from '../src/features/entry/investingBenchmarksWorkbook.ts';
 import { halalInvestingInterest, preferenceSources, productPreferences } from '../src/features/nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../src/features/nyc/sources.ts';
+import { bankAccessReport, bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
 test('boroughs link to local plans and dated evidence, with household shares and margins in distinct units', async () => {
@@ -109,11 +110,43 @@ test('New York topics retain rounded shares while US product questions use separ
   }
 });
 
+test('bank access uses percentage points and preserves the separately reported city total after sorting', async () => {
+  const report = investingBenchmarksWorkbook();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await buildSelectionWorkbook(report));
+  const sheet = workbook.getWorksheet('Bank access');
+  assert.match(sheet.getCell('A3').text, /all households.*no breakdown by faith.*percentage points.*rounding/);
+  assert.equal(sheet.autoFilter, 'A5:F10');
+  assert.equal(sheet.conditionalFormattings[0].ref, 'C6:C10');
+  assert.deepEqual(report.sheets.find(tab => tab.name === 'Bank access').editableColumns, [5]);
+  assert.ok(workbook.getWorksheet('Sources').getColumn(2).values.some(link => link?.hyperlink === bankAccessReport.url));
+  for (const [index, values] of [
+    ['Bronx', 17.2, 13.5, -3.7, 72500], ['Brooklyn', 9.1, 6.6, -2.5, 68600],
+    ['Manhattan', 8.1, 6.1, -2, 47700], ['Queens', 6.7, 4.9, -1.8, 42600],
+    ['Staten Island', 4.8, 4.5, -0.3, 7600], ['New York City', 9.4, 7, -2.4, 238900],
+  ].entries()) {
+    const [area, earlier, latest, change, count] = values;
+    const n = index === 5 ? 12 : index + 6;
+    const row = sheet.getRow(n);
+    assert.equal(row.getCell(1).text, area);
+    assert.equal(row.getCell(2).value, earlier / 100);
+    assert.equal(row.getCell(3).value, latest / 100);
+    assert.equal(row.getCell(4).result, change);
+    assert.match(row.getCell(4).numFmt, /pp/);
+    assert.ok(row.getCell(4).formula.includes(`COUNT(B${n}:C${n})=2`));
+    assert.ok(row.getCell(4).formula.includes(`ROUND(100*(C${n}-B${n}),1)`));
+    assert.equal(row.getCell(5).value, count);
+    assert.equal(row.getCell(6).value, null);
+    const message = bankAccessSummary(bankAccessReport.boroughs[index]?.id);
+    assert.ok(message.includes(count.toLocaleString('en-US')) && message.includes(earlier.toFixed(1) + '%'));
+  }
+});
+
 test('investing benchmark tabs keep event counts and company revenue separate with sourced annual changes', async () => {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
-    ['NYC boroughs', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
+    ['NYC boroughs', 'Bank access', 'NY topics', 'Product preferences', 'Household investing', 'Paying customers',
       'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {

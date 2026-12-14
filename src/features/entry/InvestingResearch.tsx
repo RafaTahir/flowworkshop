@@ -21,6 +21,7 @@ import { investingDocument } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
 import { explanationTallyFile, forumBenchmarks, investingKitFile, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
+import { bankAccessNotes, bankAccessReport, bankAccessSummary } from '../nyc/bankAccess';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingCostNote, investingDemandNote, investingEvidence,
@@ -112,10 +113,46 @@ function VolunteerPreview() {
   </>;
 }
 
+function BankAccessStudy({ borough }: { borough?: AtlasBoroughId }) {
+  return <details className="fi-study fi-bank-access">
+    <summary>
+      <span><strong>{bankAccessNotes.title}</strong>{bankAccessSummary(borough)}</span>
+      <ChevronDown size={21} aria-hidden="true" />
+    </summary>
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">NYC · All households · 2023</p>
+        <table>
+          <caption>Households without a bank account</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col">Share</th><th scope="col">Count</th></tr></thead>
+          <tbody>{bankAccessReport.boroughs.map(row => <tr key={row.id} className={borough === row.id ? 'fi-selected-area' : ''}>
+            <th scope="row">{row.name}</th>
+            <td><span className="fi-revenue">
+              <span aria-hidden="true"><i style={{ width: row.percent * 100 / 15 + '%' }} /></span>
+              {row.percent.toFixed(1)}%
+            </span></td>
+            <td>{row.households.toLocaleString('en-US')}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th scope="row">NYC</th><td>{bankAccessReport.city.percent.toFixed(1)}%</td>
+            <td>{bankAccessReport.city.households.toLocaleString('en-US')}</td></tr></tfoot>
+        </table>
+        <p>Bars run from 0 to 15%. {bankAccessNotes.rounding}</p>
+      </section>
+      <section>
+        <p className="fi-label">What to test</p>
+        <h3>Try it before sign-up</h3>
+        <p>{bankAccessNotes.test}</p>
+        <p>{bankAccessNotes.scope}</p>
+        <Sources sources={[bankAccessReport]}/>
+      </section>
+    </div>
+  </details>;
+}
+
 function PreferenceStudy({ borough }: { borough?: AtlasBoroughId }) {
   const pdf = preferencesFile(borough);
   const tally = explanationTallyFile(borough);
-  return <details className="fi-preferences">
+  return <details className="fi-study fi-preferences">
     <summary>
       <span><strong>{preferenceStudy.title}</strong>{preferenceStudy.summary}</span>
       <ChevronDown size={21} aria-hidden="true" />
@@ -173,6 +210,7 @@ function InvestingBenchmarks({ borough }: { borough?: AtlasBoroughId }) {
 
   return <div className="fi-benchmarks">
     <PreferenceStudy borough={borough} />
+    <BankAccessStudy borough={borough} />
     <div className="fi-benchmark-pair">
       <section>
         <p className="fi-label">Household survey · {ownershipBenchmark.period}</p>

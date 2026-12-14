@@ -18,7 +18,8 @@
 .fe-borough-snapshot .fe-overline { color: #347155; }
 .fe-page .fe-borough-snapshot h2 { margin: 7px 0 9px; font-size: clamp(1.6rem, 2.3vw, 2.1rem); max-width: 45ch; }
 .fe-page .fe-borough-chart h2 { color: #fff; margin: 9px 0 14px; }
-.fe-borough-snapshot p:last-child { max-width: 72ch; color: var(--fe-muted); }
+.fe-borough-snapshot h2 ~ p { max-width: 72ch; color: var(--fe-muted); }
+.fe-borough-snapshot p + p { margin-top: 10px; }
 .fe-borough-chart p + p { margin-top: 10px; }
 .fe-borough-chart .fe-overline, .fe-page .fe-borough-chart p a { color: #d4ee9c; }
 .fe-borough-files { display: grid; gap: 8px; }

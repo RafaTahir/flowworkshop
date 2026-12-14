@@ -1,4 +1,5 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { bankAccessNotes, bankAccessReport } from '../nyc/bankAccess.ts';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest.ts';
 import { NYC_SOURCES } from '../nyc/sources.ts';
 import { boroughInvestingPlanPath } from './boroughInvestingRoute.ts';
@@ -18,6 +19,25 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
       { text: name, hyperlink: 'https://flowworkshop.vercel.app' + boroughInvestingPlanPath(id) },
       share / 100, margin, { text: period, hyperlink: source.url }, finding, check, null,
     ]),
+  };
+  const bankAccess: SelectionSheet = {
+    name: 'Bank access',
+    title: 'Households without a bank account',
+    description: bankAccessNotes.scope + ' Change is in percentage points (pp). ' + bankAccessNotes.rounding,
+    columns: ['Area', '2021 share', '2023 share', 'Change', 'Households in 2023', 'Your notes'],
+    widths: [22, 16, 24, 16, 22, 32],
+    barColumn: 2, barMax: 1, editableColumns: [5], hasTotalRow: true,
+    numberFormats: [undefined, '0.0%', '0.0%', '+0.0" pp";-0.0" pp";0.0" pp"', '#,##0'],
+    rows: [...bankAccessReport.boroughs, bankAccessReport.city].map(({ name, percent2021, percent, households }, index) => {
+      // hasTotalRow leaves one empty row between the filter and the published city estimate.
+      const row = selectionFirstDataRow + index + (index === bankAccessReport.boroughs.length ? 1 : 0);
+      const range = `B${row}:C${row}`;
+      const change = {
+        formula: `IFERROR(IF(AND(COUNT(${range})=2,MIN(${range})>=0,MAX(${range})<=1),ROUND(100*(C${row}-B${row}),1),"n.a."),"n.a.")`,
+        result: Number((percent - percent2021).toFixed(1)),
+      };
+      return [name, percent2021 / 100, percent / 100, change, households, null];
+    }),
   };
   const attribution = `Data released July 2, 2026. ${preferenceStudy.credit}`;
   const topics: SelectionSheet = {
@@ -56,6 +76,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     widths: [42, 86],
     rows: [
       ['Cellular-only share', { text: cellularSource.title, hyperlink: cellularSource.url }],
+      ['Bank access · NYC DCWP, pp. 1–2', { text: bankAccessReport.title, hyperlink: bankAccessReport.url }],
       ['90% margin of error', { text: NYC_SOURCES.acsPrecision.title, hyperlink: NYC_SOURCES.acsPrecision.url }],
       ...boroughMarketEvidence.map(({ name, source }) => [name, { text: source.title, hyperlink: source.url }]),
       ...preferenceSources.map(source => ['NY topics and Product preferences', { text: source.title, hyperlink: source.url }]),
@@ -117,6 +138,6 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   return {
     title: 'New York investing benchmarks',
     subtitle: 'Borough evidence, website responses, household investments, worldwide customers, Manhattan forum activity and company-wide revenue.',
-    sheets: [boroughs, topics, preferences, ownership, customers, ...sheets, sources],
+    sheets: [boroughs, bankAccess, topics, preferences, ownership, customers, ...sheets, sources],
   };
 }

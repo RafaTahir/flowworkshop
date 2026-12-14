@@ -1,4 +1,5 @@
 import { createReportPdf } from '../../lib/reportPdf.ts';
+import { bankAccessNotes, bankAccessReport, bankAccessSummary } from '../nyc/bankAccess.ts';
 import { screeningOptions } from '../pilot/screeningTally.ts';
 import { paidPilotRoute } from '../pilot/paidPilotGuide.ts';
 import { readPilotBorough } from '../pilot/screeningPilotRoute.ts';
@@ -13,18 +14,24 @@ export function investingMarketBriefPdf(pilotPath: string): Uint8Array {
   const location = local?.id === 'bronx' ? 'the Bronx' : local?.name ?? 'NYC';
   const pdf = createReportPdf({
     title: 'Halal investing in New York',
+    compactHeader: true,
     subtitle: local
       ? local.name + ' market brief · Testing a $5 monthly stock screening plan'
-      : 'NYC market brief · State survey, Manhattan forum and worldwide company figures',
+      : 'NYC market brief · Testing a $5 monthly stock screening plan',
   });
 
   if (local) {
     pdf.heading(local.name + ' · ' + local.period);
     pdf.paragraph(local.finding);
-    pdf.caption('In the 2025 ACS, ' + local.share.toFixed(1) + '% of all households reported a cellular data plan as their only internet subscription. The approximate 90% margin of error is ±' + local.margin.toFixed(1) + ' percentage points.');
-    pdf.links([local.source, cellularSource], false, 'title');
+    pdf.caption('Cellular-only internet · 2025 ACS · ' + local.share.toFixed(1) + '% of households (90% margin ±' + local.margin.toFixed(1) + ' percentage points).');
+    pdf.caption(bankAccessSummary(borough) + ' Both estimates cover all households, regardless of faith.');
+    pdf.paragraph(bankAccessNotes.test);
+    pdf.links([local.source, cellularSource, bankAccessReport], false, 'title');
   } else {
     pdf.paragraph('Would New Yorkers pay $5 a month for Shariah stock screening reports and alerts? Use these findings to identify potential partners and test the offer locally.');
+    pdf.caption(bankAccessSummary() + ' This estimate covers all households, regardless of faith.');
+    pdf.paragraph(bankAccessNotes.test);
+    pdf.links([bankAccessReport], false, 'title');
     pdf.section('Investors and potential partners');
   }
   pdf.barChart({

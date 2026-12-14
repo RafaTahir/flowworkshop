@@ -1,4 +1,5 @@
 import { NYC_SOURCES } from '../nyc/sources';
+import { bankAccessReport } from '../nyc/bankAccess';
 import { baruchEquitiesManual, baruchScreeningPractice } from '../nyc/baruchScreeningPractice';
 import { investorMobileTrading, investorParticipation, investorParticipationReading } from '../nyc/investorParticipation';
 import { householdSpending } from '../nyc/householdSpending';
@@ -27,20 +28,7 @@ export type Resource = {
   references?: readonly { title: string; url: string }[];
 };
 
-export const bankAccessReport = {
-  title: 'Where Are the Unbanked in NYC?',
-  publisher: 'NYC Department of Consumer and Worker Protection',
-  url: 'https://www.nyc.gov/assets/dca/downloads/pdf/media/Research-UnbankedNYC-2023Data.pdf',
-  period: '2023 estimates',
-  city: { name: 'New York City', percent2021: 9.4, households: 238900, percent: 7.0 },
-  boroughs: [
-    { name: 'Bronx', percent2021: 17.2, households: 72500, percent: 13.5 },
-    { name: 'Brooklyn', percent2021: 9.1, households: 68600, percent: 6.6 },
-    { name: 'Manhattan', percent2021: 8.1, households: 47700, percent: 6.1 },
-    { name: 'Queens', percent2021: 6.7, households: 42600, percent: 4.9 },
-    { name: 'Staten Island', percent2021: 4.8, households: 7600, percent: 4.5 },
-  ],
-};
+export { bankAccessReport };
 
 export const researchSources: Resource[] = [
   { topic: 'customers', ...baruchEquitiesManual, publisher: 'Baruch Islamic Investment Research Group',

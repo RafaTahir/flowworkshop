@@ -1,5 +1,6 @@
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import { bankAccessReport, bankAccessSummary } from '../nyc/bankAccess';
 import { boroughMarketEvidence, cellularSource } from './boroughMarketEvidence';
 import { marketBriefFile, marketEvidenceFile } from './investingBenchmarks';
 import './boroughEvidence.css';
@@ -19,6 +20,7 @@ export function BoroughSnapshot({ borough }: { borough: AtlasBoroughId }) {
       <p className="fe-overline">{row.name} · {row.period}</p>
       <h2 id="borough-snapshot-title">{row.check}</h2>
       <p>{row.finding} <a href={row.source.url} aria-label={'Source · ' + row.source.title} target="_blank" rel="noreferrer">Source</a></p>
+      <p>{bankAccessSummary(borough)} <a href={bankAccessReport.url} target="_blank" rel="noreferrer">NYC household data</a></p>
     </div>
     <div className="fe-borough-files">
       <a href={brief.url} download={brief.download}>

@@ -12,6 +12,7 @@ import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionP
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
 import { boroughMarketEvidence, cellularSource } from '../src/features/entry/boroughMarketEvidence.ts';
+import { bankAccessReport, bankAccessSummary } from '../src/features/nyc/bankAccess.ts';
 import { boroughInvestingPlanPath, readBoroughInvestingPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { cityHubBriefPath, cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { annualBalances } from '../src/features/entry/investingFilters.ts';
@@ -490,6 +491,7 @@ test('each borough page offers its own two-page brief and the five-borough workb
     assert.ok(html.includes(`href="${file.url}" download="${file.download}"`));
     assert.ok(html.includes(workbook));
     assert.ok(html.includes(row.check) && html.includes(row.finding));
+    assert.ok(html.includes(bankAccessSummary(row.id)) && html.includes(bankAccessReport.url));
     assert.ok(html.includes(row.source.url));
     assert.equal((html.match(/href="\/nyc\/investing\/market-brief[^"]*\.pdf"/g) || []).length, 1);
   }

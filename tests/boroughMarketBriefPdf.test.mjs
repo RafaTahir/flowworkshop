@@ -6,11 +6,12 @@ import {
 } from '../src/features/entry/investingBenchmarks.ts';
 import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
 import { boroughGeography } from '../src/features/nyc/boroughAtlasRoute.ts';
+import { bankAccessReport } from '../src/features/nyc/bankAccess.ts';
 import { screeningPilotPath } from '../src/features/pilot/screeningPilotRoute.ts';
 import { paidPilotRoute } from '../src/features/pilot/paidPilotGuide.ts';
 
-const sharedSources = [ownershipBenchmark, forumBenchmarks[0], subscriptionRevenue, payingCustomers]
-  .flatMap(series => series.sources.map(source => source.url));
+const sharedSources = [bankAccessReport.url, ...[ownershipBenchmark, forumBenchmarks[0], subscriptionRevenue, payingCustomers]
+  .flatMap(series => series.sources.map(source => source.url))];
 
 for (const { id, name } of [{ id: undefined, name: 'NYC' }, ...boroughGeography]) {
   test(name + ' market brief keeps two pages and links only its own evidence and pilot', () => {

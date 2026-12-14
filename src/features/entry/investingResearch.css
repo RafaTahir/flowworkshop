@@ -240,13 +240,13 @@
 
 .fi-evidence-group { border-bottom: 1px solid var(--fi-border); }
 .fi-benchmarks { margin-block: 1.2rem .7rem; }
-.fi-preferences { margin-bottom: 1rem; border: 1px solid var(--fi-border); border-radius: .8rem; background: var(--fi-tint); }
-.fi-preferences summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 2vw, 1.6rem); color: var(--fi-muted); line-height: 1.5; font-size: .93rem; cursor: pointer; scroll-margin-block-start: 5rem; }
-.fi-preferences summary::-webkit-details-marker { display: none; }
-.fi-preferences summary strong { display: block; color: var(--fi-ink); margin-bottom: .25rem; font: 400 clamp(1.55rem, 3vw, 2rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
-.fi-preferences summary svg { flex-shrink: 0; color: var(--fi-link); }
-.fi-preferences[open] summary svg { transform: rotate(180deg); }
-.fi-preferences .fi-benchmark-pair { margin-inline: clamp(.4rem, 1.2vw, 1rem); }
+.fi-study { margin-bottom: 1rem; border: 1px solid var(--fi-border); border-radius: .8rem; background: var(--fi-tint); }
+.fi-study summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 2vw, 1.6rem); color: var(--fi-muted); line-height: 1.5; font-size: .93rem; cursor: pointer; scroll-margin-block-start: 5rem; }
+.fi-study summary::-webkit-details-marker { display: none; }
+.fi-study summary strong { display: block; color: var(--fi-ink); margin-bottom: .25rem; font: 400 clamp(1.55rem, 3vw, 2rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.fi-study summary svg { flex-shrink: 0; color: var(--fi-link); }
+.fi-study[open] summary svg { transform: rotate(180deg); }
+.fi-study .fi-benchmark-pair { margin-inline: clamp(.4rem, 1.2vw, 1rem); }
 .fi-preferences .fi-preference-table { table-layout: fixed; font-size: .9rem; overflow-wrap: anywhere; }
 .fi-preferences .fi-preference-table caption { color: var(--fi-ink); font-weight: 650; }
 .fi-preferences .fi-preference-table th { width: 44%; padding-right: .25rem; }
@@ -304,6 +304,13 @@
 .fi-market-files a { max-width: 100%; overflow-wrap: anywhere; }
 @media print { .fi-market-files { display: none; } }
 .fi-benchmark-pair table + p { color: var(--fi-muted); margin-block: .6rem; font-size: .93rem; }
+.fi-bank-access .fi-revenue { grid-template-columns: minmax(0, 1fr) 5.5ch; }
+.fi-bank-access .fi-revenue > span { background: var(--fi-tint); }
+.fi-bank-access .fi-benchmark-pair td:first-of-type { width: 46%; }
+.fi-bank-access .fi-benchmark-pair :is(th, td) { padding-inline: .15rem; font-size: clamp(.82rem, 2.2vw, .93rem); }
+.fi-bank-access .fi-selected-area { background: var(--fi-tint); }
+.fi-bank-access tfoot { color: var(--fi-link); border-top: 2px solid currentColor; }
+.fi-bank-access p + p { margin-top: .65rem; }
 .fi-benchmark-pair .fi-sources { margin-top: auto; }
 @media (max-width: 800px) {
   .fi-benchmark-pair { grid-template-columns: minmax(0, 1fr); }
