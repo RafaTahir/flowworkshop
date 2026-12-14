@@ -31,7 +31,7 @@ export const featuredBusiness = {
 } as const satisfies Record<ReleasedCityId, string>;
 
 export function relatedMarkets(city: ReleasedCityId, topic: ComparisonTopic) {
-  if (topic === 'regulations' || topic === 'demographics') return null;
+  if (topic === 'demographics') return null;
   const label = featuredBusiness[city];
   const options = releasedCities.filter(candidate => candidate.id !== city && featuredBusiness[candidate.id] === label);
   return options.length ? { label, options } : null;

@@ -63,7 +63,7 @@ export function buildComparisonPdf(comparison: ResearchComparison): Uint8Array {
   for (const city of cities) {
     const { name, focus, finding, rivals, pilot, sources } = city;
     if (!finding && !pilot) continue;
-    pdf.section(name, pilot ? focus : undefined, rivals ? 80 : 44);
+    pdf.section(name, pilot || comparison.topic === 'regulations' ? focus : undefined, rivals ? 80 : 44);
     details(pdf, city);
     if (!rivals && !pilot) pdf.links(sources.filter(source => !common.has(source.url)), false, 'title');
   }
@@ -124,7 +124,7 @@ function chapter(pdf: Pdf, { topic, label, note, cities }: ResearchComparison) {
       pdf.table(['Hypothesis', 'First test'], [[city.pilot.hypothesis, city.pilot.test]], [41, 59]);
     } else {
       if (city.series) plot(pdf, city, topic, true);
-      else pdf.section(city.name);
+      else pdf.heading([city.name, city.focus].filter(Boolean).join(' · '));
       details(pdf, city);
     }
     if (city.rivals || city.pilot) pdf.pairedLinks(city.sources, city.name + ' sources');

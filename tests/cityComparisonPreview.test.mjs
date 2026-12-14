@@ -5,13 +5,13 @@ import { cityComparisonPreview, comparisonResearch, comparisonTopics } from '../
 import { atlasPopulationSource } from '../src/features/cities/atlasPopulation.ts';
 import { featuredBusiness, relatedMarkets } from '../src/features/commerce/relatedMarkets.ts';
 
-test('related city options follow the featured business and leave general topics unfiltered', () => {
+test('related city options follow the featured business including pilot requirements, leaving population unfiltered', () => {
   const counts = { 'Food tours': 7, 'Visitor attractions': 5, Hotels: 4, 'Food pickup': 4, 'Visitor retail': 4 };
   assert.deepEqual(Object.keys(featuredBusiness).sort(), releasedCities.map(city => city.id).sort());
   for (const { id } of releasedCities) {
     for (const { key } of comparisonTopics) {
       const related = relatedMarkets(id, key);
-      if (key === 'demographics' || key === 'regulations') {
+      if (key === 'demographics') {
         assert.equal(related, null);
         continue;
       }
@@ -39,7 +39,7 @@ test('all 144 city previews match the comparison that opens, including periods a
         assert.ok(city.pilot.test);
       } else if (key === 'regulations') {
         assert.equal(title, city.finding.title);
-        assert.equal(context, city.finding.period);
+        assert.equal(context, city.focus + ' · ' + city.finding.period);
       } else if (key === 'demographics') {
         const last = city.series.points.at(-1);
         assert.equal(Number(last.label), atlasPopulationSource.estimateThrough);

@@ -11,7 +11,7 @@ export const comparisonTopics = [
   { key: 'spending', label: 'Spending', note: 'Each chart uses its own scale. Check the units, currency and period before comparing spending.' },
   { key: 'competitors', label: 'Competitors', note: 'Review the offers, prices and sales channels in each market. Each chart has its own scale.' },
   { key: 'demographics', label: 'Demographics', note: 'Both charts use the same population scale and the UN definition of an urban centre.' },
-  { key: 'regulations', label: 'Regulations', note: 'Start with one local requirement per city. Open the original sources to check which rules apply to your business.' },
+  { key: 'regulations', label: 'Regulations', note: 'Each check covers the featured pilot. Confirm local rules with the authority and booking terms with the venue.' },
   { key: 'opportunity', label: 'Pilot ideas', note: 'Each pilot tests an assumption about the featured market. Use the sources to check the reasoning behind it.' },
 ] as const;
 
@@ -60,7 +60,7 @@ export function cityComparisonPreview(id: ReleasedCityId, topic: ComparisonTopic
   if (topic === 'opportunity') return { title: signals.focus, context: '' };
   if (topic === 'regulations') {
     const { title, period } = cityMarketEvidence[id].regulations[0];
-    return { title, context: period };
+    return { title, context: signals.focus + ' · ' + period };
   }
   if (topic === 'demographics') {
     const population = urbanPopulation(id);
@@ -79,7 +79,7 @@ function cityResearch(id: ReleasedCityId, topic: ComparisonTopic): ComparisonCit
     city.finding = cityMarketEvidence[id][topic][0];
   }
   if (topic === 'demographics') city.series = urbanPopulation(id);
-  if (topic !== 'demographics' && topic !== 'regulations') city.focus = signals.focus;
+  if (topic !== 'demographics') city.focus = signals.focus;
   if (topic === 'demand' || topic === 'spending') city.series = signals[topic];
   if (topic === 'competitors') {
     city.series = signals.competition;

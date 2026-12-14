@@ -103,11 +103,16 @@ async function exercise(width) {
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
-    for (const topic of ['demographics', 'regulations']) {
-      await open('New York City', topic);
-      assert.equal(await dialog.getByRole('button', { name: / only · \d+$/i }).count(), 0, topic + ' should not filter by market');
-      assert.equal(await reset.count(), 0);
-    }
+    await open('New York City', 'demographics');
+    assert.equal(await dialog.getByRole('button', { name: / only · \d+$/i }).count(), 0);
+    assert.equal(await reset.count(), 0);
+    await open('New York City', 'regulations');
+    await activate(tours);
+    await checkChoices(dialog, foodTours, 'regulations');
+    await activate(button(dialog, 'Toronto'));
+    await dialog.waitFor({ state: 'hidden' });
+    await page.getByText('Verify the sightseeing guide’s license', { exact: true }).waitFor();
+    await page.getByText('Review inspection notices at each stop', { exact: true }).waitFor();
     await open('Tokyo', 'spending');
     await activate(button(dialog, 'Visitor retail only · 3'));
     await checkChoices(dialog, visitorRetail, 'spending');
