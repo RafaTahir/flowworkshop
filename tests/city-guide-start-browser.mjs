@@ -34,9 +34,14 @@ async function checkGuide(id, name, touch, javaScriptEnabled = true) {
     const plan = link(actions, '90-day plan for ' + name);
     const tools = page.locator('.city-report-tools');
     const pdf = link(tools, 'Download PDF');
+    const excel = link(tools, 'Download Excel');
     const customize = tools.getByRole('button', { name: 'Customize PDF or Excel', exact: true });
     if (javaScriptEnabled) await customize.waitFor();
-    else assert.equal(await customize.count(), 0);
+    else {
+      assert.equal(await customize.count(), 0);
+      assert.equal(await excel.getAttribute('href'), path + '/data.xlsx');
+    }
+    assert.equal(await link(page, 'Download Excel').count(), javaScriptEnabled ? 0 : 1);
     await research.waitFor();
     assert.equal(await actions.getByRole('link').count(), 2);
     assert.equal(await research.getAttribute('href'), '#city-local-market');
@@ -48,7 +53,7 @@ async function checkGuide(id, name, touch, javaScriptEnabled = true) {
       id === 'new-york' ? ['/nyc/investing', '/nyc/investing/launch-plans'] : []);
 
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const targets = [research, plan, pdf, ...(javaScriptEnabled ? [customize] : []), ...await investing.all()];
+    const targets = [research, plan, pdf, javaScriptEnabled ? customize : excel, ...await investing.all()];
     const boxes = await Promise.all(targets.map(target => target.boundingBox()));
     for (const box of boxes) {
       assert.ok(box && box.width >= 44 && box.height >= 44, 'Every guide action should be at least 44px square');
@@ -58,13 +63,17 @@ async function checkGuide(id, name, touch, javaScriptEnabled = true) {
     const sameRow = (a, b) => Math.abs(a.y - b.y) <= 1 && a.x + a.width <= b.x + 1;
     assert.ok(sameRow(read, start), 'Research and plan should share the first row');
     assert.ok(download.y >= Math.max(read.y + read.height, start.y + start.height) - 1);
-    if (javaScriptEnabled) assert.ok(sameRow(download, options), 'PDF and customization should share the second row');
+    assert.ok(sameRow(download, options), 'PDF and Excel options should share the second row');
     await checkWidth();
 
-    const [file] = await Promise.all([page.waitForEvent('download'), activate(pdf)]);
-    assert.equal(file.suggestedFilename(), 'flow-' + id + '-market-guide.pdf');
-    assert.equal(await file.failure(), null);
-    assert.equal((await readFile(await file.path())).subarray(0, 5).toString(), '%PDF-');
+    async function checkDownload(control, suffix, signature) {
+      const [file] = await Promise.all([page.waitForEvent('download'), activate(control)]);
+      assert.equal(file.suggestedFilename(), 'flow-' + id + '-market-' + suffix);
+      assert.equal(await file.failure(), null);
+      assert.equal((await readFile(await file.path())).subarray(0, signature.length).toString(), signature);
+    }
+    await checkDownload(pdf, 'guide.pdf', '%PDF-');
+    if (!javaScriptEnabled) await checkDownload(excel, 'data.xlsx', 'PK\x03\x04');
     if (javaScriptEnabled) {
       await activate(customize);
       const dialog = page.getByRole('dialog', { name: 'Customize PDF or Excel', exact: true });
@@ -100,5 +109,5 @@ try {
   await checkGuide('new-york', 'New York City', true);
   await checkGuide('london', 'London', false);
   await checkGuide('new-york', 'New York City', true, false);
-  console.log('City guide actions, local market focus, NYC shortcuts, PDF downloads and London plan passed on touch, keyboard and native HTML.');
+  console.log('City guide actions, local market focus, NYC shortcuts, PDF and Excel downloads and London plan passed on touch, keyboard and native HTML.');
 } finally { await browser.close(); }

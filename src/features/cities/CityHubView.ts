@@ -14,7 +14,7 @@ import { cityGuideTabs, cityGuideTop } from './cityGuideSections.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
 import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
 import { CityLocalTime } from './CityLocalTime.ts';
-import { cityReportPdfFilename, cityReportPdfPath } from './cityReportSections.ts';
+import { cityReportDownloads } from './cityReportSections.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
   media: ReturnType<typeof cityFlyoverMedia>;
@@ -105,6 +105,7 @@ export function CityHubView({ page, liveMedia, reportOptions, navigation, onMark
 
 function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia?: ReactNode, reportOptions?: ReactNode, navigation?: ReactNode, onMarketClick?: MouseEventHandler<HTMLDivElement>) {
   const { guide, media, plan, download, investing, starter, related } = page;
+  const { paths, names } = cityReportDownloads(guide.id);
   const [, priorities, launch, overview, industries, sources] = cityHubSections;
   return el('article', { className: 'city-hub' },
     el('section', { className: 'city-hub-hero', 'aria-labelledby': 'city-hub-title' },
@@ -127,9 +128,10 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
             '90-day plan', el(ArrowRight, { size: 16, 'aria-hidden': true })),
         ),
         el('div', { className: 'city-report-tools' },
-          el('a', { className: 'city-hub-hero-link', href: cityReportPdfPath(guide.id), download: cityReportPdfFilename(guide.id) },
+          el('a', { className: 'city-hub-hero-link', href: paths.pdf, download: names.pdf },
             el(Download, { size: 15, 'aria-hidden': true }), 'Download PDF'),
-          reportOptions,
+          reportOptions ?? el('a', { className: 'city-hub-hero-link', href: paths.xlsx, download: names.xlsx },
+            el(Download, { size: 15, 'aria-hidden': true }), 'Download Excel'),
         ),
         investing && el('nav', { className: 'city-hub-investing', 'aria-label': 'Halal investing' },
           el('strong', null, 'Halal investing'),
@@ -210,7 +212,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       el('nav', { className: 'city-hub-related', 'aria-label': 'More from Flow' },
         related.map(link => el('a', { key: link.url, href: link.url }, link.title)),
         el('span', { className: 'city-report-text' },
-          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download full city workbook (.xlsx)'),
+          el('a', { href: paths.xlsx, download: names.xlsx }, 'Download full city workbook (.xlsx)'),
           ' · ', el('a', { href: download.url, download: download.filename }, download.title), ' (.txt)'),
       ),
     ),

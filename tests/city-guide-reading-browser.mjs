@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { cityMarketEvidence, marketTopics } from '../src/features/cities/evidence/index.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -106,7 +107,7 @@ function checkPdfText(pdf) {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr.toString());
   const text = result.stdout.toString();
-  for (const excerpt of ['food courts', '12 Marina View', 'dedicated dining area', '43.6 years']) {
+  for (const excerpt of ['food courts', '12 Marina View', 'tourist guide licence', 'dedicated dining area', '43.6 years']) {
     assert.ok(text.includes(excerpt), 'Printed PDF includes finding detail: ' + excerpt);
   }
 }
@@ -119,7 +120,9 @@ async function checkPrint() {
     const topics = page.locator('.city-market-topic');
     const details = topics.locator('.city-market-findings > li > p:first-of-type');
     assert.equal(await topics.count(), 4);
-    assert.equal(await details.count(), 8);
+    const market = cityMarketEvidence.singapore;
+    const expected = marketTopics.flatMap(({ key }) => market[key].map(row => row.detail));
+    assert.deepEqual(await details.allTextContents(), expected);
     const openTopics = () => topics.evaluateAll(nodes => nodes.filter(node => node.open).map(node => node.dataset.topic));
     const visibleFindings = () => details.evaluateAll(nodes => nodes.filter(node => node.checkVisibility()).length);
     for (const state of [[], ['competitors']]) {
@@ -127,7 +130,7 @@ async function checkPrint() {
       assert.deepEqual(await openTopics(), state);
       assert.equal(await visibleFindings(), state.length ? 2 : 0);
       await page.emulateMedia({ media: 'print' });
-      assert.equal(await visibleFindings(), 8, 'All eight findings are visible to the print engine');
+      assert.equal(await visibleFindings(), expected.length, 'Every published finding is visible to the print engine');
       const pdf = await page.pdf({ format: 'A4' });
       assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
       checkPdfText(pdf);
