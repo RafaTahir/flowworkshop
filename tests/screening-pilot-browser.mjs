@@ -46,8 +46,8 @@ async function withPage(options, storageBlocked, exercise) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.setDefaultTimeout(30_000);
-    page.setDefaultNavigationTimeout(45_000);
+    page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 30_000);
+    page.setDefaultNavigationTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT) || 45_000);
     await exercise(page, context);
     assert.deepEqual(writes, [], 'The customer test must not make write requests');
     assert.deepEqual(errors, []);
@@ -61,9 +61,17 @@ async function expectTally(page, counts) {
   const total = counts.reduce((sum, count) => sum + count, 0);
   await page.getByRole('heading', { name: total === 10 ? 'Screening test results' : 'Test a $5 screening subscription', exact: true }).waitFor();
   await page.getByText(`${total} of 10 answers`, { exact: true }).waitFor();
+  const next = page.getByRole('link', { name: 'Compare paid pilots', exact: true });
+  assert.equal(await next.count(), 1);
+  assert.equal(await page.locator('.fs-next-test').getByRole('link', { name: 'Compare paid pilots' }).count(), total === 10 ? 1 : 0);
+  if (total < 10) {
+    assert.ok(await page.getByText(/hypothetical.*collects no payments/).isVisible());
+    assert.equal(await button(page, 'Start an interview').getAttribute('aria-describedby'), 'fs-scope');
+  }
   for (const [index, label] of choices.entries()) {
     const term = page.locator('dt').and(page.getByText(label, { exact: true }));
     assert.equal(await term.locator('xpath=following-sibling::dd[1]').innerText(), String(counts[index]));
+    assert.equal(await term.locator('..').locator('.fs-answer-marks .counted').count(), counts[index]);
   }
 }
 
@@ -72,6 +80,7 @@ async function expectHiddenTally(page) {
   assert.equal(await button(page, 'Undo last answer').count(), 0);
   assert.equal(await page.getByText(/^The proposed \$5 monthly plan received/).count(), 0);
   assert.equal(await page.getByRole('heading', { name: 'Next paid test' }).count(), 0);
+  assert.equal(await page.locator('.fs-answer-marks').count(), 0);
   assert.equal(await button(page, 'Download tally').count(), 0);
   assert.equal(await page.getByText('Recruit at New York Fintech Week', { exact: true }).count(), 0);
 }

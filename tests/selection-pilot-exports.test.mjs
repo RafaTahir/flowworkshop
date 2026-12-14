@@ -82,8 +82,12 @@ test('editable pilot workbooks retain actual counts, zero, missing values and li
   assert.equal(answers.B8.v, 0);
   assert.equal(answers.C6.v, 0.5);
   assert.equal(answers.C6.z, '0.0%');
-  assert.equal(answers.B9.f, 'SUM(B6:B8)');
-  assert.equal(answers.B9.v, 2);
+  assert.equal(answers['!autofilter'].ref, 'A5:C8');
+  assert.equal(answers.B9, undefined, 'Leave space so desktop Excel keeps the total out of the filter');
+  assert.ok(answers.B10.f.includes('SUM($B$6:$B$8)'));
+  assert.ok(answers.B10.f.includes('Check counts'));
+  assert.ok(answers.A3.v.includes('No payments were collected'));
+  assert.equal(answers.B10.v, 2);
 
   const comparison = await capture('cohorts.xlsx', () => downloadPaidPilotWorkbook('cohorts.txt', syntheticCohorts, 'queens'));
   const cells = comparison.Sheets['Cohort inputs'];

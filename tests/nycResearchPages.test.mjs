@@ -417,7 +417,7 @@ test('the static atlas offers exactly five unfilled borough launch plans in a na
   assert.ok(render('/nyc/investing').includes(`<a href="${boroughPlanDirectory}">Choose a borough investing plan</a>`));
 });
 
-test('the borough chooser serves five native plan links in geographic order and two comparison paths', async () => {
+test('the borough chooser serves five native plan links in geographic order and links to the evidence, products and atlas', async () => {
   const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const page = nycResearchPages.find(item => item.path === boroughPlanDirectory);
   assert.ok(page);
@@ -456,6 +456,7 @@ test('the borough chooser serves five native plan links in geographic order and 
   }
   const comparison = [...navContents('Compare investing options').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1));
   assert.deepEqual(comparison, [
+    ['/nyc/investing#fi-demand', 'See NYC investing evidence'],
     ['/nyc/investing#fi-products', 'Compare investing products'],
     ['/nyc/muslim-markets', 'Compare boroughs on the atlas'],
   ]);

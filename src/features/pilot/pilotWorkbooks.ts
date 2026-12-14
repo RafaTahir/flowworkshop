@@ -18,7 +18,7 @@ function filenameAsWorkbook(filename: string): string {
 export function downloadScreeningWorkbook(filename: string, tally: ScreeningTally, borough?: AtlasBoroughId) {
   const countColumn = screeningOptions.map(({ id }) => tally.counts[id]);
   const end = selectionFirstDataRow + countColumn.length - 1;
-  const countRange = `B${selectionFirstDataRow}:B${end}`;
+  const countRange = `$B$${selectionFirstDataRow}:$B$${end}`;
   const countTotal = `SUM(${countRange})`;
   const total = tallyTotal(tally);
   const invalid = `OR(COUNT(${countRange})<>${countColumn.length},MIN(${countRange})<0,SUMPRODUCT(--(MOD(${countRange},1)<>0))>0,${countTotal}>${screeningLimit})`;
@@ -28,15 +28,16 @@ export function downloadScreeningWorkbook(filename: string, tally: ScreeningTall
   }));
   return downloadSelectionWorkbook(filenameAsWorkbook(filename), {
     title: 'NYC stock screening preference test',
-    subtitle: collectionLocation(borough) + ' · Up to ' + screeningLimit + ' volunteer answers. Each volunteer counts once.',
+    subtitle: collectionLocation(borough) + ' · Edit the three counts in gold. Count each volunteer once, up to ' + screeningLimit + ' answers. These choices record preferences only. No payments were collected.',
     sheets: [{
       name: 'Volunteer tally',
       columns: ['Option', 'Count', 'Share of recorded answers'],
       rows: [
         ...screeningOptions.map(({ label }, index) => [label, countColumn[index], shares[index]]),
-        ['Total answers', { formula: countTotal, result: total }, null],
+        ['Total answers', { formula: `IFERROR(IF(${invalid},"Check counts",${countTotal}),"Check counts")`, result: total }, null],
       ],
-      widths: [31, 15, 28],
+      hasTotalRow: true,
+      widths: [31, 21, 32],
       barColumn: 1,
       barMax: screeningLimit,
       editableColumns: [1],

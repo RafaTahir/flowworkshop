@@ -48,6 +48,7 @@ export default function BoroughInvestingChooser() {
     </nav>
     <SpeakAnswer localOnly label="Speak a borough" maxLength={80} onAnswer={chooseSpokenBorough}/>
     <nav className="fe-crosslinks" aria-label="Citywide research">
+      <a href="/nyc/investing#fi-demand">See NYC investing evidence</a>
       <a href="/nyc/investing#fi-products">Compare investing products</a>
       <a href={atlasBasePath}>Compare boroughs on the atlas</a>
     </nav>

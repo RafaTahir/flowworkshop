@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
 import { ANSWER_SECONDS, answerWav, localRecognizer } from './capture';
 import { loadOfflineModel, transcribeOffline } from './offline';
@@ -55,7 +55,9 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
   const active = phase !== 'idle';
   const reviewing = phase === 'device' || phase === 'review';
   const suggestion = reviewing ? suggestAnswer?.(draft) : null;
-  useEffect(() => { onActivityChange?.(active); }, [active, onActivityChange]);
+  // Keep the parent confirmation button in sync before a rapid keyboard or
+  // touch action can count the old choice or miss the newly accepted one.
+  useLayoutEffect(() => { onActivityChange?.(active); }, [active, onActivityChange]);
   useEffect(() => {
     function interrupt() {
       version.current++;

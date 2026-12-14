@@ -8,6 +8,8 @@ export type SelectionSheet = {
   description?: string;
   columns: string[];
   rows: WorkbookValue[][];
+  /** Keep the final total out of sortable observations and their data bars. */
+  hasTotalRow?: boolean;
   barColumn?: number;
   barMax?: number;
   editableColumns?: number[];
@@ -67,7 +69,10 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
       cell.border = { bottom: { style: 'medium', color: { argb: colors.gold } } };
     });
     data.rows.forEach((values, index) => {
-      const row = sheet.getRow(selectionFirstDataRow + index);
+      const total = data.hasTotalRow && index === data.rows.length - 1;
+      // Desktop Excel expands the filter on open if the total touches the data.
+      if (total) sheet.getRow(selectionFirstDataRow + index).height = 7;
+      const row = sheet.getRow(selectionFirstDataRow + index + (total ? 1 : 0));
       let lines = 1;
       data.columns.forEach((_, column) => {
         const cell = row.getCell(column + 1);
@@ -75,7 +80,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         const url = typeof value === 'string' && /^https?:\/\/\S+$/.test(value);
         cell.value = url ? { text: value as string, hyperlink: value as string } : value;
         const link = cell.type === ExcelJS.ValueType.Hyperlink;
-        const editable = data.editableColumns?.includes(column) && !(value && typeof value === 'object');
+        const editable = !total && data.editableColumns?.includes(column) && !(value && typeof value === 'object');
         const choices = data.choices?.[column];
         if (editable && choices?.length) {
           cell.dataValidation = {
@@ -83,8 +88,8 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
             showErrorMessage: true, errorTitle: 'Choose a listed option', error: choices.join(' · '),
           };
         }
-        cell.font = { name: 'Aptos', size: 11, bold: column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
-        cell.fill = fill(editable ? colors.input : index % 2 ? colors.pale : colors.paper);
+        cell.font = { name: 'Aptos', size: 11, bold: total || column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
+        cell.fill = fill(total ? colors.mint : editable ? colors.input : index % 2 ? colors.pale : colors.paper);
         cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
         cell.border = { bottom: { style: 'hair', color: { argb: 'FFD4DCCE' } } };
         if (data.numberFormats?.[column]) cell.numFmt = data.numberFormats[column]!;
@@ -92,7 +97,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
       });
       row.height = Math.min(409, Math.max(26, lines * 15 + 9));
     });
-    const last = selectionFirstDataRow + data.rows.length - 1;
+    const last = selectionFirstDataRow + data.rows.length - 1 - (data.hasTotalRow ? 1 : 0);
     if (last >= selectionFirstDataRow) {
       sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: widths.length } };
       if (data.barColumn !== undefined) {

@@ -1,9 +1,11 @@
 export type TextReport = {
   title: string;
   subtitle: string;
+  description?: string;
+  compactHeader?: boolean;
   lines: string | readonly string[];
   headings?: readonly (string | RegExp)[];
-  chart?: { title: string; unit: string; points: readonly { label: string; value: number }[] };
+  chart?: { title: string; unit: string; scaleMax?: number; points: readonly { label: string; value: number }[] };
   table?: { title: string; columns: string[]; rows: string[][]; widths?: number[] };
 };
 
@@ -11,9 +13,10 @@ export function reportPdfFilename(name: string): string {
   return name.replace(/\.(?:pdf|txt|html|xlsx)$/i, '') + '.pdf';
 }
 
-export async function textReportPdf({ title, subtitle, lines, headings = [], table, chart }: TextReport): Promise<Uint8Array> {
+export async function textReportPdf(input: TextReport): Promise<Uint8Array> {
   const { createReportPdf } = await import('./reportPdf.ts');
-  const report = createReportPdf({ title, subtitle });
+  const { lines, headings = [], table, chart } = input;
+  const report = createReportPdf(input);
   if (table) {
     report.section(table.title);
     report.table(table.columns, table.rows, table.widths);
