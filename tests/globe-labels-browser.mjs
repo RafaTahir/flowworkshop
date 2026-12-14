@@ -48,6 +48,35 @@ function assertClear(scene, where) {
   for (const dot of dots.filter(({ y }) => y >= 0 && y < viewportHeight)) assert.equal(dot.hit, dot.id, `${where}: ${dot.id} owns its dot`);
 }
 
+async function checkMobileWorld(page) {
+  for (const [width, height] of [[320, 844], [844, 390], [820, 1180], [320, 844]]) {
+    const where = `mobile-webgl world ${width}x${height}`;
+    if (page.viewportSize().width !== width) await page.setViewportSize({ width, height });
+    // ResizeObserver updates the renderer before the next frame places the labels.
+    await page.waitForFunction(() => {
+      const host = document.querySelector('.globe-canvas');
+      const canvas = host?.querySelector('canvas');
+      return canvas?.clientWidth && canvas.clientHeight && Math.abs(host.clientWidth - canvas.clientWidth) <= 1
+        && Math.abs(host.clientHeight - canvas.clientHeight) <= 1 && host.querySelector('a[data-show-label]');
+    });
+    await paint(page);
+    const { globe, intro, controls, scrollWidth } = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+      const controls = ['.gl-tools', '#gl-cities > summary'].map(selector => ({
+        ...box(selector), visible: getComputedStyle(document.querySelector(selector)).visibility === 'visible',
+      }));
+      return { globe: box('.globe-canvas'), intro: box('.gl-intro'), controls, scrollWidth: document.documentElement.scrollWidth };
+    });
+    if (width === 320) assert.ok(globe.height <= globe.width * 1.23 + 1, `${where}: globe aspect ratio`);
+    assert.ok(scrollWidth <= width + 1, `${where}: no horizontal overflow`);
+    assert.ok(controls.every(box => box.visible && box.width && box.height && box.left >= -1 && box.top >= -1
+      && box.right <= width + 1 && box.bottom <= height + 1), `${where}: tools and city directory on screen`);
+    assert.ok(intro.bottom <= globe.top + 1 || globe.bottom <= intro.top + 1
+      || intro.right <= globe.left + 1 || globe.right <= intro.left + 1, `${where}: intro clear of globe`);
+    assertClear(await inspect(page), where);
+  }
+}
+
 const requested = process.env.FLOW_GLOBE_TEST_MODES ?? 'mobile-canvas,desktop-webgl,mobile-webgl';
 try {
   for (const mode of requested.split(',')) {
@@ -95,6 +124,7 @@ try {
       }
       const world = await inspect(page);
       assertClear(world, `${mode} world`);
+      if (mode === 'mobile-webgl') await checkMobileWorld(page);
       if (screenshotDirectory) await page.screenshot({ path: join(screenshotDirectory, `${mode}-world.png`) });
 
       const browse = page.locator('#gl-cities > summary');
