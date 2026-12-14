@@ -46,7 +46,7 @@ export const cityLaunchPilots = {
   auckland: {
     introduction: "Compare weekday lunch prices and queues in central Auckland and plan a pickup trial.",
     title: "Test a weekday lunch basket in central Auckland",
-    action: "Compare the same lunch items and queue times at Woolworths Metro Albert Street and New World Metro on Queen Street. Ask a participating shop to trial a fixed-price lunch pickup.",
-    measure: "Count paid pickups, time spent waiting and repeat orders on the same weekdays before adding another location."
+    action: "Check lunch prices and queues at Woolworths Metro Albert Street and New World Metro Queen Street. Test the same meal and price with shops near 45 and 210 Queen Street on matching weekdays from noon to 2 pm.",
+    measure: "Compare paid pickups per 100 offers, wait times and margin after food, packaging and staffing at each location."
   }
 } satisfies Record<string, CityLaunchPilot>;

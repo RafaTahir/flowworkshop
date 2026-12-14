@@ -38,6 +38,21 @@ test('Paris and Singapore use operator receipts and Auckland reports two separat
   }
 });
 
+test('Auckland keeps each Queen Street lunch count separate from purchases and regional sales', () => {
+  const { demand, opportunity } = marketSignals.auckland;
+  assert.deepEqual(demand.points.map(p => [p.label, p.value]), [
+    ['45 Queen Street', 3967], ['210 Queen Street', 3330], ['261 Queen Street', 2583],
+    ['30 Queen Street', 2370], ['205 Queen Street', 1392], ['297 Queen Street', 1274],
+  ]);
+  assert.equal(demand.period, 'October 2026');
+  assert.match(demand.scope, /noon to 2 pm/);
+  assert.match(demand.note, /22 weekdays.*one person can pass several counters/);
+  assert.ok(demand.sources.some(s => s.url.includes('hotcity.co.nz') && s.url.endsWith('.xlsx')));
+  assert.ok(demand.sources.some(s => s.url === 'https://creativecommons.org/licenses/by/4.0/'));
+  assert.match(opportunity.test, /paid pickups per 100 offers/);
+  assert.doesNotMatch(cityHubDownload('auckland'), /airport passenger|central hostel/i);
+});
+
 test('each city publishes distinct demand and spending charts with the same observations in its downloadable guide', () => {
   assert.deepEqual(Object.keys(marketSignals).sort(), releasedCities.map(c => c.id).sort());
   for (const { id } of releasedCities) {
