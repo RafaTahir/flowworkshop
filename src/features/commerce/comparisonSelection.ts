@@ -1,19 +1,7 @@
-import { comparisonTopics, type ComparisonTopic } from './comparisonResearch.ts';
+import { comparisonSubject, comparisonTopics, type ComparisonTopic } from './comparisonTopics.ts';
 import { marketWorkbookPricingPath, type MarketWorkbookPair } from './offer.ts';
 
 export const topicOrder = comparisonTopics.map(item => item.key);
-const names = new Map<string, ComparisonTopic>(comparisonTopics.flatMap(({ key, label }) =>
-  [[key, key], [label.toLowerCase(), key]] as [string, ComparisonTopic][]));
-for (const [key, options] of Object.entries({
-  demand: ['market demand', 'customer demand'],
-  spending: ['customer spending', 'consumer spending', 'spend'],
-  competitors: ['competition', 'local competitors', 'competitive landscape'],
-  demographics: ['population', 'people'],
-  regulations: ['rules', 'regulation', 'local rules', 'government regulations'],
-  opportunity: ['pilot', 'pilot idea', 'pilot tests', 'pilots', 'opportunities'],
-} satisfies Record<ComparisonTopic, string[]>)) {
-  for (const text of options) names.set(text, key as ComparisonTopic);
-}
 
 // A reviewed phrase must match in full. Never guess which subjects the reader meant.
 export function spokenTopics(input: string): ComparisonTopic[] | null {
@@ -21,7 +9,7 @@ export function spokenTopics(input: string): ComparisonTopic[] | null {
     .replace(/\s+/g, ' ').replace(/^please /, '').replace(/^(?:choose|include|select|give me|show me) /, '')
     .replace(/^(?:only|just) /, '').replace(/ please$/, '');
   if (/^(?:everything|full report|all(?: (?:six|6))?(?: topics)?)$/.test(text)) return [...topicOrder];
-  const matches = text.split(/\s*(?:,\s*(?:and\s+)?|&|\band\b)\s*/).map(part => names.get(part));
+  const matches = text.split(/\s*(?:,\s*(?:and\s+)?|&|\band\b)\s*/).map(comparisonSubject);
   return matches.includes(undefined) ? null : topicOrder.filter(key => matches.includes(key));
 }
 

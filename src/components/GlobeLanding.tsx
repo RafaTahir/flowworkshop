@@ -3,7 +3,8 @@ import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Globe2, List, Minus, 
 import { useGuideShortlist } from '../hooks/useGuideShortlist';
 import { globeComparisonPath } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
-import { readGlobeLanding, spokenGlobeCity, type GlobeOpener } from '../lib/globeLandingState';
+import { readGlobeLanding, type GlobeOpener } from '../lib/globeLandingState';
+import { spokenDestination } from '../features/commerce/spokenDestination';
 import type { GlobeHandle } from './GlobeScene';
 import type { EarthLayer } from '../lib/globeProjection';
 import ErrorBoundary from './ErrorBoundary';
@@ -18,14 +19,14 @@ const cityGroups = regions.map(name => ({ name, cities: releasedCities.filter(ci
 const idle = () => {};
 
 function suggestCity(answer: string) {
-  const id = spokenGlobeCity(answer, releasedCities);
-  return releasedCities.find(city => city.id === id)?.name ?? null;
+  return spokenDestination(answer)?.label ?? null;
 }
 
 function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
   const [active, setActive] = useState(false);
   return <div className="gl-quick-voice" data-active={active}>
     <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={100} suggestAnswer={suggestCity}
+      listeningHint="Try “London” or “Compare spending in London and Paris”."
       onActivityChange={setActive} onAnswer={choose}/>
   </div>;
 }
@@ -117,10 +118,10 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     } catch { /* Native navigation still works when history cannot be written. */ }
   }
   function openSpoken(text: string) {
-    const id = spokenGlobeCity(text, releasedCities);
-    if (id) {
-      remember({ city: id, source: details.current?.open ? 'directory' : 'voice' });
-      window.location.assign(cityHubPath(id));
+    const destination = spokenDestination(text);
+    if (destination) {
+      remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice' });
+      window.location.assign(destination.href);
     } else {
       if (!directory) revealDirectory();
       setFeedback('Choose a city below or say one city name again.');

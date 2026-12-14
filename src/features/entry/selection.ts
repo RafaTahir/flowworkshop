@@ -1,4 +1,5 @@
 import { GLOBE_CITIES, type GlobeCity } from '../../data/globeCities';
+import { cityAliases } from '../../lib/globeLandingState';
 import { NYC_SECTORS } from '../nyc';
 import { spokenNumber } from '../voice/spokenValues';
 import { allIndustriesOption } from './planMetadata';
@@ -21,9 +22,7 @@ function normalize(text: string) {
 
 const conversational = new Set('a an the and of in for my me can could you i id im am wed we were would like want to do lets please choose select pick show open explore research plan market industry sector focus on looking interested at go with start live'.split(' '));
 const aliases: Record<string, string[]> = {
-  'new-york': ['nyc', 'n y c', 'new york', 'big apple'], 'san-francisco': ['sf', 's f'],
-  'kuala-lumpur': ['kl', 'k l'], 'ho-chi-minh-city': ['ho chi minh', 'hcmc', 'h c m c', 'saigon'],
-  'mexico-city': ['cdmx', 'c d m x', 'ciudad de mexico'], mumbai: ['bombay'],
+  ...cityAliases,
   all: ['all industries', 'all sectors', 'whole market', 'all of them', 'everything', 'no preference'],
   '11': ['agriculture'], '21': ['mining', 'oil and gas'], '31-33': ['manufacturing'],
   '42': ['wholesale'], '44-45': ['retail', 'grocery store', 'neighborhood grocery', 'halal grocery store'],

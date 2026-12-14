@@ -13,6 +13,7 @@ interface Props {
   maxLength?: number;
   localOnly?: boolean;
   cancelOnEscape?: boolean;
+  listeningHint?: string;
   localizedInput?: {
     language: string;
     method: 'native' | 'keyboard';
@@ -39,7 +40,7 @@ function resetSession(session: { stop?: () => void; cancel?: () => void; timer?:
   session.cancel?.();
 }
 
-export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange, label = 'Speak your answer', maxLength = 3000, localOnly = false, cancelOnEscape = false, localizedInput }: Props) {
+export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange, label = 'Speak your answer', maxLength = 3000, localOnly = false, cancelOnEscape = false, listeningHint, localizedInput }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
@@ -269,7 +270,7 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
       <button type="button" onClick={() => fallback('', 'device')}>Use device dictation</button></>}
     {phase === 'loading-model' && <span role="status">Microphone off. Preparing on-device English…</span>}
     {phase === 'checking' && <span role="status">{copy?.voiceChecking ?? 'Checking microphone…'}</span>}
-    {phase === 'recording' && <><span role="status">{copy?.voiceListening ?? 'Listening…'}</span><button type="button" onClick={() => session.current.stop?.()}>{copy?.voiceFinish ?? 'Finish speaking'}</button></>}
+    {phase === 'recording' && <><span role="status">{copy?.voiceListening ?? 'Listening…'}{listeningHint && ' ' + listeningHint}</span><button type="button" onClick={() => session.current.stop?.()}>{copy?.voiceFinish ?? 'Finish speaking'}</button></>}
     {phase === 'transcribing' && <span role="status">Transcribing…</span>}
     {reviewing && <>
       {phase === 'device' && <span>{copy?.keyboardHelp ?? 'Tap the keyboard microphone on a phone, use Windows + H, or start Mac Dictation. Your device controls how it processes speech.'}</span>}

@@ -6,16 +6,9 @@ import { marketSignals, pilotSources } from '../cities/marketSignals/index.ts';
 import type { MarketSignals, MetricSeries, Rival, SignalSource } from '../cities/marketSignals/types.ts';
 import type { MarketWorkbookPair } from './offer.ts';
 
-export const comparisonTopics = [
-  { key: 'demand', label: 'Local demand', note: 'Each chart uses its own scale. Check the market, area and dates before comparing demand.' },
-  { key: 'spending', label: 'Spending', note: 'Each chart uses its own scale. Check the units, currency and period before comparing spending.' },
-  { key: 'competitors', label: 'Competitors', note: 'Review the offers, prices and sales channels in each market. Each chart has its own scale.' },
-  { key: 'demographics', label: 'Demographics', note: 'Both charts use the same population scale and the UN definition of an urban centre.' },
-  { key: 'regulations', label: 'Regulations', note: 'Each check covers the featured pilot. Confirm local rules with the authority and booking terms with the venue.' },
-  { key: 'opportunity', label: 'Pilot ideas', note: 'Each pilot tests an assumption about the featured market. Use the sources to check the reasoning behind it.' },
-] as const;
+import { comparisonTopics, type ComparisonTopic } from './comparisonTopics.ts';
+export { comparisonTopics, type ComparisonTopic };
 
-export type ComparisonTopic = typeof comparisonTopics[number]['key'];
 export type ComparisonCity = {
   id: ReleasedCityId;
   name: string;

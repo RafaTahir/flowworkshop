@@ -28,14 +28,21 @@ export function readGlobeLanding(value: unknown, cityIds: readonly string[], reg
   };
 }
 
-const cityAliases: Record<string, readonly string[]> = { 'new-york': ['nyc', 'n y c', 'new york'], 'kuala-lumpur': ['kl', 'k l'] };
-function cityWords(text: string) {
+export const cityAliases: Record<string, string[]> = {
+  'new-york': ['nyc', 'n y c', 'new york', 'big apple'], 'san-francisco': ['sf', 's f'],
+  'kuala-lumpur': ['kl', 'k l'], 'ho-chi-minh-city': ['ho chi minh', 'hcmc', 'h c m c', 'saigon'],
+  'mexico-city': ['cdmx', 'c d m x', 'ciudad de mexico'], mumbai: ['bombay'],
+};
+
+export function cityWords(text: string) {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 export function spokenGlobeCity(text: string, cities: readonly { id: string; name: string }[]) {
   const phrase = cityWords(text).replace(/^please /, '').replace(/ please$/, '')
-    .replace(/^(?:(?:i would like|i want) to )?(?:open|show me|explore|choose|go to|visit) (?:the market in )?/, '');
+    .replace(/^(?:(?:(?:i would like|i want) to|(?:can|could) you) )?(?:open|show(?: me)?|explore|choose|go to|take me to|visit) /, '')
+    .replace(/^the /, '').replace(/^(?:market in|(?:city guide|guide|market research) (?:for|on|in)) /, '')
+    .replace(/ (?:city guide|guide|market research)$/, '');
   const matches = cities.filter(city => [city.name, city.id, ...(cityAliases[city.id] ?? [])]
     .some(name => cityWords(name) === phrase));
   return matches.length === 1 ? matches[0].id : null;
