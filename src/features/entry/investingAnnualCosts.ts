@@ -12,6 +12,7 @@ export type AnnualCostRow = {
   amount: string;
   feeUsd: number | null;
   secondFeeUsd?: number;
+  secondFeeKind?: 'upper' | 'alternative';
   basis: string;
   source: FeeSource;
   references?: readonly FeeSource[];
@@ -69,6 +70,16 @@ function dollars(amount: number) {
   return currency.format(amount).replace(/\.00$/, '');
 }
 
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
+
+export function annualFeeShare(row: AnnualCostRow, balance: AnnualBalance): string {
+  if (row.feeUsd === null) return '';
+  const share = percent.format(row.feeUsd / balance);
+  if (row.secondFeeUsd === undefined) return share;
+  const separator = row.secondFeeKind === 'upper' ? '–' : ' or ';
+  return share + separator + percent.format(row.secondFeeUsd / balance);
+}
+
 function annualFee(feeUsd: number) {
   return { amount: dollars(feeUsd), feeUsd: Math.round(feeUsd * 100) / 100 };
 }
@@ -78,6 +89,7 @@ function feePair(feeUsd: number, secondFeeUsd: number, separator: '–' | ' or '
     amount: dollars(feeUsd) + separator + dollars(secondFeeUsd) + suffix,
     feeUsd: Math.round(feeUsd * 100) / 100,
     secondFeeUsd: Math.round(secondFeeUsd * 100) / 100,
+    secondFeeKind: separator === '–' ? 'upper' as const : 'alternative' as const,
   };
 }
 

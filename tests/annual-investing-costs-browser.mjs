@@ -1,7 +1,9 @@
-/** Verify the investing guide's annual fee examples and exports in Chromium. */
+/** Verify annual fee examples and exports in Chromium. Use pdftotext or FLOW_PDF_PYTHON with pypdf. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import ExcelJS from 'exceljs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -107,6 +109,7 @@ async function expectFundCosts(page, balance) {
 async function checkFundSources(page) {
   for (const [name, { ratio, prospectus }] of Object.entries(funds)) {
     const row = feeRow(page, name);
+    await row.locator('summary').press('Enter');
     expectFundScope(await row.innerText(), name, ratio);
     const source = row.getByRole('link').filter({ hasText: /prospectus/i });
     await source.waitFor();
@@ -117,16 +120,16 @@ async function checkFundSources(page) {
 }
 
 function checkFundExport(text, balance) {
-  const fees = text.split(`\nAnnual fees at ${money.format(balance)}\n`)[1];
+  const fees = text.split(`Annual fees at ${money.format(balance)} `)[1];
   assert.ok(fees, 'The export must include the selected annual balance');
   assert.match(fees, feeScope);
-  assert.match(fees, /proposed[^\n]*\$60\b/i);
+  assert.ok(fees.includes(proposal + ' · $60'));
   for (const [name, { amounts, ratio, prospectus }] of Object.entries(funds)) {
-    const row = fees.indexOf(`\n${name} · $${amounts[balance]}\n`);
+    const row = fees.indexOf(`${name} · $${amounts[balance]} `);
     assert.ok(row >= 0, name + ' is missing at ' + money.format(balance));
-    const entry = fees.slice(row + 1).split('\n\n')[0];
-    expectFundScope(entry, name, ratio);
-    assert.ok(entry.includes(prospectus), name);
+    const source = fees.indexOf(prospectus, row);
+    assert.ok(source > row, name + ' prospectus');
+    expectFundScope(fees.slice(row, source), name, ratio);
   }
 }
 
@@ -156,7 +159,37 @@ async function download(page, name, filename, role = 'button') {
   const [file] = await Promise.all([page.waitForEvent('download'), trigger.press('Enter')]);
   assert.equal(file.suggestedFilename(), filename);
   assert.equal(await file.failure(), null);
-  return readFile(await file.path(), 'utf8');
+  return readFile(await file.path());
+}
+
+async function downloadPdf(page, name, filename, role) {
+  const bytes = await download(page, name + ' (PDF)', filename, role);
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  const extract = 'import io,sys; from pypdf import PdfReader; ' +
+    'sys.stdout.buffer.write(" ".join(p.extract_text() for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages).encode("utf-8"))';
+  const result = process.env.FLOW_PDF_PYTHON
+    ? spawnSync(process.env.FLOW_PDF_PYTHON, ['-c', extract], { input: bytes })
+    : spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  return result.stdout.toString().replace(/\s+/g, ' ');
+}
+
+async function checkFundWorkbook(page, balance) {
+  const bytes = await download(page, 'Download costs (Excel)', `flow-nyc-investing-fund-${balance}-annual-costs.xlsx`);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes);
+  assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Annual costs', 'Assumptions', 'Sources']);
+  const costs = book.getWorksheet('Annual costs');
+  assert.equal(costs.rowCount, 8);
+  assert.equal(costs.getCell('A6').value, proposal);
+  for (const [index, [name, fund]] of Object.entries(funds).entries()) {
+    const row = 7 + index;
+    assert.equal(costs.getCell('A' + row).value, name);
+    assert.equal(costs.getCell('D' + row).value, Number(fund.amounts[balance]));
+    assert.equal(costs.getCell('E' + row).result, Number(fund.amounts[balance]) / balance);
+    assert.equal(book.getWorksheet('Sources').getCell('B' + row).hyperlink, fund.prospectus);
+  }
 }
 
 function speakWithFixture(page) {
@@ -330,6 +363,8 @@ try {
       if (category === 'managed') {
         const wahed = feeRow(page, 'Wahed Invest');
         await wahed.getByText('$60–$182.50', { exact: true }).waitFor();
+        await wahed.getByText('0.24%–0.73%', { exact: true }).waitFor();
+        await wahed.locator('summary').press('Enter');
         await wahed.getByText(/0%–100% fee-eligible holdings.*exempts Wahed-fund holdings from the percentage charge/).waitFor();
       }
     }
@@ -356,8 +391,14 @@ try {
     await holdings(page).tap();
     await checkHoldings(holdings(page).locator('..'));
     await expectWidth(page, 320);
-    const comparison = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
-    const research = await download(page, 'Download research', 'flow-nyc-halal-investing-research.txt');
+    await checkFundWorkbook(page, 25000);
+    const data = await download(page, 'Download market data (Excel)', 'flow-nyc-investing-market-evidence.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(data);
+    assert.ok(workbook.getWorksheet('Delegates') && workbook.getWorksheet('Subscriptions'));
+    assert.equal(await page.getByRole('table', { name: /IFN Investor Americas Forum/ }).getByText('188').count(), 1);
+    const comparison = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
+    const research = await downloadPdf(page, 'Download research', 'flow-nyc-halal-investing-research.pdf');
     for (const text of [comparison, research]) {
       checkFundExport(text, 25000);
       checkHoldingsExport(text);
@@ -377,8 +418,8 @@ try {
     await expectBalance(page, 25000);
     await expectCost(page, 'Manzil Trading', '148');
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Self-directed');
-    const direct = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
-    assert.match(direct, /Manzil Trading[^\n]*\$148/);
+    const direct = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
+    assert.ok(direct.includes('Manzil Trading · $148'));
     assert.ok(direct.includes('Alpaca Securities LLC') && direct.includes('https://reports.adviserinfo.sec.gov/crs/crs_308500.pdf'));
     assert.doesNotMatch(direct, /Musaffa Managed|Robinhood Gold/);
     assert.ok(!direct.includes(holdingsHeading));
@@ -401,10 +442,10 @@ try {
     await page.getByRole('button', { name: 'Use this answer', exact: true }).tap();
     await expectBalance(page, 100);
     await feeRow(page, 'Musaffa Managed').getByText('Below $500 minimum', { exact: true }).waitFor();
-    const starter = await download(page, 'Download comparison', 'flow-us-investing-comparison.txt');
-    assert.match(starter, /Annual fees at \$100\n/);
+    const starter = await downloadPdf(page, 'Download comparison', 'flow-us-investing-comparison.pdf');
+    assert.match(starter, /Annual fees at \$100 /);
     assert.match(starter, /60% of this example balance/);
-    assert.match(starter, /Musaffa Managed[^\n]*Below \$500 minimum/);
+    assert.ok(starter.includes('Musaffa Managed · Below $500 minimum'));
     checkFundExport(starter, 100);
     checkHoldingsExport(starter);
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -439,7 +480,7 @@ try {
       await expectWidth(page, 320);
       await example.tap();
     }
-    const nativeResearch = await download(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.txt', 'link');
+    const nativeResearch = await downloadPdf(page, 'Download full research with the $10,000 fee example', 'flow-nyc-halal-investing-research.pdf', 'link');
     checkFundExport(nativeResearch, 10000);
     checkHoldingsExport(nativeResearch);
 

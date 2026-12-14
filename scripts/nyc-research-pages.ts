@@ -6,7 +6,9 @@ import { buildActionPlan, formatActionPlan } from '../src/features/entry/actionP
 import { buildBoroughInvestingPlan } from '../src/features/entry/boroughInvestingPlan.ts';
 import { boroughInvestingDownloadPath, boroughInvestingFilename, boroughInvestingPlanPath, boroughInvestingPlansFragment, boroughInvestingPlansPath } from '../src/features/entry/boroughInvestingRoute.ts';
 import { boroughPlanPreviews } from '../src/features/entry/boroughPlanPreviews.ts';
-import { annualBalances, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { annualBalances, defaultAnnualBalance, investingGuideSections } from '../src/features/entry/investingFilters.ts';
+import { investingCostVisuals } from '../src/features/entry/investingCostReport.ts';
+import { forumBenchmarks, subscriptionRevenue } from '../src/features/entry/investingBenchmarks.ts';
 import { cashSettings, formatCashSettings } from '../src/features/entry/cashSettings.ts';
 import { dividendPurification } from '../src/features/entry/dividendPurification.ts';
 import { fundHoldings } from '../src/features/entry/fundHoldings.ts';
@@ -705,7 +707,18 @@ function cashSettingsMarkup() {
 }
 
 function demandEvidenceMarkup() {
-  return investingEvidence.map(group => {
+  const forum = forumBenchmarks[0];
+  const forumRows = forumBenchmarks.map(series =>
+    `<tr><th scope="row">${escapeHtml(series.title)}</th>${series.points.map(p => `<td>${p.value}</td>`).join('')}</tr>`).join('');
+  const comparisons = `<table><caption>${escapeHtml(forum.scope)}</caption>
+    <thead><tr><th scope="col">Forum activity</th>${forum.points.map(p => `<th scope="col">${p.label}</th>`).join('')}</tr></thead>
+    <tbody>${forumRows}</tbody></table>
+    ${paragraphs([forum.note])}${linkList(forum.sources)}
+    <table><caption>${escapeHtml(subscriptionRevenue.title)} · Company-wide USD</caption>
+    <tbody>${subscriptionRevenue.points.map(point =>
+      `<tr><th scope="row">${point.label}</th><td>$${point.value.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>
+    ${paragraphs([subscriptionRevenue.note])}${linkList(subscriptionRevenue.sources)}`;
+  return comparisons + investingEvidence.map(group => {
     const findings = group.findings.map(finding => `<li><h4>${escapeHtml(finding.title)}</h4>
       ${paragraphs([finding.period, finding.finding, finding.question])}
       ${linkList(finding.sources)}</li>`).join('\n');
@@ -953,11 +966,13 @@ export function nycResearchHtml(): Plugin {
   for (const [path, file] of standaloneFiles) {
     if (path.endsWith('.txt') && !path.startsWith('/cities/')) companionPdfs.set(path.replace(/\.txt$/, '.pdf'), file.source);
   }
-  async function renderResearchPdf(source: string) {
+  const investingPdfPath = investingResearchDownloadPath.replace(/\.txt$/, '.pdf');
+  async function renderResearchPdf(path: string, source: string) {
     const { textReportPdf } = await import('../src/lib/textReportPdf.ts');
     const [title, ...body] = source.trim().split(/\r?\n/);
     return textReportPdf({
       title, subtitle: 'New York City market research', lines: body,
+      ...(path === investingPdfPath && investingCostVisuals('all', defaultAnnualBalance)),
       headings: [/^(?=.*[A-Z])[A-Z0-9 &(),/–-]{3,76}$/],
     });
   }
@@ -975,8 +990,8 @@ export function nycResearchHtml(): Plugin {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = request.url?.split('?', 1)[0];
         const report = path && companionPdfs.get(path);
-        if (report) {
-          void renderResearchPdf(report).then(bytes => {
+        if (path && report) {
+          void renderResearchPdf(path, report).then(bytes => {
             response.setHeader('Content-Type', 'application/pdf');
             response.setHeader('Content-Length', bytes.byteLength);
             response.end(request.method === 'HEAD' ? undefined : Buffer.from(bytes));
@@ -1029,7 +1044,7 @@ export function nycResearchHtml(): Plugin {
           this.emitFile({ type: 'asset', fileName, source: renderCityHubPage(template, id) });
         }
         for (const [path, source] of companionPdfs) {
-          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await renderResearchPdf(source) });
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source: await renderResearchPdf(path, source) });
         }
       },
     },

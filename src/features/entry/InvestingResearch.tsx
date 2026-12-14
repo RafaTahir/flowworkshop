@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Download, Landmark } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Download, Landmark } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
 import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
 import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
@@ -15,6 +15,9 @@ import ScreeningExamplePanel from './ScreeningExamplePanel';
 import { dividendPurification } from './dividendPurification';
 import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
+import { investingCostVisuals } from './investingCostReport';
+import { annualFeeShare } from './investingAnnualCosts';
+import { forumBenchmarks, subscriptionRevenue } from './investingBenchmarks';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -51,6 +54,105 @@ function CashSettings() {
       <h3>{check.title}</h3><p>{check.text}</p><Sources sources={check.sources}/>
     </li>)}</ul>
   </details>;
+}
+
+function InvestingBenchmarks() {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const forum = forumBenchmarks[0];
+  const revenue = subscriptionRevenue;
+  const maxRevenue = Math.max(...revenue.points.map(point => point.value));
+
+  async function download() {
+    setBusy(true);
+    setStatus('Preparing your workbook…');
+    try {
+      const [{ investingBenchmarksWorkbook }, { downloadSelectionWorkbook }] = await Promise.all([
+        import('./investingBenchmarksWorkbook'), import('../../lib/selectionWorkbook'),
+      ]);
+      await downloadSelectionWorkbook('flow-nyc-investing-market-evidence.xlsx', investingBenchmarksWorkbook());
+      setStatus('Market data sent to downloads.');
+    } catch {
+      setStatus('Couldn’t prepare the workbook. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="fi-benchmarks">
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">Manhattan · Professional event</p>
+        <h3>Finding industry partners</h3>
+        <table>
+          <caption>{forum.scope}</caption>
+          <thead><tr><th scope="col">Forum activity</th>
+            {forum.points.map(p => <th scope="col" key={p.label}>{p.label}</th>)}
+          </tr></thead>
+          <tbody>{forumBenchmarks.map(series => <tr key={series.name}>
+            <th scope="row">{series.title}</th>
+            {series.points.map(p => <td key={p.label}>{p.value}</td>)}
+          </tr>)}</tbody>
+        </table>
+        <p>{forum.note}</p>
+        <Sources sources={forum.sources} />
+      </section>
+      <section>
+        <p className="fi-label">Company-wide · USD</p>
+        <h3>{revenue.title}</h3>
+        <table>
+          <caption>{revenue.period}</caption>
+          <tbody>{revenue.points.map(point => <tr key={point.label}>
+            <th scope="row">{point.label}</th>
+            <td><span className="fi-revenue">
+              <span aria-hidden="true"><i style={{ width: point.value * 100 / maxRevenue + '%' }} /></span>
+              ${point.value.toLocaleString('en-US')}
+            </span></td>
+          </tr>)}</tbody>
+        </table>
+        <p>{revenue.note}</p>
+        <Sources sources={revenue.sources} />
+      </section>
+    </div>
+    <button className="fe-button" type="button" onClick={download} disabled={busy}>
+      <Download size={16} aria-hidden="true" /> Download market data (Excel)
+    </button>
+    <span className="fi-export-status" role="status">{status}</span>
+  </div>;
+}
+
+function AnnualFees({ filter, balance }: { filter: InvestingFilter; balance: AnnualBalance }) {
+  const rows = annualComparisonFor(filter, balance);
+  const peak = Math.max(1, ...rows.map(row => row.secondFeeUsd ?? row.feeUsd ?? 0));
+  return <div className="fi-annual-chart">
+    <p className="fi-note">Select a product for its calculation and sources. Percentages show the fee as a share of the example balance.</p>
+    <ul className="fi-annual-rows" role="list" aria-label="Annual fee examples">
+      {rows.map(row => {
+        const { feeUsd, secondFeeUsd, secondFeeKind } = row;
+        return <li key={row.name} className={row.proposed ? 'fi-proposed' : undefined}>
+          <details>
+            <summary>
+              <span className="fi-annual-head">
+                <strong>{row.name}</strong><strong>{row.amount}</strong>
+              </span>
+              {feeUsd !== null && <span className="fi-annual-measure">
+                <span className="fi-fee-track" aria-hidden="true">
+                  <span className="fi-fee-fill" style={{ width: feeUsd / peak * 100 + '%' }} />
+                  {secondFeeUsd !== undefined && <span className={'fi-fee-' + secondFeeKind} style={{
+                    left: feeUsd / peak * 100 + '%', width: (secondFeeUsd - feeUsd) / peak * 100 + '%',
+                  }} />}
+                </span>
+                <span>{annualFeeShare(row, balance)}</span>
+              </span>}
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+            <p>{row.basis}</p>
+            <Sources sources={[row.source, ...(row.references ?? [])]} />
+          </details>
+        </li>;
+      })}
+    </ul>
+  </div>;
 }
 
 function AnnualCostDownload({ filter, balance }: { filter: InvestingFilter; balance: AnnualBalance }) {
@@ -93,7 +195,15 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
   async function download() {
     const text = filter ? investingComparisonText(filter, balance) : investingResearchText(balance);
     const filename = filter ? 'flow-us-investing-comparison.txt' : investingResearchFilename;
-    try { await downloadReportPdf(filename, { title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York', subtitle: 'U.S. services and local market evidence', lines: text }); setResult({}); }
+    try {
+      await downloadReportPdf(filename, {
+        title: filter ? investingFilters[filter] + ' comparison' : 'Shariah-compliant investing in New York',
+        subtitle: 'U.S. services and local market evidence',
+        lines: text,
+        ...investingCostVisuals(filter ?? 'all', balance),
+      });
+      setResult({});
+    }
     catch { setResult({ text }); }
   }
 
@@ -259,13 +369,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
             <AnnualCostDownload key={filter + balance} filter={filter} balance={balance} />
           </div>
           <p className="fi-note">{annualCostNote}</p>
-          <ul className="fi-annual-rows" role="list" aria-label="Annual fee examples">
-            {annualComparisonFor(filter, balance).map(row => <li key={row.name}>
-              <div className="fi-annual-head"><strong>{row.name}</strong><strong>{row.amount}</strong></div>
-              <p>{row.basis}</p>
-              <Sources sources={[row.source, ...(row.references ?? [])]}/>
-            </li>)}
-          </ul>
+          <AnnualFees filter={filter} balance={balance} />
           <p className="fi-note">{investingCostNote}</p>
         </div>
       </details>
@@ -311,6 +415,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
+      <InvestingBenchmarks />
       <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
         <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>
