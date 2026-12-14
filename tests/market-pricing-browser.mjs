@@ -38,16 +38,48 @@ try {
   for (const width of [320,1280]) {
     const context = await browser.newContext({viewport:{width,height:850}, isMobile: width === 320, hasTouch: width === 320, acceptDownloads:true});
     const page = await context.newPage();
-    await page.route(endpoint, route => json(route,{available:false,mode:null}));
-    await page.goto(origin + '/pricing?city=nairobi');
+    let checkoutAttempts = 0;
+    await page.route(endpoint, route => {
+      if (route.request().method() === 'POST') checkoutAttempts++;
+      return json(route,{available:false,mode:null});
+    });
+    const fromGuide = width === 320;
+    await page.goto(origin + '/pricing?city=nairobi' + (fromGuide ? '#plans' : ''));
     await page.getByRole('button',{name:'Change Nairobi'}).waitFor();
     await page.getByText(/Sales haven’t opened yet/).waitFor();
-    await page.getByRole('button',{name:'Change London'}).click();
+    const pair = page.getByRole('group', { name:'Edit city pair' });
+    const second = pair.getByRole('button', { name:'Edit second city, London' });
+    const historyLength = await page.evaluate(() => history.length);
+    if (fromGuide) {
+      await page.locator('#plans:focus').waitFor();
+      await pair.getByRole('button', { name:'Edit first city, Nairobi' }).waitFor();
+      await second.click();
+      await page.getByRole('dialog').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.plan-pair button:last-child:focus').waitFor();
+      assert.equal(new URL(page.url()).search, '?city=nairobi');
+      await second.click();
+    } else {
+      await page.getByRole('button',{name:'Change London'}).click();
+    }
     const picker = page.getByRole('dialog');
     assert.equal(await picker.getByRole('button',{name:'Nairobi',exact:true}).isEnabled(),false);
     await picker.getByRole('button',{name:'Tokyo',exact:true}).click();
     await page.getByRole('button',{name:'Change Tokyo'}).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('compare'),'tokyo');
+    assert.equal(await page.evaluate(() => history.length), historyLength);
+    assert.equal(new URL(page.url()).hash, fromGuide ? '#plans' : '');
+    if (fromGuide) {
+      await page.locator('.plan-pair button:last-child:focus').waitFor();
+      await pair.getByRole('button', {name:'Edit second city, Tokyo'}).waitFor();
+      await page.getByRole('link', {name:'Get free research'}).click();
+      await page.locator('#comparison-downloads:focus').waitFor();
+      assert.equal(new URL(page.url()).hash, '#comparison-downloads');
+      await page.goBack();
+      await page.locator('#plans:focus').waitFor();
+      assert.equal(new URL(page.url()).search, '?city=nairobi&compare=tokyo');
+      assert.equal(await page.locator('#plans, #comparison-downloads').count(), 2);
+    }
     await page.getByRole('button',{name:'Competitors',exact:true}).click();
     assert.ok(await page.getByRole('heading',{name:/Naivas Westlands/i}).isVisible());
     await page.getByRole('button', { name: 'Spending', exact: true }).click();
@@ -96,9 +128,10 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('topic'), 'demographics');
     assert.equal(await page.getByText(/PDF sent to downloads/).count(), 0);
     assert.equal(await page.getByText('Nairobi and Tokyo sample sent to downloads.').count(),0);
-    await page.getByText('Demand and competitors for London and Tokyo · Excel (.xlsx)').waitFor();
-    await checkSample(page,page.getByRole('button',{name:'Download free sample',exact:true}),['london','tokyo']);
+    await page.getByText('One Excel sheet with demand and competitor findings for London and Tokyo.').waitFor();
+    await checkSample(page,page.getByRole('button',{name:'Download free evidence sheet',exact:true}),['london','tokyo']);
     await page.getByText('London and Tokyo sample sent to downloads.').waitFor();
+    assert.equal(checkoutAttempts, 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:join(tmpdir(),'flow-market-studio-pricing-'+width+'.png')});
@@ -116,7 +149,7 @@ try {
       return create(...args);
     };
   });
-  const sample = page.getByRole('button',{name:'Download free sample',exact:true});
+  const sample = page.getByRole('button',{name:'Download free evidence sheet',exact:true});
   await sample.click();
   const fallback = page.getByRole('link',{name:'download the New York and London example'});
   assert.equal(await fallback.getAttribute('href'),'/pricing/flow-workbook-sample.xlsx');

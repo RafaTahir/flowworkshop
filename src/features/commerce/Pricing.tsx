@@ -15,7 +15,7 @@ import { marketWorkbookOffer as offer, marketWorkbookPricingPath, readMarketWork
 const samplePath = '/pricing/flow-workbook-sample.xlsx';
 const cities = new Map(releasedCities.map(city => [city.id, city]));
 const regions = [...new Set(releasedCities.map(city => city.region))];
-const sheets = ['Weighted decision scorecard', 'Market evidence with source links', 'Pilot budget and break-even calculator', '90-day plan for both cities'];
+const sheets = ['Score both cities using your own weights', 'Review market evidence and sources', 'Budget a pilot and calculate break-even sales', 'Track both 90-day plans in one place'];
 
 function pairFromAddress(saved: readonly ReleasedCityId[]): Pair {
   const params = new URLSearchParams(location.search);
@@ -192,12 +192,12 @@ function EvidenceSample({ pair, footer = false }: { pair: Pair; footer?: boolean
   return <div className="evidence-sample">
     <button type="button" ref={button} className={footer ? 'sample-link' : 'button solid'} onClick={save} disabled={state === 'working'}>
       <ArrowDownToLine size={footer ? 15 : 17} aria-hidden="true" />
-      {state === 'working' ? 'Preparing Excel…' : footer ? 'Sample evidence sheet · ' + pairName : 'Download free sample'}
+      {state === 'working' ? 'Preparing Excel…' : footer ? 'Sample evidence sheet · ' + pairName : 'Download free evidence sheet'}
     </button>
     <div className="small" role="status">
       {state === 'failed' ? <>Try again or <a href={samplePath} download>download the New York and London example</a>.</>
         : state === 'sent' ? pairName + ' sample sent to downloads.'
-        : !footer && 'Demand and competitors for ' + pairName + ' · Excel (.xlsx)'}
+        : !footer && 'One Excel sheet with demand and competitor findings for ' + pairName + '.'}
     </div>
   </div>;
 }
@@ -262,7 +262,7 @@ function Purchase({ pair, session, cancelled, recoverAny, selectPair }: { pair: 
       {order?.state === 'expired' && <p>This checkout expired. You can start a new one.</p>}
       {session && status && !order && <p>We couldn’t find this order here. Open the return link in the browser used for checkout.</p>}
       {!failure && !status && 'Checking purchase availability…'}
-      {status && !status.available && !order && <p>Sales haven’t opened yet. You can explore the comparison and download a free sample now.</p>}
+      {status && !status.available && !order && <p>Sales haven’t opened yet. Preview the evidence sheet for free.</p>}
     </div>
     {order?.state === 'paid' && download ? <a className="button solid" href={download} download><ArrowDownToLine size={17} />Download your workbook</a>
       : order?.state === 'open' && order.resumeUrl ? <a className="button solid" href={order.resumeUrl}>Resume checkout <ArrowRight size={17} /></a>
@@ -301,16 +301,18 @@ export default function Pricing() {
   const { ids: saved } = useGuideShortlist();
   const [pair, setPair] = useState(() => pairFromAddress(saved));
   const [picker, setPicker] = useState<Picker>(initialPicker);
+  const planTrigger = useRef<HTMLButtonElement | null>(null);
   const [params, setParams] = useState(() => new URLSearchParams(location.search));
   const session = params.get('session_id');
   const cancelled = params.get('checkout') === 'cancelled';
   const topic = comparisonTopics.find(item => item.key === params.get('topic'))?.key ?? 'demand';
-  const selectPair = useCallback((next: Pair) => {
+  const selectPair = useCallback((next: Pair, fromPlans = false) => {
     const url = new URL(marketWorkbookPricingPath(next), location.origin);
     const selectedTopic = new URLSearchParams(location.search).get('topic');
     if (selectedTopic && comparisonTopics.some(item => item.key === selectedTopic)) url.searchParams.set('topic', selectedTopic);
     const included = readIncludedTopics(new URLSearchParams(location.search));
     if (included) url.searchParams.set('include', included.join(','));
+    if (fromPlans) url.hash = 'plans';
     history.replaceState(null, '', url);
     setPair(next);
     setParams(url.searchParams);
@@ -330,14 +332,27 @@ export default function Pricing() {
     target?.focus({ preventScroll: true });
   }, [cancelled, session]);
   useEffect(() => {
-    function restore() { setPair(pairFromAddress(saved)); setParams(new URLSearchParams(location.search)); setPicker(initialPicker()); }
+    function restore() {
+      planTrigger.current = null;
+      setPair(pairFromAddress(saved));
+      setParams(new URLSearchParams(location.search));
+      setPicker(initialPicker());
+      if (location.hash === '#plans') document.getElementById('plans')?.focus({ preventScroll: true });
+    }
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, [saved]);
   function finishPicker(id?: ReleasedCityId) {
     if (!picker) return;
-    if (id) selectPair({ ...pair, [picker === 'fromGuide' ? 'second' : picker]: id });
+    const trigger = planTrigger.current;
+    planTrigger.current = null;
+    if (id) selectPair({ ...pair, [picker === 'fromGuide' ? 'second' : picker]: id }, !!trigger);
     setPicker(null);
+    // A new city's charts can change the page height above the pricing cards.
+    if (trigger) requestAnimationFrame(() => {
+      trigger.focus({ preventScroll: true });
+      trigger.scrollIntoView({ block: 'nearest' });
+    });
     if (picker === 'fromGuide') {
       // The guide opened a fresh page, so there is no local trigger to restore.
       if (!id && params.get('list') === 'saved') selectPair(pair);
@@ -366,11 +381,26 @@ export default function Pricing() {
       </section>
       <ResearchComparisonView pair={pair} topic={topic} onTopic={selectTopic} />
       <section className="plans" id="plans" tabIndex={-1} aria-labelledby="plans-heading">
-        <div className="section-head"><h2 id="plans-heading">Pricing</h2></div>
+        <div className="section-head">
+          <h2 id="plans-heading">Pricing</h2>
+          <div className="plan-pair" role="group" aria-label="Edit city pair">
+            {(['first', 'second'] as const).map(side => {
+              const name = cities.get(pair[side])!.name;
+              return <button key={side} type="button" aria-haspopup="dialog" aria-label={'Edit ' + side + ' city, ' + name}
+                onClick={event => { planTrigger.current = event.currentTarget; setPicker(side); }}>
+                {name}<ChevronDown size={16} aria-hidden="true" />
+              </button>;
+            })}
+          </div>
+        </div>
         <div className="plan-grid">
           <article className="plan free"><h3>City explorer</h3><p className="price">Free</p><p>Explore all 24 markets at your own pace.</p>
             <ul className="included">{['City guides and original sources', 'Two-city research in PDF and Excel', '90-day checklists and guide downloads'].map(t=><li key={t}><Check />{t}</li>)}</ul>
-            <a className="button outline" href={cityHubPath(pair.first)}>Explore {cities.get(pair.first)!.name}<ArrowRight size={17} /></a></article>
+            <div className="plan-links">
+              <a className="button outline" href="#comparison-downloads">Get free research <ArrowRight size={17} aria-hidden="true" /></a>
+              <a className="city-link" href={cityHubPath(pair.first)}>Explore {cities.get(pair.first)!.name}</a>
+            </div>
+          </article>
           <article className="plan paid" ref={returnRef} tabIndex={-1} aria-labelledby="paid-name"><h3 id="paid-name">{offer.name}</h3>
             <p className="price">{offer.priceLabel}<small>once per city pair</small></p><p>One editable Excel file for {cities.get(pair.first)!.name} and {cities.get(pair.second)!.name}.</p>
             <ul className="included">{sheets.map(t=><li key={t}><Check />{t}</li>)}</ul>
