@@ -7,6 +7,7 @@ import { globeComparisonPath } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, type GlobeOpener } from '../lib/globeLandingState';
 import { spokenDestination } from '../features/commerce/spokenDestination';
+import { spokenRegionReport } from '../lib/spokenRegionReport';
 import type { GlobeHandle } from './GlobeScene';
 import type { EarthLayer } from '../lib/globeProjection';
 import ErrorBoundary from './ErrorBoundary';
@@ -21,14 +22,14 @@ const cityGroups = regions.map(name => ({ name, cities: releasedCities.filter(ci
 const idle = () => {};
 
 function suggestCity(answer: string) {
-  return spokenDestination(answer)?.label ?? null;
+  return spokenDestination(answer)?.label ?? spokenRegionReport(answer)?.label ?? null;
 }
 
 function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
   const [active, setActive] = useState(false);
   return <div className="gl-quick-voice" data-active={active}>
     <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={180} suggestAnswer={suggestCity}
-      listeningHint="Try “London”, “Excel for Lagos” or “Compare spending in London and Paris”."
+      listeningHint="Try “London”, “Asia kit”, “Excel for Lagos” or “Compare London and Paris”."
       onActivityChange={setActive} onAnswer={choose}/>
   </div>;
 }
@@ -42,7 +43,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [saved] = useState(() => readGlobeLanding(window.history.state?.flowGlobe, cityIds, regions));
   const { ids: shortlist } = useGuideShortlist();
   const [directory, setDirectory] = useState(directoryOpen || saved.directory);
-  const [downloads, setDownloads] = useState(false);
+  const [downloads, setDownloads] = useState<boolean | string>(false);
   const reportToggle = useRef<HTMLButtonElement>(null);
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
@@ -72,6 +73,13 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     const group = list.querySelector<HTMLElement>(`[data-region="${region}"]`);
     list.scrollTop = group?.offsetTop ?? 0;
   }, [directory, region, downloads]);
+
+  useEffect(() => {
+    if (!directory || typeof downloads !== 'string') return;
+    const file = details.current?.querySelector<HTMLAnchorElement>('.gl-report-row a[data-selected="true"]');
+    file?.focus({ preventScroll: true });
+    file?.scrollIntoView({ block: 'center' });
+  }, [directory, downloads]);
 
   useEffect(() => {
     const opener = restore.current;
@@ -127,6 +135,13 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice' });
       window.location.assign(destination.href);
     } else {
+      const report = spokenRegionReport(text);
+      if (report) {
+        setFeedback('');
+        revealDirectory();
+        setDownloads(report.href);
+        return;
+      }
       if (!directory) revealDirectory();
       setFeedback('Choose a city below or say one city name again.');
       requestAnimationFrame(() => details.current?.querySelector<HTMLElement>('nav a')?.focus());
@@ -226,10 +241,11 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
             {!downloads && <div className="gl-directory-heading">
               <strong>{releasedCities.length} city guides</strong>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
-                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180} suggestAnswer={suggestCity} onAnswer={openSpoken}/></Suspense>
+                <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180} suggestAnswer={suggestCity}
+                  listeningHint="Try “London”, “Africa kit” or “Excel for Asia”." onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
             </div>}
-            <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={downloads}
+            <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={Boolean(downloads)}
               onClick={event => {
                 event.currentTarget.closest('.gl-city-list')?.scrollTo(0, 0);
                 setDownloads(!downloads);
@@ -237,7 +253,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
               {downloads ? <><ChevronLeft size={17} aria-hidden="true"/>Back to cities</> :
                 <><Download size={16} aria-hidden="true"/>Download research<span aria-hidden="true">PDF · Excel · ZIP</span></>}
             </button>
-            {downloads ? <RegionDownloads/> : <>
+            {downloads ? <RegionDownloads selected={typeof downloads === 'string' ? downloads : undefined}/> : <>
             {feedback && <p role="status">{feedback}</p>}
             {unavailable && <p role="status">Choose a city to open its guide.</p>}
             <nav aria-label="City guides">{cityGroups.map(group => <div key={group.name} data-region={group.name}>

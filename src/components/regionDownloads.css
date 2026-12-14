@@ -15,6 +15,9 @@
 }
 .gl-report-row a:hover, .gl-report-row a:focus-visible { border-color: #d9e6aa; color: #d9e6aa; background: #233c31; }
 .gl-report-row a:last-child { color: #d9e6aa; border-color: #95ab75; }
+.gl-report-row a[data-selected="true"] {
+  background: #d9e6aa; color: #102820; border-color: #f3ffca; box-shadow: 0 0 0 2px #0c201d, 0 0 0 3px #d9e6aa;
+}
 @media (max-width: 415px) {
   .gl-report-row { gap: 4px; }
   .gl-report-row > div { flex-direction: column; }
