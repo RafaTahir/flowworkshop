@@ -31,7 +31,14 @@
 .city-report-selection span { margin-inline-end: auto; }
 .city-report-selection button, .city-report-sheet { min-height: 44px; border: 0; background: none; padding: 0 4px; font-size: .9rem; text-decoration: underline; text-underline-offset: .22em; }
 .city-report-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.city-report-tiles button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 7px 11px; border: 1px solid #8c9b90; border-radius: 6px; background: var(--city-surface); text-align: start; line-height: 1.2; }
+.city-report-tiles > button, .city-report-voice[data-active="false"] button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 46px; padding: 7px 11px; border: 1px solid #8c9b90; border-radius: 6px; background: var(--city-surface); text-align: start; line-height: 1.2; }
+.city-report-voice, .city-report-voice .flow-voice { display: flex; min-width: 0; }
+.city-report-voice[data-active="false"] .flow-voice { flex: 1; align-items: stretch; }
+.city-report-voice[data-active="false"] button { width: 100%; color: #754406; border-color: #b69762; background: #fff8e9; font-weight: 600; }
+.city-report-voice[data-active="false"] button:hover { background: #faedcc; }
+.city-report-voice[data-active="true"] { grid-column: 1 / -1; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: #fff8e9; font-size: .92rem; line-height: 1.4; }
+.city-report-voice .flow-voice textarea { box-sizing: border-box; min-width: 0; font-size: 1rem; }
+.city-report-voice textarea + button { background: var(--city-link); color: white; }
 .city-report-tiles button[aria-pressed="true"] { background: #e6efe6; border-color: var(--city-link); }
 .city-report-check { display: grid; place-items: center; flex: 0 0 16px; height: 16px; border: 1px solid #62746a; border-radius: 3px; }
 .city-report-tiles button[aria-pressed="true"] .city-report-check { border-color: var(--city-link); background: var(--city-link); color: white; }
@@ -42,6 +49,6 @@
 .city-report-feedback:empty { display: none; }
 .city-report-feedback a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: .4em; }
 @media (max-width: 370px) {
-  .city-report-tiles button { padding-inline: 7px; font-size: .9rem; }
+  .city-report-tiles > button, .city-report-voice[data-active="false"] button { padding-inline: 7px; font-size: .9rem; }
 }
 @media print { .city-report-tools, .city-report-dialog, .city-export-section { display: none !important; } }
