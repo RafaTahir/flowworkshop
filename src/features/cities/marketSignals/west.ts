@@ -386,18 +386,18 @@ export const westSignals = {
       }],
     },
     spending: {
-      title: 'Average attendee spending at The Town festival',
-      unit: 'BRL per attendee',
-      period: 'Five festival days in September 2023',
-      scope: 'The Town at Autódromo de Interlagos, São Paulo municipality',
-      note: 'Municipal tourism survey figures for spending related to the event. These are group averages specific to the festival, not daily budgets or an estimate for a city tour.',
+      title: 'What Carnival tourists spent in São Paulo',
+      unit: 'BRL per tourist',
+      period: '2025 and preliminary 2026 results',
+      scope: 'Tourists surveyed at the Sambódromo during Carnival',
+      note: 'Average reported spending across the city, in each year’s prices. This covers the visit as a whole. Test a Liberdade tour price separately.',
       points: [
-        { label: 'City residents', value: 830.44 },
-        { label: 'Out-of-town visitors', value: 962.24 },
+        { label: '2025', value: 1625.51 },
+        { label: '2026', value: 2058.97 },
       ],
       sources: [{
-        title: 'São Paulo municipality and SPTuris, The Town attendee survey',
-        url: 'https://prefeitura.sp.gov.br/w/noticia/the-town-90-5-do-publico-diz-que-volta-ao-festival-em-2025-1',
+        title: 'São Paulo Tourism Secretariat and SPTuris · Carnival visitor survey',
+        url: 'https://prefeitura.sp.gov.br/web/turismo/w/pesquisa-aponta-aumento-no-n%C3%BAmero-de-turistas-no-carnaval-no-samb%C3%B3dromo-em-2026-segundo-observat%C3%B3rio-de-turismo-e-eventos',
       }],
     },
     competition: compareOffers(
