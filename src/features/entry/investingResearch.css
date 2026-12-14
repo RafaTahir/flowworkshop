@@ -220,7 +220,7 @@
 .fi-benchmark-pair caption { color: var(--fi-muted); text-align: left; padding-bottom: .6rem; font-size: .86rem; }
 .fi-benchmark-pair :is(td, th) { padding-block: .5rem; border-block: 1px solid var(--fi-border); text-align: right; font-variant-numeric: tabular-nums; }
 .fi-benchmark-pair th:first-child { text-align: left; padding-right: .65rem; font-weight: 550; }
-.fi-benchmark-pair td { padding-left: .5rem; font-weight: 700; }
+.fi-benchmark-pair :is(td, th:not(:first-child)) { padding-left: .75rem; font-weight: 700; }
 .fi-revenue { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 9ch; gap: .3rem; }
 .fi-revenue > span { height: .7rem; background: #f3ebdd; }
 .fi-revenue i { display: block; height: 100%; background: var(--tone); }
