@@ -11,6 +11,7 @@ export type SelectionSheet = {
   barColumn?: number;
   barMax?: number;
   editableColumns?: number[];
+  choices?: Record<number, readonly string[]>;
   widths?: number[];
   numberFormats?: (string | undefined)[];
 };
@@ -75,6 +76,13 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         cell.value = url ? { text: value as string, hyperlink: value as string } : value;
         const link = cell.type === ExcelJS.ValueType.Hyperlink;
         const editable = data.editableColumns?.includes(column) && !(value && typeof value === 'object');
+        const choices = data.choices?.[column];
+        if (editable && choices?.length) {
+          cell.dataValidation = {
+            type: 'list', formulae: ['"' + choices.join(',') + '"'], allowBlank: true,
+            showErrorMessage: true, errorTitle: 'Choose a listed option', error: choices.join(' · '),
+          };
+        }
         cell.font = { name: 'Aptos', size: 11, bold: column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
         cell.fill = fill(editable ? colors.input : index % 2 ? colors.pale : colors.paper);
         cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };

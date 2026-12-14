@@ -1,12 +1,14 @@
 import { isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases.ts';
-import { downloadSelectionWorkbook, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
+import { buildSelectionWorkbook, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
 import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClimate.ts';
 import { atlasPopulationByCity, atlasPopulationSource, populationYears } from './atlasPopulation.ts';
 import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { marketSignals } from './marketSignals/index.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
-import type { CityReportSection } from './cityReportSections.ts';
+import { cityDataSections, type CityReportSection } from './cityReportSections.ts';
+import { launchPlanSheet, opportunitySheet } from './cityActionSheets.ts';
+import { addCityEvidenceSheets } from './cityEvidenceSheets.ts';
 
 function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSheet[] {
   return atlasMeasures.map(({ key, label }) => {
@@ -44,9 +46,15 @@ function atlasSheets(city: ReleasedCityId, sources: SelectionSheet): SelectionSh
 
 export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityReportSection[]): SelectionWorkbook {
   if (!isReleasedCity(city)) throw new RangeError('Unknown city guide.');
+  if (!sections.length || sections.some(id => !cityDataSections.includes(id))) {
+    throw new RangeError('Choose at least one valid report section.');
+  }
   const research = marketSignals[city];
   const sheets: SelectionSheet[] = [];
-  const sources: SelectionSheet = { name: 'Sources', columns: ['Measure', 'Source'], widths: [44, 82], rows: [] };
+  const sources: SelectionSheet = {
+    name: 'Sources', columns: ['Topic or finding', 'Source or reference'], widths: [44, 82], rows: [],
+    description: 'Filter by topic, then open a link to review the original source or visit the relevant guide.',
+  };
   function observations(name: string, series: MetricSeries) {
     sheets.push({
       name, title: series.title, description: series.scope + ' · ' + series.period + '. ' + series.note,
@@ -67,14 +75,16 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
       ]),
     });
   }
+  if (sections.includes('opportunity')) sheets.push(opportunitySheet(city, sources));
   if (sections.includes('atlas')) {
     sheets.push(...atlasSheets(city, sources));
-    sources.description = 'Open the source data, methods and licences for the selected measures.';
+    sources.description = 'Open a link to check the source data, methods and licences for each measure.';
   }
-  if (!sheets.length) throw new Error('Choose demand, spending, competition or city atlas to download the data.');
+  if (sections.includes('evidence')) sheets.push(...addCityEvidenceSheets(city, sources));
+  if (sections.includes('plan')) sheets.push(launchPlanSheet(city, sources));
   const cityName = releasedCities.find(c => c.id === city)!.name;
   return { title: cityName + ' market research', subtitle: research.focus, sheets: [...sheets, sources] };
 }
-export function downloadCityDataWorkbook(city: ReleasedCityId, sections: readonly CityReportSection[]) {
-  return downloadSelectionWorkbook('flow-' + city + '-market-data.xlsx', cityDataWorkbook(city, sections));
+export function buildCityDataWorkbook(city: ReleasedCityId, sections: readonly CityReportSection[]) {
+  return buildSelectionWorkbook(cityDataWorkbook(city, sections));
 }

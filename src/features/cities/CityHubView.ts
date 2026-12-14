@@ -189,7 +189,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       el('nav', { className: 'city-hub-related', 'aria-label': 'More from Flow' },
         related.map(link => el('a', { key: link.url, href: link.url }, link.title)),
         el('span', { className: 'city-report-text' },
-          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download market data (.xlsx)'),
+          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download full city workbook (.xlsx)'),
           ' · ', el('a', { href: download.url, download: download.filename }, download.title), ' (.txt)'),
       ),
     ),
