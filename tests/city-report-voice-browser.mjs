@@ -77,7 +77,13 @@ async function report(mobile) {
     await retry.waitFor();
     await mic.tap();
     await review.fill('demand and spending');
-    await button('Use Demand, Spending').waitFor();
+    const confirm = button('Use Demand, Spending');
+    await confirm.waitFor();
+    assert.ok(await confirm.evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      const panel = el.closest('dialog').getBoundingClientRect();
+      return bounds.top >= panel.top && bounds.bottom <= panel.bottom;
+    }), 'The voice confirmation must be visible without scrolling');
     await expectSelection(['Spending'], true);
     await button('Cancel').tap();
     await expectSelection(['Spending']);

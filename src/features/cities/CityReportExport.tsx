@@ -51,6 +51,10 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
 
   useEffect(() => () => { version.current++; releaseFile(); }, []);
 
+  useEffect(() => {
+    if (listening) dialog.current?.querySelector('.city-report-voice')?.scrollIntoView({ block: 'center' });
+  }, [listening]);
+
   function resetFeedback() {
     version.current++;
     releaseFile();
@@ -153,8 +157,10 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           {cityReportSections.map(section => <button key={section.id} type="button" aria-pressed={selected.includes(section.id)} title={section.description} onClick={() => toggle(section.id)}>
             <span className="city-report-check" aria-hidden="true">{selected.includes(section.id) && <Check size={13} strokeWidth={3}/>}</span>{section.label}
           </button>)}
-          {voiceSession !== null && !working && <div className="city-report-voice" data-active={listening}>
-            {listening && <span>Say “demand and spending” or name other sections to replace your selection.</span>}
+          {voiceSession !== null && !working && <div className="city-report-voice" data-active={listening} onFocus={event => {
+            if (event.target instanceof HTMLTextAreaElement) event.currentTarget.scrollIntoView({ block: 'center' });
+          }}>
+            {listening && <span>Name the sections you want, like “demand and spending”.</span>}
             <SpeakAnswer key={voiceSession} localOnly label="Say sections" suggestAnswer={suggestedReportSections}
               onActivityChange={setListening} onAnswer={acceptSections} maxLength={400}/>
           </div>}
