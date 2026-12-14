@@ -3,8 +3,9 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, Bookmark, ChevronDown, Check, L
 import { useGuideShortlist } from '../../hooks/useGuideShortlist';
 import { cityHubPath, isReleasedCity, releasedCities, type ReleasedCityId } from '../../data/cityReleases';
 import ResearchComparisonView from './ResearchComparisonView';
+import BusinessPairPicker from './BusinessPairPicker';
 import { cityComparisonPreview, comparisonTopics, type ComparisonTopic } from './comparisonResearch';
-import { relatedMarkets } from './relatedMarkets';
+import { businessGroups, relatedMarkets } from './relatedMarkets';
 import { readIncludedTopics } from './comparisonSelection';
 import { spokenGlobeCity } from '../../lib/globeLandingState';
 import { downloadFile } from '../../lib/downloadText';
@@ -28,11 +29,14 @@ function pairFromAddress(saved: readonly ReleasedCityId[]): Pair {
   return readMarketWorkbookPair(first, params.get('compare')) ?? { first, second: first === 'london' ? 'new-york' : 'london' };
 }
 
-type Picker = keyof Pair | 'fromGuide' | null;
+type Picker = keyof Pair | 'fromGuide' | { business?: string; fromLink: boolean } | null;
 
 function initialPicker(): Picker {
   const query = new URLSearchParams(location.search);
-  if (location.hash !== '#choose-city' || query.has('compare') || query.has('session_id') || query.has('checkout')) return null;
+  if (query.has('session_id') || query.has('checkout')) return null;
+  const group = businessGroups.find(item => location.hash === '#by-business-' + item.slug);
+  if (group || location.hash === '#by-business') return { business: group?.slug, fromLink: true };
+  if (location.hash !== '#choose-city' || query.has('compare')) return null;
   return isReleasedCity(query.get('city') ?? '') ? 'fromGuide' : null;
 }
 
@@ -302,6 +306,7 @@ export default function Pricing() {
   const [pair, setPair] = useState(() => pairFromAddress(saved));
   const [picker, setPicker] = useState<Picker>(initialPicker);
   const planTrigger = useRef<HTMLButtonElement | null>(null);
+  const businessTrigger = useRef<HTMLButtonElement>(null);
   const [params, setParams] = useState(() => new URLSearchParams(location.search));
   const session = params.get('session_id');
   const cancelled = params.get('checkout') === 'cancelled';
@@ -342,8 +347,18 @@ export default function Pricing() {
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, [saved]);
+  function finishBusiness(next?: Pair) {
+    if (next) selectPair(next);
+    else if (typeof picker === 'object' && picker?.fromLink) history.replaceState(history.state, '', location.pathname + location.search);
+    setPicker(null);
+    requestAnimationFrame(() => {
+      const target = next ? document.getElementById('preview-title') : businessTrigger.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: next ? 'start' : 'nearest' });
+    });
+  }
   function finishPicker(id?: ReleasedCityId) {
-    if (!picker) return;
+    if (!picker || typeof picker !== 'string') return;
     const trigger = planTrigger.current;
     planTrigger.current = null;
     if (id) selectPair({ ...pair, [picker === 'fromGuide' ? 'second' : picker]: id }, !!trigger);
@@ -376,6 +391,10 @@ export default function Pricing() {
         </div>
         <div className="pair-picker" id="city-pair" tabIndex={-1}><div className="pair-heading"><h2>Your city pair</h2><span>Tap a city to change it</span></div>
           <div className="photo-pair"><CityCard id={pair.first} onChoose={() => setPicker('first')} /><CityCard id={pair.second} onChoose={() => setPicker('second')} /></div>
+          <button type="button" className="business-trigger" ref={businessTrigger} aria-haspopup="dialog"
+            onClick={() => setPicker({ fromLink: false })}>
+            <ListFilter size={17} aria-hidden="true"/>Find cities by business<ArrowRight size={17} aria-hidden="true"/>
+          </button>
           <SaveCities key={pair.first + ':' + pair.second} pair={pair}/>
         </div>
       </section>
@@ -410,6 +429,8 @@ export default function Pricing() {
       </section>
       <footer><EvidenceSample key={marketWorkbookPricingPath(pair)} pair={pair} footer /><a href="/cities/flyovers/credits.txt">Photo credits</a><a href="/">Back to globe <ArrowRight size={15} /></a></footer>
     </main>
-    {picker && <CityPicker id={picker === 'fromGuide' ? null : pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={finishPicker} onClose={() => finishPicker()} />}
+    {picker && (typeof picker === 'string'
+      ? <CityPicker id={picker === 'fromGuide' ? null : pair[picker]} excluded={pair[picker === 'first' ? 'second' : 'first']} topic={topic} onChoose={finishPicker} onClose={() => finishPicker()} />
+      : <BusinessPairPicker key={picker.business} initialGroup={picker.business} onFinish={finishBusiness}/>)}
   </div>;
 }

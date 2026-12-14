@@ -7,6 +7,7 @@ import { globeComparisonPath } from '../features/commerce/comparisonLinks';
 import { releasedCities, cityHubPath, isReleasedCity } from '../data/cityReleases';
 import { readGlobeLanding, type GlobeOpener } from '../lib/globeLandingState';
 import { spokenDestination } from '../features/commerce/spokenDestination';
+import { businessDestination } from '../features/commerce/relatedMarkets';
 import { spokenRegionReport } from '../lib/spokenRegionReport';
 import type { GlobeHandle } from './GlobeScene';
 import type { EarthLayer } from '../lib/globeProjection';
@@ -22,14 +23,14 @@ const cityGroups = regions.map(name => ({ name, cities: releasedCities.filter(ci
 const idle = () => {};
 
 function suggestCity(answer: string) {
-  return spokenDestination(answer)?.label ?? spokenRegionReport(answer)?.label ?? null;
+  return spokenDestination(answer)?.label ?? spokenRegionReport(answer)?.label ?? businessDestination(answer)?.label ?? null;
 }
 
 function QuickCityVoice({ choose }: { choose: (text: string) => void }) {
   const [active, setActive] = useState(false);
   return <div className="gl-quick-voice" data-active={active}>
     <SpeakAnswer localOnly cancelOnEscape label="Say a city" maxLength={180} suggestAnswer={suggestCity}
-      listeningHint="Try “London”, “Asia kit”, “Excel for Lagos” or “Compare London and Paris”."
+      listeningHint="Try “London”, “Compare hotels”, “Excel for Lagos” or “Compare London and Paris”."
       onActivityChange={setActive} onAnswer={choose}/>
   </div>;
 }
@@ -88,10 +89,15 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (!area) return;
     const focusOrigin = (directoryFallback = false) => {
       if (document.activeElement !== document.body) return true;
-      if (opener.source === 'voice' && !unavailable) {
+      if ((opener.source === 'voice' || (opener.source === 'business' && !saved.directory)) && !unavailable) {
         const mic = area.querySelector<HTMLButtonElement>('.gl-quick-voice button');
         if (mic) { mic.focus({ preventScroll: true }); return true; }
         if (!directoryFallback) return false;
+      }
+      if (opener.source === 'business') {
+        const link = details.current?.querySelector<HTMLAnchorElement>('.gl-by-business');
+        if (link) { link.focus(); return true; }
+        return false;
       }
       const marker = area.querySelector<HTMLElement>(`a.globe-pin[data-city="${opener.city}"]`);
       if (opener.source === 'marker' && !unavailable && marker?.getClientRects().length && !marker.hasAttribute('data-outside')) {
@@ -119,7 +125,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     };
     frame = window.requestAnimationFrame(restoreFocus);
     return () => cancelAnimationFrame(frame);
-  }, [ready, unavailable]);
+  }, [ready, unavailable, saved.directory]);
 
   function remember(opener: GlobeOpener) {
     try {
@@ -135,6 +141,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       remember({ city: destination.city, source: details.current?.open ? 'directory' : 'voice' });
       window.location.assign(destination.href);
     } else {
+      const business = businessDestination(text);
+      if (business) {
+        remember({ source: 'business' });
+        window.location.assign(business.href);
+        return;
+      }
       const report = spokenRegionReport(text);
       if (report) {
         setFeedback('');
@@ -167,6 +179,16 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   function closeDirectory() {
     setDirectory(false);
     if (details.current) details.current.open = false;
+  }
+  function backToCities() {
+    setDownloads(false);
+    requestAnimationFrame(() => {
+      const toggle = reportToggle.current;
+      if (!toggle || !details.current?.open) return;
+      toggle.closest('.gl-city-list')?.scrollTo(0, 0);
+      toggle.focus({ preventScroll: true });
+      toggle.scrollIntoView({ block: 'nearest' });
+    });
   }
   function chooseRegion(name: string) {
     showRegion(name);
@@ -232,7 +254,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         }} onKeyDown={event => {
           if (event.key !== 'Escape' || !directory || event.defaultPrevented || (event.target instanceof Element && event.target.closest('.flow-voice'))) return;
           event.preventDefault();
-          if (downloads) { setDownloads(false); reportToggle.current?.focus(); return; }
+          if (downloads) { backToCities(); return; }
           closeDirectory();
           details.current?.querySelector('summary')?.focus();
         }}>
@@ -242,17 +264,23 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
               <strong>{releasedCities.length} city guides</strong>
               <ErrorBoundary fallback={<p>Choose a city below.</p>}>
                 <Suspense fallback={null}><SpeakAnswer localOnly label="Speak a city" maxLength={180} suggestAnswer={suggestCity}
-                  listeningHint="Try “London”, “Africa kit” or “Excel for Asia”." onAnswer={openSpoken}/></Suspense>
+                  listeningHint="Try “London”, “Africa kit” or “Compare hotels”." onAnswer={openSpoken}/></Suspense>
               </ErrorBoundary>
             </div>}
+            <div className="gl-file-actions">
             <button className="gl-report-toggle" ref={reportToggle} type="button" aria-expanded={Boolean(downloads)}
               onClick={event => {
+                if (downloads) { backToCities(); return; }
                 event.currentTarget.closest('.gl-city-list')?.scrollTo(0, 0);
-                setDownloads(!downloads);
+                setDownloads(true);
               }}>
               {downloads ? <><ChevronLeft size={17} aria-hidden="true"/>Back to cities</> :
                 <><Download size={16} aria-hidden="true"/>Download research<span aria-hidden="true">PDF · Excel · ZIP</span></>}
             </button>
+            {!downloads && <a href="/pricing#by-business" className="gl-by-business" onClick={event => {
+              if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) remember({ source: 'business' });
+            }}>Find cities by business<ChevronRight size={15} aria-hidden="true"/></a>}
+            </div>
             {downloads ? <RegionDownloads selected={typeof downloads === 'string' ? downloads : undefined}/> : <>
             {feedback && <p role="status">{feedback}</p>}
             {unavailable && <p role="status">Choose a city to open its guide.</p>}

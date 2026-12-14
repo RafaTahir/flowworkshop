@@ -955,22 +955,25 @@ export function renderGlobeLanding(template: string) {
     .flow-native-globe section div { justify-self:start; }
     .flow-native-globe h1 { margin:0; font:normal clamp(2.8rem,5.8vw,5.7rem)/.99 Georgia,serif; letter-spacing:-.065em; }
     .flow-native-globe p { margin:.85rem 0 0; max-width:32ch; color:var(--muted); font-size:clamp(.92rem,1.25vw,1.04rem); line-height:1.55; }
+    .flow-native-globe section a { display:inline-flex; align-items:center; min-height:44px; margin-top:.35rem; color:var(--accent); font-size:.95rem; font-weight:600; text-decoration:underline; text-underline-offset:.24em; }
     .flow-native-globe img { width:min(76vw,48svh,29rem); height:auto; border-radius:50%; }
     .flow-native-globe nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr)); gap:.5rem; margin-inline:auto; max-width:72rem; }
     .flow-native-globe nav a { display:flex; align-items:center; min-height:46px; padding:0 .7rem; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:.5rem; text-decoration:none; }
     .flow-native-globe nav a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:.24em; }
-    .flow-native-globe a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    .flow-native-globe :is(a, summary):focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
     @media (min-width:801px) { .flow-native-globe section { grid-template-columns:1fr 1.4fr; align-items:center; } }
   </style>`;
   const cities = releasedCities.map(city => linkMarkup({ title: city.name, url: cityHubPath(city.id) })).join('\n');
   const body = `<main class="flow-native-globe" aria-labelledby="flow-globe-heading">
     <header><a class="flow-native-brand" href="/" aria-label="Flow home">flow<span aria-hidden="true">.</span></a><div><a href="/pricing">Compare cities</a><a href="/pricing#plans">Pricing</a></div></header>
     <section>
-      <div><h1 id="flow-globe-heading">Choose a city</h1><p>Explore local market research and 90-day launch plans.</p></div>
+      <div><h1 id="flow-globe-heading">Choose a city</h1><p>Explore local market research and 90-day launch plans.</p>
+        <a href="#gl-research-downloads">Skip to regional downloads</a>
+      </div>
       <img src="/globe/world-poster.webp" width="512" height="512" alt="" />
     </section>
     <nav aria-label="Browse cities">${cities}</nav>
-    <details><summary>Download research</summary>${regionDownloadMarkup()}</details>
+    <details><summary id="gl-research-downloads">Download research</summary>${regionDownloadMarkup()}</details>
   </main>`;
   const html = replaceTemplate(template, /<\/head>/i, styles + '\n  </head>');
   return replaceTemplate(html, /<div\s+id=["']root["']\s*>\s*<\/div>/i, '<div id="root">' + body + '</div>');

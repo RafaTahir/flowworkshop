@@ -128,7 +128,7 @@ async function checkGlobe(mobile) {
 try {
   await checkGlobe(true);
   await checkGlobe(false);
-  const native = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const native = await browser.newContext({ javaScriptEnabled: false, acceptDownloads: true, viewport: { width: 320, height: 844 } });
   try {
     const page = await native.newPage();
     page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 45000));
@@ -139,8 +139,21 @@ try {
     await summary.waitFor();
     const last = await cities.last().boundingBox();
     assert.ok((await summary.boundingBox()).y >= last.y + last.height - 1);
-    await summary.press('Enter');
-    await checkLinks(page, summary.locator('..').getByRole('group', { name: 'Market research by region', exact: true }));
+    const jump = page.getByRole('link', { name: 'Skip to regional downloads', exact: true });
+    assert.ok(await jump.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight && box.height >= 44 && box.left >= 0 && box.right <= innerWidth;
+    }), 'The native jump should be reachable before scrolling through city guides');
+    await jump.press('Enter');
+    await summary.and(page.locator(':focus')).waitFor();
+    assert.equal(new URL(page.url()).hash, '#gl-research-downloads');
+    const panel = summary.locator('..');
+    if (!await panel.evaluate(el => el.open)) await page.keyboard.press('Enter');
+    const files = panel.getByRole('group', { name: 'Market research by region', exact: true });
+    await checkLinks(page, files);
+    await page.keyboard.press('Tab');
+    await files.getByRole('link', { name: 'Download World research (PDF)', exact: true }).and(page.locator(':focus')).waitFor();
+    await checkDownload(page, files, () => page.keyboard.press('Enter'), 'World', 'pdf');
   } finally { await native.close(); }
   console.log('Globe regional files, World PDF, Asia Excel, Africa ZIP, Back, Escape, city routing and native downloads passed.');
 } finally { await browser.close(); }
