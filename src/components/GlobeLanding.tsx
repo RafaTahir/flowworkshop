@@ -235,7 +235,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
                 setDownloads(!downloads);
               }}>
               {downloads ? <><ChevronLeft size={17} aria-hidden="true"/>Back to cities</> :
-                <><Download size={16} aria-hidden="true"/>Download research<span aria-hidden="true">PDF · Excel</span></>}
+                <><Download size={16} aria-hidden="true"/>Download research<span aria-hidden="true">PDF · Excel · ZIP</span></>}
             </button>
             {downloads ? <RegionDownloads/> : <>
             {feedback && <p role="status">{feedback}</p>}

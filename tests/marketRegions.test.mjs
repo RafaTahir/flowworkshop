@@ -11,9 +11,9 @@ test('the regional files cover every city once and keep their names on Vercel', 
   assert.deepEqual(regions.flatMap(region => region.ids).sort(), [...world.ids].sort());
   const paths = new Set();
   for (const region of marketRegions) {
-    for (const format of ['pdf', 'xlsx']) {
+    for (const format of ['pdf', 'xlsx', 'zip']) {
       const path = marketRegionPath(region, format);
-      assert.match(path, /^\/markets\/flow-[a-z-]+-markets\.(?:pdf|xlsx)$/);
+      assert.match(path, /^\/markets\/flow-[a-z-]+-markets\.(?:pdf|xlsx|zip)$/);
       assert.ok(!paths.has(path));
       paths.add(path);
       const rule = config.headers.find(item => item.source === '/markets/:file([a-z-]+).' + format);

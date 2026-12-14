@@ -16,5 +16,5 @@ export function validateMarketRegion(ids: readonly ReleasedCityId[], region: str
   }
 }
 
-export const marketRegionPath = (region: MarketRegion, format: 'pdf' | 'xlsx') =>
+export const marketRegionPath = (region: MarketRegion, format: 'pdf' | 'xlsx' | 'zip') =>
   '/markets/flow-' + region.slug + '-markets.' + format;

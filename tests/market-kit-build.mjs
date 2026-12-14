@@ -1,0 +1,108 @@
+/** Run against the production output with node --experimental-strip-types tests/market-kit-build.mjs. */
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
+import ExcelJS from 'exceljs';
+import { cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
+import { marketRegionPath, marketRegions } from '../src/data/marketRegions.ts';
+import { marketSignals, pilotSources } from '../src/features/cities/marketSignals/index.ts';
+import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
+import { cityReportDownloads, cityDataSections, cityReportOrigin, cityReportShareLink } from '../src/features/cities/cityReportSections.ts';
+
+const read = path => readFile(new URL('../dist' + path, import.meta.url));
+const text = bytes => Buffer.from(bytes).toString('latin1');
+const equal = (a, b, context) => assert.ok(a && b && Buffer.from(a).equals(b), context);
+async function workbook(bytes) {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes);
+  return book;
+}
+function pages(bytes) {
+  const pdf = text(bytes);
+  assert.ok(pdf.startsWith('%PDF-') && pdf.trimEnd().endsWith('%%EOF'));
+  const pages = [...pdf.matchAll(/\/Type \/Page\b[\s\S]*?endobj/g)].map(match => match[0]);
+  assert.ok(pages.length);
+  return pages;
+}
+const [world, ...regions] = marketRegions;
+const complete = unzipSync(await read(marketRegionPath(world, 'zip')));
+const names = ['01 City guide.pdf', '02 City data.xlsx', '03 Test an offer.pdf', '04 Test results.xlsx', '05 Launch plan.pdf', '06 Launch tracker.xlsx'];
+const sections = [cityDataSections, ['competition', 'opportunity'], ['plan']];
+const regionalIds = new Set();
+let totalSheets = 0, totalPages = 0;
+for (const region of [world, ...regions]) {
+  const archive = region === world ? complete : unzipSync(await read(marketRegionPath(region, 'zip')));
+  const cities = releasedCities.filter(city => region.ids.includes(city.id));
+  const expected = ['00 Start here.pdf', '01 Market brief.pdf', '02 Market tracker.xlsx',
+    ...cities.flatMap(({ name }) => names.map(file => name + '/' + file))];
+  assert.deepEqual(Object.keys(archive).sort(), expected.sort(), region.name);
+  equal(archive['01 Market brief.pdf'], await read(marketRegionPath(region, 'pdf')), region.name);
+  equal(archive['02 Market tracker.xlsx'], await read(marketRegionPath(region, 'xlsx')), region.name);
+  const index = pages(archive['00 Start here.pdf']);
+  assert.equal(index.length, 1, region.name);
+  const links = cities.map(({ id }) => cityReportOrigin + cityHubPath(id));
+  assert.deepEqual([...index[0].matchAll(/\/URI \(([^)]+)\)/g)].map(r => r[1]), links);
+  const brief = pages(archive['01 Market brief.pdf']);
+  assert.equal(brief.length, cities.length + Number(cities.length > 1));
+  const tracker = await workbook(archive['02 Market tracker.xlsx']);
+  assert.equal(tracker.worksheets.length, 5);
+  assert.equal(tracker.getWorksheet('Progress').getCell('B6').result, cities.length);
+  const sheet = tracker.getWorksheet('Tracker');
+  for (const [i, link] of links.entries()) {
+    assert.equal(sheet.getCell('A' + (i + 6)).hyperlink, link);
+    assert.equal(sheet.getCell('D' + (i + 6)).text, 'Not started');
+    assert.ok(brief[i + Number(cities.length > 1)].includes('/URI (' + link + ')'), link);
+  }
+  if (region !== world) {
+    for (const { name, id } of cities) {
+      assert.ok(!regionalIds.has(id), id);
+      regionalIds.add(id);
+      for (const file of names) {
+        const path = name + '/' + file;
+        equal(archive[path], complete[path], path);
+      }
+    }
+  } else {
+    totalSheets += tracker.worksheets.length;
+    totalPages += brief.length + index.length;
+  }
+  console.log(region.name, expected.length, 'files, directory and tracker verified');
+}
+assert.deepEqual(regionalIds, new Set(world.ids));
+for (const { name, id } of releasedCities) {
+  const files = names.map(file => complete[name + '/' + file]);
+  const { paths } = cityReportDownloads(id);
+  equal(files[0], await read(paths.pdf), name + ' guide');
+  equal(files[1], await read(paths.xlsx), name + ' data');
+  for (const [pair, selection] of sections.entries()) {
+    const report = pages(files[pair * 2]);
+    const book = await workbook(files[pair * 2 + 1]);
+    totalSheets += book.worksheets.length;
+    totalPages += report.length;
+    const url = cityReportShareLink(cityReportOrigin, id, selection);
+    for (const page of report) assert.ok(page.includes('/URI (' + url + ')'), url);
+    for (const tab of book.worksheets) {
+      assert.equal(tab.getRow(1).getCell(tab.getRow(5).cellCount).hyperlink, url);
+    }
+    if (pair === 2) {
+      assert.equal(report.length, 1);
+      assert.equal(book.worksheets[0].getCell('F13').result, 0);
+    } else {
+      const pilot = book.getWorksheet('Opportunity');
+      assert.deepEqual(['B6','B7'].map(c => pilot.getCell(c).text), cityPilotMeasures[id].setup);
+      const sources = new Set(book.getWorksheet('Sources').getColumn('B').values.map(v => v?.hyperlink));
+      for (const source of pilotSources(id)) {
+        assert.ok(sources.has(source.url), source.url);
+        assert.ok(report.some(page => page.includes('/URI (' + source.url + ')')), source.url);
+      }
+      if (pair === 0) {
+        for (const [key, series] of [['Demand', 'demand'], ['Spending', 'spending'], ['Benchmark', 'competition']]) {
+          const data = book.getWorksheet(key);
+          for (const [i, point] of marketSignals[id][series].points.entries())
+            assert.equal(data.getCell('B' + (6 + i)).value, point.value, name + ' ' + series);
+        }
+      }
+    }
+  }
+}
+console.log('World kit verified', totalPages, 'PDF pages and', totalSheets, 'worksheets.');
