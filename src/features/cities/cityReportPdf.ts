@@ -1,4 +1,4 @@
-import { isReleasedCity, type ReleasedCityId } from '../../data/cityReleases.ts';
+import { cityHubPath, isReleasedCity, type ReleasedCityId } from '../../data/cityReleases.ts';
 import { createReportPdf } from '../../lib/reportPdf.ts';
 import { atlasClimate, atlasClimateInfo, atlasClimateMonths } from './atlasClimate.ts';
 import { atlasPopulationByCity, atlasPopulationSource, populationYears } from './atlasPopulation.ts';
@@ -147,6 +147,18 @@ function evidence(pdf: PdfWriter, city: ReleasedCityId) {
     }
     pdf.paragraph(priority.test);
   }
+}
+
+export function buildBusinessPdf(city: ReleasedCityId, priorityId: string) {
+  if (!isReleasedCity(city)) throw new RangeError('Choose a published city.');
+  const guide = cityHubContent[city];
+  const priority = guide.priorities.find(item => item.id === priorityId);
+  if (!priority) throw new RangeError('Choose an opportunity available in this city.');
+  return createReportPdf({
+    title: guide.name,
+    subtitle: guide.name + ' · Field brief',
+    openingBrief: { ...priority, rows: cityHubPriorityEvidence(priority) },
+  }).finish({ title: 'Open city opportunities', url: publicOrigin + cityHubPath(city) + '#city-industry-priorities' });
 }
 
 export async function buildCityReportPdf(

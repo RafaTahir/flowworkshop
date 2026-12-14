@@ -1,5 +1,5 @@
 import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
-import { ArrowDown, ArrowRight, BookOpen, Bookmark, Compass, Download, Landmark, Store, TrendingUp, UsersRound } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Bookmark, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
@@ -12,9 +12,9 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketWorkbookOffer } from '../commerce/offer.ts';
 import { cityGuideTabs, cityGuideTop } from './cityGuideSections.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
-import type { CityHubEvidence, CityHubLink } from './cityHubTypes.ts';
+import type { CityHubEvidence, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
 import { CityLocalTime } from './CityLocalTime.ts';
-import { cityReportDownloads } from './cityReportSections.ts';
+import { businessDownload, cityReportDownloads } from './cityReportSections.ts';
 
 export function CityHubPoster({ media, imageRef, onLoad }: {
   media: ReturnType<typeof cityFlyoverMedia>;
@@ -31,6 +31,22 @@ function sourceLinks(links: readonly CityHubLink[]) {
   return links.length ? el('ul', { className: 'city-hub-source-links' },
     links.map(link => el('li', { key: link.url }, el('a', { href: link.url }, link.title))),
   ) : null;
+}
+
+function BusinessDownloads({ city, item }: { city: ReleasedCityId; item: CityHubPriority }) {
+  return el('div', { className: 'city-business-downloads', role: 'group', 'aria-label': 'Downloads for ' + item.title },
+    (['pdf', 'xlsx'] as const).map(format => {
+      const { path, filename } = businessDownload(city, item.id, format);
+      const pdf = format === 'pdf';
+      const label = pdf ? 'PDF brief' : 'Excel tracker';
+      return el('a', {
+        key: format, href: path, download: filename, 'aria-label': 'Download ' + label + ' for ' + item.title,
+      },
+      el(pdf ? FileText : Sheet, { size: 20, 'aria-hidden': true }),
+      el('span', null, el('strong', null, label), el('small', null, pdf ? '1 page with sources' : '4 editable rounds')),
+      el(Download, { size: 16, 'aria-hidden': true }));
+    }),
+  );
 }
 
 function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: string }) {
@@ -154,9 +170,10 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
           el('summary', null, el('strong', null, 'Questions for your first pilot')),
           el('ul', { className: 'city-hub-detail-content' }, guide.research.questions.map(question => el('li', { key: question }, question))),
         ),
-        guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail' },
+        guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail', 'data-business': priority.id },
           el('summary', null, el('strong', null, priority.title), el('span', null, priority.scope)),
           el('div', { className: 'city-hub-detail-content' },
+            el(BusinessDownloads, { city: guide.id, item: priority }),
             el('div', { className: 'city-hub-grid' },
               cityHubPriorityEvidence(priority).map(({ label, evidence }) => el(Evidence, { key: label, label, evidence })),
             ),

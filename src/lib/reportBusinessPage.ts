@@ -78,8 +78,8 @@ export function writeBusinessPage(page: Page, brief: BusinessBrief, position: nu
     fill(ink.navy, left, top, bodyWidth, titleHeight);
     fill(ink.teal, left, top, 1.4, titleHeight);
     font(8.5, ink.mint, true);
-    doc.text('INDUSTRY PRIORITIES', left + 6, top + 6);
-    doc.text(position + ' / ' + count, right - 6, top + 6, { align: 'right' });
+    doc.text('BUSINESS OPPORTUNITY', left + 6, top + 6);
+    if (count > 1) doc.text(position + ' / ' + count, right - 6, top + 6, { align: 'right' });
     heading.write(left + 6, top + 8, ink.white);
     scope.write(left + 6, top + 9 + heading.height, ink.mint);
     let y = top + titleHeight + 3;

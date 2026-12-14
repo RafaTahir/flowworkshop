@@ -1,4 +1,5 @@
 import { cityHubPath, type ReleasedCityId } from '../../data/cityReleases.ts';
+import type { CityHubPriority } from './cityHubTypes.ts';
 
 export const cityReportSections = [
   { id: 'demand', label: 'Demand', description: 'Local demand measures, chart and source notes' },
@@ -6,7 +7,7 @@ export const cityReportSections = [
   { id: 'competition', label: 'Competition', description: 'Comparison chart and named local businesses' },
   { id: 'opportunity', label: 'Opportunity', description: 'A printable pilot worksheet and an editable Excel comparison' },
   { id: 'atlas', label: 'City atlas', description: 'Population, density and climate figures' },
-  { id: 'evidence', label: 'Local evidence', description: 'Market findings and practical industry context' },
+  { id: 'evidence', label: 'Local evidence', description: 'Market findings and three business opportunities with sources' },
   { id: 'plan', label: '90-day plan', description: 'What to do at 30, 60 and 90 days' },
 ] as const;
 
@@ -58,6 +59,11 @@ export const cityReportPresets: readonly {
 
 export function cityReportPdfPath(city: ReleasedCityId) {
   return '/cities/' + city + '/guide.pdf';
+}
+
+export function businessDownload(city: ReleasedCityId, priority: CityHubPriority['id'], format: 'pdf' | 'xlsx') {
+  const filename = 'flow-' + city + '-' + priority + '.' + format;
+  return { filename, path: cityHubPath(city) + '/' + filename };
 }
 
 export function cityReportPdfFilename(city: ReleasedCityId) {

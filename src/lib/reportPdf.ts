@@ -34,11 +34,12 @@ const ink = {
 const figures = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const alternateCurrencies: Record<string, string> = { '₹': 'INR', '₱': 'PHP', '₦': 'NGN' };
 
-export function createReportPdf({ title, subtitle, description, compactHeader = false }: {
+export function createReportPdf({ title, subtitle, description, compactHeader = false, openingBrief }: {
   title: string;
   subtitle: string;
   description?: string;
   compactHeader?: boolean;
+  openingBrief?: BusinessBrief;
 }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('FlowPdf-Regular.ttf', regularReportFont);
@@ -134,6 +135,10 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
 
   function beginPage() {
     doc.addPage();
+    pageHeader();
+  }
+
+  function pageHeader() {
     font(10, ink.navy, true);
     doc.text('flow.', paper.left, 15);
     font(8, ink.slate);
@@ -540,12 +545,14 @@ export function createReportPdf({ title, subtitle, description, compactHeader = 
     return new Uint8Array(doc.output('arraybuffer'));
   }
 
-  function businessPage(brief: BusinessBrief, position: number, count: number) {
-    const rendered = writeBusinessPage({ doc, ink, paper, fill, font, wrapped, beginPage }, brief, position, count);
+  function businessPage(brief: BusinessBrief, position: number, count: number, start = beginPage) {
+    const rendered = writeBusinessPage({ doc, ink, paper, fill, font, wrapped, beginPage: start }, brief, position, count);
     if (rendered) y = paper.bottom;
     return rendered;
   }
 
-  headers();
+  if (openingBrief) {
+    if (!businessPage(openingBrief, 1, 1, pageHeader)) throw new RangeError('Business brief exceeds one page for ' + title);
+  } else headers();
   return { contents, section, heading, milestone, actionCard, paragraph, noteParagraph, caption, links, pairedLinks, sourceEntry, table, comparisonGrid, barChart, lineChart, businessPage, finish };
 }

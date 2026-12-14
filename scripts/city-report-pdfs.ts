@@ -1,7 +1,8 @@
 import type { Plugin } from 'vite';
 import { releasedCities, type ReleasedCityId } from '../src/data/cityReleases.ts';
 import { marketRegionPath, marketRegions } from '../src/data/marketRegions.ts';
-import { cityDataSections, cityReportDownloads, type CityReportSection } from '../src/features/cities/cityReportSections.ts';
+import { businessDownload, cityDataSections, cityReportDownloads, type CityReportSection } from '../src/features/cities/cityReportSections.ts';
+import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 
 type Load<T> = () => Promise<T>;
 
@@ -36,6 +37,13 @@ export function cityReportPdfs(): Plugin {
     const full = cityPair(id, cityDataSections);
     for (const format of ['pdf', 'xlsx'] as const) {
       assets.set(paths[format], { format, filename: names[format], load: full[format] });
+      for (const item of cityHubContent[id].priorities) {
+        const { path, filename } = businessDownload(id, item.id, format);
+        const load = format === 'pdf'
+          ? async () => (await import('../src/features/cities/cityReportPdf.ts')).buildBusinessPdf(id, item.id)
+          : async () => (await import('../src/features/cities/businessWorkbook.ts')).buildBusinessWorkbook(id, item.id);
+        assets.set(path, { format, filename, load: once(load) });
+      }
     }
     folders.set(id, once(async () => {
       const pilot = cityPair(id, ['competition', 'opportunity']);

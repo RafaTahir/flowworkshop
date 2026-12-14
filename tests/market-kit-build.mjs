@@ -9,7 +9,7 @@ import { marketSignals, pilotSources } from '../src/features/cities/marketSignal
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 import { cityHubPriorityEvidence } from '../src/features/cities/cityHubPresentation.ts';
-import { cityReportDownloads, cityDataSections, cityReportOrigin, cityReportShareLink } from '../src/features/cities/cityReportSections.ts';
+import { businessDownload, cityReportDownloads, cityDataSections, cityReportOrigin, cityReportShareLink } from '../src/features/cities/cityReportSections.ts';
 
 const read = path => readFile(new URL('../dist' + path, import.meta.url));
 const text = bytes => Buffer.from(bytes).toString('latin1');
@@ -103,15 +103,26 @@ for (const { name, id } of releasedCities) {
         assert.equal(priorities.length, 3, name);
         for (const [i, priority] of priorities.entries()) {
           const page = report.at(i - priorities.length - 1);
+          const brief = pages(await read(businessDownload(id, priority.id, 'pdf').path));
+          const tracker = await workbook(await read(businessDownload(id, priority.id, 'xlsx').path));
+          const returnUrl = cityReportOrigin + cityHubPath(id) + '#city-industry-priorities';
+          assert.equal(brief.length, 1, name + ' ' + priority.id);
+          assert.ok(brief[0].includes('/URI (' + returnUrl + ')'), returnUrl);
+          assert.ok(tracker.getWorksheet('Field test').getCell('A3').text.startsWith(priority.test));
+          const trackerLinks = tracker.getWorksheet('Sources').getColumn('C').values.map(v => v?.hyperlink);
+          assert.ok(trackerLinks.includes(returnUrl));
           const start = i * 5 + 6;
           for (const [row, { label, evidence }] of cityHubPriorityEvidence(priority).entries()) {
             assert.equal(sheet.getCell('A' + (start + row)).text, priority.title);
             assert.equal(sheet.getCell('B' + (start + row)).text, label);
             assert.equal(sheet.getCell('C' + (start + row)).text, evidence.title);
+            assert.equal(tracker.getWorksheet('Local evidence').getCell('B' + (6 + row)).text, evidence.reading);
             for (const { url } of evidence.sources) {
               assert.ok(sources.has(url), name + ' workbook ' + url);
               const escaped = url.replace(/[()]/g, char => '\\' + char);
               assert.ok(page.includes('/URI (' + escaped + ')'), name + ' ' + priority.id + ' ' + url);
+              assert.ok(brief[0].includes('/URI (' + escaped + ')'), name + ' brief ' + url);
+              assert.ok(trackerLinks.includes(url), name + ' tracker ' + url);
             }
           }
           assert.equal(sheet.getCell('D' + (start + 4)).text, priority.test);
@@ -126,3 +137,4 @@ for (const { name, id } of releasedCities) {
   }
 }
 console.log('World kit verified', totalPages, 'PDF pages and', totalSheets, 'worksheets.');
+console.log('Verified individual PDF briefs and Excel trackers for', releasedCities.length * 3, 'business opportunities.');

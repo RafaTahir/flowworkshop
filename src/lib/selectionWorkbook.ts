@@ -18,6 +18,7 @@ export type SelectionSheet = {
   choices?: Record<number, readonly string[]>;
   widths?: number[];
   headerHeight?: number;
+  minimumRowHeight?: number;
   /** For a compact worksheet whose summary must print beside the observations. */
   singlePage?: boolean;
   /** A read-only summary below the filter. It can show a rate separate from the editable data above. */
@@ -198,7 +199,7 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         if (format) cell.numFmt = format;
         lines = Math.max(lines, wrappedLines(value, widths[column]));
       });
-      row.height = Math.min(409, Math.max(26, lines * 15 + 9));
+      row.height = Math.min(409, Math.max(data.minimumRowHeight ?? 26, lines * 15 + 9));
     });
     const last = selectionFirstDataRow + data.rows.length - 1 - (data.hasTotalRow ? 1 : 0);
     if (last >= selectionFirstDataRow) {
