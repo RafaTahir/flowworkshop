@@ -132,6 +132,9 @@ export async function buildCityReportPdf(
     description: requested.length === 1 && requested[0] === 'spending' ? signals.focus : signals.focus + '. ' + guide.description,
   });
 
+  const chapters = requested.map(id => cityReportSections.find(section => section.id === id)!);
+  if (chapters.length >= 3) pdf.contents(chapters.map(({ label }) => ({ title: label, label })));
+
   const renderers: Record<CityReportSection, () => void> = {
     demand: () => metric(pdf, signals.demand),
     spending: () => metric(pdf, signals.spending),
@@ -176,8 +179,8 @@ export async function buildCityReportPdf(
     },
   };
 
-  for (const id of requested) {
-    const section = cityReportSections.find(section => section.id === id)!;
+  for (const section of chapters) {
+    const { id } = section;
     const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
     const keepWith = series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : 23;
     pdf.section(section.label, undefined, keepWith);
