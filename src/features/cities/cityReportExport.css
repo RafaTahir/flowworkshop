@@ -1,6 +1,12 @@
 .city-report-tools { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; margin-top: 4px; }
 .city-report-tools .city-hub-hero-link { margin-top: 0; }
 .city-report-opener { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #f0e4ba; font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.mb-chart-links { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 1rem; margin-top: auto; }
+.city-export-section { display: flex; align-items: center; gap: .45rem; min-height: 44px; padding: 6px 0; font: inherit; line-height: 1.4; font-size: .87rem; font-weight: 650; text-align: start; color: var(--city-link); border: 0; background: transparent; cursor: pointer; }
+.city-export-section:hover { text-decoration: underline; text-underline-offset: .2em; }
+.city-export-section:focus-visible { outline: 3px solid #a25308; outline-offset: 2px; }
+.mb-opportunity .city-export-section { color: #fcf2d9; margin-top: 10px; }
+.mb-opportunity .city-export-section:focus-visible { outline-color: #fcf2d9; }
 .city-report-text { display: inline-flex; align-items: baseline; gap: 4px; color: var(--city-muted); font-size: .88rem; }
 
 .city-report-dialog {
@@ -38,4 +44,4 @@
 @media (max-width: 370px) {
   .city-report-tiles button { padding-inline: 7px; font-size: .9rem; }
 }
-@media print { .city-report-tools, .city-report-dialog { display: none !important; } }
+@media print { .city-report-tools, .city-report-dialog, .city-export-section { display: none !important; } }

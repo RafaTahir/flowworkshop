@@ -6,6 +6,7 @@ import { atlasClimate, atlasClimateMonths, atlasClimateInfo } from './atlasClima
 import { atlasMeasures, atlasSources, atlasTable, cityAtlasSection, compactText, numericText, type AtlasMeasure } from './cityAtlasModel.ts';
 import { AtlasChart } from './CityAtlasChart.ts';
 import { CityObservation } from './CityObservation.ts';
+import { CitySectionExport } from './CitySectionExport.ts';
 
 function DataNotes({ cityId, measure }: { cityId: ReleasedCityId; measure: AtlasMeasure }) {
   const table = atlasTable(cityId, measure);
@@ -101,6 +102,7 @@ export function CityAtlas({ cityId, cityName, demand }: { cityId: ReleasedCityId
         el('input', { type: 'radio', name: 'city-atlas-measure', value: key, defaultChecked: key === 'population', 'aria-controls': 'ca-panel-' + key }),
         el('span', null, el(icons[key], { size: 16, strokeWidth: 1.6, 'aria-hidden': true }), label)))),
     el(UrbanPanel, { cityId, measure: 'population' }), el(UrbanPanel, { cityId, measure: 'density' }), el(ClimatePanel, { cityId }),
+    el(CitySectionExport, { section: 'atlas', label: 'Export city atlas' }),
     el('a', { className: 'ca-market-link', href: '#city-market-demand' },
       el('span', null, 'Local demand'), el('strong', null, demand), el(ArrowUpRight, { size: 19, 'aria-hidden': true })),
   );

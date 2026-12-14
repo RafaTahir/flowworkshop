@@ -52,7 +52,6 @@ export function cityReportPdfs(): Plugin {
 }
 
 async function cityWorkbook(id: ReleasedCityId) {
-  const { cityDataWorkbook } = await import('../src/features/cities/cityDataWorkbook.ts');
-  const { buildSelectionWorkbook } = await import('../src/lib/selectionWorkbook.ts');
-  return buildSelectionWorkbook(cityDataWorkbook(id, cityDataSections));
+  const { buildCityDataWorkbook } = await import('../src/features/cities/cityDataWorkbook.ts');
+  return buildCityDataWorkbook(id, cityDataSections);
 }

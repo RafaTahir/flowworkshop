@@ -6,6 +6,7 @@ import {
 } from './cityHubPresentation.ts';
 import { marketTopics } from './evidence/index.ts';
 import { CityAtlas } from './CityAtlas.ts';
+import { CitySectionExport } from './CitySectionExport.ts';
 import { MarketBriefing } from './MarketBriefing.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
 import type { CityMarketEvidence } from './evidence/types.ts';
@@ -154,6 +155,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
           )),
         ),
         starter && el('a', { className: 'city-hub-inline-link', href: starter.path, download: starter.filename }, starter.label),
+        el(CitySectionExport, { section: 'plan', label: 'Export 90-day plan' }),
         el('a', { className: 'city-hub-workbook', href: '/pricing?city=' + guide.id },
           el(BookOpen, { size: 18, 'aria-hidden': true }),
           el('span', null, 'Compare two cities in the Market Decision Workbook'),
@@ -189,7 +191,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
       el('nav', { className: 'city-hub-related', 'aria-label': 'More from Flow' },
         related.map(link => el('a', { key: link.url, href: link.url }, link.title)),
         el('span', { className: 'city-report-text' },
-          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download market data (.xlsx)'),
+          el('a', { href: '/cities/' + guide.id + '/data.xlsx', download: 'flow-' + guide.id + '-market-data.xlsx' }, 'Download full city workbook (.xlsx)'),
           ' · ', el('a', { href: download.url, download: download.filename }, download.title), ' (.txt)'),
       ),
     ),

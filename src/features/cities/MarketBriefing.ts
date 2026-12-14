@@ -4,6 +4,7 @@ import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { CitySectionExport } from './CitySectionExport.ts';
 
 const metricLabels = {
   demand: { label: 'Local demand', icon: TrendingUp },
@@ -42,9 +43,14 @@ function MarketMetric({ series, kind }: { series: MetricSeries; kind: keyof type
     el('p', { className: 'mb-geography' }, series.scope, el('span', { 'aria-hidden': true }, ' · '), series.period),
     el(MarketChart, { series, headingId: id }),
     el('p', { className: 'mb-note' }, series.note),
-    el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
-      series.sources.map(source => el('li', { key: source.url },
-        el('a', { href: source.url }, source.title, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true }))))),
+    el('div', { className: 'mb-chart-links' },
+      el('ul', { className: 'mb-sources', 'aria-label': label + ' sources' },
+        series.sources.map(source => el('li', { key: source.url },
+          el('a', { href: source.url }, source.title, ' ', el(ArrowUpRight, { size: 13, 'aria-hidden': true }))))),
+      el(CitySectionExport, {
+        section: kind === 'demand' || kind === 'spending' ? kind : 'competition',
+        label: { demand: 'Export demand', spending: 'Export spending', benchmark: 'Export competition', screening: 'Export screening and competition' }[kind],
+      })),
   );
 }
 
@@ -80,6 +86,7 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('h3', { id: 'market-opportunity', tabIndex: -1 }, 'Opportunity to test'),
         el('p', { className: 'mb-hypothesis' }, data.opportunity.hypothesis),
         el('h4', null, 'Pilot'), el('p', null, data.opportunity.test),
+        el(CitySectionExport, { section: 'opportunity', label: 'Export opportunity' }),
         el('a', { href: '#city-launch-checklist' }, 'See the 90-day plan', el(ArrowRight, { size: 16, 'aria-hidden': true })))),
     city === 'new-york' && el('details', { className: 'mb-specialty' },
       el('summary', null, 'Shariah-compliant investing in New York'),
@@ -87,5 +94,6 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
       el('a', { href: '/nyc/investing' }, 'Explore the New York investing research', el(ArrowRight, { size: 16, 'aria-hidden': true }))),
     el('h3', { className: 'mb-evidence-heading' }, 'Supporting market research'),
     children,
+    el(CitySectionExport, { section: 'evidence', label: 'Export local evidence' }),
   );
 }

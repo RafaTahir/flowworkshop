@@ -11,6 +11,7 @@ export type SelectionSheet = {
   barColumn?: number;
   barMax?: number;
   editableColumns?: number[];
+  choices?: Record<number, readonly string[]>;
   widths?: number[];
   numberFormats?: (string | undefined)[];
 };
@@ -75,6 +76,13 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         cell.value = url ? { text: value as string, hyperlink: value as string } : value;
         const link = cell.type === ExcelJS.ValueType.Hyperlink;
         const editable = data.editableColumns?.includes(column) && !(value && typeof value === 'object');
+        const choices = data.choices?.[column];
+        if (editable && choices?.length) {
+          cell.dataValidation = {
+            type: 'list', formulae: ['"' + choices.join(',') + '"'], allowBlank: true,
+            showErrorMessage: true, errorTitle: 'Choose a listed option', error: choices.join(' · '),
+          };
+        }
         cell.font = { name: 'Aptos', size: 11, bold: column === data.barColumn, underline: link, color: { argb: link ? colors.link : editable ? 'FF245580' : colors.ink } };
         cell.fill = fill(editable ? colors.input : index % 2 ? colors.pale : colors.paper);
         cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
@@ -91,7 +99,8 @@ export async function buildSelectionWorkbook(report: SelectionWorkbook) {
         const col = sheet.getColumn(data.barColumn + 1).letter;
         const numbers = data.rows.map(r => r[data.barColumn!]).filter((x): x is number => typeof x === 'number');
         const rule = {
-          type: 'dataBar' as const, priority: 1, color: { argb: 'FF82BEA1' }, gradient: true,
+          // Solid bars let ExcelJS write explicit bounds. Excel's legacy default draws a bar even at zero.
+          type: 'dataBar' as const, priority: 1, color: { argb: 'FFA9D8BF' }, gradient: false, minLength: 0, maxLength: 100,
           cfvo: [numbers.some(n => n < 0) ? { type: 'min' as const } : { type: 'num' as const, value: 0 },
             data.barMax !== undefined ? { type: 'num' as const, value: data.barMax } : { type: 'max' as const }],
         };
