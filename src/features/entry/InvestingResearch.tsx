@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Download, Landmark } from 'lucide-react';
 import { downloadReportPdf } from '../../lib/textReportPdf';
-import { investingPlanBorough, savedAtlasPath } from '../../lib/publicResearchLocation';
-import { atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute';
+import { savedAtlasPath } from '../../lib/publicResearchLocation';
+import { atlasBasePath, boroughGeography, readAtlasSelection, type AtlasBoroughId } from '../nyc/boroughAtlasRoute';
+import { atlasLayerLabels } from '../nyc/atlasDownloads';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from './boroughInvestingRoute';
 import {
   annualBalances, defaultAnnualBalance, investingFilterHref, investingFilters, investingGuideSections,
@@ -20,7 +21,6 @@ import { investingCostVisuals } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
 import { forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, preferencesFile, subscriptionRevenue } from './investingBenchmarks';
 import { halalInvestingInterest, preferenceSources, preferenceStudy, productPreferences, topicShares } from '../nyc/halalInvestingInterest';
-import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -330,8 +330,10 @@ function InvestingDownload({ filter, balance }: { filter?: InvestingFilter; bala
 
 export default function InvestingResearch({ selected = null, balanceParam = null }: { selected?: string | null; balanceParam?: string | null }) {
   const filter = isInvestingFilter(selected) ? selected : 'all';
-  const atlasReturn = savedAtlasPath(window.history.state?.flowAtlasReturn) ?? atlasBasePath;
-  const originBorough = investingPlanBorough(window.history.state?.flowAtlasReturn);
+  const savedMap = savedAtlasPath(window.history.state?.flowAtlasReturn);
+  const atlasReturn = savedMap ?? atlasBasePath;
+  const origin = savedMap ? readAtlasSelection(new URL(savedMap, window.location.origin).searchParams) : null;
+  const originBorough = origin?.borough;
   const boroughName = boroughGeography.find(item => item.id === originBorough)?.name;
   const invalid = selected !== null && !isInvestingFilter(selected);
   const products = investingProductsFor(filter);
@@ -409,7 +411,10 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     };
   }, [filter, explicitBalance]);
   return <article className="fe-wrap fe-page fi-research">
-    <a className="fe-back" href={atlasReturn}>‹ Muslim markets in New York</a>
+    <div className="fi-map-return">
+      <a className="fe-back" href={atlasReturn} aria-describedby={origin ? 'fi-map-context' : undefined}>‹ Muslim markets in New York</a>
+      {origin && <span id="fi-map-context">{boroughName} · {atlasLayerLabels[origin.layer]}</span>}
+    </div>
     <header className="fi-intro">
       <div>
         <p className="fe-overline"><Landmark size={15} aria-hidden="true" /> NYC finance research</p>

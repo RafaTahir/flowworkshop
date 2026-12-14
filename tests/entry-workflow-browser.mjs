@@ -1,5 +1,6 @@
-/** Run against Vite or its static preview. FLOW_PLAYWRIGHT may point to an installed playwright package. */
+/** Run against the static preview. Use pdftotext or set FLOW_PDF_PYTHON to Python with pypdf. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -8,6 +9,27 @@ const { chromium } = require(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const base = process.env.FLOW_TEST_URL || 'http://127.0.0.1:5173';
 const browser = await chromium.launch({ headless: true, ...(process.env.FLOW_BROWSER_CHANNEL && { channel: process.env.FLOW_BROWSER_CHANNEL }) });
 const errors = [];
+
+async function downloadPdf(page, control, filename) {
+  const [file] = await Promise.all([page.waitForEvent('download'), control.click()]);
+  assert.equal(file.suggestedFilename(), filename);
+  assert.equal(await file.failure(), null);
+  const bytes = await readFile(await file.path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  return bytes;
+}
+
+function pdfText(bytes) {
+  const extract = 'import io,sys; from pypdf import PdfReader; ' +
+    'sys.stdout.buffer.write(" ".join(p.extract_text() for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages).encode("utf-8"))';
+  const result = process.env.FLOW_PDF_PYTHON
+    ? spawnSync(process.env.FLOW_PDF_PYTHON, ['-c', extract], { input: bytes })
+    : spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  return result.stdout.toString().replace(/\s+/g, ' ');
+}
+
 try {
   for (const width of [1440, 390, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, acceptDownloads: true });
@@ -112,17 +134,22 @@ try {
     assert.match(await boroughProfile.innerText(), /60 Bay Street/);
     assert.equal(await boroughMap.getByRole('button',{name:'Staten Island',exact:true}).getAttribute('aria-pressed'), 'true');
     assert.match(await page.getByRole('link',{name:/See PRRI’s borough estimates/}).getAttribute('href'), /^https:\/\/prri\.org\//);
-    const counselingDownload = page.waitForEvent('download');
-    await page.getByRole('link',{name:'Download citywide brief',exact:true}).click();
-    const counselingText = await readFile(await (await counselingDownload).path(), 'utf8');
+    const citywide = page.getByRole('link', { name: 'Download citywide brief (PDF)', exact: true });
+    const filename = 'flow-nyc-muslim-markets.pdf';
+    const citywidePdf = await downloadPdf(page, citywide, filename);
+    assert.match(pdfText(citywidePdf), /60 Bay Street, Suite 900/);
+    const url = new URL(await citywide.getAttribute('href'), page.url());
+    assert.equal(url.pathname, '/nyc/muslim-markets/' + filename);
+    const companion = await page.request.get(url.href.replace(/\.pdf$/, '.txt'));
+    assert.equal(companion.status(), 200);
+    const counselingText = (await companion.text()).replaceAll('\r\n', '\n');
     assert.match(counselingText, /FREE FINANCIAL COUNSELING · GENERAL COMMUNITY SERVICES/);
     assert.match(counselingText, /DOCUMENTED ISLAMIC FINANCE PROGRAMS/);
     assert.match(counselingText, /60 Bay Street, Suite 900/);
     const restoreBlob = await page.evaluateHandle(() => URL.createObjectURL);
     await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('No download'); }; });
-    const nativeFile = page.waitForEvent('download');
-    await page.getByRole('link',{name:'Download citywide brief',exact:true}).click();
-    assert.equal(await readFile(await (await nativeFile).path(), 'utf8'), counselingText);
+    const nativePdf = await downloadPdf(page, citywide, filename);
+    assert.ok(nativePdf.equals(citywidePdf), 'The native link must serve the same citywide PDF when blob downloads are unavailable');
     await page.locator('summary').filter({hasText: 'Read or copy text · Citywide brief text'}).click();
     const citywideText = page.getByRole('textbox',{name:'Citywide brief text',exact:true});
     await citywideText.focus();
@@ -155,9 +182,9 @@ try {
     await households.press('Enter');
     await page.getByRole('button', {name:'Household count'}).click();
     assert.match(await page.getByRole('row', {name:/Bronx/}).innerText(), /72,500/);
-    const sourceDownload = page.waitForEvent('download');
-    await page.getByRole('button', {name:'Download source notes'}).click();
-    assert.match(await readFile(await (await sourceDownload).path(), 'utf8'), /238,900 households/);
+    const sourceNotes = page.getByRole('button', { name: 'Download source notes (PDF)', exact: true });
+    const sourcePdf = await downloadPdf(page, sourceNotes, 'flow-nyc-sources-households.pdf');
+    assert.match(pdfText(sourcePdf), /238,900 households/);
     await noOverflow();
     const permits = topics.getByRole('link', {name:'Rules & licensing'});
     await permits.press('Enter');
