@@ -130,6 +130,9 @@ try {
   const keyboardDialog = keyboard.getByRole('dialog');
   const fees = keyboardDialog.getByRole('link', { name: 'Compare Shariah investing fees in Excel' });
   assert.equal(await fees.getAttribute('href'), '/nyc/investing#fi-costs');
+  const guide = keyboardDialog.getByRole('link', { name: 'Halal investing guide (PDF)' });
+  const research = await fileFrom(keyboard, () => guide.click(), 'flow-nyc-halal-investing-research.pdf');
+  assert.ok(checkPdf(research) > 1);
   for (let index = 0; index < 14; index++) {
     await keyboard.keyboard.press('Tab');
     // Chromium may transiently cycle focus to its own chrome between the last and first controls.
@@ -142,6 +145,13 @@ try {
   await keyboard.keyboard.press('Escape');
   assert.ok(await trigger.evaluate(el => document.activeElement === el));
   await keyboard.locator('.mb-specialty summary').click();
+  const chart = keyboard.locator('.mb-screening-files');
+  const prices = await fileFrom(keyboard, () => chart.getByRole('link', { name: 'Monthly prices (PDF)' }).click(), 'flow-nyc-monthly-screening-prices.pdf');
+  assert.equal(checkPdf(prices), 1);
+  const calculator = new ExcelJS.Workbook();
+  await calculator.xlsx.load(await fileFrom(keyboard, () => chart.getByRole('link', { name: 'Test a price (Excel)' }).click(), 'flow-nyc-monthly-screening-prices.xlsx'));
+  assert.deepEqual(calculator.worksheets.map(s => s.name), ['Investing subscriptions', 'Sources']);
+  assert.equal(calculator.worksheets[0].getCell('E13').result, 180);
   const specialty = keyboard.getByRole('button', { name: 'Export screening and competition' });
   await specialty.focus();
   await keyboard.keyboard.press('Enter');

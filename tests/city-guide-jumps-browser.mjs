@@ -127,6 +127,21 @@ async function checkGuide(touch) {
     const map = dialog.getByRole('link', { name: 'Borough map', exact: true });
     assert.equal(await investing.getAttribute('href'), '/nyc/investing#fi-demand');
     assert.equal(await map.getAttribute('href'), '/nyc/muslim-markets');
+    const prices = dialog.getByRole('link', { name: 'Screening prices', exact: true });
+    assert.equal(await prices.getAttribute('href'), '#market-screening');
+    if (touch) await speak('Stock screening prices');
+    else await activate(prices);
+    await landed('market-screening');
+    const summary = page.locator('.mb-specialty summary');
+    await activate(summary);
+    assert.equal(await page.locator('.mb-specialty[open]').count(), 0);
+    await open();
+    await activate(prices);
+    await landed('market-screening');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await trigger.waitFor();
+    await landed('market-screening');
+    await open();
     if (touch) {
       await speak('Queens and Brooklyn');
       await button('Say a section').waitFor();

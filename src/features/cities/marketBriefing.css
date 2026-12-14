@@ -120,6 +120,18 @@
 .market-briefing .mb-evidence-heading { margin: clamp(28px, 3.2vw, 48px) 0 15px; font-family: var(--city-display); font-size: clamp(1.65rem, 2.65vw, 2.6rem); font-weight: 400; }
 .mb-specialty { margin-top: 18px; padding: 0 16px; background: var(--city-surface); border-block: 1px solid var(--city-line); }
 .mb-specialty summary { cursor: pointer; font-weight: 650; padding-block: 13px; }
+.mb-screening-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.mb-screening-files .mb-workbook-tip { flex: 1 0 100%; margin: 0; }
+.mb-screening-files a {
+  display: inline-flex; gap: 7px; min-height: 44px; align-items: center; justify-content: center;
+  color: #193f35; background: #e6eee1; padding: 6px 14px; border-radius: 7px;
+  font-size: .88rem; font-weight: 650; text-decoration: none;
+}
+.mb-screening-files a:first-of-type { color: #f6f7f0; background: #1c493b; }
+.mb-screening-files a:hover { text-decoration: underline; text-underline-offset: .22em; }
+@media (max-width: 540px) {
+  .mb-screening-files a { flex: 1 0 160px; }
+}
 .mb-specialty > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--city-link); text-underline-offset: .18em; font-weight: 600; }
 .market-briefing :is(h2,h3,a):focus-visible { outline: 3px solid #a36517; outline-offset: 3px; }
 @media screen and (min-width: 801px) {
@@ -146,7 +158,7 @@
   .mb-heading a { font-size: .83rem; }
 }
 @media print {
-  .mb-heading nav, .market-briefing .mb-opportunity a, .mb-compare-topic { display: none; }
+  .mb-heading nav, .market-briefing .mb-opportunity a, .mb-compare-topic, .mb-screening-files a { display: none; }
   .market-briefing { padding: 10pt 0; }
   .mb-metrics,.mb-decision { display: block; }
   .mb-metric,.mb-opportunity { border: 0; border-top: 1px solid #777; margin: 12pt 0; padding: 6pt 0; }

@@ -117,7 +117,11 @@ export default function CityGuideJumps({ city, cityName, jump }: {
         {city === 'new-york' && <div className="city-jump-ny" role="group" aria-label="New York research">
           {newYorkShortcuts.map(link =>
             <a key={link.href} href={link.href} onClick={event => {
-              if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.current?.close();
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              if (link.href.startsWith('#')) {
+                event.preventDefault();
+                go(link.href.slice(1));
+              } else dialog.current?.close();
             }}>{link.label}</a>)}
         </div>}
         {[

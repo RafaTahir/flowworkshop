@@ -25,6 +25,10 @@ function revealSection(anchor: string, restoreSource: boolean) {
     const saved = restoreSource && window.history.state?.cityGuideSource;
     const source = saved && target.querySelectorAll('a')[saved.index];
     target = source && source.href === saved.href ? source : topic.querySelector('summary');
+  } else if (anchor === 'market-screening') {
+    const specialty = target?.closest<HTMLDetailsElement>('.mb-specialty');
+    if (!specialty) return;
+    specialty.open = true;
   } else if (!cityHubAnchors.has(anchor)) return;
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'start' });

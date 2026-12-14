@@ -17,7 +17,8 @@
 }
 .city-report-dialog:not([open]) { display: none; }
 .city-report-dialog::backdrop { background: #0c201ac4; }
-.city-report-specialty { color: var(--city-link); font-size: .92rem; font-weight: 600; text-underline-offset: .2em; }
+.city-report-specialty { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.city-report-specialty a { display: inline-flex; align-items: center; min-height: 44px; color: var(--city-link); font-size: .9rem; font-weight: 600; text-underline-offset: .2em; }
 .city-report-panel { display: grid; gap: 12px; padding: clamp(16px, 4vw, 28px); }
 .city-report-heading, .city-report-selection, .city-report-downloads { display: flex; align-items: center; gap: 8px; }
 .city-report-heading { justify-content: space-between; }

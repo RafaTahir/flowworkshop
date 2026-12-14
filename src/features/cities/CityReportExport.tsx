@@ -6,6 +6,7 @@ import { cityDataSections, cityReportDownloads, cityReportPresets, cityReportSec
 import SpeakAnswer from '../voice/SpeakAnswer';
 import '../voice/answers.css';
 import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
+import { investingGuidePdf } from '../entry/investingFiles';
 
 const allSections = cityDataSections;
 type FileFormat = 'pdf' | 'xlsx' | 'zip';
@@ -172,7 +173,10 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           <span>{selected.length} of {allSections.length} selected</span>
           <span>{describeSelection()}</span>
         </p>
-        {cityId === 'new-york' && <a className="city-report-specialty" href="/nyc/investing#fi-costs">Compare Shariah investing fees in Excel</a>}
+        {cityId === 'new-york' && <div className="city-report-specialty">
+          <a href={investingGuidePdf} download>Halal investing guide (PDF)</a>
+          <a href="/nyc/investing#fi-costs">Compare Shariah investing fees in Excel</a>
+        </div>}
         <div className="city-report-selection" role="group" aria-label="Quick selections">
           {cityReportPresets.map(pick => <button type="button" key={pick.label} aria-pressed={pick === preset}
             title={pick.description} onClick={() => changeSelection(pick.sections)}>{pick.label}</button>)}

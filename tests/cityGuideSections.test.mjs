@@ -25,6 +25,9 @@ test('only the New York guide offers the investing and borough shortcuts by voic
     ['Brooklyn', '/nyc/muslim-markets?borough=brooklyn'],
     ['Manhattan', '/nyc/muslim-markets'],
     ['Halal investing', '/nyc/investing#fi-demand'],
+    ['Screening prices', 'market-screening'],
+    ['Show me the stock screening prices', 'market-screening'],
+    ['Monthly screening prices', 'market-screening'],
     ['Take me to Shariah-compliant investing', '/nyc/investing#fi-demand'],
   ];
   for (const { id } of releasedCities) {

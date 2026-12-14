@@ -33,6 +33,10 @@ export const newYorkShortcuts = [
   { label: 'Borough map', href: atlasBasePath, aliases: [
     'boroughs', 'map of the boroughs', 'muslim markets', 'muslim market map', 'muslim markets by borough',
   ] },
+  { label: 'Screening prices', href: '#market-screening', aliases: [
+    'stock screening prices', 'stock screening costs', 'halal screening prices', 'shariah screening prices',
+    'monthly screening prices', 'screening costs',
+  ] },
 ];
 function normalize(text: string) {
   return text.normalize('NFKC').toLowerCase().trim().replace(/[.!?]+$/, '').replace(/[-‐‑–]/g, ' ').replace(/\s+/g, ' ');
@@ -63,7 +67,7 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
     .replace(/^the /, '').replace(/ please$/, '').replace(/ section$/, '');
   if (city === 'new-york') {
     const page = newYorkShortcuts.find(link => normalize(link.label) === section || link.aliases.includes(section));
-    if (page) return page.href;
+    if (page) return page.href.startsWith('#') ? page.href.slice(1) : page.href;
     const map = boroughMaps.get(section);
     if (map) return map;
   }

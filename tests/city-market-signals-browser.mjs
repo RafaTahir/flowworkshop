@@ -51,7 +51,14 @@ try {
     const seriesList = [research.demand, research.spending];
     if (research.competition) seriesList.push(research.competition);
     if (id === 'new-york') {
-      await market.locator('.mb-specialty summary').click();
+      await market.getByRole('link', { name: 'Screening prices', exact: true }).click();
+      await market.locator('.mb-specialty[open] #market-screening').waitFor();
+      const prices = market.locator('.mb-screening-files');
+      for (const ext of ['pdf', 'xlsx']) {
+        const item = prices.locator('a[href="/nyc/investing/monthly-prices.' + ext + '"]');
+        assert.equal(await item.getAttribute('download'), 'flow-nyc-monthly-screening-prices.' + ext);
+        assert.ok(await item.isVisible());
+      }
       seriesList.push(screeningBenchmark);
     }
     for (const series of seriesList) {

@@ -34,8 +34,7 @@ export interface InvestingSource {
 }
 
 export const investingReview = { date: screeningPriceCheck, label: 'December 3–15, 2026' };
-export const investingResearchFilename = 'flow-nyc-halal-investing-research.txt';
-export const investingResearchDownloadPath = '/nyc/investing/' + investingResearchFilename;
+export { investingResearchFilename, investingResearchDownloadPath } from './investingFiles.ts';
 export const nycInvestingTakeaway = 'Baruch students practice Shariah stock screening in a simulated portfolio. Test whether NYC investors would pay $5 a month for reports and alerts.';
 
 interface InvestingProduct {

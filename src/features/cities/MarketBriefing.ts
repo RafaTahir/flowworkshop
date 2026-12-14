@@ -1,9 +1,10 @@
 import { createElement as el, type CSSProperties, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, ShoppingBag, Store, TrendingUp } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, FileSpreadsheet, FileText, ShoppingBag, Store, TrendingUp } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
+import { monthlyScreeningFiles } from '../entry/investingFiles.ts';
 import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
@@ -81,8 +82,11 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
     el('div', { className: 'mb-commentary' },
       series.insight && el(MarketReading, { series }),
       el('p', { className: 'mb-note' }, series.note),
-      kind === 'screening' && el('p', { className: 'mb-workbook-tip' },
-        'Enter a monthly checkout price in Excel to compare twelve payments with the proposed $60 a year.'),
+      kind === 'screening' && el('div', { className: 'mb-screening-files' },
+        el('p', { className: 'mb-workbook-tip' },
+          'Enter a monthly checkout price in Excel to compare twelve payments with the proposed $60 a year.'),
+        monthlyScreeningFiles.map(file => el('a', { key: file.url, href: file.url, download: file.download },
+          el(file.url.endsWith('.pdf') ? FileText : FileSpreadsheet, { size: 17, 'aria-hidden': true }), file.title))),
       kind === 'benchmark' && city === 'sydney' && el('p', { className: 'mb-workbook-tip' },
         'In Excel, compare room quotes with breakfast included or priced separately.')),
     el('div', { className: 'mb-chart-links' },
@@ -129,6 +133,7 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('p', { className: 'mb-focus' }, 'Featured market · ', data.focus)),
       el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.map(item =>
         el('a', { key: item.id, href: '#' + item.id }, item.label)),
+        city === 'new-york' && el('a', { href: '#market-screening' }, 'Screening prices'),
         city === 'new-york' && el('a', { className: 'mb-investing', href: '/nyc/investing#fi-demand' },
           'Halal investing research', el(ArrowRight, { size: 14, 'aria-hidden': true })),
         el('a', { className: 'mb-compare', href: compareFromGuide(city, 'demand') }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
