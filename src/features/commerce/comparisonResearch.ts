@@ -68,7 +68,7 @@ export function cityComparisonPreview(id: ReleasedCityId, topic: ComparisonTopic
     return { title: Number(latest.value).toLocaleString('en-US') + ' residents', context: 'UN urban centre estimate · ' + latest.label };
   }
   const { title, period, unit } = signals[topic === 'competitors' ? 'competition' : topic];
-  return { title, context: topic === 'spending' ? unit + ' · ' + period : period };
+  return { title, context: unit + ' · ' + period };
 }
 
 function cityResearch(id: ReleasedCityId, topic: ComparisonTopic): ComparisonCity {
