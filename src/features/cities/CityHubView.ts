@@ -1,5 +1,6 @@
 import { createElement as el, type MouseEventHandler, type ReactNode, type Ref } from 'react';
-import { ArrowDown, ArrowRight, BookOpen, Bookmark, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Bookmark, ChevronDown, Compass, Download, FileText, Landmark, Sheet, Store, TrendingUp, UsersRound } from 'lucide-react';
+import { businessLabel } from './businessCatalog.ts';
 import {
   cityFlyoverMobile, cityHubMainId, cityHubPlanPath, cityHubPriorityEvidence, cityHubSections, cityHubSources,
   type cityFlyoverMedia, type cityHubGuide,
@@ -57,6 +58,25 @@ function Evidence({ evidence, label }: { evidence: CityHubEvidence; label?: stri
     el('p', { className: 'city-hub-meta' }, `${evidence.scope} · ${evidence.period}`),
     evidence.limit && el('p', { className: 'city-hub-note' }, evidence.limit),
     sourceLinks(evidence.sources),
+  );
+}
+
+function BusinessReadings({ item }: { item: CityHubPriority }) {
+  const group = businessAnchor(item.id) + '-topic';
+  return el('fieldset', { className: 'city-business-topics', 'aria-label': 'Research for ' + item.title },
+    cityHubPriorityEvidence(item).flatMap(({ label, evidence }, i) => {
+      const id = businessAnchor(item.id) + '-' + label.toLowerCase();
+      return [
+        el('label', { key: id + '-choice', className: 'city-business-choice' },
+          el('input', {
+            type: 'radio', name: group, value: label, defaultChecked: i === 0, 'aria-controls': id,
+            onChange: () => window.history.replaceState({ ...window.history.state, cityGuideSource: null }, '', '#' + id),
+          }),
+          label,
+        ),
+        el('div', { key: id, id, className: 'city-business-reading' }, el(Evidence, { label, evidence })),
+      ];
+    }),
   );
 }
 
@@ -171,13 +191,18 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
           el('ul', { className: 'city-hub-detail-content' }, guide.research.questions.map(question => el('li', { key: question }, question))),
         ),
         guide.priorities.map(priority => el('details', { key: priority.id, className: 'city-hub-detail', 'data-business': priority.id },
-          el('summary', null, el('strong', null, priority.title), el('span', null, priority.scope)),
+          el('summary', null,
+            el('span', { className: 'city-business-sector' }, businessLabel(priority.id)),
+            el('strong', null, priority.title),
+            el('span', { className: 'city-business-scope' }, priority.scope),
+            el(ChevronDown, { size: 19, 'aria-hidden': true }),
+          ),
           el('div', { className: 'city-hub-detail-content city-business-body', id: businessAnchor(priority.id) },
-            el(BusinessDownloads, { city: guide.id, item: priority }),
-            el('div', { className: 'city-hub-grid' },
-              cityHubPriorityEvidence(priority).map(({ label, evidence }) => el(Evidence, { key: label, label, evidence })),
+            el('div', { className: 'city-business-start' },
+              el('p', { className: 'city-hub-pilot' }, el('strong', null, 'First test'), priority.test),
+              el(BusinessDownloads, { city: guide.id, item: priority }),
             ),
-            el('p', { className: 'city-hub-pilot' }, el('strong', null, 'Test the offer'), priority.test),
+            el(BusinessReadings, { item: priority }),
             sourceLinks(priority.links ?? []),
           ),
         )),

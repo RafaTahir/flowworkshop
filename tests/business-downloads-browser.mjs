@@ -15,6 +15,19 @@ const filename = (city, business, ext) => 'flow-' + city + '-' + business + '.' 
 async function checkDownloads(page, card, city, priority, mobile) {
   const activate = target => mobile ? target.tap() : target.press('Enter');
   await activate(card.locator('summary'));
+  const choices = card.getByRole('radio');
+  assert.equal(await choices.count(), 4);
+  assert.equal(await card.getByRole('radio', { name: 'Demand' }).isChecked(), true);
+  for (const topic of ['Costs', 'Rules', 'Competition', 'Demand']) {
+    const choice = card.getByRole('radio', { name: topic, exact: true });
+    if (mobile) await choice.tap();
+    else await choice.press('Space');
+    assert.ok(await choice.isChecked());
+    assert.equal(await card.locator('.city-business-reading:visible').count(), 1);
+    const panel = await choice.getAttribute('aria-controls');
+    assert.equal(await card.locator('#' + panel).isVisible(), true);
+    if (mobile) assert.equal(new URL(page.url()).hash, '#' + panel);
+  }
   const group = card.getByRole('group', { name: 'Downloads for ' + priority.title, exact: true });
   async function download(ext) {
     const name = filename(city, priority.id, ext);
@@ -89,7 +102,7 @@ async function checkGuides(mobile, sampleCity, sampleBusiness) {
               box.height >= 44 && link.scrollWidth <= link.clientWidth + 1;
           };
           return innerWidth === 320 && document.documentElement.scrollWidth <= innerWidth + 1 && items.every(item =>
-            [...item.querySelectorAll('.city-business-downloads a')].every(fits));
+            [...item.querySelectorAll('.city-business-downloads a, .city-business-choice')].every(fits));
         }), id + ' download links must fit at 320px');
       }
     }

@@ -113,6 +113,27 @@ async function checkGuide(touch) {
     await open();
     await activate(button('Retail'));
     await landed('business-retail', '[data-business="retail"][open] > summary');
+    const selectedTopic = topic => '[data-business="retail"] input[value="' + topic + '"]:checked';
+    if (touch) {
+      await open();
+      await speak('Show me retail costs');
+    } else {
+      await page.locator(selectedTopic('Demand')).focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+    }
+    await landed('business-retail-costs', selectedTopic('Costs'));
+    assert.ok(await page.locator('[data-business="retail"] .city-business-choice').first()
+      .evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.city-guide-bar').getBoundingClientRect().bottom - 1));
+    assert.equal(await page.locator('#business-retail-costs').isVisible(), true);
+    assert.equal(await page.locator('#business-retail-demand').isVisible(), false);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await trigger.waitFor();
+    await landed('business-retail-costs', selectedTopic('Costs'));
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.locator('[data-business="retail"] .city-business-reading:visible').count(), 4);
+    await page.emulateMedia({ media: 'screen' });
+    await noOverflow();
     await open();
     await activate(button('Sources'));
     await landed('city-research-sources');

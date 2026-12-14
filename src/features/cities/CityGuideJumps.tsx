@@ -106,8 +106,8 @@ export default function CityGuideJumps({ city, cityName, jump }: {
         </div>
         {open && <div className="city-report-voice" data-active={listening}>
           {listening && <span>{city === 'new-york'
-            ? 'Say a section or borough, like “Spending” or “Queens”.'
-            : 'Say one section, like “Spending” or “Retail”.'}</span>}
+            ? 'Try “Finance costs”, “Spending” or “Queens”.'
+            : 'Try “Spending”, “Retail costs” or “Food service rules”.'}</span>}
           <SpeakAnswer label="Say a section" localOnly onActivityChange={active => {
             setListening(active);
             if (active) setNotice('');

@@ -87,6 +87,21 @@ async function checkSharedTopic() {
       document.activeElement.textContent.toLowerCase().includes('language spoken at home'));
     assert.equal(await source.evaluate(link => link === document.activeElement), true);
     assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+
+    const business = guide + '#business-finance-costs';
+    await recipient.goto(business);
+    await recipient.waitForFunction(() => document.activeElement?.matches('input[aria-controls="business-finance-costs"]:checked'));
+    const pricing = recipient.locator('#business-finance-costs a').first();
+    const href = await pricing.getAttribute('href');
+    await context.route(href, route => route.fulfill({
+      contentType: 'text/html', body: '<!doctype html><title>Costs</title><h1>Pricing source</h1>',
+    }));
+    await pricing.tap();
+    await recipient.getByRole('heading', { name: 'Pricing source' }).waitFor();
+    await recipient.goBack();
+    await recipient.waitForURL(business);
+    await recipient.waitForFunction(() => document.activeElement?.closest('#business-finance-costs'));
+    assert.equal(await pricing.evaluate(link => link === document.activeElement), true);
   } finally {
     await context.close();
   }

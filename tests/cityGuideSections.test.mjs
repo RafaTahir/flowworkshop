@@ -13,6 +13,11 @@ test('opportunity tiles and exact spoken requests point to the same local eviden
       assert.equal(spokenGuideSection(item.label, id), item.id);
     }
     assert.equal(spokenGuideSection('Show me retail', id), 'business-retail');
+    assert.equal(spokenGuideSection('Show me retail costs', id), 'business-retail-costs');
+    assert.equal(spokenGuideSection('Rules for food service', id), 'business-food-service-rules');
+    assert.equal(spokenGuideSection('Food service competition', id), 'business-food-service-competition');
+    assert.equal(spokenGuideSection('Finance demand', id), id === 'new-york' ? 'business-finance-demand' : null);
+    assert.equal(spokenGuideSection('Retail demand and costs', id), null);
     assert.equal(spokenGuideSection('Food service', id), 'business-food-service');
     assert.equal(spokenGuideSection('Shariah stock screening', id), id === 'new-york' ? 'business-finance' : null);
     assert.equal(spokenGuideSection('Digital services', id), id === 'new-york' ? null : 'business-digital-services');

@@ -87,9 +87,16 @@ export function spokenGuideSection(answer: string, city?: ReleasedCityId) {
     if (map) return map;
   }
   if (city) {
-    const business = businessJumps(city).find(({ title, aliases }) =>
-      normalize(title) === section || aliases.some(alias => normalize(alias) === section));
-    if (business) return business.id;
+    for (const business of businessJumps(city)) {
+      if (normalize(business.title) === section) return business.id;
+      for (const alias of business.aliases) {
+        const name = normalize(alias);
+        if (section === name) return business.id;
+        for (const topic of ['demand', 'competition', 'costs', 'rules']) {
+          if (section === name + ' ' + topic || section === topic + ' for ' + name) return business.id + '-' + topic;
+        }
+      }
+    }
   }
   return names.get(section) ?? null;
 }

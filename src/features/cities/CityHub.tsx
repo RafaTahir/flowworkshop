@@ -21,20 +21,26 @@ const cityHubAnchors = new Set<string>([
 
 function revealSection(anchor: string, restoreSource: boolean) {
   let target = document.getElementById(anchor);
+  const reading = target?.classList.contains('city-business-reading') ? target : null;
+  if (reading) target = reading.closest('.city-business-body');
   if (target?.matches('.city-market-findings, .city-business-body')) {
     const topic = target.closest('details');
     if (!topic) return;
     topic.open = true;
     const saved = restoreSource && window.history.state?.cityGuideSource;
     const source = saved && target.querySelectorAll('a')[saved.index];
-    target = source && source.href === saved.href ? source : topic.querySelector('summary');
+    const choice = reading?.previousElementSibling?.querySelector('input');
+    if (choice) choice.checked = true;
+    target = source && source.href === saved.href ? source : choice ?? topic.querySelector('summary');
   } else if (anchor === 'market-screening') {
     const specialty = target?.closest<HTMLDetailsElement>('.mb-specialty');
     if (!specialty) return;
     specialty.open = true;
   } else if (!cityHubAnchors.has(anchor)) return;
   target?.focus({ preventScroll: true });
-  target?.scrollIntoView({ block: 'start' });
+  // Show both rows of options when an exact topic opens on a narrow phone.
+  const start = target?.matches('.city-business-choice input') ? target.closest('fieldset') : target;
+  start?.scrollIntoView({ block: 'start' });
 }
 
 function jumpToSection(id: string) {
@@ -55,9 +61,9 @@ function rememberMarketTopic(event: MouseEvent<HTMLDivElement>) {
   if (!source && !summary) return;
   // The summary's default action toggles the disclosure after the click.
   // Replacing the fragment keeps Back available for the trip to the globe.
-  const hash = '#' + findings.id;
+  const hash = '#' + (source?.closest('.city-business-reading')?.id ?? findings.id);
   const closing = summary && topic.open;
-  if (closing && window.location.hash !== hash) return;
+  if (closing && window.location.hash !== hash && !window.location.hash.startsWith(hash + '-')) return;
   window.history.replaceState(
     {
       ...window.history.state,
