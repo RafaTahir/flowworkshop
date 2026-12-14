@@ -36,6 +36,8 @@ const robinhoodProducts = [
 ] as const;
 const namedProviderProducts = [
   { product: 'Zoya Pro', filter: 'screening', aliases: ['zoya', 'zoya pro'] },
+  { product: 'Penny Pro', filter: 'screening', aliases: ['penny', 'penny pro', 'penny halal portfolio tracker'] },
+  { product: 'Musaffa Premium', filter: 'screening', aliases: ['musaffa premium'] },
   ...robinhoodProducts,
 ] as const satisfies readonly { product: string; filter: InvestingFilter; aliases: readonly string[] }[];
 export type ServiceChoice = { filter: InvestingFilter; fund?: FundTicker; product?: typeof namedProviderProducts[number]['product'] };

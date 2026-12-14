@@ -7,6 +7,9 @@ import { investingProductsFor } from '../src/features/entry/investingResearchDat
 test('spoken provider products resolve to a visible product in the existing comparison filter', () => {
   for (const [phrase, filter, product] of [
     ['Zoya', 'screening', 'Zoya Pro'],
+    ['Penny', 'screening', 'Penny Pro'],
+    ['Show me Penny Pro.', 'screening', 'Penny Pro'],
+    ['Musaffa Premium', 'screening', 'Musaffa Premium'],
     ['Please show me Zoya Pro.', 'screening', 'Zoya Pro'],
     ['Robin Hood cash account', 'selfDirected', 'Robinhood self-directed cash account'],
     ['Can you open the Robinhood self-directed cash account?', 'selfDirected', 'Robinhood self-directed cash account'],

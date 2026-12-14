@@ -118,7 +118,7 @@
 .fi-fee-track > span { position: absolute; inset-block: 0; }
 .fi-fee-fill { left: 0; background: var(--fee-color); }
 .fi-fee-upper { background: repeating-linear-gradient(120deg, #77a795 0 3px, #d7e8da 3px 5px); }
-.fi-fee-alternative { border-right: 3px solid var(--fee-color); }
+.fi-fee-alternative, .fi-fee-listings { border-right: 3px solid var(--fee-color); }
 .fi-annual-rows p { margin: 0; color: var(--fi-muted); max-width: 80ch; }
 .fi-annual-rows .fi-sources { padding-bottom: .45rem; }
 @media (max-width: 480px) {

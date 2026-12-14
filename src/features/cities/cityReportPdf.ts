@@ -145,7 +145,7 @@ export async function buildCityReportPdf(
         pdf.links([rival.source]);
       }
       if (city === 'new-york') {
-        pdf.heading('Shariah-compliant investing in New York');
+        pdf.heading('Shariah-compliant investing in New York', 85 + 19 * screeningBenchmark.points.length);
         metric(pdf, screeningBenchmark);
       }
     },

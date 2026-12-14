@@ -3,6 +3,7 @@ import { NYC_SECTOR_CODES, NYC_SECTOR_NAMES } from '../nyc/sectorNames.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { procurementReport } from '../resources/procurement.ts';
 import { investorParticipation } from '../nyc/investorParticipation.ts';
+import { pennyPriceNote, pennyPro } from '../nyc/pennyPro.ts';
 import type { CityHubContent, CityHubEvidence, CityHubSource } from './cityHubTypes.ts';
 
 const quickFacts: CityHubSource = { title: 'New York City QuickFacts', publisher: 'U.S. Census Bureau', url: 'https://www.census.gov/quickfacts/fact/table/newyorkcitynewyork/BPS030223' };
@@ -71,15 +72,16 @@ export const newYorkCityHub: CityHubContent = {
         sources: [{ ...investorParticipation.summary, publisher: investorParticipation.publisher }],
       },
       competition: {
-        title: 'Compare paid stock research', reading: 'Zoya’s U.S. Pro plan includes screening reasons and alerts. Musaffa Premium offers stock and ETF screening and research. Compare what their free and paid services include before testing your offer.',
-        scope: 'U.S. research subscriptions available to eligible users', period: 'Published terms checked December 6, 2026',
+        title: 'Compare paid stock research', reading: 'Zoya Pro explains screening results and sends alerts. Musaffa Premium covers stocks and ETFs. Penny offers a free web portfolio check alongside its paid iPhone tracker. Ask volunteers which feature would justify switching.',
+        scope: 'U.S. research subscriptions available to eligible users', period: 'Published terms checked December 6–14, 2026',
         limit: 'Publisher terms describe the offers. They provide no NYC market shares or conversion rates.',
-        sources: [zoyaPrice, musaffaPrice],
+        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.website, publisher: 'Penny' }],
       },
       cost: {
-        title: 'Subscription price benchmarks', reading: 'Zoya’s help center lists US$14.99 monthly or US$119.99 yearly. Musaffa’s U.S. brochure lists US$20 monthly or US$200 prepaid for one year of research.',
-        scope: 'Publisher headline prices in USD, per subscription', period: 'Published terms checked December 6, 2026',
-        limit: 'Storefront offers can differ. Budget market data, licensing, support, and any brokerage partner separately.', sources: [zoyaPrice, musaffaPrice],
+        title: 'Subscription price benchmarks', reading: 'Twelve US$5 payments would cost US$60, above both advertised Penny Pro annual prices. ' + pennyPriceNote.replace(/\$/g, 'US$') + ' Zoya lists US$14.99 monthly or US$119.99 yearly. Musaffa lists US$20 monthly or US$200 prepaid for one year.',
+        scope: 'Publisher and storefront prices in USD, per subscription', period: 'Published terms checked December 6–14, 2026',
+        limit: 'Compare features and billing periods. Budget for data, licensing, support and any brokerage partner separately.',
+        sources: [zoyaPrice, musaffaPrice, { ...pennyPro.apple, publisher: 'Apple' }, { ...pennyPro.website, publisher: 'Penny' }],
       },
       rules: {
         title: 'Check advice, execution and custody', reading: 'Review the actual service and its compensation with qualified counsel. The New York Attorney General explains state adviser registration and notice filings. The SEC explains what activities can require broker-dealer registration.',

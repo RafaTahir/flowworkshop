@@ -1,5 +1,6 @@
-/** Verify investing guide navigation, disclosures and downloads against a running Flow preview. */
+/** Verify investing guide navigation, disclosures and downloads. Use pdftotext or FLOW_PDF_PYTHON with pypdf. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -11,6 +12,22 @@ const researchFilename = 'flow-nyc-halal-investing-research.txt';
 const sections = { Products: 'fi-products', 'NYC demand': 'fi-demand', 'Launch checks': 'fi-checks' };
 const zoyaName = 'Zoya Pro';
 const musaffaName = 'Musaffa Premium';
+const pennyName = 'Penny Pro';
+const screeningNames = [zoyaName, musaffaName, pennyName];
+const pennyPrice = '$4.99 or $6.99 for one month';
+const pennyTerms = [
+  pennyPrice,
+  'Apple’s US purchase list shows $4.99/month or $19.99/year.',
+  'Penny’s website and app description show $6.99/month or $29.99/year.',
+  'Check the renewal price before subscribing.',
+  'Check the billing date in Apple Subscriptions and cancel at least 24 hours before the period ends.',
+];
+const pennySources = [
+  ['Penny · US App Store description and purchases', 'https://apps.apple.com/us/app/penny-halal-portfolio-tracker/id6758650986'],
+  ['Penny · Pricing and free web tools', 'https://www.getpenny.org/'],
+  ['Penny · Screening rules and limitations', 'https://www.getpenny.org/methodology'],
+  ['Apple · Manage an App Store subscription', 'https://support.apple.com/en-us/118428'],
+];
 const cashAccountName = 'Robinhood self-directed cash account';
 const zoyaPrice = '$9.99 or $14.99 for one month';
 const zoyaReadOnly = 'A standard Robinhood connection is read-only.';
@@ -163,7 +180,9 @@ async function measureOverview(page, width, height) {
     return sample && Boolean(el.compareDocumentPosition(sample) & Node.DOCUMENT_POSITION_FOLLOWING);
   }), 'Guide navigation must precede the screening example');
   const cardCount = await cards(page).count();
-  assert.ok(cardCount > 1, 'All products must show multiple providers');
+  assert.equal(cardCount, 11);
+  assert.deepEqual((await cards(page).getByRole('heading').allTextContents()).slice(0, 3), screeningNames);
+  await productCard(page, pennyName).locator('header').getByText(pennyPrice, { exact: true }).waitFor();
   assert.equal(await cards(page).locator('details:not([open])').count(), cardCount);
   assert.equal(await cards(page).locator('summary').count(), cardCount);
   const zoya = productCard(page, zoyaName);
@@ -242,7 +261,22 @@ async function verifyDemandGroups(page, mobile) {
   }));
 }
 
-async function verifyCollapsedResearchDownload(page, exporter) {
+function pdfText(bytes) {
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  const extract = 'import io,sys; from pypdf import PdfReader; ' +
+    'sys.stdout.buffer.write(" ".join(p.extract_text() for p in PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages).encode("utf-8"))';
+  const result = process.env.FLOW_PDF_PYTHON
+    ? spawnSync(process.env.FLOW_PDF_PYTHON, ['-c', extract], { input: bytes })
+    : spawnSync('pdftotext', ['-raw', '-', '-'], { input: bytes });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  // A finding can wrap across pages. Strip the repeated page titles and counters before checking it.
+  return result.stdout.toString().replace(/\s+/g, ' ')
+    .replace(/(?:Shariah-compliant investing in New York|Halal investing in New York)\s*\d+\s*\/\s*\d+/g, '')
+    .replace(/flow\.\s*One year with a \$10,000 balance/g, '');
+}
+
+async function verifyCollapsedResearchDownload(page, exporter, pdf = false) {
   const groups = demandGroups(page);
   assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.open)), [false, false, false]);
   const expected = await groups.evaluateAll(items => items.flatMap(item => [
@@ -250,17 +284,17 @@ async function verifyCollapsedResearchDownload(page, exporter) {
     ...Array.from(item.querySelectorAll('a[href]'), element => element.getAttribute('href')),
   ]));
   const [download] = await Promise.all([page.waitForEvent('download'), exporter.press('Enter')]);
-  assert.equal(download.suggestedFilename(), researchFilename);
+  assert.equal(download.suggestedFilename(), pdf ? researchFilename.replace(/\.txt$/, '.pdf') : researchFilename);
   assert.equal(await download.failure(), null);
   const bytes = await readFile(await download.path());
-  const research = bytes.toString('utf8');
-  for (const passage of [...demandTitles, ...expected, '$0.0048 per share', '1.66% quarterly factor', 'estimated $0.13']) {
-    assert.ok(research.includes(passage), `The research download must retain ${passage}`);
-  }
-  for (const term of [zoyaReadOnly, ...zoyaOrdering, cashOrderMinimum, ...cashTransferTerms]) assert.ok(research.includes(term), term);
-  for (const [, url] of [...zoyaAccountSources, ...cashAccountSources]) assert.ok(research.includes(url), url);
-  for (const term of [...zoyaRenewal, ...musaffaPrices, ...musaffaRenewal]) assert.ok(research.includes(term), term);
-  for (const [, url] of [...zoyaRenewalSources, ...musaffaRenewalSources]) assert.ok(research.includes(url), url);
+  const normalize = text => pdf ? text.replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, '') : text;
+  const research = normalize(pdf ? pdfText(bytes) : bytes.toString('utf8'));
+  const sources = [...zoyaAccountSources, ...cashAccountSources, ...zoyaRenewalSources, ...musaffaRenewalSources, ...pennySources];
+  for (const passage of [
+    ...demandTitles, ...expected, '$0.0048 per share', '1.66% quarterly factor', 'estimated $0.13',
+    zoyaReadOnly, ...zoyaOrdering, cashOrderMinimum, ...cashTransferTerms, ...zoyaRenewal,
+    ...musaffaPrices, ...musaffaRenewal, ...pennyTerms, ...sources.map(([, url]) => url),
+  ]) assert.ok(research.includes(normalize(passage)), `The research download must retain ${passage}`);
   return bytes;
 }
 
@@ -313,13 +347,14 @@ try {
   await withViewport(320, 844, true, async page => {
     await measureOverview(page, 320, 844);
     await verifyDemandGroups(page, true);
-    const exporter = page.locator('.fi-intro').getByRole('button', { name: 'Download research', exact: true });
-    await verifyCollapsedResearchDownload(page, exporter);
+    const exporter = page.locator('.fi-intro').getByRole('button', { name: 'Download research (PDF)', exact: true });
+    await verifyCollapsedResearchDownload(page, exporter, true);
     const query = '?filter=screening';
     await page.goto(`${guide}${query}#fi-demand`, { waitUntil: 'domcontentloaded' });
     await expectDestination(page, 'NYC demand', query);
     await page.getByRole('button', { name: 'Screening', exact: true, pressed: true }).waitFor();
-    assert.equal(await cards(page).count(), 2);
+    assert.deepEqual(await cards(page).getByRole('heading').allTextContents(), screeningNames);
+    assert.equal(await cards(page).locator('details[open]').count(), 3);
     const musaffa = productCard(page, musaffaName);
     await musaffa.getByRole('heading', { name: musaffaName, exact: true }).waitFor();
     const zoya = productCard(page, zoyaName);
@@ -330,6 +365,7 @@ try {
     for (const [card, terms, sources] of [
       [zoya, zoyaRenewal, zoyaRenewalSources],
       [musaffa, [...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
+      [productCard(page, pennyName), pennyTerms, pennySources],
     ]) {
       await card.getByText('How to stop renewal', { exact: true }).waitFor();
       await checkAccountGuidance(card, terms, sources);
@@ -361,6 +397,7 @@ try {
     await cash.locator('header').getByText(cashOrderMinimum).waitFor();
     await checkAccountGuidance(cash, [cashOrderMinimum, ...cashTransferTerms], cashAccountSources);
     assert.equal(await zoya.count(), 0);
+    assert.equal(await productCard(page, pennyName).count(), 0);
     assert.equal(await productCard(page, 'Robinhood Gold').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 321));
     await page.goto(guide + '?filter=fund');
@@ -392,9 +429,13 @@ try {
     const response = await page.goto(guide, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200);
     assert.doesNotMatch(await response.text(), /\/@vite\/client/, 'Run the static guide check against a built preview or Vercel');
+    const products = await page.locator('details.flow-investing-product > summary').allTextContents();
+    assert.equal(products.length, 11);
+    assert.deepEqual(products.slice(0, 3), screeningNames);
     for (const [name, terms, sources] of [
       [zoyaName, [zoyaReadOnly, ...zoyaOrdering, 'How to stop renewal', ...zoyaRenewal], [...zoyaAccountSources, ...zoyaRenewalSources]],
       [musaffaName, ['How to stop renewal', ...musaffaPrices, ...musaffaRenewal], musaffaRenewalSources],
+      [pennyName, ['How to stop renewal', ...pennyTerms], pennySources],
       [cashAccountName, [cashOrderMinimum, ...cashTransferTerms], cashAccountSources],
     ]) {
       const summary = page.locator('details.flow-investing-product > summary').filter({ hasText: new RegExp('^' + name + '$') });

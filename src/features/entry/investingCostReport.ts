@@ -5,6 +5,7 @@ import { annualComparisonFor } from './investingResearchData.ts';
 
 function feeBasis(row: AnnualCostRow) {
   if (row.proposed) return 'Screening price test';
+  if (row.secondFeeKind === 'listings') return 'App Store or website';
   if (row.secondFeeKind === 'alternative') return 'Prepaid or monthly';
   if (row.secondFeeKind === 'upper') return row.kind === 'screening' ? 'Annual listings' : 'Holdings range';
   return investingFilters[row.kind];
@@ -13,7 +14,8 @@ function feeBasis(row: AnnualCostRow) {
 function feePoints(row: AnnualCostRow) {
   if (row.feeUsd === null) return [];
   if (row.secondFeeUsd === undefined) return [{ label: row.name, value: row.feeUsd }];
-  const [first, second] = row.secondFeeKind === 'alternative'
+  const [first, second] = row.secondFeeKind === 'listings' ? ['App Store list', 'website']
+    : row.secondFeeKind === 'alternative'
     ? ['prepaid', '12 payments']
     : ['low', 'high'];
   return [
