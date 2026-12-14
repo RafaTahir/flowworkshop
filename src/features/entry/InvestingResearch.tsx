@@ -17,7 +17,7 @@ import { fundHoldings } from './fundHoldings';
 import { cashSettings } from './cashSettings';
 import { investingCostVisuals } from './investingCostReport';
 import { annualFeeShare } from './investingAnnualCosts';
-import { forumBenchmarks, subscriptionRevenue } from './investingBenchmarks';
+import { forumBenchmarks, marketBriefFile, marketEvidenceFile, ownershipBenchmark, payingCustomers, subscriptionRevenue } from './investingBenchmarks';
 import '../voice/answers.css';
 import {
   annualComparisonFor, annualCostNote, annualFeeHeading, investingChecks, investingComparisonText, investingCostNote, investingDemandNote, investingEvidence,
@@ -56,30 +56,44 @@ function CashSettings() {
   </details>;
 }
 
-function InvestingBenchmarks() {
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
+function InvestingBenchmarks({ brief }: { brief: ReturnType<typeof marketBriefFile> }) {
   const forum = forumBenchmarks[0];
   const revenue = subscriptionRevenue;
   const maxRevenue = Math.max(...revenue.points.map(point => point.value));
 
-  async function download() {
-    setBusy(true);
-    setStatus('Preparing your workbook…');
-    try {
-      const [{ investingBenchmarksWorkbook }, { downloadSelectionWorkbook }] = await Promise.all([
-        import('./investingBenchmarksWorkbook'), import('../../lib/selectionWorkbook'),
-      ]);
-      await downloadSelectionWorkbook('flow-nyc-investing-market-evidence.xlsx', investingBenchmarksWorkbook());
-      setStatus('Market data sent to downloads.');
-    } catch {
-      setStatus('Couldn’t prepare the workbook. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return <div className="fi-benchmarks">
+    <div className="fi-benchmark-pair">
+      <section>
+        <p className="fi-label">Household survey · {ownershipBenchmark.period}</p>
+        <h3>{ownershipBenchmark.title}</h3>
+        <table className="fi-ownership">
+          <caption>{ownershipBenchmark.scope}</caption>
+          <tbody>{ownershipBenchmark.points.map(point => <tr key={point.label}>
+            <th scope="row">{point.label}</th>
+            <td><span className="fi-revenue">
+              <span aria-hidden="true"><i style={{ width: point.value + '%' }} /></span>
+              {point.value}%
+            </span></td>
+          </tr>)}</tbody>
+        </table>
+        <p>{ownershipBenchmark.note}</p>
+        <Sources sources={ownershipBenchmark.sources}/>
+      </section>
+      <section>
+        <p className="fi-label">{payingCustomers.scope}</p>
+        <h3>{payingCustomers.title}</h3>
+        <table>
+          <caption>{payingCustomers.period}</caption>
+          <thead><tr><th scope="col">Filing</th><th scope="col">Customers</th></tr></thead>
+          <tbody>{payingCustomers.points.map(point => <tr key={point.label}>
+            <th scope="row">{point.label}</th>
+            <td>Over {point.value.toLocaleString('en-US')}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>{payingCustomers.note}</p>
+        <Sources sources={payingCustomers.sources}/>
+      </section>
+    </div>
     <div className="fi-benchmark-pair">
       <section>
         <p className="fi-label">Manhattan · Professional event</p>
@@ -114,10 +128,12 @@ function InvestingBenchmarks() {
         <Sources sources={revenue.sources} />
       </section>
     </div>
-    <button className="fe-button" type="button" onClick={download} disabled={busy}>
-      <Download size={16} aria-hidden="true" /> Download market data (Excel)
-    </button>
-    <span className="fi-export-status" role="status">{status}</span>
+    <div className="fi-market-files">
+      {[brief, marketEvidenceFile].map(file => <a key={file.url} className={file === brief ? 'fe-button fe-ink' : 'fe-button'}
+        href={file.url} download={file.download}>
+        <Download size={16} aria-hidden="true" /> {file.title}
+      </a>)}
+    </div>
   </div>;
 }
 
@@ -415,7 +431,7 @@ export default function InvestingResearch({ selected = null, balanceParam = null
     <section className="fi-findings" aria-labelledby={demand.id}>
       <h2 id={demand.id} tabIndex={-1}>{demand.heading}</h2>
       <p className="fi-note">{investingDemandNote}</p>
-      <InvestingBenchmarks />
+      <InvestingBenchmarks brief={marketBriefFile(originBorough)} />
       <a className="fe-button" href={screeningPilotPath(originBorough)}>Test the $5 option with NYC volunteers</a>
       {investingEvidence.map(group => <details className="fi-evidence-group" key={group.title}>
         <summary><h3>{group.title} <small>{group.findings.length} {group.findings.length === 1 ? 'finding' : 'findings'}</small></h3></summary>

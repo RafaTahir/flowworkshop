@@ -1,5 +1,5 @@
 import { selectionFirstDataRow, type SelectionSheet, type SelectionWorkbook } from '../../lib/selectionWorkbook.ts';
-import { investingBenchmarks } from './investingBenchmarks.ts';
+import { investingBenchmarks, ownershipBenchmark, payingCustomers } from './investingBenchmarks.ts';
 
 export function investingBenchmarksWorkbook(): SelectionWorkbook {
   const sources: SelectionSheet = {
@@ -7,6 +7,29 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
     columns: ['Measure', 'Original source'],
     widths: [42, 86],
     rows: [],
+  };
+  for (const series of [ownershipBenchmark, payingCustomers]) {
+    for (const source of series.sources) {
+      sources.rows.push([series.title, { text: source.title, hyperlink: source.url }]);
+    }
+  }
+  const ownership: SelectionSheet = {
+    name: 'Household investing',
+    title: ownershipBenchmark.title,
+    description: ownershipBenchmark.scope + ' · ' + ownershipBenchmark.period + '. ' + ownershipBenchmark.note,
+    columns: ['Geography', ownershipBenchmark.unit, 'Your notes'],
+    widths: [32, 40, 55], editableColumns: [2], barColumn: 1, barMax: 1,
+    numberFormats: [undefined, '0%'],
+    rows: ownershipBenchmark.points.map(point => [point.label, point.value / 100, null]),
+  };
+  const customers: SelectionSheet = {
+    name: 'Paying customers',
+    title: payingCustomers.title,
+    description: payingCustomers.scope + ' · ' + payingCustomers.period + '. ' + payingCustomers.note,
+    columns: ['Filing month', payingCustomers.unit, 'Your notes'],
+    widths: [31, 39, 57], editableColumns: [2],
+    numberFormats: [undefined, '"Over "#,##0'],
+    rows: payingCustomers.points.map(point => [point.label, point.value, null]),
   };
   const sheets = investingBenchmarks.map((series): SelectionSheet => {
     for (const source of series.sources) {
@@ -40,7 +63,7 @@ export function investingBenchmarksWorkbook(): SelectionWorkbook {
   });
   return {
     title: 'New York investing benchmarks',
-    subtitle: 'Manhattan forum registrations and introductions, and Musaffa’s company-wide subscription revenue.',
-    sheets: [...sheets, sources],
+    subtitle: 'Household investment survey, worldwide customers, Manhattan forum activity and company-wide revenue.',
+    sheets: [ownership, customers, ...sheets, sources],
   };
 }

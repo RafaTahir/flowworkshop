@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ExcelJS from 'exceljs';
-import { investingBenchmarks } from '../src/features/entry/investingBenchmarks.ts';
+import { benchmarkText, investingBenchmarks, ownershipBenchmark, payingCustomers } from '../src/features/entry/investingBenchmarks.ts';
+import { investingMarketBriefPdf } from '../src/features/entry/investingMarketBriefPdf.ts';
 import { investingBenchmarksWorkbook } from '../src/features/entry/investingBenchmarksWorkbook.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
 
@@ -9,7 +10,7 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await buildSelectionWorkbook(investingBenchmarksWorkbook()));
   assert.deepEqual(workbook.worksheets.map(sheet => sheet.name),
-    ['Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
+    ['Household investing', 'Paying customers', 'Delegates', 'Companies', 'Introductions', 'Subscriptions', 'Sources']);
   const sources = workbook.getWorksheet('Sources');
   for (const series of investingBenchmarks) {
     const sheet = workbook.getWorksheet(series.name);
@@ -31,4 +32,27 @@ test('investing benchmark tabs keep event counts and company revenue separate wi
   }
   assert.equal(workbook.getWorksheet('Subscriptions').getCell('B6').numFmt, '"$"#,##0');
   assert.ok(workbook.getWorksheet('Introductions').getCell('C7').result < 0);
+  const ownership = workbook.getWorksheet('Household investing');
+  const paid = workbook.getWorksheet('Paying customers');
+  assert.deepEqual(ownership.getColumn(2).values.slice(6), [.38, .36, .34]);
+  assert.equal(ownership.getCell('B6').numFmt, '0%');
+  assert.equal(ownership.conditionalFormattings[0].rules[0].cfvo[1].value, 1);
+  assert.deepEqual(paid.getColumn(2).values.slice(6), [10400, 12000]);
+  for (const ref of ['B6', 'B7']) assert.match(paid.getCell(ref).numFmt, /Over/);
+  assert.equal(paid.getCell('C7').value, null, 'Reported thresholds cannot support a growth calculation');
+  for (const series of [ownershipBenchmark, payingCustomers]) {
+    for (const source of series.sources) {
+      assert.ok(sources.getColumn(2).values.some(cell => cell?.hyperlink === source.url));
+      assert.ok(benchmarkText().join('\n').includes(source.url));
+    }
+  }
+});
+
+test('the two-page investing brief keeps the selected borough pilot and primary source links', () => {
+  const pdf = Buffer.from(investingMarketBriefPdf('/nyc/investing/pilot/queens')).toString('latin1');
+  assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 2);
+  assert.ok(pdf.includes('https://flowworkshop.vercel.app/nyc/investing/pilot/queens'));
+  for (const series of [...investingBenchmarks, ownershipBenchmark, payingCustomers]) {
+    for (const link of series.sources) assert.ok(pdf.includes(link.url), link.url);
+  }
 });

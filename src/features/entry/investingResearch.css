@@ -224,6 +224,12 @@
 .fi-revenue { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 9ch; gap: .3rem; }
 .fi-revenue > span { height: .7rem; background: #f3ebdd; }
 .fi-revenue i { display: block; height: 100%; background: var(--tone); }
+.fi-ownership th { width: 45%; }
+.fi-ownership .fi-revenue { grid-template-columns: minmax(0, 1fr) 4ch; }
+.fi-ownership .fi-revenue > span { background: #e6efe7; }
+.fi-market-files { display: flex; flex-wrap: wrap; gap: .6rem; }
+.fi-market-files a { max-width: 100%; overflow-wrap: anywhere; }
+@media print { .fi-market-files { display: none; } }
 .fi-benchmark-pair table + p { color: var(--fi-muted); margin-block: .6rem; font-size: .93rem; }
 .fi-benchmark-pair .fi-sources { margin-top: auto; }
 @media (max-width: 800px) {

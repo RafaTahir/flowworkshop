@@ -1,4 +1,55 @@
 import type { MetricSeries } from '../cities/marketSignals/types.ts';
+import { investorParticipation } from '../nyc/investorParticipation.ts';
+import type { AtlasBoroughId } from '../nyc/boroughAtlasRoute.ts';
+
+export const marketEvidenceFile = {
+  title: 'Download market data (Excel)',
+  url: '/nyc/investing/market-evidence.xlsx',
+  download: 'flow-nyc-investing-market-evidence.xlsx',
+};
+
+export function marketBriefFile(borough?: AtlasBoroughId) {
+  const scope = borough ? '-' + borough : '';
+  return {
+    title: 'Download market brief (PDF)',
+    url: '/nyc/investing/market-brief' + scope + '.pdf',
+    download: 'flow-nyc-investing-market-brief' + scope + '.pdf',
+  };
+}
+
+export const ownershipBenchmark = {
+  title: 'Investments outside retirement accounts',
+  scope: 'Adults reporting securities held by themselves or their household',
+  period: investorParticipation.period,
+  unit: 'Share of respondents',
+  scaleMax: 100,
+  points: [
+    { label: 'New York State', value: 38 },
+    { label: 'Middle Atlantic', value: 36 },
+    { label: 'United States', value: 34 },
+  ],
+  note: 'FINRA surveyed 500 adults in New York State. The Middle Atlantic includes New York, New Jersey and Pennsylvania. The weighted estimates are descriptive. They give no NYC or faith breakdown.',
+  sources: [
+    { title: 'FINRA · New York summary, pp. 2 and 4 (ZIP)', url: investorParticipation.summary.url },
+    { title: 'FINRA · National report, p. 16', url: 'https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/NFCS-Report-Sixth-Edition-July-2025.pdf#page=19' },
+  ],
+} as const satisfies MetricSeries;
+
+export const payingCustomers = {
+  title: 'Musaffa customers who paid at least once',
+  scope: 'Worldwide · 120+ countries',
+  period: 'SEC filing dates in 2026',
+  unit: 'Reported lower bound',
+  points: [
+    { label: 'May 2026', value: 10400 },
+    { label: 'October 2026', value: 12000 },
+  ],
+  note: 'Musaffa reports cumulative thresholds in each filing. Current subscribers, renewal rates and New York customers remain unknown. The two thresholds cannot establish a growth rate.',
+  sources: [
+    { title: 'Musaffa · Form C-AR, May 1', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000153/musaffacar043026.pdf#page=21' },
+    { title: 'Musaffa · Form C/A, October 30', url: 'https://www.sec.gov/Archives/edgar/data/1966710/000187285626000359/musaffaformca103026.pdf#page=45' },
+  ],
+} as const satisfies MetricSeries;
 
 const forum = {
   scope: 'IFN Investor Americas Forum · Manhattan',
@@ -54,6 +105,14 @@ export const subscriptionRevenue = investingBenchmarks[3];
 
 export function benchmarkText() {
   return [
+    ownershipBenchmark.title, ownershipBenchmark.scope, ownershipBenchmark.period,
+    ...ownershipBenchmark.points.map(p => p.label + ' · ' + p.value + '%'),
+    ownershipBenchmark.note,
+    ...ownershipBenchmark.sources.map(source => source.title + ' · ' + source.url),
+    '', payingCustomers.title, payingCustomers.scope, payingCustomers.period,
+    ...payingCustomers.points.map(p => p.label + ' · Over ' + p.value.toLocaleString('en-US')),
+    payingCustomers.note,
+    ...payingCustomers.sources.map(source => source.title + ' · ' + source.url), '',
     forum.scope, forum.period,
     ...forumBenchmarks.map(row => row.title + ' · ' + row.points.map(p => p.label + ' — ' + p.value).join(' · ')),
     ...forumBenchmarks.map(row => row.note),
