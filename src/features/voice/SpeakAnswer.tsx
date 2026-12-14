@@ -121,7 +121,7 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
     if (!recognition) {
       if (localizedInput) fallback(localizedInput.copy.facilitatorFallback);
       else if (typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined' && typeof OfflineAudioContext !== 'undefined') setPhase('consent');
-      else fallback('Use your device’s dictation in the answer below, or return to the tiles.', 'device');
+      else fallback('', 'device');
       return;
     }
     let text = '';
@@ -254,7 +254,7 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
     {phase === 'consent' && <><span>Speak for up to 30 seconds. The first time you use on-device English, a 41 MB model downloads after you finish speaking. Your audio stays on this device. <a href="/licenses/voice-vosk.txt" target="_blank" rel="noreferrer">Model license</a></span><button ref={onDeviceChoice} type="button" onClick={() => void record('offline')}>Use on-device English</button>
       {endpoint && <><span>{['localhost','127.0.0.1'].includes(new URL(endpoint).hostname) ? 'Alternatively, let the local Flow speech service transcribe this recording on your computer.' : 'Alternatively, send this recording through Flow to Deepgram for transcription. The audio is discarded after processing.'}</span>
         <button type="button" onClick={() => void record('server')}>Allow this one recording</button></>}
-      <button type="button" onClick={() => fallback('Use your keyboard’s dictation option.', 'device')}>Use device dictation</button></>}
+      <button type="button" onClick={() => fallback('', 'device')}>Use device dictation</button></>}
     {phase === 'loading-model' && <span role="status">Microphone off. Preparing on-device English…</span>}
     {phase === 'checking' && <span role="status">{copy?.voiceChecking ?? 'Checking microphone…'}</span>}
     {phase === 'recording' && <><span role="status">{copy?.voiceListening ?? 'Listening…'}</span><button type="button" onClick={() => session.current.stop?.()}>{copy?.voiceFinish ?? 'Finish speaking'}</button></>}

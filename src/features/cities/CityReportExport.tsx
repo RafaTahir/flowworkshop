@@ -3,6 +3,9 @@ import { CityExportContext } from './CitySectionExport';
 import { Check, Download, FileSpreadsheet, SlidersHorizontal, X } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases';
 import { cityDataSections, cityReportPdfFilename, cityReportPdfPath, cityReportSections, type CityReportSection } from './cityReportSections';
+import SpeakAnswer from '../voice/SpeakAnswer';
+import '../voice/answers.css';
+import { spokenReportSections, suggestedReportSections } from './spokenReportSections';
 
 const allSections = cityDataSections;
 type FileFormat = 'pdf' | 'xlsx';
@@ -26,6 +29,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   const [notice, setNotice] = useState('');
   const [retry, setRetry] = useState<{ format: FileFormat; url: string } | null>(null);
   const [failed, setFailed] = useState<FileFormat | null>(null);
+  const [voiceSession, setVoiceSession] = useState<number | null>(null);
+  const [listening, setListening] = useState(false);
+  const unavailable = listening || !selected.length;
   const full = selected.length === allSections.length;
   const single = selected.length === 1 && cityReportSections.find(section => section.id === selected[0]);
   const pdfFilename = cityReportPdfFilename(cityId);
@@ -45,6 +51,10 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
 
   useEffect(() => () => { version.current++; releaseFile(); }, []);
 
+  useEffect(() => {
+    if (listening) dialog.current?.querySelector('.city-report-voice')?.scrollIntoView({ block: 'center' });
+  }, [listening]);
+
   function resetFeedback() {
     version.current++;
     releaseFile();
@@ -56,7 +66,20 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
 
   function changeSelection(next: readonly CityReportSection[]) {
     resetFeedback();
+    setListening(false);
+    setVoiceSession(version.current);
     setSelected(next);
+  }
+
+  function acceptSections(answer: string) {
+    if (!dialog.current?.open) return;
+    const next = spokenReportSections(answer);
+    if (next) changeSelection(next);
+    else setNotice('Selection unchanged. Try saying “demand and spending” or tap a section.');
+    requestAnimationFrame(() => {
+      if (!dialog.current?.open) return;
+      dialog.current.querySelector<HTMLButtonElement>(next ? '[aria-pressed="true"]' : '.city-report-voice button')?.focus();
+    });
   }
 
   function show(trigger: HTMLButtonElement, sections: readonly CityReportSection[]) {
@@ -73,7 +96,7 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
   }
 
   async function download(format: FileFormat) {
-    if (working || !selected.length) return;
+    if (working || unavailable) return;
     const current = ++version.current;
     setWorking(format);
     setNotice(format === 'pdf' ? 'Preparing your PDF…' : 'Preparing your spreadsheet…');
@@ -109,6 +132,9 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
       <SlidersHorizontal size={15} aria-hidden="true"/> Customize PDF or Excel
     </button>
     <dialog className="city-report-dialog" ref={dialog} aria-labelledby="city-report-title" onClose={() => {
+      if (dialog.current?.open) return;
+      setVoiceSession(null);
+      setListening(false);
       resetFeedback();
       opener.current?.focus({ preventScroll: true });
     }}>
@@ -131,17 +157,24 @@ export default function CityReportExport({ cityId, cityName }: { cityId: Release
           {cityReportSections.map(section => <button key={section.id} type="button" aria-pressed={selected.includes(section.id)} title={section.description} onClick={() => toggle(section.id)}>
             <span className="city-report-check" aria-hidden="true">{selected.includes(section.id) && <Check size={13} strokeWidth={3}/>}</span>{section.label}
           </button>)}
+          {voiceSession !== null && !working && <div className="city-report-voice" data-active={listening} onFocus={event => {
+            if (event.target instanceof HTMLTextAreaElement) event.currentTarget.scrollIntoView({ block: 'center' });
+          }}>
+            {listening && <span>Name the sections you want, like “demand and spending”.</span>}
+            <SpeakAnswer key={voiceSession} localOnly label="Say sections" suggestAnswer={suggestedReportSections}
+              onActivityChange={setListening} onAnswer={acceptSections} maxLength={400}/>
+          </div>}
         </div>
         <div className="city-report-downloads">
-          <button className="city-report-save" type="button" disabled={!selected.length} aria-disabled={!selected.length || Boolean(working)} onClick={() => void download('pdf')}>
+          <button className="city-report-save" type="button" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('pdf')}>
             <Download size={17} aria-hidden="true"/> Download PDF
           </button>
-          <button className="city-report-sheet" type="button" disabled={!selected.length} aria-disabled={!selected.length || Boolean(working)} onClick={() => void download('xlsx')}>
+          <button className="city-report-sheet" type="button" disabled={unavailable} aria-disabled={unavailable || Boolean(working)} onClick={() => void download('xlsx')}>
             <FileSpreadsheet size={17} aria-hidden="true" /> Download Excel
           </button>
         </div>
         <p className="city-report-help">Share a PDF or edit the gold cells in Excel.{selected.includes('opportunity') && ' Opportunity calculates conversion.'}{selected.includes('plan') && ' The plan tracks milestones.'}</p>
-        <div className="city-report-feedback" role="status">
+        <div className="city-report-feedback" role="status" hidden={listening}>
           {notice || (!selected.length && 'Choose a section to download.')}
           {retry && <a href={retry.url} download={names[retry.format]}>Save selected {retry.format === 'pdf' ? 'PDF' : 'Excel file'} again</a>}
           {failed && <a href={paths[failed]} download={failed === 'pdf' ? pdfFilename : names.xlsx}>Download the full {failed === 'pdf' ? 'PDF' : 'workbook'}</a>}
