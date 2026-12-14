@@ -7,6 +7,11 @@
   --fi-ink: var(--fe-ink, #112c26);
 }
 
+.fi-map-return { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-block: -.625rem .75rem; }
+.fi-map-return .fe-back { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.fi-map-return span { color: var(--fi-muted); font-size: .9rem; }
+@media print { .fi-map-return { display: none; } }
+
 .fi-intro,
 .fi-section-head {
   display: flex;

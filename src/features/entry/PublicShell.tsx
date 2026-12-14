@@ -1,15 +1,43 @@
 import { Layers3, LockKeyhole } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { workspaceConfig } from '../client/workspaceConfig';
+import { atlasBasePath } from '../nyc/boroughAtlasRoute';
 import './entry.css';
+
+function focusAtlasTopic(main: HTMLElement) {
+  // The atlas may still be loading inside Suspense when the guide closes.
+  let frame = 0;
+  const observer = new MutationObserver(findTopic);
+  function findTopic() {
+    const topic = main.querySelector<HTMLButtonElement>('.nyc-map-tools button[aria-pressed="true"]');
+    if (!topic) return;
+    observer.disconnect();
+    frame = requestAnimationFrame(() => {
+      if (location.hash || !topic.isConnected || document.activeElement !== main) return;
+      topic.focus({ preventScroll: true });
+      topic.scrollIntoView({ block: 'center', inline: 'nearest' });
+    });
+  }
+  observer.observe(main, { childList: true, subtree: true });
+  findTopic();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  };
+}
 
 export function PublicShell({ route, children }: { route: string; children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   const previous = useRef(route.split('?')[0]);
   useEffect(() => {
     const next = route.split('?')[0];
-    if (next !== previous.current) main.current?.focus({ preventScroll: true });
+    const from = previous.current;
     previous.current = next;
+    if (next === from || !main.current) return;
+    main.current.focus({ preventScroll: true });
+    if (from === '#/nyc/investing' && next === '#' + atlasBasePath && !location.hash) {
+      return focusAtlasTopic(main.current);
+    }
   }, [route]);
   return <div className="fe-shell">
     <a className="fe-skip" href="#fe-content" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>

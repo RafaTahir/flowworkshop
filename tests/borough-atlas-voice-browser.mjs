@@ -92,12 +92,22 @@ try {
   await shared.getByRole('region', { name: 'Selected borough details' }).getByRole('heading', { name: 'Queens', exact: true }).waitFor();
   await shared.getByRole('group', { name: 'Map layer' }).getByRole('button', { name: 'Household context', pressed: true }).waitFor();
   await shared.close();
-  const notes = profile.getByRole('link', { name: 'Download Queens notes' }).or(profile.getByRole('button', { name: 'Download Queens notes' }));
+  const notes = profile.getByRole('link', { name: 'Download Queens notes (PDF)', exact: true });
   const [file] = await Promise.all([page.waitForEvent('download'), notes.tap()]);
-  assert.equal(file.suggestedFilename(), 'flow-nyc-queens-households.txt');
-  const text = await readFile(await file.path(), 'utf8');
+  assert.equal(file.suggestedFilename(), 'flow-nyc-queens-households.pdf');
+  assert.equal(await file.failure(), null);
+  const pdf = await readFile(await file.path());
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(pdf.includes('/URI (https://flowworkshop.vercel.app/nyc/muslim-markets?borough=queens&layer=households)'));
+  const url = new URL(await notes.getAttribute('href'), page.url());
+  assert.equal(url.pathname, '/nyc/muslim-markets/field-notes/' + file.suggestedFilename());
+  const companion = await page.request.get(url.href.replace(/\.pdf$/, '.txt'));
+  assert.equal(companion.status(), 200);
+  const text = (await companion.text()).replaceAll('\r\n', '\n');
   assert.match(text, /Queens County \(36081\)/);
   assert.match(text, /Household context[\s\S]+2025 ACS/);
+  await profile.locator('summary').filter({ hasText: 'Read or copy text' }).tap();
+  assert.equal(await profile.getByRole('textbox', { name: 'Queens notes text', exact: true }).inputValue(), text);
 
   await page.evaluate(() => { window.mapSpeechTestDenied = true; });
   await mic.tap();

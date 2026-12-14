@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ExternalLink, FileSpreadsheet, Landmark, MapPin } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChartNoAxesColumn, ExternalLink, FileSpreadsheet, Landmark, Map as MapIcon, MapPin } from 'lucide-react';
 import { getNycResearchMetadata } from '../../lib/nycResearchMetadata';
 import { comparisonStartHref } from '../comparison/comparisonRoute';
 import { atlasDownload, atlasLayerLabels, atlasWorkbookFile, boroughNoteDownload } from './atlasDownloads';
@@ -236,9 +236,9 @@ function HouseholdTable({ rows, selected, onChoose }: {
         </tr></thead>
         <tbody>{rows.map(row => <tr key={row.geoid}>
           <th scope="row">{onChoose ? <button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => onChoose(row.borough.fips)}>{row.borough.name}</button> : row.borough.name}</th>
-          <td><Estimate value={row.medianIncome} formatter={usd} /></td>
-          <td><HouseholdShare value={row.broadbandPercent} /></td>
-          <td><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
+          <td data-label="Median income · 2025 USD"><Estimate value={row.medianIncome} formatter={usd} /></td>
+          <td data-label="Broadband share · approximate margin"><HouseholdShare value={row.broadbandPercent} /></td>
+          <td data-label="Households with broadband"><Estimate value={row.broadbandHouseholds} /><span>of <Estimate value={row.totalHouseholds} /></span></td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -472,6 +472,16 @@ function place(position: readonly [number, number]): CSSProperties {
   return { left: `${position[0] / 5.4}%`, top: `${position[1] / 4.6}%` };
 }
 
+function revealAtlasItem(target: HTMLElement | null | undefined, start = target) {
+  target?.focus({ preventScroll: true });
+  start?.scrollIntoView({ block: 'start' });
+}
+
+function revealAtlasMap() {
+  const topics = document.querySelector<HTMLElement>('.nyc-map-tools');
+  revealAtlasItem(topics?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]'), topics);
+}
+
 function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const [localSelection, setLocalSelection] = useState(defaultAtlasSelection);
   const selection = routeSelection ?? localSelection;
@@ -479,6 +489,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
   const programToFocus = useRef<NYCFinanceEvent['id'] | null>(null);
   const [voiceMessage, setVoiceMessage] = useState('');
   const profileHeading = useRef<HTMLHeadingElement>(null);
+  const comparisonHeading = useRef<HTMLHeadingElement>(null);
+  const filesHeading = useRef<HTMLHeadingElement>(null);
   const focusSpokenProfile = useRef(false);
   const mapFooter = useRef<HTMLDivElement>(null);
   const planChoices = useRef<HTMLDetailsElement>(null);
@@ -522,7 +534,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
 
   useEffect(() => {
     if (programToFocus.current && layer === 'finance') document.getElementById('nyc-program-' + programToFocus.current)?.focus();
-    else if (focusSpokenProfile.current) profileHeading.current?.focus();
+    else if (focusSpokenProfile.current) revealAtlasItem(profileHeading.current);
     programToFocus.current = null;
     focusSpokenProfile.current = false;
   }, [borough, layer]);
@@ -551,23 +563,19 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
       return;
     }
     const next = { ...selection, ...result.selection };
-    if (next.borough === borough && next.layer === layer) profileHeading.current?.focus();
+    if (next.borough === borough && next.layer === layer) revealAtlasItem(profileHeading.current);
     else focusSpokenProfile.current = true;
     changeView(next);
   }
 
   return <>
-    <header className="nyc-heading">
+    <header className="nyc-heading nyc-atlas-heading">
       <div>
         <h1>Muslim markets in New York</h1>
-        <p>{atlas.religion.cityFinding} {atlas.religion.queensFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p>
+        <p>Choose a topic and a borough to compare local evidence and download your report.</p>
       </div>
-      <AtlasDownload file={atlasDownload} content={formatNYCAtlasBrief} label={atlasDownload.label} textLabel="Citywide brief text" />
-    </header>
-    <section className="nyc-investing-intro">
-      <div>
-        <h2>Research Islamic investing</h2>
-        <p>Compare US investing services or choose a borough for a 90-day launch checklist with local evidence.</p>
+      <div className="nyc-investing-actions">
+        <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
         <details ref={planChoices} className="nyc-plan-choices">
           <summary id={boroughInvestingPlansFragment}>Choose a borough investing plan</summary>
           <ul aria-label="Borough launch plans">{NYC_BOROUGHS.map(item => <li key={item.id}>
@@ -575,8 +583,19 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
           </li>)}</ul>
         </details>
       </div>
-      <a href="/nyc/investing" className="nyc-button nyc-primary">Open the investing guide<ArrowRight size={17} aria-hidden="true" /></a>
-    </section>
+    </header>
+    <nav className="nyc-atlas-jumps" aria-label="Explore the boroughs">
+      <button type="button" onClick={revealAtlasMap}><MapIcon aria-hidden="true" size={17}/>Map</button>
+      <button type="button" aria-label={station.borough.name + ' details'} onClick={() => revealAtlasItem(profileHeading.current)}>
+        <MapPin aria-hidden="true" size={17}/>{station.borough.name}
+      </button>
+      <button type="button" aria-label="Compare boroughs" onClick={() => revealAtlasItem(comparisonHeading.current)}>
+        <ChartNoAxesColumn aria-hidden="true" size={17}/>Compare
+      </button>
+      <button type="button" aria-label="Files for your selection" onClick={() => revealAtlasItem(filesHeading.current)}>
+        <ArrowDownToLine aria-hidden="true" size={17}/>Files
+      </button>
+    </nav>
     <div className="nyc-atlas-layout">
       <section className="nyc-atlas-map" aria-label="Borough map">
         <div className="nyc-map-tools" role="group" aria-label="Map layer">
@@ -591,7 +610,8 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
               const value = mapValue(row, layer) ?? 0;
               let shade = layer === 'finance' && value > 0 ? 2 : Math.ceil(value / maximum * 4);
               if (layer === 'affiliation') shade = affiliationComparison[row.borough.id] === 'Above' ? 4 : 1;
-              return <path key={row.borough.fips} d={NYC_MAP_BOROUGHS[row.borough.fips].path} fillRule="evenodd" data-selected={row.borough.fips === selected} data-shade={shade} />;
+              return <path key={row.borough.fips} d={NYC_MAP_BOROUGHS[row.borough.fips].path} fillRule="evenodd" data-selected={row.borough.fips === selected} data-shade={shade}
+                onClick={() => chooseBorough(row.borough.fips)} />;
             })}
           </svg>
           {atlas.activity.map(row => {
@@ -621,7 +641,7 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <div className="nyc-map-foot" ref={mapFooter}>
           {sourceLink(NYC_SOURCES.boundaries)}
           <SpeakAnswer onAnswer={chooseSpokenMap} label="Speak a borough or map topic" maxLength={100} />
-          <button type="button" className="nyc-button nyc-jump-profile" onClick={() => profileHeading.current?.focus()}>Read {station.borough.name} details</button>
+          <button type="button" className="nyc-button nyc-jump-profile" onClick={() => revealAtlasItem(profileHeading.current)}>Read {station.borough.name} details<ArrowRight aria-hidden="true" size={16}/></button>
         </div>
         {voiceMessage && <p role="status" className="nyc-message">{voiceMessage}</p>}
       </section>
@@ -715,23 +735,32 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         </details>
       </section>
     </div>
-    <h3 className="nyc-section-title" id={layer === 'schools' ? summerHalalMealsFragment : undefined} tabIndex={layer === 'schools' ? -1 : undefined}>
+    <div className="nyc-atlas-comparison">
+    <h3 ref={comparisonHeading} className="nyc-section-title" id={layer === 'schools' ? summerHalalMealsFragment : undefined} tabIndex={-1}>
       {layer === 'schools' ? summerHalalMeals.title + ' by borough' : 'Compare the five boroughs'}
     </h3>
+    <p className="nyc-comparison-context">{layers[layer].label} · Select a borough to update its map and notes.</p>
     {!comparison ? <>
       <HouseholdTable rows={atlas.activity.map(row => row.households)} selected={selected} onChoose={chooseBorough} />
       <HouseholdNotes />
-    </> : <div className={'nyc-table-wrap' + (layer === 'schools' ? ' nyc-school-table' : '')} tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
+    </> : <div className={'nyc-table-wrap nyc-' + layer + '-comparison' + (layer === 'schools' ? ' nyc-school-table' : '')} tabIndex={0} role="region" aria-label="Compare the NYC boroughs">
       <table>
         <caption>{comparison.caption} {layer === 'schools' &&
           <a href={summerHalalMeals.sources[0].url} target="_blank" rel="noopener noreferrer">View the NYC Public Schools summer roster</a>}</caption>
         <thead><tr><th scope="col">Borough</th>{comparison.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{atlas.activity.map(row => <tr key={row.borough.id}>
           <th scope="row"><button className="nyc-table-select" type="button" aria-pressed={selected === row.borough.fips} onClick={() => chooseBorough(row.borough.fips)}>{row.borough.name}</button></th>
-          {comparison.values(row).map((value, index) => <td key={comparison.columns[index]}>{value}</td>)}
+          {comparison.values(row).map((value, index) => <td key={comparison.columns[index]} data-label={comparison.columns[index]}>
+            {index === 0 && mapValue(row, layer) !== null && <span className="nyc-bar" aria-hidden="true">
+              <span style={{ width: ((mapValue(row, layer) ?? 0) / maximum * 100) + '%' }} />
+            </span>}{value}
+          </td>)}
         </tr>)}</tbody>
       </table>
     </div>}
+    </div>
+    <section className="nyc-atlas-files" aria-labelledby="nyc-files-heading">
+    <h3 ref={filesHeading} className="nyc-section-title" id="nyc-files-heading" tabIndex={-1}>Files for your selection</h3>
     <div className="nyc-workbook">
       <div><strong>{atlasLayerLabels[layer]} · Five boroughs</strong>
         <p className="nyc-subtle">Compare the evidence, open the sources and add your findings in Excel.</p>
@@ -741,8 +770,24 @@ function BoroughAtlas({ routeSelection }: { routeSelection?: AtlasSelection }) {
         <FileSpreadsheet size={17} aria-hidden="true"/> Download Excel
       </a>
     </div>
+    <div className="nyc-report-options">
+      <div>
+        <strong>{station.borough.name} · {layers[layer].label}</strong>
+        <p className="nyc-subtle">Local findings, sources and a question for prospective customers.</p>
+        <a className="nyc-button" href={boroughNoteDownload(borough, layer).path.replace(/\.txt$/, '.pdf')} download>
+          <ArrowDownToLine size={17} aria-hidden="true"/> {station.borough.name} field notes (PDF)
+        </a>
+      </div>
+      <div>
+        <strong>New York City · All topics</strong>
+        <p className="nyc-subtle">The full borough guide with linked sources.</p>
+        <AtlasDownload file={atlasDownload} content={formatNYCAtlasBrief} label={atlasDownload.label} textLabel="Citywide brief text" />
+      </div>
+    </div>
+    </section>
     <section className="nyc-affiliation">
       <h3>{atlas.religion.title}</h3>
+      <p>{atlas.religion.cityFinding} {atlas.religion.queensFinding} <a className="nyc-demographics-link" href={NYC_SOURCES.prriMap.url} target="_blank" rel="noopener noreferrer">See PRRI’s map for all five boroughs</a>.</p>
       <p>{atlas.religion.methodology}</p>
       <p>{atlas.religion.reuse}</p>
       <a className="nyc-button" href={NYC_SOURCES.prri.url} target="_blank" rel="noopener noreferrer">See PRRI’s borough estimates<ExternalLink size={15} aria-hidden="true" /></a>
@@ -771,12 +816,17 @@ export default function NYCResearch({ view, initialSector, industryMeasure = 'em
   const [localView, setLocalView] = useState<NYCResearchView>('sectors');
   const activeView = view ?? localView;
   return <section className="nyc-research" aria-label="New York City research">
-    <div className="nyc-container">
+    <div className={'nyc-container' + (activeView === 'boroughs' ? ' nyc-atlas' : '')}>
       <nav className="nyc-nav" aria-label="New York City research">
         <a href="/#/entry/new-york"><ArrowLeft size={15} aria-hidden="true" /> New York action plan</a>
         {view ? <>
           <a href={industryDirectory.path} aria-current={activeView === 'sectors' && !initialSector ? 'page' : undefined}>NYC industries</a>
-          <a href="/nyc/muslim-markets" aria-current={activeView === 'boroughs' ? 'page' : undefined}>Muslim markets in New York</a>
+          <a href={atlasPath(atlasSelection ?? defaultAtlasSelection)} aria-current={activeView === 'boroughs' ? 'page' : undefined}
+            onClick={event => {
+              if (activeView !== 'boroughs' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              revealAtlasMap();
+            }}>Muslim markets in New York</a>
         </> : <>
           <button type="button" aria-pressed={activeView === 'sectors'} onClick={() => setLocalView('sectors')}>NYC industries</button>
           <button type="button" aria-pressed={activeView === 'boroughs'} onClick={() => setLocalView('boroughs')}>Muslim markets in New York</button>

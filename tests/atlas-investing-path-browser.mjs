@@ -21,16 +21,34 @@ async function expectBorough(page, path, borough, layer) {
   await page.getByRole('group', { name: 'Map layer' }).getByRole('button', { name: layer, exact: true, pressed: true }).waitFor();
 }
 
+async function expectMapFocus(page) {
+  await page.waitForFunction(() => {
+    const topic = document.querySelector('.nyc-map-tools button[aria-pressed="true"]');
+    if (!topic || document.activeElement !== topic) return false;
+    const box = topic.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth &&
+      topic.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+  });
+}
+
 function link(page, name) {
   return page.locator('#fe-content').getByRole('link', { name, exact: true });
 }
 
-async function expectGuideReturn(page, path) {
+async function expectGuideReturn(page, path, selection) {
   for (const name of ['‹ Muslim markets in New York', 'Open the borough map']) {
     const control = link(page, name);
     await control.waitFor();
     assert.equal(await control.getAttribute('href'), path);
   }
+  const back = link(page, '‹ Muslim markets in New York');
+  assert.equal(await back.getAttribute('aria-describedby'), selection ? 'fi-map-context' : null);
+  const context = page.locator('#fi-map-context');
+  if (selection) {
+    await context.waitFor();
+    assert.equal(await context.innerText(), selection);
+  } else assert.equal(await context.count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 }
 
 try {
@@ -40,6 +58,7 @@ try {
       viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile,
       serviceWorkers: 'block', reducedMotion: 'reduce',
     });
+    context.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 45_000));
     try {
       const page = await context.newPage();
       const activate = control => mobile ? control.tap() : control.press('Enter');
@@ -48,17 +67,19 @@ try {
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
       const openGuide = link(page, 'Open the investing guide');
       await activate(openGuide);
-      await expectGuideReturn(page, queens);
+      await expectGuideReturn(page, queens, 'Queens · Muslim affiliation');
       await page.goBack();
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
+      await expectMapFocus(page);
 
       await activate(openGuide);
       await activate(page.getByRole('button', { name: 'Screening', exact: true }));
       await page.waitForURL(origin + guide + '?filter=screening');
       await page.reload();
-      await expectGuideReturn(page, queens);
+      await expectGuideReturn(page, queens, 'Queens · Muslim affiliation');
       await activate(link(page, '‹ Muslim markets in New York'));
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
+      await expectMapFocus(page);
 
       const profile = page.getByRole('region', { name: 'Selected borough details' });
       const runTest = profile.getByRole('link', { name: 'Run the one-question screening test' });
@@ -79,9 +100,10 @@ try {
       await page.waitForURL(origin + pilot + '/queens');
       assert.equal(await launchPlan.getAttribute('href'), launchPath);
       await activate(link(page, '‹ Investing guide'));
-      await expectGuideReturn(page, queens);
+      await expectGuideReturn(page, queens, 'Queens · Muslim affiliation');
       await activate(link(page, 'Open the borough map'));
       await expectBorough(page, queens, 'Queens', 'Muslim affiliation');
+      await expectMapFocus(page);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
       await page.goto(origin + brooklyn);
@@ -90,6 +112,16 @@ try {
       await activate(page.getByRole('button', { name: 'Halal school meals', exact: true }));
       await expectBorough(page, brooklyn + '&layer=schools', 'Brooklyn', 'Halal school meals');
       assert.equal(await runTest.count(), 0);
+      // Browser Back to a specific section must honor its own focus destination.
+      const roster = brooklyn + '&layer=schools#summer-halal-meal-locations';
+      await page.goto(origin + roster);
+      await page.waitForFunction(() => document.activeElement?.id === 'summer-halal-meal-locations');
+      await activate(openGuide);
+      await expectGuideReturn(page, brooklyn + '&layer=schools', 'Brooklyn · Halal school meals');
+      await page.goBack();
+      await expectBorough(page, roster, 'Brooklyn', 'Halal school meals');
+      await page.waitForFunction(() => document.activeElement?.id === 'summer-halal-meal-locations');
+
       const direct = await context.newPage();
       await direct.goto(origin + guide);
       await expectGuideReturn(direct, atlas);
@@ -99,7 +131,8 @@ try {
       await direct.goBack();
       await activate(link(direct, 'Open the borough map'));
       await expectBorough(direct, atlas, 'Manhattan', 'Islamic finance programs');
-      console.log(`${width}px ${mobile ? 'touch' : 'keyboard'} passed atlas selection, guide filters/reload, pilot, browser Back and direct guide.`);
+      await expectMapFocus(direct);
+      console.log(`${width}px ${mobile ? 'touch' : 'keyboard'} passed borough and topic, map focus, filters/reload, pilot, Back, fragment and direct guide.`);
     } finally {
       await context.close();
     }
