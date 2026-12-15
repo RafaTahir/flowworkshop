@@ -11,6 +11,7 @@ import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { pilotRules } from './evidence/pilotRules.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { marketSignals, pilotSources } from './marketSignals/index.ts';
+import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets, type HouseholdBudget } from './marketSignals/householdBudgets.ts';
 import { writeScreeningPrices } from '../nyc/screeningPricesPdf.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
 
@@ -32,6 +33,25 @@ function metric(pdf: PdfWriter, series: MetricSeries, pairCounters = false) {
   }
   pdf.paragraph(series.note);
   pdf.links(series.sources, 'Sources', 'title');
+}
+
+function spendingWithBudget(pdf: PdfWriter, series: MetricSeries, budget: HouseholdBudget, compact: boolean) {
+  // The bars already show the exact values. Save the table for the separate survey and its denominator.
+  pdf.caption(series.period + ' · ' + series.scope);
+  pdf.barChart(series, compact);
+  pdf.paragraph(series.note);
+  pdf.links(series.sources, false, 'title');
+
+  pdf.heading('Average budget · ' + budget.currency + ' ' + budgetAmount(budget) + ' ' + budgetBasis(budget));
+  pdf.caption(budget.period + ' · ' + budget.scope);
+  const rows = budget.items.map(({ label, value }) => {
+    const share = budgetShareLabel(budget, value);
+    return budget.sharesOnly ? [label, share] : [label, budgetAmount(budget, value), share];
+  });
+  if (budget.sharesOnly) pdf.table(['Selected categories', 'Share of total'], rows, [72, 28]);
+  else pdf.table(['Selected categories', budget.currency, 'Share of total'], rows, [52, 25, 23]);
+  pdf.caption(budget.note);
+  pdf.links([budget.source], false, 'title');
 }
 
 function opportunity(pdf: PdfWriter, city: ReleasedCityId) {
@@ -173,6 +193,8 @@ export async function buildCityReportPdf(
 
   const guide = cityHubContent[city];
   const signals = marketSignals[city];
+  const budget = householdBudgets[city];
+  const budgetFirst = requested[0] === 'spending';
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
   const chartFirst = requested[0] === 'demand' || requested[0] === 'spending';
   const planFirst = requested[0] === 'plan';
@@ -181,7 +203,7 @@ export async function buildCityReportPdf(
     title: guide.name,
     subtitle: pilotOnly ? 'Pilot worksheet' : planFirst ? 'Market entry' : compact ? signals.focus : 'Market-entry guide',
     compactHeader: compact,
-    description: pilotOnly ? signals.focus : chartFirst && requested.length > 1 ? guide.description
+    description: pilotOnly ? signals.focus : chartFirst && !budgetFirst && requested.length > 1 ? guide.description
       : compact ? undefined : signals.focus + '. ' + guide.description,
   });
 
@@ -190,7 +212,7 @@ export async function buildCityReportPdf(
 
   const renderers: Record<CityReportSection, () => void> = {
     demand: () => metric(pdf, signals.demand, city === 'auckland' && requested.length > 1),
-    spending: () => metric(pdf, signals.spending),
+    spending: () => spendingWithBudget(pdf, signals.spending, budget, budgetFirst && chapters.length >= 3),
     competition: () => {
       const { competition, rivals } = signals;
       pdf.caption(competition.period + ' · ' + competition.scope);
@@ -228,7 +250,8 @@ export async function buildCityReportPdf(
     const { id } = section;
     const series = id === 'demand' || id === 'spending' || id === 'competition' ? signals[id] : undefined;
     // Keep the price chart, offer table and publisher links together in longer selections too.
-    const keepWith = id === 'competition' ? 180 : series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
+    const keepWith = id === 'spending' && !budgetFirst ? 215 : id === 'competition' ? 180
+      : series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
     pdf.section(section.label, undefined, id === 'plan' && !planFirst ? 220 : keepWith);
     renderers[id]();
   }

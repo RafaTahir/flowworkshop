@@ -6,6 +6,8 @@ import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { monthlyScreeningFiles } from '../entry/investingFiles.ts';
 import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
+import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets } from './marketSignals/householdBudgets.ts';
+import { householdSection } from './cityReportSections.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { compareFromGuide } from '../commerce/comparisonLinks.ts';
@@ -111,6 +113,36 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
   );
 }
 
+function HouseholdSpending({ city }: { city: ReleasedCityId }) {
+  const data = householdBudgets[city];
+  const { items, currency, sharesOnly, source } = data;
+  const largest = Math.max(...items.map(item => item.value));
+  return el('article', { className: 'mb-budget', 'aria-labelledby': householdSection.id },
+    el('header', null,
+      el('h3', { id: householdSection.id, tabIndex: -1 }, householdSection.label),
+      el('p', { className: 'mb-budget-area' }, data.scope, ' · ', data.period),
+      el('p', { className: 'mb-budget-total' },
+        el('span', null, currency), ' ', budgetAmount(data)),
+      el('p', { className: 'mb-budget-basis' }, 'Average ', budgetBasis(data))),
+    el('div', { className: 'mb-budget-body' },
+      el('table', { 'aria-label': 'Household spending by category', 'aria-describedby': 'mb-budget-note' },
+        el('thead', null, el('tr', null,
+          el('th', { scope: 'col' }, 'Selected categories'),
+          !sharesOnly && el('th', { scope: 'col' }, currency),
+          el('th', { scope: 'col' }, 'Share of total'))),
+        el('tbody', null, items.map(({ label, value }) =>
+          el('tr', { key: label },
+            el('th', { scope: 'row' }, label,
+              el('span', { className: 'mb-budget-track', 'aria-hidden': true },
+                el('span', { style: { width: value * 100 / largest + '%' } }))),
+            !sharesOnly && el('td', null, budgetAmount(data, value)),
+            el('td', null, budgetShareLabel(data, value)))))),
+      el('p', { id: 'mb-budget-note' }, data.note),
+      el('div', { className: 'mb-budget-links' },
+        el('a', { href: source.url }, source.title, el(ArrowUpRight, { size: 15, 'aria-hidden': true })),
+        el(CitySectionExport, { section: 'spending', label: 'Export spending & budgets' }))));
+}
+
 function Competitors({ rivals, benchmark, city }: { rivals: readonly Rival[]; benchmark?: MetricSeries; city: ReleasedCityId }) {
   return el('article', { className: 'mb-rivals', 'aria-labelledby': 'market-competition' },
     el('h3', { id: 'market-competition', tabIndex: -1 }, 'Competition'),
@@ -140,6 +172,7 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('a', { className: 'mb-compare', href: compareFromGuide(city, 'demand') }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
       el(MarketMetric, { series: data.demand, kind: 'demand', city }), el(MarketMetric, { series: data.spending, kind: 'spending', city })),
+    el(HouseholdSpending, { city }),
     el('div', { className: 'mb-decision' },
       el(Competitors, { rivals: data.rivals, benchmark: data.competition, city }),
       el('aside', { className: 'mb-opportunity', 'aria-labelledby': 'market-opportunity' },

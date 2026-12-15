@@ -1,7 +1,7 @@
 import { cityHubPath, cityHubPlanPath, releasedCities } from '../../data/cityReleases.ts';
 import { cityWords, spokenGlobeCity } from '../../lib/globeLandingState.ts';
 import { businessAliases, businessLabel, businessTopics, cityBusinesses, screeningChoices, type Business } from '../cities/businessCatalog.ts';
-import { businessAnchor, cityDataSections, cityReportPath, cityReportPresets, cityReportSections, type CityReportFormat } from '../cities/cityReportSections.ts';
+import { businessAnchor, cityDataSections, cityReportPath, cityReportPresets, cityReportSections, householdNames, householdSection, type CityReportFormat } from '../cities/cityReportSections.ts';
 import { spokenReportSections } from '../cities/spokenReportSections.ts';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { atlasPath, atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute.ts';
@@ -159,6 +159,15 @@ export function spokenDestination(answer: string) {
   if (report) return report;
   const business = businessGuide(words);
   if (business) return business;
+  const budgetRequest = words.replace(/^(?:open|take me to|jump to|go to|show|explore) /, '').replace(/^the /, '');
+  for (const name of householdNames) {
+    const prefix = [' in ', ' for ', ' of '].map(join => name + join).find(start => budgetRequest.startsWith(start));
+    const location = prefix ? budgetRequest.slice(prefix.length)
+      : budgetRequest.endsWith(' ' + name) ? budgetRequest.slice(0, -name.length - 1) : null;
+    if (!location) continue;
+    const city = resolveCity(location);
+    if (city) return { city: city.id, label: householdSection.label + ' in ' + city.name, href: cityHubPath(city.id) + '#' + householdSection.id };
+  }
   const compare = words.startsWith('compare ');
   const request = words.replace(/^compare /, '');
   const subject = request.match(/^(.+?) (in|between|for) (.+)$/);

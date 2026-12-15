@@ -75,7 +75,7 @@ try {
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
   await expectSelection(all);
   const complete = await unpack(await save(pair, full), guide, all);
-  for (const name of ['Demand', 'Spending', 'Competitors', 'Local evidence', '90-day plan', 'Sources']) {
+  for (const name of ['Demand', 'Spending', 'Household budget', 'Competitors', 'Local evidence', '90-day plan', 'Sources']) {
     assert.ok(complete.sheets.includes(name), name);
   }
   for (const [path, name] of [['/guide.pdf', guide], ['/data.xlsx', data]]) {
@@ -87,7 +87,7 @@ try {
   await retry.waitFor();
   await choose(preset('Market brief'), brief, 'Market brief');
   const market = await unpack(await save(pair, marketBrief), 'flow-sydney-market-brief.pdf', brief);
-  assert.deepEqual(market.sheets, ['Demand', 'Spending', 'Benchmark', 'Family breakfast', 'Competitors', 'Sources']);
+  assert.deepEqual(market.sheets, ['Demand', 'Spending', 'Household budget', 'Benchmark', 'Family breakfast', 'Competitors', 'Sources']);
   await retry.waitFor();
   await choose(preset('Pilot kit'), pilot, 'Pilot kit');
   const kit = await unpack(await save(pair, selected), selectedGuide, pilot);

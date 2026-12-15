@@ -50,7 +50,7 @@ test('atlas exports keep UN estimates and projections separate from monthly clim
 });
 
 test('city workbooks accept only valid sections and keep the selected tabs in guide order', () => {
-  assert.deepEqual(cityDataWorkbook('sydney', ['plan', 'spending', 'plan']).sheets.map(sheet => sheet.name), ['Spending', '90-day plan', 'Sources']);
+  assert.deepEqual(cityDataWorkbook('sydney', ['plan', 'spending', 'plan']).sheets.map(sheet => sheet.name), ['Spending', 'Household budget', '90-day plan', 'Sources']);
   assert.throws(() => cityDataWorkbook('sydney', []), /choose at least one/i);
   assert.throws(() => cityDataWorkbook('sydney', ['plan', 'fake']), /valid report section/i);
   assert.throws(() => cityDataWorkbook('unknown', ['atlas']), /Unknown city/);

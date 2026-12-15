@@ -1,9 +1,12 @@
 import { cityHubPath, type ReleasedCityId } from '../../data/cityReleases.ts';
 import type { CityHubPriority } from './cityHubTypes.ts';
 
+export const householdSection = { id: 'market-households', label: 'Household budgets' } as const;
+export const householdNames = ['household budgets', 'household budget', 'household spending', 'resident spending', 'household expenditure'];
+
 export const cityReportSections = [
   { id: 'demand', label: 'Demand', description: 'Local demand measures, chart and source notes' },
-  { id: 'spending', label: 'Spending', description: 'Spending figures, chart and scope' },
+  { id: 'spending', label: 'Spending', description: 'Market figures, household budgets and sources' },
   { id: 'competition', label: 'Competition', description: 'Comparison chart and named local businesses' },
   { id: 'opportunity', label: 'Opportunity', description: 'A printable pilot worksheet and an editable Excel comparison' },
   { id: 'atlas', label: 'City atlas', description: 'Population, density and climate figures' },

@@ -68,7 +68,8 @@ async function report(mobile) {
   async function expectExcel(names) {
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await save(excel, 'flow-sydney-' + names.join('-').toLowerCase() + '.xlsx'));
-    assert.deepEqual(book.worksheets.map(sheet => sheet.name), [...names, 'Sources']);
+    const sheets = names.flatMap(name => name === 'Spending' ? ['Spending', 'Household budget'] : [name]);
+    assert.deepEqual(book.worksheets.map(sheet => sheet.name), [...sheets, 'Sources']);
   }
 
   if (mobile) {

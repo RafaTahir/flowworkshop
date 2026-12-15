@@ -5,6 +5,8 @@ import { globalSignals } from './global.ts';
 import type { MarketSignals } from './types.ts';
 import { screeningBenchmark } from './newYorkInvesting.ts';
 import { marketInsight } from './marketInsight.ts';
+import { householdSection } from '../cityReportSections.ts';
+import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets } from './householdBudgets.ts';
 
 const published: Record<ReleasedCityId, MarketSignals> = {
   ...westSignals,
@@ -33,6 +35,7 @@ export function pilotSources(city: ReleasedCityId) {
 export const marketSignalSections = [
   { id: 'market-demand', label: 'Demand' },
   { id: 'market-spending', label: 'Spending' },
+  householdSection,
   { id: 'market-competition', label: 'Competition' },
   { id: 'market-opportunity', label: 'Opportunity' },
 ] as const;
@@ -49,6 +52,15 @@ export function marketSignalsText(city: ReleasedCityId): string[] {
     for (const point of series.points) lines.push(point.label + ' | ' + marketNumber.format(point.value));
     if ('insight' in series && series.insight) lines.push((series.insight.printDisplay ?? series.insight.display) + ' · ' + series.insight.label);
     lines.push(series.note, ...series.sources.map(source => source.title + ' — ' + source.url), '');
+    if (series === spending) {
+      const budget = householdBudgets[city];
+      lines.push('HOUSEHOLD BUDGETS', budget.scope + ' · ' + budget.period,
+        'Average · ' + budget.currency + ' ' + budgetAmount(budget) + ' ' + budgetBasis(budget),
+        ...budget.items.map(({ label, value }) => [
+          label, ...(!budget.sharesOnly ? [budgetAmount(budget, value)] : []), budgetShareLabel(budget, value) + ' of total',
+        ].join(' | ')),
+        budget.note, budget.source.title + ' — ' + budget.source.url, '');
+    }
   }
   lines.push('COMPETITION', 'Selected competing offers');
   for (const rival of rivals) lines.push(rival.name, rival.offer, rival.channel + ' · ' + rival.scope, rival.source.title + ' — ' + rival.source.url, '');

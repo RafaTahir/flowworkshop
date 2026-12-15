@@ -65,6 +65,8 @@ async function checkRoutes(mobile) {
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.locator('.canvas-globe a.globe-pin[data-show-label]').first().waitFor();
     if (mobile) {
+      await visit('Household budgets in London', 'Household budgets in London', '/cities/london#market-households',
+        () => page.locator('h3#market-households:focus').waitFor());
       await visit('Show me halal investing in Queens', 'Halal investing in Queens', '/nyc/investing?borough=queens',
         () => page.locator('.fi-area-trigger').getByText('Queens', { exact: true }).waitFor());
       await visit('Queens halal investing launch plan', 'Halal investing launch plan for Queens',

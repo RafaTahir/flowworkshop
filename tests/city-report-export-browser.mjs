@@ -75,7 +75,7 @@ try {
   const data = await fileFrom(page, () => xlsx.tap(), 'flow-sydney-spending-90-day-plan.xlsx');
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(data);
-  assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Spending', '90-day plan', 'Sources']);
+  assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ['Spending', 'Household budget', '90-day plan', 'Sources']);
   await dialog.getByRole('button', { name: 'Clear', exact: true }).tap();
   await tiles.getByRole('button', { name: 'City atlas' }).tap();
   const atlas = new ExcelJS.Workbook();
@@ -86,7 +86,7 @@ try {
   for (const name of ['Demand', 'Spending', 'Competition']) await tiles.getByRole('button', {name, exact:true}).tap();
   const charts = new ExcelJS.Workbook();
   await charts.xlsx.load(await fileFrom(page, () => xlsx.tap(), 'flow-sydney-demand-spending-competition-atlas.xlsx'));
-  assert.deepEqual(charts.worksheets.map(sheet => sheet.name), ['Demand', 'Spending', 'Benchmark', 'Family breakfast', 'Competitors', 'Population', 'Density', 'Climate', 'Sources']);
+  assert.deepEqual(charts.worksheets.map(sheet => sheet.name), ['Demand', 'Spending', 'Household budget', 'Benchmark', 'Family breakfast', 'Competitors', 'Population', 'Density', 'Climate', 'Sources']);
   await dialog.getByRole('button', { name: 'Select all' }).tap();
   const fullBook = new ExcelJS.Workbook();
   await fullBook.xlsx.load(await fileFrom(page, () => xlsx.tap(), xlsxName));
@@ -98,6 +98,11 @@ try {
   assert.deepEqual(await fileFrom(page, () => pdf.tap(), fullName), full);
   await dialog.getByRole('button', { name: 'Close download options' }).tap();
   assert.ok(await open.evaluate(el => document.activeElement === el));
+  const budgets = page.getByRole('button', { name: 'Export spending & budgets', exact: true });
+  await budgets.tap();
+  assert.deepEqual(await tiles.getByRole('button', { pressed: true }).allInnerTexts(), ['Spending']);
+  await dialog.getByRole('button', { name: 'Close download options' }).tap();
+  await page.waitForFunction(el => document.activeElement === el, await budgets.elementHandle());
   const shortcuts = ['demand', 'spending', 'competition', 'opportunity', 'city atlas', 'local evidence', '90-day plan'];
   for (const section of shortcuts) {
     const button = page.getByRole('button', { name: 'Export ' + section, exact: true });
@@ -109,7 +114,7 @@ try {
     if (section === 'spending') {
       const singleBook = new ExcelJS.Workbook();
       await singleBook.xlsx.load(await fileFrom(page, () => xlsx.tap(), 'flow-sydney-spending.xlsx'));
-      assert.deepEqual(singleBook.worksheets.map(s => s.name), ['Spending', 'Sources']);
+      assert.deepEqual(singleBook.worksheets.map(s => s.name), ['Spending', 'Household budget', 'Sources']);
     }
     await dialog.getByRole('button', { name: 'Close download options' }).tap();
     await page.waitForFunction(el => document.activeElement === el, await button.elementHandle());

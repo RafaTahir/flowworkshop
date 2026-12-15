@@ -1,10 +1,10 @@
-import { cityDataSections, cityReportPresets, cityReportSections, type CityReportSection } from './cityReportSections.ts';
+import { cityDataSections, cityReportPresets, cityReportSections, householdNames, type CityReportSection } from './cityReportSections.ts';
 
 const sectionNames = new Map<string, CityReportSection>(cityReportSections.map(section =>
   [section.label.toLowerCase().replace(/-/g, ' '), section.id] as const));
 for (const [id, aliases] of Object.entries({
   demand: ['local demand', 'customer demand', 'market demand'],
-  spending: ['customer spending', 'consumer spending', 'spend'],
+  spending: ['customer spending', 'consumer spending', 'spend', ...householdNames],
   competition: ['competitors', 'local competitors', 'competitive landscape'],
   opportunity: ['opportunities', 'market opportunity', 'pilot', 'pilot idea'],
   atlas: ['atlas', 'demographics', 'population'],

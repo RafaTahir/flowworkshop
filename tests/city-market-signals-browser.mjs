@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { releasedCities, cityHubPath, cityHubBriefPath } from '../src/data/cityReleases.ts';
 import { marketNumber, marketSignals, marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
+import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets } from '../src/features/cities/marketSignals/householdBudgets.ts';
 import ExcelJS from 'exceljs';
 import { cityPilotMeasures } from '../src/features/cities/cityPilotMeasures.ts';
 
@@ -20,6 +21,20 @@ try {
     const research = marketSignals[id];
     await page.goto(origin + cityHubPath(id) + '#city-local-market', { waitUntil: 'domcontentloaded' });
     const market = page.getByRole('region', { name: 'The local market', exact: true });
+    const budget = householdBudgets[id];
+    const panel = market.getByRole('article', { name: 'Household budgets', exact: true });
+    assert.ok(await panel.isVisible(), id);
+    assert.equal(await panel.locator('.mb-budget-total').textContent(), budget.currency + ' ' + budgetAmount(budget), id);
+    assert.equal(await panel.locator('.mb-budget-basis').textContent(), 'Average ' + budgetBasis(budget), id);
+    assert.equal(await panel.getByRole('link').getAttribute('href'), budget.source.url, id);
+    assert.deepEqual(await panel.locator('tbody tr').evaluateAll(rows => rows.map(row => Array.from(row.cells, c => c.textContent))),
+      budget.items.map(({ label, value }) => [label, ...budget.sharesOnly ? [] : [budgetAmount(budget, value)], budgetShareLabel(budget, value)]), id);
+    for (const width of [320, 820, 1360]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await panel.evaluate(el => [el, ...el.querySelectorAll('header, p, th, td, .mb-budget-body')].every(part =>
+        part.clientWidth >= part.scrollWidth - 1 && part.getBoundingClientRect().right <= innerWidth + 1)), id + ' budgets at ' + width);
+    }
+    await page.setViewportSize({ width: 320, height: 844 });
     assert.ok(await market.locator('.mb-rivals').evaluate(rivals =>
       rivals.querySelector('.mb-benchmark').getBoundingClientRect().bottom <= rivals.querySelector('.mb-comparison').getBoundingClientRect().top), id);
     for (const topic of ['demand', 'spending']) {
@@ -91,6 +106,7 @@ try {
     assert.equal(xlsx.status(), 200, id);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await xlsx.body());
+    assert.ok(book.getWorksheet('Household budget')?.conditionalFormattings.length, id);
     assert.deepEqual(['B6','B7'].map(address => book.getWorksheet('Opportunity').getCell(address).text),
       cityPilotMeasures[id].setup, id + ' exported options agree with the page');
     for (const sheet of ['Population', 'Density', 'Climate']) {
@@ -115,7 +131,7 @@ try {
   const paper = client.locator('.market-briefing');
   assert.ok(await paper.locator('.mb-hypothesis').isVisible());
   assert.ok(await paper.locator('tbody tr').evaluateAll(rows => rows.length > 0 && rows.every(r => r.checkVisibility())));
-  console.log(JSON.stringify({ cities:releasedCities.length, charts, observations, rivalOffers:rivals, downloadableGuides:releasedCities.length, hydratedLinksAndPrint:true }));
+  console.log(JSON.stringify({ cities:releasedCities.length, charts, observations, rivalOffers:rivals, householdBudgets:Object.keys(householdBudgets).length, downloadableGuides:releasedCities.length, hydratedLinksAndPrint:true }));
 } finally {
   await browser.close();
 }

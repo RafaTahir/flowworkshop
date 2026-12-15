@@ -94,6 +94,11 @@ async function checkGuide(touch) {
     await open();
     await activate(button('Spending'));
     await landed('market-spending'); // No hashchange when selecting the same destination.
+    await open();
+    if (touch) await speak('Show me household spending');
+    else await activate(button('Household budgets'));
+    await landed('market-households');
+    await page.getByRole('table', { name: 'Household spending by category' }).waitFor();
     for (const label of ['Demographics', 'Regulations']) {
       const key = label.toLowerCase();
       await open();

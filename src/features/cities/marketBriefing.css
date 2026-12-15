@@ -22,6 +22,70 @@
 .mb-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mb-metric { min-width: 0; display: flex; flex-direction: column; padding: clamp(17px, 2.3vw, 34px); background: var(--city-surface); border: 1px solid var(--city-line); border-top: 3px solid var(--mb-green); border-radius: 9px; }
 .mb-spending { border-top-color: var(--mb-brass); }
+.mb-budget {
+  display: grid;
+  grid-template-columns: minmax(275px, 34%) minmax(0, 1fr);
+  margin-block: clamp(14px, 2vw, 28px);
+  border: 1px solid var(--city-line);
+  border-radius: 9px;
+  background: var(--city-surface);
+}
+.mb-budget > header {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2.4vw, 36px);
+  background: #173d32;
+  color: #fffdf6;
+  border-radius: 8px 0 0 8px;
+}
+.market-briefing .mb-budget h3 {
+  font: 400 clamp(1.55rem, 2.45vw, 2.45rem)/1.12 var(--city-display);
+  letter-spacing: -.04em; width: fit-content;
+}
+.market-briefing .mb-budget h3:focus-visible { outline: 2px solid #ffe6aa; outline-offset: 5px; border-radius: 3px; }
+.city-hub-body .mb-budget h3[id] { scroll-margin-top: calc(96px + 1rem); }
+.mb-budget .mb-budget-area { margin: 10px 0 20px; color: #d3e4d8; font-size: .92rem; line-height: 1.45; }
+.mb-budget .mb-budget-total {
+  margin-top: auto; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .45rem;
+  font: 400 clamp(1.95rem, 3.45vw, 3.5rem)/1.15 var(--city-display); letter-spacing: -.035em;
+  color: #ffe6aa; font-variant-numeric: lining-nums tabular-nums;
+}
+.mb-budget-total span { font: 650 .92rem/1.4 system-ui; letter-spacing: .04em; }
+.mb-budget .mb-budget-basis { margin-top: 6px; font-size: .89rem; }
+.mb-budget-body { padding: clamp(16px, 1.8vw, 28px) clamp(16px, 2.4vw, 36px) 10px; min-width: 0; }
+.mb-budget table { width: 100%; border-collapse: collapse; text-align: right; font-size: .94rem; }
+.mb-budget :is(th,td) { vertical-align: middle; padding: 10px 0 10px clamp(8px, 2vw, 34px); border-bottom: 1px solid var(--mb-grid); }
+.mb-budget th:first-child { padding-left: 0; text-align: left; width: 58%; overflow-wrap: anywhere; }
+.mb-budget thead th { padding-top: 0; color: var(--city-muted); font: 650 .8rem/1.35 system-ui; }
+.mb-budget tbody th { font-weight: 550; line-height: 1.35; }
+.mb-budget td { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 650; }
+.mb-budget td:last-child { color: var(--mb-green); }
+.mb-budget-track { display: block; margin-top: 7px; height: 6px; }
+.mb-budget-track span { display: block; height: 100%; border-radius: inherit; background: #32755c; }
+.mb-budget tbody tr:first-child .mb-budget-track span { background: #aa7a32; }
+.mb-budget #mb-budget-note { font-size: .88rem; color: var(--city-muted); line-height: 1.5; margin: 14px 0 2px; }
+.mb-budget-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.mb-budget-links a { display: inline-flex; align-items: center; min-height: 44px; gap: 5px; font-size: .86rem; line-height: 1.4; text-decoration: underline; }
+.mb-budget-links svg { flex: none; }
+@media (max-width: 800px) {
+  .mb-budget { grid-template-columns: minmax(0, 1fr); }
+  .mb-budget > header { border-radius: 8px 8px 0 0; }
+  .mb-budget .mb-budget-area { margin-block: 6px 13px; }
+}
+@media (max-width: 460px) {
+  .mb-budget table { font-size: .87rem; }
+  .mb-budget thead th { font-size: .76rem; }
+  .mb-budget th:first-child { width: auto; }
+  .mb-budget th:last-child { width: 26%; }
+  .mb-budget-body { padding-inline: 13px; }
+  .mb-budget-links { flex-direction: column; align-items: start; }
+}
+@media print {
+  .mb-budget { break-inside: avoid; grid-template-columns: minmax(0, 1fr); }
+  .mb-budget > header { display: block; background: transparent; padding-bottom: 0; }
+  .mb-budget > header, .mb-budget > header p { color: black; }
+  .mb-budget-track { print-color-adjust: exact; }
+}
 .mb-kicker { display: flex; gap: 8px; align-items: center; color: var(--mb-green); font: 700 .75rem/1.4 system-ui; letter-spacing: .08em; text-transform: uppercase; }
 .mb-spending .mb-kicker { color: var(--mb-brass); }
 .market-briefing :is(.mb-metric,.mb-rivals,.mb-opportunity) h3, .mb-evidence-heading { font-size: clamp(1.65rem, 2.65vw, 2.6rem); margin: 0; }

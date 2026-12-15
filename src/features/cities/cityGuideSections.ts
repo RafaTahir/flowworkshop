@@ -1,6 +1,6 @@
 import { cityHubSections } from './cityHubPresentation.ts';
 import { cityHubContent } from './cityHubContent.ts';
-import { businessAnchor } from './cityReportSections.ts';
+import { businessAnchor, householdNames, householdSection } from './cityReportSections.ts';
 import { businessAliases, businessLabel, businessTopics, screeningChoices } from './businessCatalog.ts';
 import { screeningPilotPath } from '../pilot/screeningPilotRoute.ts';
 import { cityAtlasSection } from './cityAtlasModel.ts';
@@ -54,6 +54,7 @@ for (const section of cityGuideTabs) names.set(normalize(section.title), section
 for (const [id, alternatives] of Object.entries({
   'market-demand': ['local demand', 'customer demand', 'market demand'],
   'market-spending': ['customer spending', 'consumer spending', 'spend'],
+  [householdSection.id]: householdNames,
   'market-competition': ['competitors', 'local competitors', 'competitive landscape'],
   'market-opportunity': ['pilot', 'opportunity to test', 'market opportunity'],
   'city-market-regulations': ['rules', 'local regulations', 'government regulations'],
