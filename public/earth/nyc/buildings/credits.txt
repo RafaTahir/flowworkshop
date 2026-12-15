@@ -1,0 +1,29 @@
+Flow Earth | Lower Manhattan and Brooklyn waterfront
+
+NYC building footprints and recorded roof heights
+© City of New York, Office of Technology and Innovation (NYC OTI)
+NYC Open Data BUILDING, snapshot dated 2026-12-15
+https://data.cityofnewyork.us/resource/5zhs-2jue
+https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_BuildingFootprints.md
+
+Flow simplified the footprints and converted heights above ground from
+feet to metres to model 4,171 buildings and garages. The geometry uses
+a level ellipsoid. Walls, windows and lighting are illustrative.
+
+NYC Orthos 2024
+© City of New York, Office of Technology and Innovation (NYC OTI)
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f
+https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_AerialImagery.md
+
+Flow cropped, resampled and projected March 2024 aerial photographs
+onto roof surfaces. Building outlines and imagery may differ in date.
+
+One World Trade Center
+Flow modeled the tower and spire using the municipal outline and the
+architectural description by Skidmore, Owings & Merrill.
+https://www.som.com/projects/one-world-trade-center/
+
+This is an independent visualization. The City of New York and the
+architects have not reviewed or endorsed it.
