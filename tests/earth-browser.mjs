@@ -13,7 +13,8 @@ const capture = async (page, label) => {
   if (process.env.FLOW_EARTH_SHOTS) await page.screenshot({ path: join(process.env.FLOW_EARTH_SHOTS, 'flow-earth-' + label + '.png') });
 };
 const tool = (page, name) => page.getByRole('button', { name, exact: true });
-const pose = page => page.locator('.earth-canvas').evaluate(el => ({
+// The guide panel can restore before the async engine finishes loading.
+const pose = page => page.locator('.earth-canvas[data-range]').evaluate(el => ({
   range: Number(el.dataset.range), bearing: Number(el.dataset.bearing),
   lat: Number(el.dataset.lat), lng: Number(el.dataset.lng),
 }));
