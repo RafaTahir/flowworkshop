@@ -53,6 +53,7 @@ async function openGuide(page, link, id, mobile) {
   assert.equal(await link.getAttribute('href'), cityHubPath(id));
   if (mobile) await link.locator('.globe-pin-dot').tap();
   else await link.click();
+  if (mobile && await page.locator('.earth-canvas').count()) await page.locator('.earth-card a').tap();
   await page.waitForURL(base + cityHubPath(id), { waitUntil: 'commit' });
   await page.locator('#city-hub-title').filter({ hasText: city.name }).waitFor();
 }
@@ -107,7 +108,7 @@ async function missingImagery(page) {
   const failed = path => page.waitForEvent('requestfailed', {
     predicate: request => new URL(request.url()).pathname.startsWith('/globe/' + path),
   });
-  await Promise.all([failed('nasa-blue'), failed('countries.json'), page.goto(base, { waitUntil: 'commit' })]);
+  await Promise.all([failed('nasa-blue'), page.goto(base, { waitUntil: 'commit' })]);
   await page.getByRole('button', { name: 'Retry Earth imagery', exact: true }).waitFor();
   await verifyZoom(page, false);
   await page.locator('#gl-cities > summary').click();

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "nyc-context",
+    "url": "/earth/nyc/aerial/{z}/{x}/{y}.webp",
+    "geographic": false,
+    "tileSize": 256,
+    "min": 11,
+    "max": 15,
+    "bounds": [
+      -74.047,
+      40.664,
+      -73.935,
+      40.781
+    ]
+  },
+  {
+    "id": "nyc-core",
+    "url": "/earth/nyc/aerial/{z}/{x}/{y}.jpg",
+    "geographic": false,
+    "tileSize": 256,
+    "min": 13,
+    "max": 18,
+    "bounds": [
+      -74.022,
+      40.697,
+      -73.985,
+      40.7215
+    ]
+  }
+]

@@ -144,6 +144,9 @@ try {
       // Country outlines are supplementary. City links must work while they load or if they fail.
       let releaseBorders;
       if (!compatibility) {
+        // Keep these browser assertions for the original globe.gl renderer.
+        // A failed Cesium load must retain the same fallback, including labels.
+        await page.route('**/earth/cesium/index.js*', route => route.abort('failed'));
         const holdBorders = new Promise(resolve => { releaseBorders = resolve; });
         await page.route('**/globe/countries.json', async route => {
           if (mobile) return route.abort('failed');

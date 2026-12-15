@@ -10,6 +10,10 @@ import type { GlobeView } from '../lib/globeGesture';
 import { globeMarkerLabels } from './globeMarkerLabels';
 
 export interface GlobeHandle {
+  getEarthView?: () => import('../lib/earthView').EarthView;
+  toggleTilt?: () => void;
+  stop?: () => void;
+  wasDragged?: () => boolean;
   retryImage?: () => void;
   focus: (city: GlobeCity) => void;
   zoom: (direction: number) => void;

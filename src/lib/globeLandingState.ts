@@ -1,4 +1,5 @@
 import type { GlobeView } from './globeGesture.ts';
+import { readEarthView, type EarthView } from './earthView.ts';
 import { cityBusinesses, type Business } from '../features/cities/businessCatalog.ts';
 import { isReleasedCity } from '../data/cityReleases.ts';
 import { financeShortcuts, type FinanceShortcut } from './globeFinance.ts';
@@ -6,8 +7,9 @@ import { financeShortcuts, type FinanceShortcut } from './globeFinance.ts';
 export const globeHomeView: GlobeView = { lat: 30, lng: -32, zoom: 1 };
 export const globeMarkerMatchesRegion = (city: { region: string }, region: string) =>
   region === 'World' || city.region === region;
-export type GlobeOpener = { city: string; source: 'marker' | 'directory' | 'voice'; shortcut?: FinanceShortcut } | { source: 'business' };
+export type GlobeOpener = { city: string; source: 'marker' | 'directory' | 'voice' | 'earth'; shortcut?: FinanceShortcut } | { source: 'business' };
 export type GlobeLandingState = {
+  earth?: EarthView;
   view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; sector?: Business; opener?: GlobeOpener;
 };
 
@@ -25,16 +27,18 @@ export function readGlobeView(value: unknown): GlobeView {
 export function readGlobeLanding(value: unknown, cityIds: readonly string[], regionNames: readonly string[] = []): GlobeLandingState {
   const saved = value && typeof value === 'object' ? value as Partial<GlobeLandingState> : {};
   const opener = saved.opener;
+  const earth = readEarthView(saved.earth);
   const sector = saved.directory === true && opener?.source === 'directory' && cityIds.includes(opener.city) &&
     isReleasedCity(opener.city) && saved.sector && cityBusinesses(opener.city).includes(saved.sector) ? saved.sector : undefined;
   const shortcut = sector === 'finance' && opener?.source === 'directory'
     ? financeShortcuts.find(item => item.key === opener.shortcut)?.key : undefined;
   return {
     view: readGlobeView(saved.view), layer: saved.layer === 'night' ? 'night' : 'day', directory: saved.directory === true,
+    ...(earth && { earth }),
     ...(saved.region && regionNames.includes(saved.region) ? { region: saved.region } : {}),
     ...(sector && { sector }),
     ...(opener?.source === 'business' ? { opener: { source: 'business' } } :
-      opener && cityIds.includes(opener.city) && (opener.source === 'marker' || opener.source === 'directory' || opener.source === 'voice')
+      opener && cityIds.includes(opener.city) && (opener.source === 'marker' || opener.source === 'directory' || opener.source === 'voice' || (opener.source === 'earth' && earth))
       ? { opener: { city: opener.city, source: opener.source, ...(shortcut && { shortcut }) } } : {}),
   };
 }
@@ -48,6 +52,10 @@ export const cityAliases: Record<string, string[]> = {
 export function cityWords(text: string) {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+export function spokenFlight(text: string, cities: readonly { id: string; name: string }[]) {
+  const match = cityWords(text).match(/^(?:please )?(?:zoom (?:in ?to|in on)|fly to) (.+)$/);
+  return match ? spokenGlobeCity(match[1], cities) : null;
 }
 export function spokenGlobeCity(text: string, cities: readonly { id: string; name: string }[]) {
   const phrase = cityWords(text).replace(/^please /, '').replace(/ please$/, '')

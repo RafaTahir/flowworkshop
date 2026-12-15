@@ -1,0 +1,20 @@
+NYC Orthos 2024
+© City of New York, Office of Technology and Innovation (NYC OTI)
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Original aerial photography and metadata
+https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f
+https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_AerialImagery.md
+https://gis.nyc.gov/tiles/
+
+Flow uses a subset of the City's March 14–24, 2024 aerial survey. The central
+layer covers Lower Manhattan and the adjoining Brooklyn waterfront. It
+uses JPEG tiles up to zoom 18, about 45 cm per pixel at this latitude.
+The wider view uses WebP tiles up to zoom 15. Where the survey ends,
+transparent pixels reveal the regional map.
+
+Flow selected the area and zoom levels, converted raster formats where
+needed and sampled the imagery for 3D roofs. Building walls and bridge
+models are separate visual approximations. Conditions may have changed
+since the survey. No endorsement by the City of New York is implied.

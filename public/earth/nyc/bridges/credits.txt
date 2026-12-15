@@ -1,0 +1,28 @@
+East River bridge models
+Brooklyn Bridge and Manhattan Bridge
+
+Flow built these illustrative 3D models from published dimensions and
+measurements taken on NYC Orthos 2024. The tower centers follow that
+survey. The stonework, steelwork, cable profiles, approaches, deck heights
+and colors are approximations. The models omit individual on-ramps,
+traffic and construction. They are intended for visual exploration only.
+
+NYC Orthos 2024 © City of New York, Office of Technology and Innovation
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f
+
+Measurements and historical references
+NYC Department of Transportation
+https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml
+https://www.nyc.gov/html/dot/html/infrastructure/manhattan-bridge.shtml
+https://www.nyc.gov/html/dot/downloads/pdf/dot_bridgereport17.pdf
+
+Historic American Engineering Record, Library of Congress
+https://tile.loc.gov/storage-services/master/pnp/habshaer/ny/ny1200/ny1234/data/ny1234data.pdf
+
+NYC Landmarks Preservation Commission, DUMBO Historic District
+https://s-media.nyc.gov/agencies/lpc/lp/2279.pdf
+
+Bojidar Yanev, presentation on suspension bridge cables, 2012
+https://www.afgc.asso.fr/app/uploads/2016/11/2.10_Yanev_Cables2012.pdf

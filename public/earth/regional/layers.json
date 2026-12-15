@@ -1,0 +1,58 @@
+[
+  {
+    "id": "world",
+    "url": "/earth/regional/world/{z}/{x}/{y}.webp",
+    "geographic": true,
+    "tileSize": 512,
+    "min": 0,
+    "max": 4,
+    "bounds": [
+      -180,
+      -90,
+      180,
+      90
+    ]
+  },
+  {
+    "id": "northeast",
+    "url": "/earth/regional/northeast/{z}/{x}/{y}.webp",
+    "geographic": true,
+    "tileSize": 512,
+    "min": 5,
+    "max": 6,
+    "bounds": [
+      -78.74999999,
+      33.75000001,
+      -67.50000001,
+      44.99999999
+    ]
+  },
+  {
+    "id": "metro",
+    "url": "/earth/regional/metro/{z}/{x}/{y}.webp",
+    "geographic": false,
+    "tileSize": 512,
+    "min": 8,
+    "max": 10,
+    "bounds": [
+      -74.97,
+      40.31,
+      -73.73,
+      41.49
+    ]
+  },
+  {
+    "id": "manhattan",
+    "url": "/earth/regional/manhattan/{z}/{x}/{y}.webp",
+    "geographic": false,
+    "tileSize": 512,
+    "min": 11,
+    "max": 13,
+    "bounds": [
+      -74.146,
+      40.633,
+      -73.919,
+      40.803
+    ]
+  }
+]
