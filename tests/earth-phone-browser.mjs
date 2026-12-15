@@ -64,4 +64,9 @@ try {
     await button('Show skyline').tap();
   }
   assert.deepEqual(errors, []);
+  // A local SPA fallback can return the homepage with status 200 for a missing
+  // Cesium file, concealing a production 404. Verify real ephemeris data.
+  const table = await page.request.get(origin + '/earth/cesium/Assets/IAU2006_XYS/IAU2006_XYS_18.json');
+  assert.ok(table.ok());
+  assert.ok((await table.json()).samples.length > 0);
 } finally { await browser.close(); }

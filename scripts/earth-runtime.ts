@@ -11,7 +11,8 @@ export function earthRuntime(): Plugin {
   const entries = ['index.js', 'Workers', 'ThirdParty', 'Assets'];
   const available = (path: string) => {
     const parts = relative(root, path).split(sep);
-    return entries.includes(parts[0]) && !parts.some(p => ['IAU2006_XYS', 'NaturalEarthII', 'SkyBox'].includes(p));
+    // Cesium requests a date-specific IAU table even with the sky box disabled.
+    return entries.includes(parts[0]) && !parts.some(p => ['NaturalEarthII', 'SkyBox'].includes(p));
   };
   return {
     name: 'flow-earth-runtime',
@@ -22,6 +23,7 @@ export function earthRuntime(): Plugin {
         readFile(path, (error, bytes) => {
           if (error) return next();
           if (path.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript');
+          if (path.endsWith('.json')) res.setHeader('Content-Type', 'application/json');
           if (path.endsWith('.wasm')) res.setHeader('Content-Type', 'application/wasm');
           res.end(bytes);
         });
