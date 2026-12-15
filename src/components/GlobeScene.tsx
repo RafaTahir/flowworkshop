@@ -11,6 +11,7 @@ import { globeMarkerLabels } from './globeMarkerLabels';
 
 export interface GlobeHandle {
   getEarthView?: () => import('../lib/earthView').EarthView;
+  flyTo?: (destination: import('../lib/earthView').Destination) => void;
   toggleTilt?: () => void;
   stop?: () => void;
   wasDragged?: () => boolean;

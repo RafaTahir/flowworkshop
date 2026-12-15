@@ -1,44 +1,50 @@
-# Flow Earth · New York review
+# Flow Earth · 24 markets
 
-The review build covers the globe, the New York approach, Lower Manhattan and the adjoining Brooklyn waterfront. The other 23 cities have regional arrivals and guide links. Expansion, a public release and any extra hosting spend are deferred until the New York review.
+Flow uses one Cesium camera to reach 24 city centers, with six starting points across the five boroughs of New York. Open **24 cities in 3D** for all destinations, including the **New York boroughs** tab. The NYC shortcut opens the Lower Manhattan view. **Browse cities** and ordinary spoken city names still lead directly to research.
 
-## Run
+## Run and release
 
-With Node 22.13 or newer, install the locked packages and use `npm run dev`. Local development and loopback preview builds enable the new camera by default. `VITE_FLOW_EARTH=false` forces the original globe. A hosted Vercel build requires `VITE_FLOW_EARTH=true` at build time to opt in. The original renderer and its Canvas path are retained if WebGL2, the module or the scene fails.
+Use Node 22.13 or later, install the locked packages and run `npm run dev`. The preview is enabled locally and on Vercel preview builds. The hosted production build retains the original globe until `VITE_FLOW_EARTH=true` is set for that build. `VITE_FLOW_EARTH=false` forces the original globe on all builds. A missing WebGL2 context, unavailable engine or render failure also falls back to the old globe with a Canvas path.
 
-Vite serves the pinned Cesium browser module, its assets and workers from the app origin. All tiles and credits are checked in. The prototype uses no access token, hosted imagery service or database and no Vercel Blob storage. Static files deploy together with the application. Before public release, measure real Vercel transfer and cache behavior, and give tile sets immutable versioned paths before enabling long-lived caching.
+Vite serves the pinned Cesium module, its assets and workers from the app origin. All imagery, models, adapted databases and credits are checked in. Map rendering needs no mapping account, access token or external requests. Use the existing Vercel Git project for previews. Keep normal cache revalidation for the asset paths. Do not give changing assets long immutable lifetimes. Production release still requires physical-device frame-rate checks, a visual review of the hosted preview and a check of actual Vercel allowance and delivery costs.
 
 ## Try the journey
 
-1. Without clicking, put the pointer over the New York dot. Scroll in, keeping the pointer on the area you want to explore as details resolve. Drag to reframe. The wheel tracks the ground under the pointer and a pinch tracks the midpoint. Holding + or − follows the center. No camera snapping is applied.
-2. Try the New York dot or **Fly to New York**. Use Escape, a drag, a wheel gesture or another camera control to interrupt the flight. Open the guide at any time. Browser Back should restore the camera.
-3. At building scale, try 2D and 3D, the arrows, Shift-drag, a secondary-button drag or a two-finger twist. On the focused globe, use +, −, the arrow keys and Home. Reset restores the world view.
-4. Say “Zoom into New York” to fly. Say “New York” or choose a directory link to go straight to research.
-5. Check another continent, the nearest-guide suggestion, night lights, reduced motion, poor connectivity and graphics fallback. The night layer applies at planetary scale. Local photography was captured in daylight.
+1. Without clicking a dot, use the wheel over a city and follow the area of interest as details emerge. Drag to reframe. A pinch tracks its midpoint. Hold + or − to follow the center. The camera does not automatically snap to a nearby market.
+2. Tap a dot or a destination. Interrupt a flight with Escape on the globe, a drag, the wheel or another camera control. The guide is available throughout. Browser Back restores the point, range, orbit, overview mode and selected district.
+3. Choose the district under the city name to switch destinations. Inside New York this opens the boroughs. Try Lower Manhattan, Midtown, Downtown Brooklyn, Long Island City, Yankee Stadium and St. George. Zooming manually also reveals a shortcut to the boroughs.
+4. At building scale try 2D and 3D, the arrow buttons, Shift-drag, right-drag or a two-finger twist. On the focused globe use +, −, the arrow keys and Home.
+5. Try “Zoom into Queens”, “Fly to Tokyo” or “Zoom into Manhattan”. Saying “Tokyo” still opens the market guide. Night lights apply at planetary scale. Close photography was captured in daylight.
 
-## Map data
+## Coverage and downloads
 
-| Coverage | Source and regeneration | Approximate static size |
+| Layer | Source and regeneration | Stored size |
 | --- | --- | ---: |
-| Globe and New York region | [NASA and Copernicus Sentinel-2C](../tools/earth/regional/README.md) | 9.55 MB |
-| Central New York and lower Manhattan | [NYC Orthos 2024](../tools/earth/aerial/README.md) | 17.19 MB |
-| 4,171 buildings | [NYC OTI outlines, roof heights and aerial textures](../tools/earth/buildings/README.md) | 8.84 MB |
-| East River bridges | [Two modeled spans](../tools/earth/bridges/README.md) | 1.30 MB |
+| Globe and New York region | [NASA and Sentinel-2](../tools/earth/regional/README.md) | 9.55 MB |
+| Other regional approaches | [NASA Blue Marble windows](../tools/earth/regional/approaches.py) | 2.23 MB |
+| New York photography and pilot geometry | [NYC Orthos 2024](../tools/earth/aerial/README.md), [downtown buildings](../tools/earth/buildings/README.md), [bridges](../tools/earth/bridges/README.md) | 66.70 MB |
+| New York borough geometry | [NYC OTI footprints and roof heights](../tools/earth/boroughs/README.md) | 58.00 MB |
+| Satellite views of 23 other cities | [2025 Copernicus Sentinel-2](../tools/earth/world-imagery/README.md) | 12.60 MB |
+| Downtown buildings in those cities | [Overture Buildings](../tools/earth/world-buildings/README.md) | 36.02 MB |
+| Local street overlays | [Overture Transportation](../tools/earth/streets/README.md) | 3.08 MB |
 
-The static map files total about 36.87 MB, excluding the prebuilt Cesium runtime and the existing NASA day and night textures. Only a subset transfers on initial load. Use the Network panel and an empty cache to measure a particular route. A local desktop run that flew to New York requested roughly 13.4 MB of map data plus the runtime and workers before further exploration. Device, viewport, load time, route and cache all affect this figure.
+The map files under `public/earth` total about 188 MB. The pinned Cesium build assets add about 8.26 MB. These numbers exclude the existing NASA day and night textures. Only a subset transfers during each visit. The 23 non-NYC downtown sets contain about 27.46 MB of compressed glTF in total. The remaining storage includes adapted ODbL databases that browsers do not request while exploring. To measure traffic, use a cold browser cache and record one specific route. The earlier Lower Manhattan pilot on desktop fetched about 13.7 MB of map data before additional exploration. The borough layer adds data on demand.
 
-[Attribution and modifications](../public/earth/credits.html) link to the source records. The regional elevation effect comes from the NASA image. Ground geometry uses the WGS84 ellipsoid. At the pilot's finest desktop level the local orthophoto sampling is about 45 cm per pixel. Smaller devices cap one level earlier. Facades, bridges, the One World Trade Center crown and missing heights are modeled. Overhead imagery includes shadows and some parallax. These are historical data layers, not current street photographs or a photogrammetric reconstruction.
+- NYC has 1,081,300 positive-height building and garage records. The downtown 3D Tiles retain the original 4,171. A worker expands nearby cells of the other 1,077,129 from 530 compressed blocks. The viewer releases distant models and cancels inactive requests. Ground sampling is about 3.6 m citywide, 0.9 m at five additional stops and 45 cm in the original core at maximum desktop detail.
+- Each other city has a 76.8 km square approach at 80 m and a 9.6 km square center at 10 m, plus a transport overlay and a 3.1 km square downtown model. The 171,689 building and building-part records include 33,967 source heights, 31,867 heights from floor counts and 105,855 footprint-based estimates. Parts can belong to the same structure. See [per-city statistics](../public/earth/world-buildings/stats.json).
+- The WGS84 ellipsoid supplies the ground. Roof details, walls, lighting and landmark shapes vary by source. These are historical images with modeled buildings, with visible changes in resolution, weather and capture dates in some areas. No continuous photographic façades or pedestrian imagery are supplied. [Credits, licenses and adapted records](../public/earth/credits.html) accompany the assets.
 
-## Regression checks
+## Checks
 
-Run `npm run typecheck`, `npm test` and `npm run build`. With a preview listening at the origin in `FLOW_TEST_URL`, run the following with Playwright installed. `FLOW_PLAYWRIGHT` can point to an existing Playwright installation and `FLOW_BROWSER_CHANNEL` selects a browser channel.
+Run `npm run typecheck`, `npm test` and `npm run build`. With Playwright installed, point `FLOW_TEST_URL` to a running preview. Optionally set `FLOW_PLAYWRIGHT` to a Playwright installation and `FLOW_BROWSER_CHANNEL` to your browser channel.
 
 ```sh
 node --experimental-strip-types tests/earth-browser.mjs
+node --experimental-strip-types tests/earth-markets-browser.mjs
 node --experimental-strip-types tests/globe-imagery-browser.mjs
 node --experimental-strip-types tests/globe-labels-browser.mjs
 node --experimental-strip-types tests/globe-landing-browser.mjs
 node --experimental-strip-types tests/globe-quick-voice-browser.mjs
 ```
 
-The Earth test covers wheel-only descent, held zoom, pinch, keyboard, orbit, interruption and guide return. The older label tests simulate an unavailable Cesium bundle to exercise both emergency renderers. Physical phone and desktop GPU frame rates, battery use, real microphones and production CDN behavior need separate checks before release.
+The market test checks actual model visibility on the same canvas, guide routes and image requests. It supports `FLOW_DEVICE=desktop`, comma-separated `FLOW_EARTH_STOPS` and a preexisting screenshot directory in `FLOW_EARTH_SHOTS`. The older label checks simulate an unavailable Cesium bundle. Emulated mobile checks do not establish performance on physical hardware.

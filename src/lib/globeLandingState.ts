@@ -1,5 +1,5 @@
 import type { GlobeView } from './globeGesture.ts';
-import { readEarthView, type EarthView } from './earthView.ts';
+import { boroughStops, destinationCity, destinationLabel, districtNames, isDestination, readEarthView, type Destination, type EarthView } from './earthView.ts';
 import { cityBusinesses, type Business } from '../features/cities/businessCatalog.ts';
 import { isReleasedCity } from '../data/cityReleases.ts';
 import { financeShortcuts, type FinanceShortcut } from './globeFinance.ts';
@@ -9,6 +9,7 @@ export const globeMarkerMatchesRegion = (city: { region: string }, region: strin
   region === 'World' || city.region === region;
 export type GlobeOpener = { city: string; source: 'marker' | 'directory' | 'voice' | 'earth'; shortcut?: FinanceShortcut } | { source: 'business' };
 export type GlobeLandingState = {
+  destination?: Destination;
   earth?: EarthView;
   view: GlobeView; layer: 'day' | 'night'; directory: boolean; region?: string; sector?: Business; opener?: GlobeOpener;
 };
@@ -35,6 +36,8 @@ export function readGlobeLanding(value: unknown, cityIds: readonly string[], reg
   return {
     view: readGlobeView(saved.view), layer: saved.layer === 'night' ? 'night' : 'day', directory: saved.directory === true,
     ...(earth && { earth }),
+    ...(earth && opener?.source === 'earth' && typeof saved.destination === 'string' &&
+      isDestination(saved.destination) && destinationCity(saved.destination) === opener.city && { destination: saved.destination }),
     ...(saved.region && regionNames.includes(saved.region) ? { region: saved.region } : {}),
     ...(sector && { sector }),
     ...(opener?.source === 'business' ? { opener: { source: 'business' } } :
@@ -55,7 +58,12 @@ export function cityWords(text: string) {
 }
 export function spokenFlight(text: string, cities: readonly { id: string; name: string }[]) {
   const match = cityWords(text).match(/^(?:please )?(?:zoom (?:in ?to|in on)|fly to) (.+)$/);
-  return match ? spokenGlobeCity(match[1], cities) : null;
+  if (!match) return null;
+  const requested = match[1].replace(/^the /, '').replace(/ please$/, '');
+  if (requested === 'manhattan') return 'new-york';
+  const borough = boroughStops.find(key => [key, districtNames[key], destinationLabel(key)]
+    .some(name => cityWords(name).replace(/^the /, '') === requested));
+  return borough ?? spokenGlobeCity(match[1], cities);
 }
 export function spokenGlobeCity(text: string, cities: readonly { id: string; name: string }[]) {
   const phrase = cityWords(text).replace(/^please /, '').replace(/ please$/, '')

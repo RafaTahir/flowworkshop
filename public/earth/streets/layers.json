@@ -1,0 +1,255 @@
+[
+  {
+    "city": "san-francisco",
+    "tier": "streets",
+    "url": "/earth/streets/san-francisco.webp",
+    "bounds": [
+      -122.41946735318544,
+      37.776482932087674,
+      -122.37513264681456,
+      37.81151706791232
+    ]
+  },
+  {
+    "city": "toronto",
+    "tier": "streets",
+    "url": "/earth/streets/toronto.webp",
+    "bounds": [
+      -79.40680697408678,
+      43.626882932087675,
+      -79.35839302591322,
+      43.66191706791232
+    ]
+  },
+  {
+    "city": "mexico-city",
+    "tier": "streets",
+    "url": "/earth/streets/mexico-city.webp",
+    "bounds": [
+      -99.15377532522321,
+      19.415882932087673,
+      -99.11662467477679,
+      19.450917067912325
+    ]
+  },
+  {
+    "city": "sao-paulo",
+    "tier": "streets",
+    "url": "/earth/streets/sao-paulo.webp",
+    "bounds": [
+      -46.654908123705674,
+      -23.564317067912327,
+      -46.61669187629433,
+      -23.529282932087675
+    ]
+  },
+  {
+    "city": "london",
+    "tier": "streets",
+    "url": "/earth/streets/london.webp",
+    "bounds": [
+      -0.1104441470437112,
+      51.49048293208768,
+      -0.0541558529562888,
+      51.525517067912325
+    ]
+  },
+  {
+    "city": "paris",
+    "tier": "streets",
+    "url": "/earth/streets/paris.webp",
+    "bounds": [
+      2.269675168298498,
+      48.84088293208768,
+      2.322924831701502,
+      48.875917067912326
+    ]
+  },
+  {
+    "city": "berlin",
+    "tier": "streets",
+    "url": "/earth/streets/berlin.webp",
+    "bounds": [
+      13.376512299207246,
+      52.50198293208768,
+      13.434087700792755,
+      52.53701706791232
+    ]
+  },
+  {
+    "city": "lagos",
+    "tier": "streets",
+    "url": "/earth/streets/lagos.webp",
+    "bounds": [
+      3.3749713717491945,
+      6.431782932087676,
+      3.410228628250805,
+      6.4668170679123245
+    ]
+  },
+  {
+    "city": "nairobi",
+    "tier": "streets",
+    "url": "/earth/streets/nairobi.webp",
+    "bounds": [
+      36.8044785119626,
+      -1.3045170679123248,
+      36.839521488037406,
+      -1.269482932087675
+    ]
+  },
+  {
+    "city": "cape-town",
+    "tier": "streets",
+    "url": "/earth/streets/cape-town.webp",
+    "bounds": [
+      18.404590384154243,
+      -33.93781706791232,
+      18.446809615845755,
+      -33.902782932087675
+    ]
+  },
+  {
+    "city": "dubai",
+    "tier": "streets",
+    "url": "/earth/streets/dubai.webp",
+    "bounds": [
+      55.25794120318429,
+      25.177582932087674,
+      55.296658796815706,
+      25.212617067912326
+    ]
+  },
+  {
+    "city": "mumbai",
+    "tier": "streets",
+    "url": "/earth/streets/mumbai.webp",
+    "bounds": [
+      72.81448142972522,
+      18.911882932087675,
+      72.85151857027478,
+      18.946917067912327
+    ]
+  },
+  {
+    "city": "bangkok",
+    "tier": "streets",
+    "url": "/earth/streets/bangkok.webp",
+    "bounds": [
+      100.50896819563769,
+      13.705482932087676,
+      100.54503180436231,
+      13.740517067912325
+    ]
+  },
+  {
+    "city": "kuala-lumpur",
+    "tier": "streets",
+    "url": "/earth/streets/kuala-lumpur.webp",
+    "bounds": [
+      101.69485634282258,
+      3.137382932087675,
+      101.72994365717743,
+      3.172417067912325
+    ]
+  },
+  {
+    "city": "singapore",
+    "tier": "streets",
+    "url": "/earth/streets/singapore.webp",
+    "bounds": [
+      103.83757852775021,
+      1.267182932087675,
+      103.87262147224978,
+      1.3022170679123248
+    ]
+  },
+  {
+    "city": "jakarta",
+    "tier": "streets",
+    "url": "/earth/streets/jakarta.webp",
+    "bounds": [
+      106.80518002494058,
+      -6.212917067912325,
+      106.84041997505942,
+      -6.177882932087676
+    ]
+  },
+  {
+    "city": "manila",
+    "tier": "streets",
+    "url": "/earth/streets/manila.webp",
+    "bounds": [
+      120.95959978217626,
+      14.565882932087675,
+      120.99580021782374,
+      14.600917067912324
+    ]
+  },
+  {
+    "city": "ho-chi-minh-city",
+    "tier": "streets",
+    "url": "/earth/streets/ho-chi-minh-city.webp",
+    "bounds": [
+      106.68716866266688,
+      10.755482932087675,
+      106.72283133733312,
+      10.790517067912324
+    ]
+  },
+  {
+    "city": "shanghai",
+    "tier": "streets",
+    "url": "/earth/streets/shanghai.webp",
+    "bounds": [
+      121.47591327810132,
+      31.217782932087673,
+      121.51688672189867,
+      31.252817067912325
+    ]
+  },
+  {
+    "city": "seoul",
+    "tier": "streets",
+    "url": "/earth/streets/seoul.webp",
+    "bounds": [
+      126.95799984019727,
+      37.55128293208768,
+      127.00220015980271,
+      37.586317067912326
+    ]
+  },
+  {
+    "city": "tokyo",
+    "tier": "streets",
+    "url": "/earth/streets/tokyo.webp",
+    "bounds": [
+      139.7428346937951,
+      35.66318293208768,
+      139.7859653062049,
+      35.698217067912324
+    ]
+  },
+  {
+    "city": "sydney",
+    "tier": "streets",
+    "url": "/earth/streets/sydney.webp",
+    "bounds": [
+      151.19030503044738,
+      -33.87861706791232,
+      151.23249496955262,
+      -33.84358293208768
+    ]
+  },
+  {
+    "city": "auckland",
+    "tier": "streets",
+    "url": "/earth/streets/auckland.webp",
+    "bounds": [
+      174.74311051066343,
+      -36.86351706791232,
+      174.78688948933655,
+      -36.828482932087674
+    ]
+  }
+]

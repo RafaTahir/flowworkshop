@@ -1,0 +1,476 @@
+{
+  "san-francisco": {
+    "bounds": [
+      -122.41489812090768,
+      37.780035102789604,
+      -122.37970187909232,
+      37.80796489721039
+    ],
+    "buildings": 6071,
+    "triangles": 123001,
+    "bytes": 1150320,
+    "height": 5288,
+    "floors": 480,
+    "estimated": 303,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "4bad0f45ce3f06bff9d35809c80f8a9d11dc077c99e1e16d49f904aad4ff266d",
+    "maxHeight": 326.0
+  },
+  "toronto": {
+    "bounds": [
+      -79.40181082516743,
+      43.630449270522085,
+      -79.36338917483256,
+      43.65835072947791
+    ],
+    "buildings": 4746,
+    "triangles": 92640,
+    "bytes": 942488,
+    "height": 1199,
+    "floors": 2284,
+    "estimated": 1263,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "b35a5458bcc21da284672fe05a621fa0c13f6231af28890b75a229246265aa6f",
+    "maxHeight": 553.0
+  },
+  "mexico-city": {
+    "bounds": [
+      -99.14995959783684,
+      19.419397851864137,
+      -99.12044040216315,
+      19.44740214813586
+    ],
+    "buildings": 11271,
+    "triangles": 160605,
+    "bytes": 1640096,
+    "height": 33,
+    "floors": 321,
+    "estimated": 10917,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "0693105ad75eac0c1a62c5c475b67f6791fa9881f2756cb43f5e4a16777ca192",
+    "maxHeight": 182.0
+  },
+  "sao-paulo": {
+    "bounds": [
+      -46.65098046204965,
+      -23.560795267791512,
+      -46.620619537950354,
+      -23.53280473220849
+    ],
+    "buildings": 16859,
+    "triangles": 314317,
+    "bytes": 2961684,
+    "height": 16129,
+    "floors": 60,
+    "estimated": 670,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "5e0c09028a2bc593a9037c434d79278b858c06001a4c6f49ed4d08f9fbdc24c5",
+    "maxHeight": 170.0
+  },
+  "london": {
+    "bounds": [
+      -0.1046251713455686,
+      51.49406841583136,
+      -0.05997482865443139,
+      51.52193158416865
+    ],
+    "buildings": 9065,
+    "triangles": 162137,
+    "bytes": 1568388,
+    "height": 2482,
+    "floors": 2931,
+    "estimated": 3652,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "db8728fa0df3f5994d20d501cc02c37e44f850eb2942ec0e365d60054848c382",
+    "maxHeight": 310.0
+  },
+  "paris": {
+    "bounds": [
+      2.2751767885851932,
+      48.8444620276755,
+      2.317423211414807,
+      48.87233797232451
+    ],
+    "buildings": 9060,
+    "triangles": 253550,
+    "bytes": 2187324,
+    "height": 560,
+    "floors": 5608,
+    "estimated": 2892,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "f1806f6757eef5921fcfe2ff0a04dac1315e92bad54e16b905485f5b33df151d",
+    "maxHeight": 330.0
+  },
+  "berlin": {
+    "bounds": [
+      13.382465648116204,
+      52.50557082156277,
+      13.428134351883797,
+      52.53342917843723
+    ],
+    "buildings": 5762,
+    "triangles": 124511,
+    "bytes": 1195804,
+    "height": 920,
+    "floors": 3818,
+    "estimated": 1024,
+    "geometrySources": [
+      "Esri Community Maps",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "2ff5357a25a8e3bcea9f8b7651ebacb7a76a78b757a520187aa5a8f2ca1d9c37",
+    "maxHeight": 264.0
+  },
+  "lagos": {
+    "bounds": [
+      3.3785880282928313,
+      6.435284048991287,
+      3.4066119717071683,
+      6.463315951008713
+    ],
+    "buildings": 7585,
+    "triangles": 90810,
+    "bytes": 952736,
+    "height": 49,
+    "floors": 1583,
+    "estimated": 5953,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "44bd45c4d49b55f6d9969983870e1878bfe47f8f1a078c45d6cc5c94a7df117a",
+    "maxHeight": 160.0
+  },
+  "nairobi": {
+    "bounds": [
+      36.80807262316474,
+      -1.3010176558845883,
+      36.835927376835265,
+      -1.2729823441154116
+    ],
+    "buildings": 6283,
+    "triangles": 95709,
+    "bytes": 975200,
+    "height": 101,
+    "floors": 362,
+    "estimated": 5820,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "3fb241874527b5f92e3bb4fd376e7c0c57d6925820b30aa87e7246f31d1bf751",
+    "maxHeight": 153.0
+  },
+  "cape-town": {
+    "bounds": [
+      18.408937984106085,
+      -33.93427391600486,
+      18.442462015893913,
+      -33.90632608399513
+    ],
+    "buildings": 4585,
+    "triangles": 97864,
+    "bytes": 910172,
+    "height": 294,
+    "floors": 1175,
+    "estimated": 3116,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "0b12428ad22decbc90082edb9a4b169fd9ff6d124ecfc993ff79bc54aa0e43ac",
+    "maxHeight": 142.0
+  },
+  "dubai": {
+    "bounds": [
+      55.261921504898964,
+      25.181107774189773,
+      55.29267849510103,
+      25.209092225810227
+    ],
+    "buildings": 2309,
+    "triangles": 46671,
+    "bytes": 455948,
+    "height": 601,
+    "floors": 135,
+    "estimated": 1573,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "37dd88298bea1ef355b9303944828560e540e72a2b3c08699bb4fbcb678d74ad",
+    "maxHeight": 828.0
+  },
+  "mumbai": {
+    "bounds": [
+      72.81828522947642,
+      18.915397083683327,
+      72.84771477052358,
+      18.943402916316675
+    ],
+    "buildings": 2918,
+    "triangles": 40909,
+    "bytes": 422504,
+    "height": 18,
+    "floors": 240,
+    "estimated": 2660,
+    "geometrySources": [
+      "Google Open Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "9f7332256203f06f7d08981eb1886485bff7a50f133c9c8b304ebe707ab80786",
+    "maxHeight": 116.0
+  },
+  "bangkok": {
+    "bounds": [
+      100.51266966191369,
+      13.708990193935543,
+      100.54133033808631,
+      13.737009806064458
+    ],
+    "buildings": 15912,
+    "triangles": 188869,
+    "bytes": 1987372,
+    "height": 540,
+    "floors": 3866,
+    "estimated": 11506,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "fb985b263bf925e60f1ca57248a2d36128706cae576ef38f5d3313e83748393a",
+    "maxHeight": 314.2
+  },
+  "kuala-lumpur": {
+    "bounds": [
+      101.69845511932284,
+      3.1408826994534693,
+      101.72634488067716,
+      3.1689173005465308
+    ],
+    "buildings": 5657,
+    "triangles": 87067,
+    "bytes": 894632,
+    "height": 380,
+    "floors": 619,
+    "estimated": 4658,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "e7a5f71cbf253a7d4485f78881e7cb20ec71b8191c9fe875fc2b37b7bc3f0fd3",
+    "maxHeight": 550.0
+  },
+  "singapore": {
+    "bounds": [
+      103.84117263562993,
+      1.270682343861878,
+      103.86902736437006,
+      1.298717656138122
+    ],
+    "buildings": 4196,
+    "triangles": 69650,
+    "bytes": 747896,
+    "height": 2315,
+    "floors": 879,
+    "estimated": 1002,
+    "geometrySources": [
+      "Esri Community Maps",
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "0555c7615125839473ca8c34d440905eb12cdec33e2f0b705213b69f9ba0cf52",
+    "maxHeight": 305.0
+  },
+  "jakarta": {
+    "bounds": [
+      106.80879486073417,
+      -6.209416087547177,
+      106.83680513926583,
+      -6.181383912452824
+    ],
+    "buildings": 14958,
+    "triangles": 178036,
+    "bytes": 1822864,
+    "height": 146,
+    "floors": 642,
+    "estimated": 14170,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "4c37e6b88eaeaf6e7b95161d32848c9243f5f800a31c644e9a14c72c0e92ae97",
+    "maxHeight": 383.0
+  },
+  "manila": {
+    "bounds": [
+      120.96331563495244,
+      14.5693911960167,
+      120.99208436504756,
+      14.5974088039833
+    ],
+    "buildings": 5562,
+    "triangles": 72721,
+    "bytes": 778964,
+    "height": 1007,
+    "floors": 1173,
+    "estimated": 3382,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "06963f13db7d18e86a13123ff86589bdf31090f71abda7bdc27b81c7eeb179a3",
+    "maxHeight": 230.0
+  },
+  "ho-chi-minh-city": {
+    "bounds": [
+      106.69082796570501,
+      10.758987190759344,
+      106.71917203429498,
+      10.787012809240656
+    ],
+    "buildings": 7385,
+    "triangles": 93118,
+    "bytes": 974688,
+    "height": 89,
+    "floors": 432,
+    "estimated": 6864,
+    "geometrySources": [
+      "Google Open Buildings",
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "56c5d3d2eb652cbc3e24b9517890f78f7a62be728c46d0f6323ddbb5677e1af8",
+    "maxHeight": 269.0
+  },
+  "shanghai": {
+    "bounds": [
+      121.48013027152516,
+      31.221320106166683,
+      121.51266972847483,
+      31.249279893833315
+    ],
+    "buildings": 3859,
+    "triangles": 64616,
+    "bytes": 628996,
+    "height": 131,
+    "floors": 678,
+    "estimated": 3050,
+    "geometrySources": [
+      "OpenStreetMap",
+      "doi:10.5281/zenodo.8174931"
+    ],
+    "inputSha256": "31af9a8fb21b43f27b2dd681c93783dcab9304a467265131be51749d84870e83",
+    "maxHeight": 632.0
+  },
+  "seoul": {
+    "bounds": [
+      126.96255499838965,
+      37.554834568162086,
+      126.99764500161034,
+      37.58276543183792
+    ],
+    "buildings": 10549,
+    "triangles": 160672,
+    "bytes": 1625520,
+    "height": 644,
+    "floors": 467,
+    "estimated": 9438,
+    "geometrySources": [
+      "OpenStreetMap",
+      "doi:10.5281/zenodo.8174931"
+    ],
+    "inputSha256": "97779b476551daf537ceece360b968cc0e95c69e4972019ef28e8f9f2f35ff5f",
+    "maxHeight": 166.0
+  },
+  "tokyo": {
+    "bounds": [
+      139.7472777986611,
+      35.666730132536415,
+      139.7815222013389,
+      35.69466986746359
+    ],
+    "buildings": 9987,
+    "triangles": 126628,
+    "bytes": 1358724,
+    "height": 306,
+    "floors": 1142,
+    "estimated": 8539,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap",
+      "doi:10.5281/zenodo.8174931"
+    ],
+    "inputSha256": "3188d1332382751c52e21769785c2a2cba33feb8f69f370e2b4a272f1e48a3bd",
+    "maxHeight": 265.8
+  },
+  "sydney": {
+    "bounds": [
+      151.1946495602028,
+      -33.87507405050369,
+      151.2281504397972,
+      -33.84712594949631
+    ],
+    "buildings": 3099,
+    "triangles": 63880,
+    "bytes": 602316,
+    "height": 458,
+    "floors": 2216,
+    "estimated": 425,
+    "geometrySources": [
+      "Microsoft ML Buildings",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "7ac493f65589692f71a1b33950c60acf839486bf3cfc974d9ebaa5fce73bb8cd",
+    "maxHeight": 290.0
+  },
+  "auckland": {
+    "bounds": [
+      174.7476215381311,
+      -36.859967140129044,
+      174.78237846186886,
+      -36.83203285987095
+    ],
+    "buildings": 4011,
+    "triangles": 68972,
+    "bytes": 672404,
+    "height": 277,
+    "floors": 756,
+    "estimated": 2978,
+    "geometrySources": [
+      "Esri Community Maps",
+      "OpenStreetMap"
+    ],
+    "inputSha256": "f4933b55665ed3e62eeaa05d6e3271a0166adfde49d43f70a14d2caf778430fe",
+    "maxHeight": 328.0
+  }
+}

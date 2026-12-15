@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Minus, Plus, X } from 'lucide-react';
-import { cityHubPath } from '../data/cityReleases';
+import { ArrowUpRight, Check, ChevronDown, Minus, Navigation, Plus, X } from 'lucide-react';
+import { cityHubPath, releasedCities } from '../data/cityReleases';
+import { boroughStops, destinationLabel, districtNames, type Destination } from '../lib/earthView';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom }: { direction: number; ready: boolean; zoom: (amount: number) => void }) {
@@ -33,8 +34,54 @@ export function ZoomKey({ direction, ready, zoom }: { direction: number; ready: 
     {direction > 0 ? <Plus/> : <Minus/>}
   </button>;
 }
-export function EarthCard({ city, dismiss }: { city: GlobeCity; dismiss: () => void }) {
+export function EarthDestinations({ group, selected, fly, dismiss }: {
+  group: 'cities' | 'boroughs'; selected?: Destination; fly: (id: Destination) => void; dismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [nyc, setNyc] = useState(group === 'boroughs');
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  const choices = nyc ? boroughStops.map(id => ({
+    id, title: districtNames[id], subtitle: id === 'new-york' ? 'Financial District' :
+      id === 'midtown' ? 'Times Square' : destinationLabel(id),
+  })) : releasedCities.map(city => ({
+    id: city.id, title: city.name, subtitle: destinationLabel(city.id),
+  })).sort((a, b) => a.title.localeCompare(b.title, 'en'));
+  function choose(id: Destination) {
+    dialog.current?.close();
+    fly(id);
+  }
+  return <dialog ref={dialog} className="earth-picker" aria-labelledby="earth-picker-title"
+    onCancel={dismiss} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
+    <div className="earth-picker-content">
+      <header><h2 id="earth-picker-title">Where to?</h2>
+        <button className="earth-close" type="button" onClick={dismiss} aria-label="Close destinations"><X size={19}/></button></header>
+      <div className="earth-switch" role="group" aria-label="Destination area">
+        {['All 24 cities', 'New York boroughs'].map((name, i) =>
+          <button key={name} type="button" aria-pressed={nyc === !!i}
+            onClick={() => { setNyc(!!i); list.current?.scrollTo(0, 0); }}>{name}</button>)}
+      </div>
+      <div className="earth-places" ref={list}>{choices.map(({ id, title, subtitle }) =>
+        <button key={id} type="button" aria-label={'Fly to ' + title} aria-current={selected === id ? 'location' : undefined}
+          onClick={() => choose(id)}>
+          <span>{title}<small>{subtitle}</small></span>
+          {selected === id ? <Check size={17}/> : <Navigation size={15}/>}
+        </button>)}</div>
+    </div>
+  </dialog>;
+}
+
+export function EarthCard({ city, destination, change, dismiss }: {
+  city: GlobeCity; destination: Destination; change: () => void; dismiss: () => void;
+}) {
   const [now, setNow] = useState(Date.now);
+  const district = boroughStops.find(stop => stop === destination);
+  const borough = district && districtNames[district];
+  const place = destinationLabel(destination);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(timer);
@@ -44,7 +91,11 @@ export function EarthCard({ city, dismiss }: { city: GlobeCity; dismiss: () => v
       <span>{city.country} · {new Intl.DateTimeFormat('en-US', {
         timeZone: city.timezone, hour: 'numeric', minute: '2-digit',
       }).format(now)} local</span></div>
+    <button type="button" className="earth-district" onClick={change} aria-haspopup="dialog"
+      aria-label={city.id === 'new-york' ? 'Explore New York boroughs' : 'Change 3D destination'}>
+      <Navigation size={13} aria-hidden="true"/>{borough && !place.includes(borough) ? borough + ' · ' + place : place}<ChevronDown size={15} aria-hidden="true"/>
+    </button>
     <a href={cityHubPath(city.id)} data-city={city.id}>Open market guide <ArrowUpRight size={16}/></a>
-    <button type="button" aria-label="Close city panel" onClick={dismiss}><X size={16}/></button>
+    <button type="button" className="earth-close" aria-label="Close city panel" onClick={dismiss}><X size={16}/></button>
   </aside>;
 }

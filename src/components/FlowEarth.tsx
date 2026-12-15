@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { globeMarkerMatchesRegion } from '../lib/globeLandingState';
 import type { EarthLayer } from '../lib/globeProjection';
-import { homeRange, homeView, type EarthView } from '../lib/earthView';
+import { cityScenes, homeRange, homeView, type EarthView } from '../lib/earthView';
 import { globeMarkerLabels } from './globeMarkerLabels';
 import type { GlobeHandle, GlobeNavigation } from './GlobeScene';
 import { earthCamera, type Engine } from './earthCamera';
@@ -34,7 +34,8 @@ function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, pr
     label.textContent = city.name;
     link.append(dot, label);
     host.append(link);
-    const xyz = C.Cartesian3.fromDegrees(city.lng, city.lat);
+    const point = city.id === 'new-york' ? city : cityScenes.find(item => item.id === city.id)!.arrival;
+    const xyz = C.Cartesian3.fromDegrees(point.lng, point.lat);
     const normal = C.Ellipsoid.WGS84.geodeticSurfaceNormal(xyz);
     return { city, xyz, normal, link };
   });
@@ -117,7 +118,7 @@ export default function FlowEarth(props: Props) {
           layers.update(view);
           latest.current.onMove(view, manual);
         }, signal);
-      controls.retryImage = layers.retry;
+      controls.retryImage = () => layers.retry(latest.current.layer);
       controlsRef.current = controls;
       dispose = markers(C, scene, element, latest);
       navigation.onReady();

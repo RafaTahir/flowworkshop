@@ -22,10 +22,10 @@ export function globeMarkerLabels(host: HTMLElement, getZoom: () => number) {
         y: rect.top + rect.height / 2 - bounds.top, width: label.offsetWidth, height: label.offsetHeight,
       }];
     });
-    const obstructions = Array.from(landing?.querySelectorAll('.gl-header a, .gl-intro h1, .gl-intro p, .earth-launch, .earth-card, .gl-tools, .gl-directory summary, .gl-city-list') ?? [])
+    const obstructions = Array.from(landing?.querySelectorAll('.gl-header a, .gl-intro h1, .gl-intro p, .earth-shortcuts, .earth-card, .earth-suggestion, .gl-tools, .gl-directory summary, .gl-city-list') ?? [])
       .flatMap(element => {
         const { left, right, top, bottom, width } = element.getBoundingClientRect();
-        if (!width || bottom <= bounds.top || top >= bounds.bottom) return [];
+        if (!width || bottom <= bounds.top || top >= bounds.bottom || getComputedStyle(element).visibility === 'hidden') return [];
         return [{ left: left - bounds.left, right: right - bounds.left, top: top - bounds.top, bottom: bottom - bounds.top }];
       });
     const focus = host.querySelector<HTMLElement>('.globe-pin:focus')?.dataset.city;

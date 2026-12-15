@@ -1,5 +1,11 @@
 # Flow Earth imagery
 
+## Regional approaches outside New York
+
+Run `python tools/earth/regional/approaches.py ../nasa-approach-cache` to regenerate the other 23 Blue Marble regions with the packages below. It streams 1,344px windows from NASA's July 2004 topographic and bathymetric JPEGs and fades the perimeter. Omit the argument to verify existing files offline. The following [metropolitan and downtown satellite layers](../world-imagery/README.md) load as the camera approaches.
+
+## Global and New York
+
 The app reads `public/earth/regional/layers.json` in drawing order. All URLs
 resolve to local WebP tiles. The build uses Python 3.12 with GDAL supplied by
 rasterio. Run these commands from the repository root in a virtual environment.

@@ -1,0 +1,278 @@
+[
+  {
+    "city": "san-francisco",
+    "id": "approach-san-francisco",
+    "bounds": [
+      -125.19583333333333,
+      34.99583333333333,
+      -119.59583333333333,
+      40.59583333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/san-francisco.webp"
+  },
+  {
+    "city": "toronto",
+    "id": "approach-toronto",
+    "bounds": [
+      -82.18333333333334,
+      40.84583333333333,
+      -76.58333333333333,
+      46.44583333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/toronto.webp"
+  },
+  {
+    "city": "mexico-city",
+    "id": "approach-mexico-city",
+    "bounds": [
+      -101.93333333333334,
+      16.63333333333334,
+      -96.33333333333333,
+      22.233333333333334
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/mexico-city.webp"
+  },
+  {
+    "city": "sao-paulo",
+    "id": "approach-sao-paulo",
+    "bounds": [
+      -49.4375,
+      -26.34583333333333,
+      -43.837500000000006,
+      -20.745833333333337
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/sao-paulo.webp"
+  },
+  {
+    "city": "london",
+    "id": "approach-london",
+    "bounds": [
+      -2.8833333333333258,
+      48.708333333333336,
+      2.7166666666666686,
+      54.30833333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/london.webp"
+  },
+  {
+    "city": "paris",
+    "id": "approach-paris",
+    "bounds": [
+      -0.5041666666666629,
+      46.05833333333333,
+      5.095833333333331,
+      51.65833333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/paris.webp"
+  },
+  {
+    "city": "berlin",
+    "id": "approach-berlin",
+    "bounds": [
+      10.604166666666657,
+      49.72083333333333,
+      16.20416666666668,
+      55.32083333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/berlin.webp"
+  },
+  {
+    "city": "lagos",
+    "id": "approach-lagos",
+    "bounds": [
+      0.5916666666666686,
+      3.6500000000000057,
+      6.191666666666663,
+      9.25
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/lagos.webp"
+  },
+  {
+    "city": "nairobi",
+    "id": "approach-nairobi",
+    "bounds": [
+      34.02083333333334,
+      -4.087500000000006,
+      39.62083333333334,
+      1.5125000000000028
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/nairobi.webp"
+  },
+  {
+    "city": "cape-town",
+    "id": "approach-cape-town",
+    "bounds": [
+      15.625,
+      -36.72083333333333,
+      21.224999999999994,
+      -31.120833333333337
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/cape-town.webp"
+  },
+  {
+    "city": "dubai",
+    "id": "approach-dubai",
+    "bounds": [
+      52.47916666666666,
+      22.39583333333333,
+      58.07916666666668,
+      27.99583333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/dubai.webp"
+  },
+  {
+    "city": "mumbai",
+    "id": "approach-mumbai",
+    "bounds": [
+      70.03333333333333,
+      16.129166666666663,
+      75.63333333333333,
+      21.72916666666667
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/mumbai.webp"
+  },
+  {
+    "city": "bangkok",
+    "id": "approach-bangkok",
+    "bounds": [
+      97.72500000000002,
+      10.924999999999997,
+      103.32499999999999,
+      16.525000000000006
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/bangkok.webp"
+  },
+  {
+    "city": "kuala-lumpur",
+    "id": "approach-kuala-lumpur",
+    "bounds": [
+      98.91250000000002,
+      0.3541666666666714,
+      104.51249999999999,
+      5.954166666666666
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/kuala-lumpur.webp"
+  },
+  {
+    "city": "singapore",
+    "id": "approach-singapore",
+    "bounds": [
+      101.05416666666667,
+      -1.5166666666666657,
+      106.65416666666664,
+      4.083333333333329
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/singapore.webp"
+  },
+  {
+    "city": "jakarta",
+    "id": "approach-jakarta",
+    "bounds": [
+      104.02083333333331,
+      -8.995833333333337,
+      109.62083333333334,
+      -3.3958333333333286
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/jakarta.webp"
+  },
+  {
+    "city": "manila",
+    "id": "approach-manila",
+    "bounds": [
+      118.17916666666667,
+      11.783333333333331,
+      123.77916666666664,
+      17.38333333333334
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/manila.webp"
+  },
+  {
+    "city": "ho-chi-minh-city",
+    "id": "approach-ho-chi-minh-city",
+    "bounds": [
+      103.90416666666664,
+      7.974999999999994,
+      109.50416666666666,
+      13.575000000000003
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/ho-chi-minh-city.webp"
+  },
+  {
+    "city": "shanghai",
+    "id": "approach-shanghai",
+    "bounds": [
+      118.69583333333333,
+      28.43333333333333,
+      124.29583333333335,
+      34.03333333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/shanghai.webp"
+  },
+  {
+    "city": "seoul",
+    "id": "approach-seoul",
+    "bounds": [
+      124.17916666666667,
+      34.770833333333336,
+      129.77916666666664,
+      40.37083333333333
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/seoul.webp"
+  },
+  {
+    "city": "tokyo",
+    "id": "approach-tokyo",
+    "bounds": [
+      136.96249999999998,
+      32.87916666666667,
+      142.5625,
+      38.479166666666664
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/tokyo.webp"
+  },
+  {
+    "city": "sydney",
+    "id": "approach-sydney",
+    "bounds": [
+      148.41250000000002,
+      -36.662499999999994,
+      154.0125,
+      -31.0625
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/sydney.webp"
+  },
+  {
+    "city": "auckland",
+    "id": "approach-auckland",
+    "bounds": [
+      171.96666666666664,
+      -39.64583333333334,
+      177.56666666666666,
+      -34.045833333333334
+    ],
+    "tier": "approach",
+    "url": "/earth/approaches/auckland.webp"
+  }
+]

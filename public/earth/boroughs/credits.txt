@@ -1,0 +1,22 @@
+Flow Earth | Buildings in the five boroughs
+
+© City of New York, Office of Technology and Innovation (NYC OTI).
+Building footprints, BIN borough codes and measured roof heights.
+Snapshot 2026-12-13. Source layer with the same records as NYC Open Data BUILDING.
+https://www.arcgis.com/home/item.html?id=870bf69e8a8044aea4488e564c0b4010
+https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data
+https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_BuildingFootprints.md
+https://www.nyc.gov/content/dam/nycgov/opendata/downloads/open-data-coordinators/NYC_OpenData_TechnicalStandardsManual.pdf#page=6
+
+Flow retained 1,081,300 building and garage records with positive roof height,
+including 4,171 records rendered separately in the Lower Manhattan pilot.
+Flow quantized and triangulated footprint rings, converted measured heights
+from feet to metres and modeled vertical walls. Windows, wall materials and
+lighting are illustrative. Ground elevation uses the WGS84 ellipsoid. Buildings
+may differ from present conditions or the date of the aerial photograph.
+
+Roofs use cropped, resampled NYC Orthos 2024, © City of New York, NYC OTI.
+Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f
+Visual gaps in the survey use neutral roof material. No endorsement is implied.

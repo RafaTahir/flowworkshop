@@ -1,20 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { releasedCities } from '../src/data/cityReleases.ts';
-import { cityScenes, closestCity, homeView, minRange, readEarthView, skyline, tilt } from '../src/lib/earthView.ts';
+import { boroughStops, cityScenes, closestCity, destinationView, distanceToBounds, homeView, localScene, minRange, readEarthView, skyline, tilt } from '../src/lib/earthView.ts';
 import { readGlobeLanding, spokenFlight } from '../src/lib/globeLandingState.ts';
 
-test('every market has an arrival and only New York advertises local geometry', () => {
+test('all 24 markets have a local 3D arrival, offline credits and matching camera limits', () => {
   assert.equal(cityScenes.length, 24);
   assert.deepEqual(cityScenes.map(c => c.id), releasedCities.map(c => c.id));
-  assert.deepEqual(cityScenes.filter(c => c.models), [skyline]);
+  assert.equal(cityScenes.filter(c => c.models.length).length, 24);
   for (const scene of cityScenes) {
     assert.ok(scene.arrival.range >= minRange(scene.arrival));
     assert.equal(closestCity(scene.arrival).id, scene.id);
+    assert.equal(localScene(scene.arrival).scene.id, scene.id);
+    assert.equal(distanceToBounds(scene.arrival, scene.bounds), 0);
+    assert.ok(scene.arrival.range <= 4100 && tilt(scene.arrival) > 40);
     for (const path of [...scene.credits, ...(scene.models ?? [])]) assert.ok(existsSync('public' + path), path);
   }
-  for (const location of Object.values(skyline.landmarks)) assert.ok(minRange(location) <= 720);
+  for (const location of Object.values(skyline.landmarks)) assert.ok(minRange(location) <= 850);
   assert.ok(minRange(skyline.landmarks['One World Trade Center']) > 541);
 });
 
@@ -39,13 +43,18 @@ test('only an explicit flight phrase changes voice navigation', () => {
     assert.equal(spokenFlight(command, releasedCities), 'new-york');
   }
   assert.equal(spokenFlight('Zoom into London', releasedCities), 'london');
+  assert.equal(spokenFlight('Zoom into Manhattan', releasedCities), 'new-york');
+  assert.equal(spokenFlight('Zoom into the Bronx', releasedCities), 'bronx');
+  assert.equal(spokenFlight('Fly to Downtown Brooklyn', releasedCities), 'brooklyn');
+  assert.equal(spokenFlight('Fly to Staten Island', releasedCities), 'staten-island');
+  assert.equal(spokenFlight('Queens', releasedCities), null);
   for (const command of ['New York', 'London', 'New York market research', 'Zoom into London and Paris', 'Open NYC']) {
     assert.equal(spokenFlight(command, releasedCities), null);
   }
 });
 
 test('imagery manifests use local paths, valid ranges and present tile pyramids', () => {
-  for (const dir of ['regional', 'nyc/aerial']) {
+  for (const dir of ['regional', 'nyc/aerial', 'nyc/citywide']) {
     const layers = JSON.parse(readFileSync('public/earth/' + dir + '/layers.json'));
     for (const layer of layers) {
       assert.ok(layer.url.startsWith('/earth/' + dir + '/'));
@@ -59,5 +68,71 @@ test('imagery manifests use local paths, valid ranges and present tile pyramids'
         assert.ok(existsSync('public' + path), path);
       }
     }
+  }
+});
+
+const json = path => JSON.parse(readFileSync('public/earth/' + path, 'utf8'));
+
+test('the borough index covers every landing with positive-height records and no duplicate pilot inventory', () => {
+  const index = json('boroughs/index.json');
+  const layers = json('nyc/citywide/layers.json');
+  assert.deepEqual(Object.keys(index.boroughs).sort(), ['1', '2', '3', '4', '5']);
+  assert.equal(index.buildings + index.skipped.pilot, index.records);
+  assert.equal(index.cells.reduce((n, cell) => n + cell.polys, 0), index.buildings);
+  assert.equal(new Set(index.cells.map(c => c.id)).size, index.cells.length);
+  for (const cell of index.cells) {
+    assert.ok(statSync('public/earth/boroughs/' + cell.id + '.bin').size > 0);
+  }
+  for (const stop of boroughStops) {
+    const view = destinationView(stop);
+    assert.equal(localScene(view).scene.id, 'new-york');
+    if (stop === 'new-york') continue;
+    assert.ok(index.cells.some(c => Math.hypot((c.lat - view.lat) * 111320, (c.lng - view.lng) * 84500) < 1500));
+    assert.ok(layers.some(l => l.id === stop && distanceToBounds(view, l.bounds) === 0));
+    const opener = { source: 'earth', city: 'new-york' };
+    const state = readGlobeLanding({ earth: view, destination: stop, opener }, ['new-york']);
+    assert.equal(state.destination, stop);
+    assert.deepEqual(state.earth, view);
+    assert.equal(readGlobeLanding({ ...state, destination: 'london' }, ['new-york']).destination, undefined);
+  }
+});
+
+test('every international downtown resolves to an attributed local pyramid, street overlay and 3D tiles', () => {
+  const stats = json('world-buildings/stats.json');
+  const layers = ['approaches','world-imagery','streets'].flatMap(group => json(group + '/layers.json'));
+  const cities = cityScenes.filter(s => s !== skyline);
+  assert.equal(Object.keys(stats).length, cities.length);
+  for (const scene of cities) {
+    const { id, arrival } = scene;
+    const district = stats[id];
+    assert.ok(district.buildings > 0 && district.triangles > 0, id);
+    assert.equal(district.height + district.floors + district.estimated, district.buildings);
+    assert.equal(distanceToBounds(arrival, district.bounds), 0);
+    const photos = layers.filter(layer => layer.city === id);
+    assert.deepEqual(photos.map(p => p.tier).sort(), ['approach', 'core', 'metro', 'streets']);
+    for (const photo of photos) {
+      assert.equal(distanceToBounds(arrival, photo.bounds), 0);
+      assert.ok(photo.url.startsWith('/earth/'));
+      assert.equal(readFileSync('public' + photo.url).toString('ascii', 8, 12), 'WEBP');
+    }
+    for (const path of ['world-buildings/' + id + '/outlines', 'streets/' + id]) {
+      const source = JSON.parse(gunzipSync(readFileSync('public/earth/' + path + '.json.gz')));
+      assert.ok(Object.keys(source).length > 0);
+    }
+    const directory = 'world-buildings/' + id + '/';
+    let bytes = 0;
+    function visit(tile) {
+      if (tile.content) {
+        const name = tile.content.uri;
+        assert.match(name, /^[a-z0-9-]+\.glb$/);
+        const glb = readFileSync('public/earth/' + directory + name);
+        assert.equal(glb.toString('ascii', 0, 4), 'glTF');
+        assert.equal(glb.readUInt32LE(8), glb.byteLength);
+        bytes += glb.length;
+      }
+      tile.children?.forEach(visit);
+    }
+    visit(json(directory + 'tileset.json').root);
+    assert.equal(bytes, district.bytes, id);
   }
 });

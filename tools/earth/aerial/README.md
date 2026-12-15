@@ -1,4 +1,17 @@
-# Lower Manhattan aerial layers
+# New York aerial layers
+
+## Five boroughs
+
+The citywide export uses the same 2024 source as the pilot. The [City Planning land boundaries](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne) select the required tiles. Install Pillow 13.0.0 and Shapely 2.2.0 in a Python 3.12 environment. Then run from the repository root
+
+```sh
+python tools/earth/aerial/borough_imagery.py --fetch ../nyc-ortho-cache
+python tools/earth/aerial/borough_imagery.py
+```
+
+The second command verifies the committed imagery offline. The first validates the service identity and export permission before requesting any uncached photography. The initial export used 1,979 positions. Each 512px Web Mercator tile at level z combines four 256px sources at z+1. The loader blends the 3.6 m layer with 0.9 m district insets, the pilot and distant Sentinel coverage. The generator reduces source opacity at survey seams. For the 3D rooftop atlas, follow [the five-borough build](../boroughs/README.md).
+
+## Lower Manhattan pilot
 
 The [NYC 2024 imagery](../../../public/earth/nyc/aerial/credits.txt) is a static,
 bounded sample from NYC OTI. The viewer requests only local imagery from the app

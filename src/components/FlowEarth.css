@@ -31,6 +31,15 @@
 .earth-canvas .cesium-widget, .earth-canvas .cesium-widget canvas { width: 100%; height: 100%; }
 .earth-canvas canvas { cursor: grab; }
 .earth-canvas canvas:active { cursor: grabbing; }
+.earth-canvas:has(canvas[aria-busy="true"])::after {
+  content: 'Loading buildings…'; position: absolute; top: 50%; right: 14px; padding: 7px 11px;
+  border-radius: 20px; background: #051914da; color: #f0f5da; pointer-events: none; font-size: .74rem;
+  animation: earth-pending .2s .6s backwards;
+}
+@keyframes earth-pending { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .earth-canvas:has(canvas[aria-busy="true"])::after { animation: none; }
+}
 .earth-canvas .cesium-widget-credits { position: absolute; right: 12px; bottom: 10px; font-size: 11px; }
 .globe-landing[data-earth] .gl-credit { pointer-events: none; }
 .globe-landing[data-earth] .gl-credit > * { pointer-events: auto; }
@@ -64,11 +73,54 @@
   min-height: 44px; border-radius: 12px; margin-top: 18px; padding: 0 14px; font-size: .86rem; font-weight: 700; text-decoration: none;
 }
 .earth-card a:hover { background: #edf2c7; }
-.earth-card button { position: absolute; top: 5px; right: 5px; color: #dce4d7; display: grid; place-items: center; width: 44px; height: 44px; }
+.earth-close { position: absolute; top: 5px; right: 5px; color: #dce4d7; display: grid; place-items: center; width: 44px; height: 44px; }
+.earth-card .earth-district {
+  display: flex; align-items: center; gap: 9px; color: var(--gl-accent); font-size: .81rem; font-weight: 550;
+  width: 100%; margin-top: 9px; min-height: 44px; border-top: 1px solid #d4e8d02e;
+}
+.earth-district svg:last-child { margin-left: auto; }
+.earth-card .earth-district + a { margin-top: 2px; }
+.earth-shortcuts {
+  display: flex; width: max-content; align-items: center; margin-top: 18px; color: var(--gl-accent);
+  background: #122d26ed; border: 1px solid #a8c48878; border-radius: 26px; pointer-events: auto;
+}
+.earth-shortcuts .earth-launch { background: transparent; margin: 0; border: 0; padding-inline: 15px 10px; }
+.earth-shortcuts .earth-all { padding: 0 14px 0 11px; height: 44px; display: flex; align-items: center; gap: 5px; border-radius: 24px; position: relative; font-size: .75rem; font-weight: 650; }
+.earth-all::before { content: ''; position: absolute; left: 0; height: 18px; border-left: 1px solid #e6ffbf45; }
+.earth-shortcuts button:hover, .earth-card .earth-district:hover { color: white; }
+.earth-picker {
+  position: fixed; inset: 0; padding: 0; margin: auto; width: min(590px, 94vw); overflow: hidden;
+  color: var(--gl-text); background: #0d221e; border: 1px solid #a7c7a94d; border-radius: 25px;
+  box-shadow: 0 30px 80px #010f0c70;
+}
+.earth-picker::backdrop { background: #031411a1; backdrop-filter: blur(10px); }
+.earth-picker-content { display: flex; flex-direction: column; max-height: 84dvh; padding: clamp(16px, 4vw, 26px); }
+.earth-picker header { display: flex; align-items: center; justify-content: space-between; }
+.earth-picker h2 { margin: 0; font: 500 2.3rem/1.1 Georgia, serif; letter-spacing: -.05em; }
+.earth-picker .earth-close { position: static; border-radius: 50%; background: #e8ffed0d; }
+.earth-switch { display: flex; background: #061814; border-radius: 24px; padding: 3px; margin: 16px 0; }
+.earth-switch button { flex: 1; min-height: 44px; color: #c4d3cd; font-size: .83rem; font-weight: 650; border-radius: 24px; }
+.earth-switch button[aria-pressed="true"] { background: var(--gl-accent); color: var(--gl-ink); }
+.earth-places { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; overflow: auto; overscroll-behavior: contain; padding: 5px; margin: -5px; }
+.earth-places button {
+  display: flex; justify-content: space-between; align-items: center; text-align: left; color: #f7f5ea;
+  padding: 14px; font-size: .94rem; font-weight: 650; background: #152f28; border: 1px solid #a6c4aa28; border-radius: 14px;
+}
+.earth-places small { display: block; margin-top: 4px; color: #bdcfc6; font-size: .76rem; font-weight: 400; }
+.earth-places svg { flex: none; margin-left: 4px; color: var(--gl-accent); }
+.earth-places button:hover, .earth-places button[aria-current] { background:#233e32; border-color: #c5da96a6; }
+.globe-landing[data-earth] .gl-credit { flex-wrap: wrap; font-size: .71rem; gap: 0 12px; }
+@media (max-width: 540px) {
+  .earth-places button { padding: 12px 9px; font-size: .86rem; }
+  .earth-places svg { display: none; }
+  .earth-switch button { font-size: .77rem; }
+  .globe-landing[data-earth] .gl-credit a { min-height: 24px; }
+  .globe-landing[data-earth] .gl-credit { padding-bottom: 14px; }
+}
 @media (max-aspect-ratio: 5/4) {
   .globe-landing[data-earth] .gl-intro { margin-inline: auto; text-align: center; padding-top: 18px; }
   .globe-landing[data-earth] .gl-intro p { margin: 8px auto 0; max-width: 42ch; font-size: .88rem; }
-  .earth-launch { margin-top: 10px; }
+  .earth-shortcuts { margin: 10px auto 0; }
   .earth-card { top: 78px; padding: 14px 16px; border-radius: 18px; }
   .earth-card strong { font-size: 1.55rem; }
   .earth-card a { margin-top: 10px; }
@@ -80,6 +132,7 @@
   .earth-card strong { font-size: 1.28rem; }
   .earth-card span { font-size: .74rem; }
   .earth-card a { margin-top: 6px; }
+  .earth-card .earth-district { margin-top: 4px; min-height: 34px; }
 }
 @media (max-width: 370px) {
   .globe-landing[data-earth] .gl-tools button { min-width: 39px; }

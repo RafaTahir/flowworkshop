@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun } from 'lucide-react';
-import { EarthCard, ZoomKey } from './EarthTools';
-import { closestCity, distanceToPilot, minRange, type EarthView } from '../lib/earthView';
+import { EarthCard, EarthDestinations, ZoomKey } from './EarthTools';
+import { closestCity, destinationCity, destinationLabel, isDestination, localScene, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { RegionDownloads } from './RegionDownloads';
 import { GlobeSectors, CityTiles, NewYorkFinanceLinks } from './GlobeSectors';
 import { financeShortcuts } from '../lib/globeFinance';
@@ -25,7 +25,7 @@ import './FlowEarth.css';
 const FlowEarth = lazy(() => import('./FlowEarth'));
 const earthFlag = import.meta.env.VITE_FLOW_EARTH;
 const previewEarth = () => earthFlag === 'true' || (earthFlag !== 'false' &&
-  (import.meta.env.DEV || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)));
+  (import.meta.env.DEV || import.meta.env.FLOW_PREVIEW || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)));
 const GlobeScene = lazy(() => import('./GlobeScene'));
 const SectorDownloads = lazy(() => import('./SectorDownloads'));
 const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
@@ -35,7 +35,7 @@ const idle = () => {};
 
 function suggestCity(answer: string, saved: readonly string[], sector?: Business) {
   const flight = spokenFlight(answer, releasedCities);
-  if (flight) return 'Zoom into ' + releasedCities.find(city => city.id === flight)!.name;
+  if (flight && isDestination(flight)) return 'Zoom into ' + (releasedCities.find(city => city.id === flight)?.name ?? destinationLabel(flight));
   const destination = spokenDestination(answer);
   if (sector && destination && destination.href === cityHubPath(destination.city) && cityBusinesses(destination.city).includes(sector)) {
     return businessLabel(sector) + ' in ' + destination.label;
@@ -74,17 +74,27 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [ready, setReady] = useState(false);
   const [earth, setEarth] = useState(previewEarth);
   const [detailError, setDetailError] = useState(false);
-  const [selection, setSelection] = useState<string | undefined>(saved.opener?.source === 'earth' ? saved.opener.city : undefined);
+  const [selection, setSelection] = useState<Destination | undefined>(() => {
+    if (saved.opener?.source === 'earth' && isDestination(saved.opener.city)) return saved.destination ?? saved.opener.city;
+  });
+  const [places, setPlaces] = useState<'cities' | 'boroughs'>();
+  const [inNewYork, setInNewYork] = useState(false);
   const [nearby, setNearby] = useState<string>();
   const [depth, setDepth] = useState('world');
   const [flat, setFlat] = useState(false);
-  const card = earth && !directory && releasedCities.find(city => city.id === selection);
+  const card = earth && !directory && selection && releasedCities.find(city => city.id === destinationCity(selection));
+  function showPlaces(group: 'cities' | 'boroughs') {
+    controls.current?.stop?.();
+    setPlaces(group);
+  }
   function cameraChanged(view: EarthView, manual: boolean) {
     setDepth(view.range < 14000 ? 'street' : view.range < 7500000 ? 'region' : 'world');
     setFlat(view.flat);
-    const atLimit = view.range < minRange(view) * 1.03 && distanceToPilot(view) > 2000;
+    const { scene, distance } = localScene(view);
+    setInNewYork(scene.id === 'new-york' && distance < 15000 && view.range < 140000);
+    const atLimit = distance > 2000 && view.range < minRange(view) * 1.03;
     setNearby(atLimit ? closestCity(view).id : undefined);
-    if (manual && (view.range > 900000 || (selection === 'new-york' && distanceToPilot(view) > 30000))) setSelection(undefined);
+    if (manual && selection && (view.range > 900000 || scene.id !== destinationCity(selection) || distance > 30000)) setSelection(undefined);
   }
   const fallback = useCallback(() => {
     setReady(false); setEarth(false); setSelection(undefined); setDepth('world');
@@ -179,26 +189,26 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     try {
       history.replaceState({ ...history.state, flowGlobe: {
         view: controls.current?.getView() ?? saved.view, layer, region,
-        earth: controls.current?.getEarthView?.(),
+        earth: controls.current?.getEarthView?.(), destination: selection,
         directory: details.current?.open === true, sector, opener,
       } }, '');
     } catch { /* Native navigation still works when history cannot be written. */ }
   }
   function fly(id: string) {
-    const city = releasedCities.find(item => item.id === id);
-    if (!city || !controls.current?.getEarthView) return;
+    if (!isDestination(id) || !controls.current?.flyTo) return;
+    setPlaces(undefined);
     closeDirectory();
     setRegion('World');
     setSelection(id);
-    controls.current.focus(city);
+    controls.current.flyTo(id);
     main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
   }
   function openSpoken(text: string) {
     setChoosing(false);
     const flight = spokenFlight(text, releasedCities);
-    if (flight) {
+    if (flight && isDestination(flight)) {
       if (controls.current?.getEarthView) fly(flight);
-      else window.location.assign(cityHubPath(flight));
+      else window.location.assign(cityHubPath(destinationCity(flight)));
       return;
     }
     const destination = spokenDestination(text);
@@ -312,9 +322,13 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         <a className="gl-pricing" href="/pricing#plans">Pricing</a>
       </nav>
     </header>
-    <div className="gl-intro"><h1>Choose a city</h1><p>Explore local market research and 90-day launch plans. {earth ? 'Scroll or pinch to explore.' : 'Zoom in for more city names.'}</p>
-      {earth && !card && <button type="button" className="earth-launch" disabled={!ready} onClick={() => fly('new-york')}>
-        <Navigation size={15} aria-hidden="true"/>Fly to New York</button>}
+    <div className="gl-intro"><h1>Choose a city</h1><p>Explore local market research and 90-day launch plans. {earth ? 'Scroll or pinch to street level.' : 'Zoom in for more city names.'}</p>
+      {earth && !card && <div className="earth-shortcuts">
+        <button type="button" className="earth-launch" aria-haspopup="dialog" aria-label="Choose a 3D destination"
+          disabled={!ready} onClick={() => showPlaces('cities')}>24 cities in 3D<ChevronDown size={16} aria-hidden="true"/></button>
+        <button type="button" className="earth-all" disabled={!ready} onClick={() => fly('new-york')}
+          title="Fly to New York" aria-label="Fly to New York"><Navigation size={12} aria-hidden="true"/>NYC</button>
+      </div>}
     </div>
     {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
       onPointerDownCapture={event => {
@@ -350,7 +364,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         </Suspense>
       </ErrorBoundary>
     </div>}
-    {card && <EarthCard city={card} dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
+    {card && selection && <EarthCard city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
+      dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
+    {earth && depth !== 'world' && !card && !directory && !nearby &&
+      <button type="button" className="earth-suggestion" aria-haspopup="dialog" onClick={() => showPlaces(inNewYork ? 'boroughs' : 'cities')}>
+        <Navigation size={15} aria-hidden="true"/>{inNewYork ? 'Explore the boroughs' : 'Explore cities in 3D'}<ChevronDown size={15}/></button>}
+    {earth && places && <EarthDestinations group={places} selected={selection} fly={fly} dismiss={() => setPlaces(undefined)}/>}
     {earth && nearby && !card && !directory && <button type="button" className="earth-suggestion" onClick={() => fly(nearby)}>
       Nearest guide · {releasedCities.find(city => city.id === nearby)?.name} ↗</button>}
     <div className="gl-dock">
@@ -443,7 +462,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
       }}>Retry {layer === 'day' ? 'Earth imagery' : 'night lights'}</button>}
       {earth && detailError && <span role="status">Some buildings unavailable</span>}
-      <a href={earth ? '/earth/credits.html' : '/globe/NASA-IMAGERY-CREDITS.txt'} target="_blank" rel="noreferrer"><Globe2 size={13} aria-hidden="true"/>{earth ? 'NASA · Copernicus · © City of New York' : 'NASA Earth imagery'}</a>
+      <a href={earth ? '/earth/credits.html' : '/globe/NASA-IMAGERY-CREDITS.txt'} target="_blank" rel="noreferrer"><Globe2 size={13} aria-hidden="true"/>{earth ? 'NASA · Copernicus' + (inNewYork ? ' · © City of New York' : '') : 'NASA Earth imagery'}</a>
+      {earth && depth !== 'world' && !inNewYork && <a href="/earth/credits.html#overture" target="_blank" rel="noreferrer">© OpenStreetMap contributors · Overture</a>}
     </footer>
   </main>;
 }

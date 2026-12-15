@@ -1,0 +1,646 @@
+[
+  {
+    "id": "san-francisco-metro",
+    "city": "san-francisco",
+    "tier": "metro",
+    "url": "/earth/world-imagery/san-francisco/metro.webp",
+    "bounds": [
+      -122.8345648,
+      37.44846496,
+      -121.9600352,
+      38.13953504
+    ],
+    "pixelSize": 80,
+    "date": "2025-06-17"
+  },
+  {
+    "id": "toronto-metro",
+    "city": "toronto",
+    "tier": "metro",
+    "url": "/earth/world-imagery/toronto/metro.webp",
+    "bounds": [
+      -79.86009759,
+      43.29886496,
+      -78.90510241,
+      43.98993504
+    ],
+    "pixelSize": 80,
+    "date": "2025-05-10"
+  },
+  {
+    "id": "mexico-city-metro",
+    "city": "mexico-city",
+    "tier": "metro",
+    "url": "/earth/world-imagery/mexico-city/metro.webp",
+    "bounds": [
+      -99.50160982,
+      19.08786496,
+      -98.76879018,
+      19.77893504
+    ],
+    "pixelSize": 80,
+    "date": "2025-03-16"
+  },
+  {
+    "id": "sao-paulo-metro",
+    "city": "sao-paulo",
+    "tier": "metro",
+    "url": "/earth/world-imagery/sao-paulo/metro.webp",
+    "bounds": [
+      -47.0127196,
+      -23.89233504,
+      -46.2588804,
+      -23.20126496
+    ],
+    "pixelSize": 80,
+    "date": "2025-11-21"
+  },
+  {
+    "id": "london-metro",
+    "city": "london",
+    "tier": "metro",
+    "url": "/earth/world-imagery/london/metro.webp",
+    "bounds": [
+      -0.63746077,
+      51.16246496,
+      0.47286077,
+      51.85353504
+    ],
+    "pixelSize": 80,
+    "date": "2025-06-19"
+  },
+  {
+    "id": "paris-metro",
+    "city": "paris",
+    "tier": "metro",
+    "url": "/earth/world-imagery/paris/metro.webp",
+    "bounds": [
+      1.77110867,
+      48.51286496,
+      2.82149133,
+      49.20393504
+    ],
+    "pixelSize": 80,
+    "date": "2025-05-16"
+  },
+  {
+    "id": "berlin-metro",
+    "city": "berlin",
+    "tier": "metro",
+    "url": "/earth/world-imagery/berlin/metro.webp",
+    "bounds": [
+      12.83744473,
+      52.17396496,
+      13.97315527,
+      52.86503504
+    ],
+    "pixelSize": 80,
+    "date": "2025-06-14"
+  },
+  {
+    "id": "lagos-metro",
+    "city": "lagos",
+    "tier": "metro",
+    "url": "/earth/world-imagery/lagos/metro.webp",
+    "bounds": [
+      3.04486436,
+      6.10376496,
+      3.74033564,
+      6.79483504
+    ],
+    "pixelSize": 80,
+    "date": "2025-05-19"
+  },
+  {
+    "id": "nairobi-metro",
+    "city": "nairobi",
+    "tier": "metro",
+    "url": "/earth/world-imagery/nairobi/metro.webp",
+    "bounds": [
+      36.47637777,
+      -1.63253504,
+      37.16762223,
+      -0.94146496
+    ],
+    "pixelSize": 80,
+    "date": "2025-01-07"
+  },
+  {
+    "id": "cape-town-metro",
+    "city": "cape-town",
+    "tier": "metro",
+    "url": "/earth/world-imagery/cape-town/metro.webp",
+    "bounds": [
+      18.00929972,
+      -34.26583504,
+      18.84210028,
+      -33.57476496
+    ],
+    "pixelSize": 80,
+    "date": "2025-11-07"
+  },
+  {
+    "id": "dubai-metro",
+    "city": "dubai",
+    "tier": "metro",
+    "url": "/earth/world-imagery/dubai/metro.webp",
+    "bounds": [
+      54.89543571,
+      24.84956496,
+      55.65916429,
+      25.54063504
+    ],
+    "pixelSize": 80,
+    "date": "2025-06-16"
+  },
+  {
+    "id": "mumbai-metro",
+    "city": "mumbai",
+    "tier": "metro",
+    "url": "/earth/world-imagery/mumbai/metro.webp",
+    "bounds": [
+      72.4677097,
+      18.58386496,
+      73.1982903,
+      19.27493504
+    ],
+    "pixelSize": 80,
+    "date": "2025-10-13"
+  },
+  {
+    "id": "bangkok-metro",
+    "city": "bangkok",
+    "tier": "metro",
+    "url": "/earth/world-imagery/bangkok/metro.webp",
+    "bounds": [
+      100.17131146,
+      13.37746496,
+      100.88268854,
+      14.06853504
+    ],
+    "pixelSize": 80,
+    "date": "2025-12-01"
+  },
+  {
+    "id": "kuala-lumpur-metro",
+    "city": "kuala-lumpur",
+    "tier": "metro",
+    "url": "/earth/world-imagery/kuala-lumpur/metro.webp",
+    "bounds": [
+      101.36634047,
+      2.80936496,
+      102.05845953,
+      3.50043504
+    ],
+    "pixelSize": 80,
+    "date": "2025-10-31"
+  },
+  {
+    "id": "singapore-metro",
+    "city": "singapore",
+    "tier": "metro",
+    "url": "/earth/world-imagery/singapore/metro.webp",
+    "bounds": [
+      103.50947808,
+      0.93916496,
+      104.20072192,
+      1.63023504
+    ],
+    "pixelSize": 80,
+    "date": "2025-09-06"
+  },
+  {
+    "id": "jakarta-metro",
+    "city": "jakarta",
+    "tier": "metro",
+    "url": "/earth/world-imagery/jakarta/metro.webp",
+    "bounds": [
+      106.47523505,
+      -6.54093504,
+      107.17036495,
+      -5.84986496
+    ],
+    "pixelSize": 80,
+    "date": "2025-08-26"
+  },
+  {
+    "id": "manila-metro",
+    "city": "manila",
+    "tier": "metro",
+    "url": "/earth/world-imagery/manila/metro.webp",
+    "bounds": [
+      120.62066197,
+      14.23786496,
+      121.33473803,
+      14.92893504
+    ],
+    "pixelSize": 80,
+    "date": "2025-08-04"
+  },
+  {
+    "id": "ho-chi-minh-city-metro",
+    "city": "ho-chi-minh-city",
+    "tier": "metro",
+    "url": "/earth/world-imagery/ho-chi-minh-city/metro.webp",
+    "bounds": [
+      106.3532658,
+      10.42746496,
+      107.0567342,
+      11.11853504
+    ],
+    "pixelSize": 80,
+    "date": "2025-06-30"
+  },
+  {
+    "id": "shanghai-metro",
+    "city": "shanghai",
+    "tier": "metro",
+    "url": "/earth/world-imagery/shanghai/metro.webp",
+    "bounds": [
+      121.09228669,
+      30.88976496,
+      121.90051331,
+      31.58083504
+    ],
+    "pixelSize": 80,
+    "date": "2025-09-16"
+  },
+  {
+    "id": "seoul-metro",
+    "city": "seoul",
+    "tier": "metro",
+    "url": "/earth/world-imagery/seoul/metro.webp",
+    "bounds": [
+      126.54416063,
+      37.22326496,
+      127.41603937,
+      37.91433504
+    ],
+    "pixelSize": 80,
+    "date": "2025-04-26"
+  },
+  {
+    "id": "tokyo-metro",
+    "city": "tokyo",
+    "tier": "metro",
+    "url": "/earth/world-imagery/tokyo/metro.webp",
+    "bounds": [
+      139.33901095,
+      35.33516496,
+      140.18978905,
+      36.02623504
+    ],
+    "pixelSize": 80,
+    "date": "2025-03-22"
+  },
+  {
+    "id": "sydney-metro",
+    "city": "sydney",
+    "tier": "metro",
+    "url": "/earth/world-imagery/sydney/metro.webp",
+    "bounds": [
+      150.79528863,
+      -34.20663504,
+      151.62751137,
+      -33.51556496
+    ],
+    "pixelSize": 80,
+    "date": "2025-12-04"
+  },
+  {
+    "id": "auckland-metro",
+    "city": "auckland",
+    "tier": "metro",
+    "url": "/earth/world-imagery/auckland/metro.webp",
+    "bounds": [
+      174.33321623,
+      -37.19153504,
+      175.19678377,
+      -36.50046496
+    ],
+    "pixelSize": 80,
+    "date": "2025-08-20"
+  },
+  {
+    "id": "san-francisco-core",
+    "city": "san-francisco",
+    "tier": "core",
+    "url": "/earth/world-imagery/san-francisco/core.webp",
+    "bounds": [
+      -122.4519581,
+      37.75080812,
+      -122.3426419,
+      37.83719188
+    ],
+    "pixelSize": 10,
+    "date": "2025-06-17"
+  },
+  {
+    "id": "toronto-core",
+    "city": "toronto",
+    "tier": "core",
+    "url": "/earth/world-imagery/toronto/core.webp",
+    "bounds": [
+      -79.4422872,
+      43.60120812,
+      -79.3229128,
+      43.68759188
+    ],
+    "pixelSize": 10,
+    "date": "2025-05-10"
+  },
+  {
+    "id": "mexico-city-core",
+    "city": "mexico-city",
+    "tier": "core",
+    "url": "/earth/world-imagery/mexico-city/core.webp",
+    "bounds": [
+      -99.18100123,
+      19.39020812,
+      -99.08939877,
+      19.47659188
+    ],
+    "pixelSize": 10,
+    "date": "2025-03-16"
+  },
+  {
+    "id": "sao-paulo-core",
+    "city": "sao-paulo",
+    "tier": "core",
+    "url": "/earth/world-imagery/sao-paulo/core.webp",
+    "bounds": [
+      -46.68291495,
+      -23.58999188,
+      -46.58868505,
+      -23.50360812
+    ],
+    "pixelSize": 10,
+    "date": "2025-11-21"
+  },
+  {
+    "id": "london-core",
+    "city": "london",
+    "tier": "core",
+    "url": "/earth/world-imagery/london/core.webp",
+    "bounds": [
+      -0.1516951,
+      51.46480812,
+      -0.0129049,
+      51.55119188
+    ],
+    "pixelSize": 10,
+    "date": "2025-06-19"
+  },
+  {
+    "id": "paris-core",
+    "city": "paris",
+    "tier": "core",
+    "url": "/earth/world-imagery/paris/core.webp",
+    "bounds": [
+      2.23065108,
+      48.81520812,
+      2.36194892,
+      48.90159188
+    ],
+    "pixelSize": 10,
+    "date": "2025-05-16"
+  },
+  {
+    "id": "berlin-core",
+    "city": "berlin",
+    "tier": "core",
+    "url": "/earth/world-imagery/berlin/core.webp",
+    "bounds": [
+      13.33431809,
+      52.47630812,
+      13.47628191,
+      52.56269188
+    ],
+    "pixelSize": 10,
+    "date": "2025-06-14"
+  },
+  {
+    "id": "lagos-core",
+    "city": "lagos",
+    "tier": "core",
+    "url": "/earth/world-imagery/lagos/core.webp",
+    "bounds": [
+      3.34913305,
+      6.40610812,
+      3.43606695,
+      6.49249188
+    ],
+    "pixelSize": 10,
+    "date": "2025-05-19"
+  },
+  {
+    "id": "nairobi-core",
+    "city": "nairobi",
+    "tier": "core",
+    "url": "/earth/world-imagery/nairobi/core.webp",
+    "bounds": [
+      36.77879722,
+      -1.33019188,
+      36.86520278,
+      -1.24380812
+    ],
+    "pixelSize": 10,
+    "date": "2025-01-07"
+  },
+  {
+    "id": "cape-town-core",
+    "city": "cape-town",
+    "tier": "core",
+    "url": "/earth/world-imagery/cape-town/core.webp",
+    "bounds": [
+      18.37364997,
+      -33.96349188,
+      18.47775003,
+      -33.87710812
+    ],
+    "pixelSize": 10,
+    "date": "2025-11-07"
+  },
+  {
+    "id": "dubai-core",
+    "city": "dubai",
+    "tier": "core",
+    "url": "/earth/world-imagery/dubai/core.webp",
+    "bounds": [
+      55.22956696,
+      25.15190812,
+      55.32503304,
+      25.23829188
+    ],
+    "pixelSize": 10,
+    "date": "2025-06-16"
+  },
+  {
+    "id": "mumbai-core",
+    "city": "mumbai",
+    "tier": "core",
+    "url": "/earth/world-imagery/mumbai/core.webp",
+    "bounds": [
+      72.78733871,
+      18.88620812,
+      72.87866129,
+      18.97259188
+    ],
+    "pixelSize": 10,
+    "date": "2025-10-13"
+  },
+  {
+    "id": "bangkok-core",
+    "city": "bangkok",
+    "tier": "core",
+    "url": "/earth/world-imagery/bangkok/core.webp",
+    "bounds": [
+      100.48253893,
+      13.67980812,
+      100.57146107,
+      13.76619188
+    ],
+    "pixelSize": 10,
+    "date": "2025-12-01"
+  },
+  {
+    "id": "kuala-lumpur-core",
+    "city": "kuala-lumpur",
+    "tier": "core",
+    "url": "/earth/world-imagery/kuala-lumpur/core.webp",
+    "bounds": [
+      101.66914256,
+      3.11170812,
+      101.75565744,
+      3.19809188
+    ],
+    "pixelSize": 10,
+    "date": "2025-10-31"
+  },
+  {
+    "id": "singapore-core",
+    "city": "singapore",
+    "tier": "core",
+    "url": "/earth/world-imagery/singapore/core.webp",
+    "bounds": [
+      103.81189726,
+      1.24150812,
+      103.89830274,
+      1.32789188
+    ],
+    "pixelSize": 10,
+    "date": "2025-09-06"
+  },
+  {
+    "id": "jakarta-core",
+    "city": "jakarta",
+    "tier": "core",
+    "url": "/earth/world-imagery/jakarta/core.webp",
+    "bounds": [
+      106.77935438,
+      -6.23859188,
+      106.86624562,
+      -6.15220812
+    ],
+    "pixelSize": 10,
+    "date": "2025-08-26"
+  },
+  {
+    "id": "manila-core",
+    "city": "manila",
+    "tier": "core",
+    "url": "/earth/world-imagery/manila/core.webp",
+    "bounds": [
+      120.93307025,
+      14.54020812,
+      121.02232975,
+      14.62659188
+    ],
+    "pixelSize": 10,
+    "date": "2025-08-04"
+  },
+  {
+    "id": "ho-chi-minh-city-core",
+    "city": "ho-chi-minh-city",
+    "tier": "core",
+    "url": "/earth/world-imagery/ho-chi-minh-city/core.webp",
+    "bounds": [
+      106.66103323,
+      10.72980812,
+      106.74896677,
+      10.81619188
+    ],
+    "pixelSize": 10,
+    "date": "2025-06-30"
+  },
+  {
+    "id": "shanghai-core",
+    "city": "shanghai",
+    "tier": "core",
+    "url": "/earth/world-imagery/shanghai/core.webp",
+    "bounds": [
+      121.44588584,
+      31.19210812,
+      121.54691416,
+      31.27849188
+    ],
+    "pixelSize": 10,
+    "date": "2025-09-16"
+  },
+  {
+    "id": "seoul-core",
+    "city": "seoul",
+    "tier": "core",
+    "url": "/earth/world-imagery/seoul/core.webp",
+    "bounds": [
+      126.92560758,
+      37.52560812,
+      127.03459242,
+      37.61199188
+    ],
+    "pixelSize": 10,
+    "date": "2025-04-26"
+  },
+  {
+    "id": "tokyo-core",
+    "city": "tokyo",
+    "tier": "core",
+    "url": "/earth/world-imagery/tokyo/core.webp",
+    "bounds": [
+      139.71122637,
+      35.63750812,
+      139.81757363,
+      35.72389188
+    ],
+    "pixelSize": 10,
+    "date": "2025-03-22"
+  },
+  {
+    "id": "sydney-core",
+    "city": "sydney",
+    "tier": "core",
+    "url": "/earth/world-imagery/sydney/core.webp",
+    "bounds": [
+      151.15938608,
+      -33.90429188,
+      151.26341392,
+      -33.81790812
+    ],
+    "pixelSize": 10,
+    "date": "2025-12-04"
+  },
+  {
+    "id": "auckland-core",
+    "city": "auckland",
+    "tier": "core",
+    "url": "/earth/world-imagery/auckland/core.webp",
+    "bounds": [
+      174.71102703,
+      -36.88919188,
+      174.81897297,
+      -36.80280812
+    ],
+    "pixelSize": 10,
+    "date": "2025-08-20"
+  }
+]

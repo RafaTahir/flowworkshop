@@ -4,6 +4,8 @@ Flow opens on an interactive world globe. Nine city markers link to market-entry
 
 ## Local development
 
+The [Flow Earth guide](docs/flow-earth.md) covers the 24-city globe, New York boroughs, imagery licenses, camera controls, preview flag and renderer tests.
+
 Build and edit the app directly in this Git repository. Use Vercel exclusively for hosted previews and production. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.
 
 Use Node 22. Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` to check the release. The build includes the app and tooling type checks. The public market guide works in the default isolated review configuration.

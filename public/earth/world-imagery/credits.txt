@@ -1,0 +1,126 @@
+Flow Earth | Satellite imagery for 23 destinations
+Contains modified Copernicus Sentinel data 2025
+https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice
+
+ESA Sentinel-2 Level-2A, distributed via Microsoft Planetary Computer.
+https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a
+Flow selected historical scenes, cropped and reprojected them to WGS84,
+combined adjacent swaths, feathered the edges and encoded them as WebPs.
+Dubai uses a wider true-color display range to preserve bright sand detail.
+Clouds, haze and shadows can remain. Subject to the source limitations.
+
+The first source listed per city supplies the 10 m downtown layer.
+The approximately 80 m regional layer combines all listed items.
+Dates in the app manifest identify the primary downtown acquisition.
+Ho Chi Minh City uses June and November swaths for its wider view.
+Timestamps in the catalog item identifiers are UTC.
+
+san-francisco
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250617T184941_R113_T10SEG_20250617T234722
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250617T184941_R113_T10SEH_20250617T234722
+
+toronto
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250510T160841_R140_T17TPJ_20250510T231601
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250510T160841_R140_T17TNJ_20250510T231601
+
+mexico-city
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250316T170101_R069_T14QMG_20250316T225915
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250316T170101_R069_T14QNG_20250316T225915
+
+sao-paulo
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251121T131239_R138_T23KLP_20251121T145535
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251121T131239_R138_T23KLQ_20251121T145535
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251121T131239_R138_T23KKQ_20251121T145535
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251121T131239_R138_T23KKP_20251121T145535
+
+london
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250619T110641_R137_T30UXC_20250619T151116
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250619T110641_R137_T30UYC_20250619T151116
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250619T110641_R137_T30UXB_20250619T151116
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250619T110641_R137_T30UYB_20250619T151116
+
+paris
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20250516T104651_R051_T31UDQ_20250516T153604
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20250516T104651_R051_T31UDP_20250516T153604
+
+berlin
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250614T101621_R065_T33UUU_20250614T142405
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250614T101621_R065_T33UVU_20250614T142405
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250614T101621_R065_T33UUT_20250614T142405
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250614T101621_R065_T33UVT_20250614T142405
+
+lagos
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250519T100041_R122_T31NEH_20250519T165612
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250519T100041_R122_T31NEG_20250519T165612
+
+nairobi
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20250107T074311_R092_T37MBU_20250107T114653
+
+cape-town
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20251107T082151_R121_T34HBH_20251107T114017
+
+dubai
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250616T064619_R020_T40RCN_20250616T090449
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250616T064619_R020_T40RCP_20250616T090449
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250616T064619_R020_T40RBN_20250616T090449
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250616T064619_R020_T40RBP_20250616T090449
+
+mumbai
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251013T053659_R005_T42QZG_20251013T090851
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251013T053659_R005_T43QBA_20251013T090851
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251013T053659_R005_T43QBB_20251013T090851
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251013T053659_R005_T43QCB_20251013T090851
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251013T053659_R005_T43QCA_20251013T090851
+
+bangkok
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20251201T034131_R061_T47PPR_20251201T063318
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20251201T034131_R061_T47PPQ_20251201T063318
+
+kuala-lumpur
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20251031T033201_R018_T47NQD_20251031T072617
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20251031T033201_R018_T47NRD_20251031T072617
+
+singapore
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250906T031601_R118_T48NUG_20250906T081115
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250906T031601_R118_T48NVG_20250906T081115
+
+jakarta
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250826T025529_R032_T48MXU_20250826T063629
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250826T025529_R032_T48MYU_20250826T063629
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250826T025529_R032_T48MXT_20250826T063629
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250826T025529_R032_T48MYT_20250826T063629
+
+manila
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250804T021529_R003_T51PTS_20250804T041948
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250804T021529_R003_T51PTR_20250804T041948
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250804T021529_R003_T51PUS_20250804T041948
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250804T021529_R003_T51PUR_20250804T041948
+
+ho-chi-minh-city
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250630T030529_R075_T48PXS_20250630T064920
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250630T030529_R075_T48PXT_20250630T064920
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250630T030529_R075_T48PYS_20250630T064920
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250630T030529_R075_T48PYT_20250630T064920
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251130T032009_R118_T48PXS_20251130T053923
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251130T032009_R118_T48PXT_20251130T053923
+
+shanghai
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20250916T024141_R089_T51RUQ_20250916T063513
+
+seoul
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250426T021529_R003_T52SCG_20250426T035754
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250426T021529_R003_T52SBG_20250426T035754
+
+tokyo
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250322T012659_R074_T54SUE_20250322T031834
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250322T012659_R074_T54SVE_20250322T031834
+
+sydney
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251204T000219_R030_T56HLH_20251204T010529
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20251204T000219_R030_T56HKH_20251204T010529
+
+auckland
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250820T222601_R029_T60HTE_20250821T004457
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250820T222601_R029_T60HUE_20250821T004457
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250820T222601_R029_T60HTD_20250821T004457
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20250820T222601_R029_T60HUD_20250821T004457

@@ -1,0 +1,54 @@
+Flow Earth | Building models outside New York
+
+© OpenStreetMap contributors, Overture Maps Foundation.
+Adapted by Flow from Overture Maps Buildings, release 2026-11-18.0.
+Accessed 15 December 2026. The building database and derived outlines
+are made available under the Open Database License 1.0 (ODbL).
+
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://docs.overturemaps.org/attribution/
+https://docs.overturemaps.org/examples/overture-tiles/
+https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-11-18.0/buildings.pmtiles
+
+Each city's modified outlines are available alongside its 3D tiles as a
+gzip-compressed machine-readable JSON file. Use a city key from
+/earth/world-buildings/stats.json in the following relative URL.
+
+/earth/world-buildings/{city-key}/outlines.json.gz
+
+Example
+/earth/world-buildings/san-francisco/outlines.json.gz
+
+The file gives the WGS84 origin, scale, field order, coordinates, lower and
+upper heights and finish parameters. Add east and north coordinates in
+metres divided by the respective metres per degree to the origin longitude
+and latitude. Outer rings are followed by interior rings. The data exclude
+separate illustrative landmark models.
+
+Sources acknowledged by Overture for this theme include
+• OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/
+• Esri Community Maps contributors (CC BY 4.0), https://communitymaps.arcgis.com/
+• Microsoft's Global ML Building Footprints (ODbL), https://github.com/microsoft/GlobalMLBuildingFootprints
+• Google Open Buildings (CC BY 4.0), https://sites.research.google/open-buildings/
+• USGS 3D Elevation Program, https://www.usgs.gov/3d-elevation-program
+• Qian Shi et al., A First High-quality Vector Data of Buildings in East Asian
+  Countries Based on a Comprehensive Large-scale Mapping Framework. Zenodo,
+  22 July 2023 (CC BY 4.0), https://doi.org/10.5281/zenodo.8174931
+
+https://creativecommons.org/licenses/by/4.0/
+
+Flow clipped and simplified downtown building polygons and building parts.
+Recorded heights include source estimates. Missing heights were inferred
+from levels or estimated conservatively from area. Data vary in age and
+completeness. Walls, roof colors, skyline details and landmark profiles are
+illustrative. No endorsement by data suppliers or property owners is implied.
+
+Additional references for approximate landmark shapes and dimensions
+https://www.toureiffel.paris/fr/le-monument/chiffres-cle
+https://www.burjkhalifa.ae/img/FACT-SHEET.pdf
+https://www.petronastwintowers.com.my/the-towers/design-structure/
+https://skycityauckland.co.nz/sky-tower/
+https://www.sydneyoperahouse.com/visit/our-venues/concert-hall
+https://www.marinabaysands.com/attractions/skypark-observation-deck.html
+https://english.shanghai.gov.cn/en-ShanghaiMust-Visit/20261211/a0abe30a9c7c497ba12a7323ea8836f1.html

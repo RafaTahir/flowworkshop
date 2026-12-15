@@ -1,0 +1,18 @@
+NYC Orthos 2024
+© City of New York, Office of Technology and Innovation (NYC OTI)
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+https://nyc.maps.arcgis.com/home/item.html?id=423f15185bd04f8dad8d99fba736772f
+https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_AerialImagery.md
+
+Flow cropped, resampled, feathered and compressed the orthophotos as WebP.
+Ground sampling is approximately 3.6 m per pixel across the boroughs and
+0.9 m around Midtown Manhattan, Downtown Brooklyn, Long Island City,
+Yankee Stadium and St. George. Additional Lower Manhattan sources and
+their adaptations are described in /earth/nyc/aerial/credits.txt.
+
+City of New York, Department of City Planning, Borough Boundaries
+https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne
+Land boundaries were simplified and used to select survey tiles.
+Photography and building data can reflect different dates. No endorsement
+by the City of New York or its agencies is implied.

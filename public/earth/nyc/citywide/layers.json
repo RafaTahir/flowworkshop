@@ -1,0 +1,86 @@
+[
+  {
+    "id": "boroughs",
+    "bounds": [
+      -74.265,
+      40.487,
+      -73.695,
+      40.92
+    ],
+    "min": 8,
+    "max": 14,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/boroughs/{z}/{x}/{y}.webp"
+  },
+  {
+    "id": "midtown",
+    "bounds": [
+      -74.0014,
+      40.7414,
+      -73.9674,
+      40.7674
+    ],
+    "min": 12,
+    "max": 16,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/midtown/{z}/{x}/{y}.webp"
+  },
+  {
+    "id": "brooklyn",
+    "bounds": [
+      -74.0039,
+      40.6785,
+      -73.9699,
+      40.7045
+    ],
+    "min": 12,
+    "max": 16,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/brooklyn/{z}/{x}/{y}.webp"
+  },
+  {
+    "id": "bronx",
+    "bounds": [
+      -73.9414,
+      40.8146,
+      -73.9074,
+      40.8406
+    ],
+    "min": 12,
+    "max": 16,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/bronx/{z}/{x}/{y}.webp"
+  },
+  {
+    "id": "queens",
+    "bounds": [
+      -73.9579,
+      40.7348,
+      -73.9239,
+      40.7608
+    ],
+    "min": 12,
+    "max": 16,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/queens/{z}/{x}/{y}.webp"
+  },
+  {
+    "id": "staten-island",
+    "bounds": [
+      -74.0944,
+      40.6292,
+      -74.0604,
+      40.6552
+    ],
+    "min": 12,
+    "max": 16,
+    "geographic": false,
+    "tileSize": 512,
+    "url": "/earth/nyc/citywide/staten-island/{z}/{x}/{y}.webp"
+  }
+]

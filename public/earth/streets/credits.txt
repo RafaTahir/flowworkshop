@@ -1,0 +1,36 @@
+Flow Earth · Transportation
+© OpenStreetMap contributors · Overture Maps Foundation, 2026-11-18.0
+https://www.openstreetmap.org/copyright
+https://docs.overturemaps.org/attribution/
+https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-11-18.0/transportation.pmtiles
+
+Open Database License 1.0 · https://opendatacommons.org/licenses/odbl/1-0/
+Indicative transportation centerlines are derived from zoom 13, including
+paths and other crossings. Some routes may be elevated or underground.
+Line widths are illustrative. This layer is unsuitable for navigation.
+
+Adapted data under ODbL 1.0, pixel paths relative to the top left of each
+geographic bounding box, x east and y south. Download from this host.
+/earth/streets/san-francisco.json.gz
+/earth/streets/toronto.json.gz
+/earth/streets/mexico-city.json.gz
+/earth/streets/sao-paulo.json.gz
+/earth/streets/london.json.gz
+/earth/streets/paris.json.gz
+/earth/streets/berlin.json.gz
+/earth/streets/lagos.json.gz
+/earth/streets/nairobi.json.gz
+/earth/streets/cape-town.json.gz
+/earth/streets/dubai.json.gz
+/earth/streets/mumbai.json.gz
+/earth/streets/bangkok.json.gz
+/earth/streets/kuala-lumpur.json.gz
+/earth/streets/singapore.json.gz
+/earth/streets/jakarta.json.gz
+/earth/streets/manila.json.gz
+/earth/streets/ho-chi-minh-city.json.gz
+/earth/streets/shanghai.json.gz
+/earth/streets/seoul.json.gz
+/earth/streets/tokyo.json.gz
+/earth/streets/sydney.json.gz
+/earth/streets/auckland.json.gz

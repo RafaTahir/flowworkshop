@@ -1,7 +1,7 @@
 import type { CesiumWidget, PerspectiveFrustum } from 'cesium';
 import type { GlobeHandle } from './GlobeScene';
 import { globeRegionView } from '../lib/seaFocus';
-import { cityScenes, clamp, ease, homeRange, homeView, minRange, tilt, wrap, type EarthView, type Point } from '../lib/earthView';
+import { cityScenes, clamp, destinationView, ease, homeRange, homeView, minRange, tilt, wrap, type EarthView, type Point } from '../lib/earthView';
 
 export type Engine = typeof import('cesium');
 type Pixel = { x: number; y: number };
@@ -188,6 +188,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       fly({ ...homeView(), lat, lng, range: homeRange / zoom });
     },
     focus(city) { fly(cityScenes.find(scene => scene.id === city.id)!.arrival); },
+    flyTo(id) { fly(destinationView(id)); },
     stop,
     wasDragged: () => dragged,
   };
