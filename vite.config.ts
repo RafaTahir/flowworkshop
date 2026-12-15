@@ -7,7 +7,6 @@ import { cityReportPdfs } from './scripts/city-report-pdfs.ts';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  define: { 'import.meta.env.FLOW_PREVIEW': JSON.stringify(process.env.VERCEL_ENV === 'preview') },
   plugins: [react(), earthRuntime(), pricingPage(), nycResearchHtml(), cityReportPdfs()],
   build: { rollupOptions: { input: { app: 'index.html', pricing: 'pricing/index.html' } } },
   optimizeDeps: {

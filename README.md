@@ -1,10 +1,10 @@
 # Flow Workshop
 
-Flow opens on an interactive world globe. Nine city markers link to market-entry guides and 90-day plans for New York City, Singapore, Kuala Lumpur, London, Bangkok, Manila, Jakarta, Ho Chi Minh City and Sydney. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
+Flow opens on an interactive globe with 24 market guides and 90-day plans. Zoom manually or choose a destination to explore 3D buildings across New York’s five boroughs and in 23 other city centers. Public briefs can be downloaded and bookmarked on the current device. The NYC research covers all 20 NAICS sectors, the five boroughs, and local evidence about Muslim markets and halal investing.
 
 ## Local development
 
-The [Flow Earth guide](docs/flow-earth.md) covers the 24-city globe, New York boroughs, imagery licenses, camera controls, preview flag and renderer tests.
+The [Flow Earth guide](docs/flow-earth.md) covers the 24-city globe, New York boroughs, imagery licenses, camera controls, fallback settings and renderer tests.
 
 Build and edit the app directly in this Git repository. Use Vercel exclusively for hosted previews and production. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.
 

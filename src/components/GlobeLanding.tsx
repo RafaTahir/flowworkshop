@@ -23,9 +23,7 @@ import './GlobeLanding.css';
 import './FlowEarth.css';
 
 const FlowEarth = lazy(() => import('./FlowEarth'));
-const earthFlag = import.meta.env.VITE_FLOW_EARTH;
-const previewEarth = () => earthFlag === 'true' || (earthFlag !== 'false' &&
-  (import.meta.env.DEV || import.meta.env.FLOW_PREVIEW || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)));
+const earthEnabled = import.meta.env.VITE_FLOW_EARTH !== 'false';
 const GlobeScene = lazy(() => import('./GlobeScene'));
 const SectorDownloads = lazy(() => import('./SectorDownloads'));
 const SpeakAnswer = lazy(() => import('../features/voice/SpeakAnswer'));
@@ -72,7 +70,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [layer, setLayer] = useState(saved.layer);
   const [region, setRegion] = useState(saved.region ?? 'World');
   const [ready, setReady] = useState(false);
-  const [earth, setEarth] = useState(previewEarth);
+  const [earth, setEarth] = useState(earthEnabled);
   const [detailError, setDetailError] = useState(false);
   const [selection, setSelection] = useState<Destination | undefined>(() => {
     if (saved.opener?.source === 'earth' && isDestination(saved.opener.city)) return saved.destination ?? saved.opener.city;
@@ -88,13 +86,22 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     setPlaces(group);
   }
   function cameraChanged(view: EarthView, manual: boolean) {
-    setDepth(view.range < 14000 ? 'street' : view.range < 7500000 ? 'region' : 'world');
-    setFlat(view.flat);
+    const level = view.range < 14000 ? 'street' : view.range < 7500000 ? 'region' : 'world';
+    if (level !== depth) setDepth(level);
+    if (view.flat !== flat) setFlat(view.flat);
+    if (view.range > 900000) {
+      if (manual && selection) setSelection(undefined);
+      if (inNewYork) setInNewYork(false);
+      if (nearby) setNearby(undefined);
+      return;
+    }
     const { scene, distance } = localScene(view);
-    setInNewYork(scene.id === 'new-york' && distance < 15000 && view.range < 140000);
-    const atLimit = distance > 2000 && view.range < minRange(view) * 1.03;
-    setNearby(atLimit ? closestCity(view).id : undefined);
-    if (manual && selection && (view.range > 900000 || scene.id !== destinationCity(selection) || distance > 30000)) setSelection(undefined);
+    const nyc = scene.id === 'new-york' && distance < 15000 && view.range < 140000;
+    if (nyc !== inNewYork) setInNewYork(nyc);
+    const atLimit = distance > 2000 && view.range < 495000 && view.range < minRange(view) * 1.03;
+    const next = atLimit ? closestCity(view).id : undefined;
+    if (next !== nearby) setNearby(next);
+    if (manual && selection && (scene.id !== destinationCity(selection) || distance > 30000)) setSelection(undefined);
   }
   const fallback = useCallback(() => {
     setReady(false); setEarth(false); setSelection(undefined); setDepth('world');

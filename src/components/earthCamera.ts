@@ -1,42 +1,65 @@
 import type { CesiumWidget, PerspectiveFrustum } from 'cesium';
 import type { GlobeHandle } from './GlobeScene';
-import { globeRegionView } from '../lib/seaFocus';
-import { cityScenes, clamp, destinationView, ease, homeRange, homeView, minRange, tilt, wrap, type EarthView, type Point } from '../lib/earthView';
+import { globeRegionView } from '../lib/seaFocus.ts';
+import { cityScenes, clamp, destinationView, ease, homeRange, homeView, minRange, tilt, wrap, type EarthView, type Point } from '../lib/earthView.ts';
 
 export type Engine = typeof import('cesium');
 type Pixel = { x: number; y: number };
+type Contact = { from: Pixel; to: Pixel };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const logMix = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
 export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, view: EarthView,
-  changed: (view: EarthView, manual: boolean) => void, signal: AbortSignal) {
+  changed: (view: EarthView, manual: boolean) => void, signal: AbortSignal,
+  onFlight?: (destination: EarthView | undefined) => void) {
   const { scene } = widget;
   const { camera } = scene;
   const { toRadians, toDegrees } = C.Math;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const fingers = new Map<number, Pixel>();
-  let frame = 0;
+  const fingers = new Map<number, Contact>();
+  const target = new C.Cartesian3();
+  const cartesian = new C.Cartesian3();
+  const screen = new C.Cartesian2();
+  const coordinates = new C.Cartographic();
+  const offset = new C.HeadingPitchRange();
+  let center: Pixel;
+  let frame: number | undefined;
+  let gesturePending = false;
+  let orbit = false;
+  let flying = false;
   let targetRange = view.range;
+  let cursor: Pixel | undefined;
+  let lastZoom = 0;
   let zooming = false;
   let dragged = false;
   function stop() {
-    cancelAnimationFrame(frame);
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    if (gesturePending) for (const finger of fingers.values()) finger.from = finger.to;
+    gesturePending = false;
     zooming = false;
     targetRange = view.range;
+    if (flying) {
+      flying = false;
+      onFlight?.(undefined);
+    }
   }
   function setPose() {
     view.lat = clamp(view.lat, -89.9, 89.9);
     view.lng = wrap(view.lng);
-    camera.lookAt(C.Cartesian3.fromDegrees(view.lng, view.lat),
-      new C.HeadingPitchRange(toRadians(view.bearing), toRadians(tilt(view) - 90), view.range));
+    offset.heading = toRadians(view.bearing);
+    offset.pitch = toRadians(tilt(view) - 90);
+    offset.range = view.range;
+    camera.lookAt(C.Cartesian3.fromDegrees(view.lng, view.lat, 0, undefined, target), offset);
     camera.lookAtTransform(C.Matrix4.IDENTITY);
   }
-  function update(manual = false) {
-    setPose();
+  function update(manual = false, posed = false) {
+    if (!posed) setPose();
     scene.requestRender();
     changed(view, manual);
   }
   function resize() {
     widget.resize();
+    center = { x: host.clientWidth / 2, y: host.clientHeight / 2 };
     const ratio = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
     const frustum = camera.frustum as PerspectiveFrustum;
     // Keep the skyline below the header on portrait screens, and the whole
@@ -50,9 +73,11 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   resize();
   signal.addEventListener('abort', () => { stop(); observer.disconnect(); });
   function pick(pixel: Pixel): Point | undefined {
-    const world = camera.pickEllipsoid(new C.Cartesian2(pixel.x, pixel.y));
+    screen.x = pixel.x;
+    screen.y = pixel.y;
+    const world = camera.pickEllipsoid(screen, undefined, cartesian);
     if (!world) return;
-    const point = C.Cartographic.fromCartesian(world);
+    const point = C.Cartographic.fromCartesian(world, undefined, coordinates);
     return { lng: toDegrees(point.longitude), lat: toDegrees(point.latitude) };
   }
   // Solve again after changing pitch, distance or heading. Keeping the surface
@@ -61,52 +86,74 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     // The look-at target is already exact. Ray intersections at planetary
     // distance otherwise introduce tiny errors on every held-button frame.
     const centered = before.x === after.x && before.y === after.y &&
-      before.x === host.clientWidth / 2 && before.y === host.clientHeight / 2;
+      before.x === center.x && before.y === center.y;
     const point = centered ? undefined : pick(before);
     const old = view.range;
-    view.range = clamp(range, minRange(point ?? view), 26000000);
+    view.range = clamp(range, minRange(range < old && point ? point : view), 26000000);
     view.bearing = wrap(view.bearing + bearingDelta);
+    let posed = false;
     if (point) {
+      // Subpixel tolerance scales with altitude. Avoid a duplicate Cesium
+      // transform when the last ray already landed at the intended point.
+      const tolerance = Math.max(1e-8, view.range * 1e-11);
       for (let i = 0; i < 8; ++i) {
         setPose();
         const now = pick(after);
         if (!now) break;
         const dy = point.lat - now.lat;
         const dx = wrap(point.lng - now.lng);
+        if (Math.abs(dx) + Math.abs(dy) < tolerance) { posed = true; break; }
         view.lat += dy;
         view.lng += dx;
-        if (Math.abs(dx) + Math.abs(dy) < 1e-8) break;
       }
     } else if (old === view.range) {
       view.lng += (before.x - after.x) * .18;
       view.lat += (after.y - before.y) * .18;
     }
-    view.range = Math.max(minRange(view), view.range);
-    if (view.range > 80000 && old <= 80000) view.flat = false;
-    update(true);
-  }
-  function zoom(amount: number, at: Pixel = { x: host.clientWidth / 2, y: host.clientHeight / 2 }) {
-    if (!zooming) stop();
-    cancelAnimationFrame(frame);
-    zooming = true;
-    targetRange = clamp(targetRange * Math.exp(-amount), 320, 26000000);
-    let last = performance.now() - 16;
-    function step(time: number) {
-      const ratio = motion.matches ? 1 : 1 - Math.exp(-Math.max(8, time - last) / 72);
-      last = time;
-      const next = logMix(view.range, targetRange, ratio);
-      const done = Math.abs(Math.log(next / targetRange)) < .002;
-      const original = view.range;
-      anchor(at, at, done ? targetRange : next);
-      if (done || Math.abs(view.range - original) < .001) stop();
-      else frame = requestAnimationFrame(step);
+    if (!centered) {
+      const limit = minRange(view);
+      if (limit > view.range) { view.range = limit; posed = false; }
     }
-    step(performance.now());
+    if (view.range > 80000 && old <= 80000) view.flat = false;
+    update(true, posed);
+  }
+  function zoomFrame(time: number) {
+    const elapsed = clamp(time - lastZoom, 4, 36);
+    lastZoom = time;
+    const gap = Math.log(targetRange / view.range);
+    // Cap travel per frame so a decoder stall cannot skip a whole district.
+    const limit = Math.min(.3, elapsed * .016);
+    const travel = clamp(gap * (1 - Math.exp(-elapsed / 68)), -limit, limit);
+    const done = motion.matches || Math.abs(gap - travel) < .002;
+    const original = view.range;
+    const at = cursor ?? center;
+    anchor(at, at, done ? targetRange : original * Math.exp(travel));
+    if (done || Math.abs(view.range - original) < .001) stop();
+    else frame = requestAnimationFrame(zoomFrame);
+  }
+  function zoom(amount: number, at?: Pixel) {
+    if (!amount) return;
+    if (!zooming) {
+      stop();
+      zooming = true;
+      lastZoom = performance.now() - 8;
+    }
+    // Discard outstanding travel on reversal. Trackpads can deliver many
+    // wheel events per refresh, all of which contribute to one camera pose.
+    if ((targetRange - view.range) * amount > 0) targetRange = view.range;
+    cursor = at;
+    targetRange = clamp(targetRange * Math.exp(-amount), 320, 26000000);
+    if (motion.matches && !at) zoomFrame(performance.now());
+    else if (frame === undefined) frame = requestAnimationFrame(zoomFrame);
   }
   function fly(to: EarthView) {
     stop();
+    flying = true;
+    onFlight?.(to);
     const from = { ...view };
     const start = performance.now();
+    let last = start;
+    let elapsed = 0;
     const delta = wrap(to.lng - from.lng);
     const span = Math.hypot(delta * Math.cos(to.lat * Math.PI / 180), to.lat - from.lat);
     const peak = Math.max(from.range, to.range, Math.min(homeRange, span * 180000));
@@ -115,8 +162,20 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     const split = ascend / (ascend + descend || 1);
     const duration = clamp(900 + (ascend + descend) * 310, 1000, 4300);
     function step(time: number) {
-      const t = motion.matches ? 1 : clamp((time - start) / duration, 0, 1);
-      if (t >= 1) { view = { ...to }; update(); return; }
+      // Smooth a missed frame and recover gradually. Cap the accumulated
+      // delay so slow graphics and a hidden tab cannot prolong a flight.
+      const wall = time - start;
+      const deltaTime = clamp(time - last, 0, 80);
+      const lag = Math.max(0, wall - elapsed - deltaTime);
+      elapsed = Math.max(wall - 1100, elapsed + deltaTime + Math.min(deltaTime * .35, lag * .08));
+      last = time;
+      if (motion.matches || elapsed >= duration) {
+        view = { ...to };
+        update();
+        stop();
+        return;
+      }
+      const t = elapsed / duration;
       const pan = ease(clamp((t - Math.max(0, split - .45)) / .45, 0, 1));
       view.lat = mix(from.lat, to.lat, pan);
       view.lng = from.lng + delta * pan;
@@ -127,45 +186,73 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       update();
       frame = requestAnimationFrame(step);
     }
-    step(start);
+    step(last);
   }
-  function position(e: MouseEvent) {
-    const rect = host.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  }
+  function position(e: MouseEvent) { return { x: e.clientX, y: e.clientY }; }
   host.addEventListener('wheel', e => {
     e.preventDefault();
     const pixels = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? host.clientHeight : 1);
-    zoom(clamp(-pixels * (e.ctrlKey ? .013 : .0038), -1.35, 1.35), position(e));
+    const rect = host.getBoundingClientRect();
+    zoom(clamp(-pixels * (e.ctrlKey ? .013 : .0038), -1.35, 1.35),
+      { x: e.clientX - rect.left, y: e.clientY - rect.top });
   }, { passive: false, signal });
+  function applyGesture() {
+    frame = undefined;
+    gesturePending = false;
+    const [a, b] = fingers.values();
+    const { left, top } = host.getBoundingClientRect();
+    if (b) {
+      // Use both fingers from the same frame, never a moving finger and
+      // the stale half of a pinch. Rotation shares the same focal point.
+      const mid = (p: Pixel, q: Pixel) => ({ x: (p.x + q.x) / 2 - left, y: (p.y + q.y) / 2 - top });
+      const span = (p: Pixel, q: Pixel) => Math.max(8, Math.hypot(p.x - q.x, p.y - q.y));
+      const angle = (p: Pixel, q: Pixel) => Math.atan2(p.y - q.y, p.x - q.x);
+      const twist = view.range < 20000 ? toDegrees(angle(a.from, b.from) - angle(a.to, b.to)) : 0;
+      anchor(mid(a.from, b.from), mid(a.to, b.to), view.range * span(a.from, b.from) / span(a.to, b.to), twist);
+      b.from = b.to;
+    } else if (orbit) {
+      view.bearing = wrap(view.bearing + (a.to.x - a.from.x) * .35);
+      update(true);
+    } else {
+      const local = (p: Pixel) => ({ x: p.x - left, y: p.y - top });
+      anchor(local(a.from), local(a.to), view.range);
+    }
+    a.from = a.to;
+  }
+  function flushGesture() {
+    if (!gesturePending) return;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    applyGesture();
+  }
   host.addEventListener('pointerdown', e => {
-    if (e.button !== 0 && e.button !== 2) return;
+    if ((e.button !== 0 && e.button !== 2) || fingers.size >= 2) return;
+    flushGesture();
     stop();
     if (!fingers.size) dragged = false;
-    fingers.set(e.pointerId, position(e));
+    const start = position(e);
+    fingers.set(e.pointerId, { from: start, to: start });
     if (fingers.size > 1) dragged = true;
     if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
   }, { signal });
   host.addEventListener('pointermove', e => {
-    const old = fingers.get(e.pointerId);
-    if (!old) return;
+    const finger = fingers.get(e.pointerId);
+    if (!finger) return;
     const now = position(e);
-    if (!dragged && Math.hypot(now.x - old.x, now.y - old.y) < 4) return;
+    if (!dragged && Math.hypot(now.x - finger.from.x, now.y - finger.from.y) < 4) return;
     dragged = true;
-    fingers.set(e.pointerId, now);
-    const other = [...fingers.values()].find(p => p !== now);
-    if (other) {
-      const mid = (p: Pixel) => ({ x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 });
-      const span = (p: Pixel) => Math.max(8, Math.hypot(p.x - other.x, p.y - other.y));
-      const angle = (p: Pixel) => Math.atan2(p.y - other.y, p.x - other.x);
-      anchor(mid(old), mid(now), view.range * span(old) / span(now),
-        view.range < 20000 ? -toDegrees(angle(now) - angle(old)) : 0);
-    } else if (e.buttons === 2 || e.shiftKey) {
-      view.bearing = wrap(view.bearing + (now.x - old.x) * .35);
-      update(true);
-    } else anchor(old, now, view.range);
+    finger.to = now;
+    orbit = e.buttons === 2 || e.shiftKey;
+    if (!gesturePending) {
+      stop();
+      gesturePending = true;
+      frame = requestAnimationFrame(applyGesture);
+    }
   }, { signal });
-  const release = (e: PointerEvent) => { fingers.delete(e.pointerId); };
+  const release = (e: PointerEvent) => {
+    if (!fingers.has(e.pointerId)) return;
+    flushGesture();
+    fingers.delete(e.pointerId);
+  };
   host.addEventListener('pointerup', release, { signal });
   host.addEventListener('pointercancel', release, { signal });
   host.addEventListener('lostpointercapture', release, { signal });

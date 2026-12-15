@@ -41,18 +41,26 @@ function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, pr
   });
   const labels = globeMarkerLabels(host, () => homeRange / (props.current.controlsRef.current?.getEarthView?.().range ?? homeRange));
   const vector = new C.Cartesian3();
+  let pinsHidden = false;
   function project() {
     const { region, controlsRef } = props.current;
     const range = controlsRef.current?.getEarthView?.().range ?? homeRange;
+    if (range <= 10000) {
+      if (!pinsHidden) for (const { link } of pins) link.style.display = 'none';
+      pinsHidden = true;
+      return;
+    }
+    pinsHidden = false;
     for (const { city, link, normal, xyz } of pins) {
       const front = C.Cartesian3.dot(normal, C.Cartesian3.subtract(scene.camera.positionWC, xyz, vector)) > 0;
-      const pos = front && range > 10000 && globeMarkerMatchesRegion(city, region) &&
+      const pos = front && globeMarkerMatchesRegion(city, region) &&
         C.SceneTransforms.worldToWindowCoordinates(scene, xyz);
       const display = pos ? '' : 'none';
       if (link.style.display !== display) link.style.display = display;
       if (pos) {
-        link.style.left = pos.x.toFixed(2) + 'px';
-        link.style.top = pos.y.toFixed(2) + 'px';
+        const x = pos.x.toFixed(2) + 'px', y = pos.y.toFixed(2) + 'px';
+        if (link.style.left !== x) link.style.left = x;
+        if (link.style.top !== y) link.style.top = y;
       }
     }
   }
@@ -84,7 +92,7 @@ export default function FlowEarth(props: Props) {
       const C: Engine = await import(/* @vite-ignore */ url);
       if (signal.aborted) return;
       C.CreditDisplay.cesiumCredit = new C.Credit('<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noreferrer">CesiumJS</a>', true);
-      const mobile = matchMedia('(max-width: 700px)').matches || navigator.hardwareConcurrency <= 4;
+      const mobile = matchMedia('(max-width: 700px), (pointer: coarse)').matches || navigator.hardwareConcurrency <= 4;
       widget = new C.CesiumWidget(element, {
         baseLayer: false, terrainProvider: new C.EllipsoidTerrainProvider(), skyBox: false,
         skyAtmosphere: new C.SkyAtmosphere(), shouldAnimate: false,
@@ -105,19 +113,45 @@ export default function FlowEarth(props: Props) {
       if (scene.sun) scene.sun.show = false;
       if (scene.moon) scene.moon.show = false;
       const layers = earthLayers(C, widget, mobile, signal, navigation.onImageError, navigationError => latest.current.onDetailError(navigationError));
+      // During sustained movement draw fewer pixels. The viewport and CSS hit
+      // coordinates stay fixed, and the stationary frame uses full detail.
+      const earthWidget = widget;
+      let restoreQuality: number | undefined;
+      let lastMove = -Infinity;
+      function moving() {
+        if (!mobile) return;
+        const now = performance.now();
+        const continuous = now - lastMove < 130;
+        lastMove = now;
+        if (!continuous && restoreQuality === undefined) return;
+        if (restoreQuality === undefined) {
+          earthWidget.resolutionScale = .8;
+          scene.globe.maximumScreenSpaceError = 4;
+        }
+        clearTimeout(restoreQuality);
+        restoreQuality = window.setTimeout(() => {
+          restoreQuality = undefined;
+          if (signal.aborted) return;
+          earthWidget.resolutionScale = 1;
+          scene.globe.maximumScreenSpaceError = 2.8;
+          scene.requestRender();
+        }, 230);
+      }
+      signal.addEventListener('abort', () => clearTimeout(restoreQuality), { once: true });
       request.current = layers.setLayer;
       refresh.current = () => scene.requestRender();
       void layers.setLayer(latest.current.layer);
       const { lat, lng, zoom } = navigation.initialView;
       const controls = earthCamera(C, widget, element, initial ?? { ...homeView(), lat, lng, range: homeRange / zoom },
         (view, manual) => {
+          if (controlsRef.current) moving();
           element.dataset.range = String(Math.round(view.range));
           element.dataset.lat = view.lat.toFixed(7);
           element.dataset.lng = view.lng.toFixed(7);
           element.dataset.bearing = view.bearing.toFixed(2);
           layers.update(view);
           latest.current.onMove(view, manual);
-        }, signal);
+        }, signal, layers.prepare);
       controls.retryImage = () => layers.retry(latest.current.layer);
       controlsRef.current = controls;
       dispose = markers(C, scene, element, latest);

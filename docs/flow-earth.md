@@ -4,9 +4,11 @@ Flow uses one Cesium camera to reach 24 city centers, with six starting points a
 
 ## Run and release
 
-Use Node 22.13 or later, install the locked packages and run `npm run dev`. The preview is enabled locally and on Vercel preview builds. The hosted production build retains the original globe until `VITE_FLOW_EARTH=true` is set for that build. `VITE_FLOW_EARTH=false` forces the original globe on all builds. A missing WebGL2 context, unavailable engine or render failure also falls back to the old globe with a Canvas path.
+Use Node 22.17 or later, install the locked packages and run `npm run dev`. Flow Earth is on by default, including on [production](https://flowworkshop.vercel.app/). Set `VITE_FLOW_EARTH=false` at build time to restore the original globe. A missing WebGL2 context, unavailable engine or render failure also falls back to the old globe with a Canvas path.
 
-Vite serves the pinned Cesium module, its assets and workers from the app origin. All imagery, models, adapted databases and credits are checked in. Map rendering needs no mapping account, access token or external requests. Use the existing Vercel Git project for previews. Keep normal cache revalidation for the asset paths. Do not give changing assets long immutable lifetimes. Production release still requires physical-device frame-rate checks, a visual review of the hosted preview and a check of actual Vercel allowance and delivery costs.
+Vite serves the pinned Cesium module, its assets and workers from the app origin. All imagery, models, adapted databases and credits are checked in. Map rendering needs no mapping account, access token or external requests. The existing Vercel Git project deploys `main` to production. Keep normal cache revalidation for changing asset paths. Check the deployed commit and the production homepage, including manual zoom and building loads. Measure frame rates on physical devices separately from emulation and monitor transfer against the existing Vercel allowance.
+
+On an explicit flight, the viewer requests the destination model index immediately. For NYC it prepares the nearest two blocks on a phone, or three on a desktop. An interrupted flight releases unused work. During manual exploration, only the camera selects detail. The camera combines the latest two finger positions each frame. Small screens render at 80% resolution while moving and return to full resolution after 230 ms of rest.
 
 ## Try the journey
 
@@ -41,10 +43,11 @@ Run `npm run typecheck`, `npm test` and `npm run build`. With Playwright install
 ```sh
 node --experimental-strip-types tests/earth-browser.mjs
 node --experimental-strip-types tests/earth-markets-browser.mjs
+node --experimental-strip-types tests/earth-phone-browser.mjs
 node --experimental-strip-types tests/globe-imagery-browser.mjs
 node --experimental-strip-types tests/globe-labels-browser.mjs
 node --experimental-strip-types tests/globe-landing-browser.mjs
 node --experimental-strip-types tests/globe-quick-voice-browser.mjs
 ```
 
-The market test checks actual model visibility on the same canvas, guide routes and image requests. It supports `FLOW_DEVICE=desktop`, comma-separated `FLOW_EARTH_STOPS` and a preexisting screenshot directory in `FLOW_EARTH_SHOTS`. The older label checks simulate an unavailable Cesium bundle. Emulated mobile checks do not establish performance on physical hardware.
+The market test checks actual model visibility on the same canvas, guide routes and image requests. It supports `FLOW_DEVICE=desktop`, comma-separated `FLOW_EARTH_STOPS` and a preexisting screenshot directory in `FLOW_EARTH_SHOTS`. The phone check measures the first model request, arrival, and time to visible buildings using a 375 px touch viewport. Use `FLOW_ENGINE=webkit` to repeat it in WebKit and `FLOW_EXPECT_EARLY=1` to verify requests start in flight. The older label checks simulate an unavailable Cesium bundle. Emulated mobile checks do not establish performance on physical hardware.

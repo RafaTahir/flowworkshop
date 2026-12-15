@@ -1,6 +1,6 @@
 import type { Cesium3DTileset, CesiumWidget, ImageryLayer } from 'cesium';
 import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
-import { distanceToBounds, localScene, pilotBounds, skyline, type EarthView } from '../lib/earthView';
+import { distanceToBounds, localScene, pilotBounds, skyline, type CityScene, type EarthView } from '../lib/earthView';
 import type { Engine } from './earthCamera';
 import { boroughBuildings } from './boroughBuildings';
 
@@ -104,9 +104,9 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
   const updatePhotos = cityPhotos(C, widget, signal);
   const updateBoroughs = boroughBuildings(C, widget, mobile, signal, onDetailError);
   let base: ImageryLayer | undefined;
-  const meshes = new Set<Cesium3DTileset>();
-  let active: string | undefined;
-  let epoch = 0;
+  const groups = new Map<CityScene, Set<Cesium3DTileset>>();
+  let active: CityScene | undefined;
+  let destination: CityScene | undefined;
   let previous: EarthView | undefined;
   let mode: EarthLayer = 'day';
   let generation = 0;
@@ -148,25 +148,58 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
       (b.geographic ? 0 : b.tileSize * 2 ** b.max)).forEach(add);
     if (previous) update(previous);
   });
-  async function loadMesh(path: string, request: number) {
+  function configure(mesh: Cesium3DTileset, city: CityScene, range: number) {
+    // During an explicit approach let the small skyline tile start decoding
+    // before the remaining blocks. The current city stays visible on departure.
+    const approaching = city === destination && range > 27000;
+    mesh.cullRequestsWhileMoving = city !== destination;
+    mesh.maximumScreenSpaceError = approaching ? (range > 100000 ? 1 : 4) : (mobile ? 20 : 12);
+  }
+  async function loadMesh(path: string, city: CityScene, group: Set<Cesium3DTileset>) {
+    const current = () => !signal.aborted && groups.get(city) === group;
     try {
       const mesh = await C.Cesium3DTileset.fromUrl(path, {
         maximumScreenSpaceError: mobile ? 20 : 12, cacheBytes: (mobile ? 38 : 110) * 1024 ** 2,
         maximumCacheOverflowBytes: (mobile ? 18 : 48) * 1024 ** 2,
         cullRequestsWhileMoving: true, preloadWhenHidden: false, dynamicScreenSpaceError: true,
       });
-      if (signal.aborted || request !== epoch) { mesh.destroy(); return; }
-      mesh.tileFailed.addEventListener(() => { if (!signal.aborted && request === epoch) onDetailError(true); });
+      if (!current()) { mesh.destroy(); return; }
+      configure(mesh, city, previous?.range ?? Infinity);
+      mesh.tileFailed.addEventListener(() => { if (current()) onDetailError(true); });
       mesh.tileVisible.addEventListener(() => {
-        if (request === epoch && active && scene.canvas.dataset.modelCity !== active)
-          scene.canvas.dataset.modelCity = active;
+        if (active === city && scene.canvas.dataset.modelCity !== city.id)
+          scene.canvas.dataset.modelCity = city.id;
       });
       mesh.initialTilesLoaded.addEventListener(() => scene.requestRender());
-      meshes.add(primitives.add(mesh));
+      group.add(primitives.add(mesh));
       scene.requestRender();
     } catch {
-      if (!signal.aborted && request === epoch) onDetailError(true);
+      if (current()) onDetailError(true);
     }
+  }
+  function syncMeshes() {
+    for (const [city, group] of groups) {
+      if (city === active || city === destination) continue;
+      groups.delete(city);
+      for (const mesh of group) primitives.remove(mesh);
+    }
+    for (const city of [active, destination]) {
+      if (!city || groups.has(city)) continue;
+      const group = new Set<Cesium3DTileset>();
+      groups.set(city, group);
+      for (const path of city.models) void loadMesh(path, city, group);
+    }
+  }
+  function prepare(target?: EarthView) {
+    if (signal.aborted) return;
+    updateBoroughs.prepare(target);
+    destination = undefined;
+    if (target && target.range < 19000) {
+      const { scene: city, distance } = localScene(target);
+      if (city === skyline ? distanceToBounds(target, pilotBounds) < 1500 : distance < 6500) destination = city;
+    }
+    syncMeshes();
+    for (const [city, group] of groups) for (const mesh of group) configure(mesh, city, previous?.range ?? Infinity);
   }
   function update(view: EarthView) {
     previous = { ...view };
@@ -179,19 +212,20 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
     }
     updatePhotos(view, mode === 'day');
     updateBoroughs(view);
-    const { scene: city, distance } = localScene(view);
-    const d = city === skyline ? distanceToBounds(view, pilotBounds) : distance;
-    const keep = active === city.id;
-    const next = view.range < (keep ? 27000 : 19000) && d < (keep ? 9500 : 6500) ? city.id : undefined;
-    if (next !== active) {
-      ++epoch;
-      delete scene.canvas.dataset.modelCity;
-      for (const mesh of meshes) primitives.remove(mesh);
-      meshes.clear();
-      onDetailError(false);
-      active = next;
-      if (active) for (const path of city.models) void loadMesh(path, epoch);
+    let next: CityScene | undefined;
+    if (view.range < 27000) {
+      const { scene: city, distance } = localScene(view);
+      const d = city === skyline ? distanceToBounds(view, pilotBounds) : distance;
+      const keep = active === city;
+      if (view.range < (keep ? 27000 : 19000) && d < (keep ? 9500 : 6500)) next = city;
     }
+    if (next !== active) {
+      delete scene.canvas.dataset.modelCity;
+      if (next !== destination) onDetailError(false);
+      active = next;
+      syncMeshes();
+    }
+    if (destination) for (const mesh of groups.get(destination) ?? []) configure(mesh, destination, view.range);
   }
-  return { update, setLayer, retry(next: EarthLayer) { void setLayer(next); } };
+  return { update, prepare, setLayer, retry(next: EarthLayer) { void setLayer(next); } };
 }

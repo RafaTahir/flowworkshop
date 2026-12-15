@@ -1,5 +1,5 @@
-import type { CesiumWidget, Model } from 'cesium';
-import { distanceToBounds, skyline, type EarthView } from '../lib/earthView';
+import type { BoundingSphere, CesiumWidget, Model } from 'cesium';
+import { distanceToBounds, skyline, type EarthView } from '../lib/earthView.ts';
 import type { Engine } from './earthCamera';
 import type { BoroughCell } from './boroughBlocks.worker';
 
@@ -9,9 +9,13 @@ interface Atlas {
 }
 interface Active {
   abort: AbortController;
-  pending: boolean;
   model?: Model;
   failed?: boolean;
+}
+interface District {
+  cell: BoroughCell;
+  radius: number;
+  sphere?: BoundingSphere;
 }
 
 const root = '/earth/boroughs/';
@@ -20,20 +24,39 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
   signal: AbortSignal, onDetailError: (failed: boolean) => void) {
   const { scene } = widget;
   const { primitives, camera } = scene;
+  const concurrency = mobile ? 2 : 3;
   const active = new Map<string, Active>();
+  const visible = new Map<string, BoroughCell>();
+  const primed = new Map<string, BoroughCell>();
   const waiting = new Map<number, (result: Blob | null) => void>();
   let atlas: Atlas | undefined;
+  let districts: District[] = [];
   let downloading: AbortController | undefined;
   let worker: Worker | undefined;
   let requestId = 0;
   let last: EarthView | undefined;
+  let target: EarthView | undefined;
+  let aspect = 0;
   let queue: BoroughCell[] = [];
   let reported = false;
+  let indexFailed = false;
+  let ready = -1;
+  let busy: boolean | undefined;
+
+  // Hidden flight preparations never affect the live view's loader or error state.
   function reportReady() {
     if (signal.aborted) return;
-    const cells = Array.from(active.values()).filter(block => block.model?.ready);
-    scene.canvas.dataset.boroughBlocks = String(cells.length);
-    scene.canvas.setAttribute('aria-busy', String(active.size > 0 && !cells.length && !reported));
+    let count = 0;
+    let failed = !!last && indexFailed;
+    for (const id of visible.keys()) {
+      const block = active.get(id);
+      if (block?.failed) failed = true;
+      else if (block?.model?.ready) count++;
+    }
+    if (failed !== reported) onDetailError(reported = failed);
+    if (count !== ready) scene.canvas.dataset.boroughBlocks = String(ready = count);
+    const loading = visible.size > 0 && !count && !failed;
+    if (busy !== loading) scene.canvas.setAttribute('aria-busy', String(busy = loading));
   }
 
   function release(id: string, block: Active) {
@@ -47,39 +70,40 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     for (const resolve of waiting.values()) resolve(null);
     waiting.clear();
   }
-  function reset() {
+  function cancel() {
     downloading?.abort();
     downloading = undefined;
+    indexFailed = false;
     for (const [id, block] of active) release(id, block);
     shutdown();
     queue = [];
-    last = undefined;
-    reportReady();
-    if (reported && !signal.aborted) onDetailError(false);
-    reported = false;
-  }
-  signal.addEventListener('abort', reset, { once: true });
-
-  function fail(block?: Active) {
-    if (signal.aborted || block?.abort.signal.aborted) return;
-    if (block) block.failed = true;
-    if (!reported) onDetailError(true);
-    reported = true;
     reportReady();
   }
+  signal.addEventListener('abort', cancel, { once: true });
 
-  function expand(cell: BoroughCell, bytes: ArrayBuffer) {
+  function fail(block: Active) {
+    if (signal.aborted || block.abort.signal.aborted) return;
+    block.failed = true;
+    pump();
+  }
+
+  function decoder() {
     if (!worker) {
-      worker = new Worker(new URL('./boroughBlocks.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }: MessageEvent<{ id: number; blob: Blob | null }>) => {
+      const instance = new Worker(new URL('./boroughBlocks.worker.ts', import.meta.url), { type: 'module' });
+      instance.onmessage = ({ data }: MessageEvent<{ id: number; blob: Blob | null }>) => {
         waiting.get(data.id)?.(data.blob);
         waiting.delete(data.id);
       };
-      worker.onerror = shutdown;
+      instance.onerror = () => { if (worker === instance) shutdown(); };
+      worker = instance;
     }
+    return worker;
+  }
+  function expand(cell: BoroughCell, bytes: ArrayBuffer) {
+    const instance = decoder();
     const id = requestId++;
     const pending = new Promise<Blob | null>(resolve => waiting.set(id, resolve));
-    worker.postMessage({ id, cell, bytes, facades: atlas!.facades }, [bytes]);
+    instance.postMessage({ id, cell, bytes, facades: atlas!.facades }, [bytes]);
     return pending;
   }
 
@@ -96,15 +120,18 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     const url = URL.createObjectURL(blob);
     try {
       const model = await C.Model.fromGltfAsync({
-        url, id: 'borough-' + cell.id, incrementallyLoadTextures: false, allowPicking: false,
+        url, id: 'borough-' + cell.id, show: visible.has(cell.id), allowPicking: false,
+        releaseGltfJson: true, enableShowOutline: false, incrementallyLoadTextures: true,
         upAxis: C.Axis.Y, forwardAxis: C.Axis.X,
         modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(cell.lng, cell.lat)),
       });
       if (live.aborted) { model.destroy(); return; }
+      model.show = visible.has(cell.id);
       model.errorEvent.addEventListener(() => fail(block));
       model.readyEvent.addEventListener(() => {
-        if (!live.aborted) { reportReady(); scene.requestRender(); }
+        if (!live.aborted) { pump(); scene.requestRender(); }
       });
+      model.texturesReadyEvent.addEventListener(() => { if (!live.aborted) scene.requestRender(); });
       block.model = primitives.add(model);
       scene.requestRender();
     } finally {
@@ -113,55 +140,62 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
   }
 
   function pump() {
-    // Cancelled decodes from another borough must not occupy the new queue.
-    let pending = Array.from(active.values()).filter(block => block.pending).length;
-    while (pending < (mobile ? 2 : 3) && queue.length) {
+    // Include GPU work in the cap. fromGltfAsync resolves before the geometry
+    // buffers have been uploaded, so opening a slot there can flood one frame.
+    let pending = 0;
+    for (const block of active.values()) if (!block.failed && !block.model?.ready) pending++;
+    while (pending < concurrency && queue.length) {
       const cell = queue.shift()!;
       if (active.has(cell.id)) continue;
-      const block: Active = { abort: new AbortController(), pending: true };
+      const block: Active = { abort: new AbortController() };
       active.set(cell.id, block);
       pending++;
-      void load(cell, block).catch(() => fail(block)).finally(() => {
-        block.pending = false;
-        if (!signal.aborted) pump();
-      });
+      void load(cell, block).catch(() => fail(block));
     }
     reportReady();
   }
 
-  function select(view: EarthView) {
-    const volume = camera.frustum.computeCullingVolume(camera.positionWC, camera.directionWC, camera.upWC);
-    const visible: { cell: BoroughCell; rank: number }[] = [];
-    for (const cell of atlas!.cells) {
+  function reconcile() {
+    if (!last && !target) { cancel(); return; }
+    const needed = (id: string) => visible.has(id) || primed.has(id);
+    if (active.size && !Array.from(active.keys()).some(needed)) shutdown();
+    for (const [id, block] of active) {
+      if (!needed(id)) release(id, block);
+      else if (block.model) block.model.show = visible.has(id);
+    }
+    queue = [...primed.values(), ...visible.values()].filter(cell => !active.has(cell.id));
+    pump();
+  }
+
+  function select(view: EarthView, preparing: boolean) {
+    const volume = preparing ? undefined :
+      camera.frustum.computeCullingVolume(camera.positionWC, camera.directionWC, camera.upWC);
+    const candidates: { cell: BoroughCell; rank: number }[] = [];
+    for (const district of districts) {
+      const { cell, radius } = district;
       const dx = (cell.lng - view.lng) * 84500;
       const dy = (cell.lat - view.lat) * 111000;
-      const distance = Math.hypot(dx, dy);
-      const radius = Math.hypot(cell.sx * cell.half, cell.sy * cell.half, cell.high);
-      if (distance > radius + view.range * 1.6) continue;
-      const center = C.Cartesian3.fromDegrees(cell.lng, cell.lat, cell.high / 2);
-      if (volume.computeVisibility(new C.BoundingSphere(center, radius)) === C.Intersect.OUTSIDE) continue;
-      // Give tall buildings in the distance a modest priority boost. A small
-      // bias for retained blocks avoids swapping cells as the camera rotates.
-      const rank = distance - Math.min(500, cell.high * 2) - (active.has(cell.id) ? 200 : 0);
-      visible.push({ cell, rank });
+      const squared = dx * dx + dy * dy;
+      const reach = radius + view.range * 1.6;
+      if (squared > reach * reach) continue;
+      if (volume) {
+        district.sphere ??= new C.BoundingSphere(C.Cartesian3.fromDegrees(cell.lng, cell.lat, cell.high / 2), radius);
+        if (volume.computeVisibility(district.sphere) === C.Intersect.OUTSIDE) continue;
+      }
+      const rank = Math.sqrt(squared) - Math.min(500, cell.high * 2) - (active.has(cell.id) ? 200 : 0);
+      candidates.push({ cell, rank });
     }
-    visible.sort((a, b) => a.rank - b.rank);
-    queue = [];
+    candidates.sort((a, b) => a.rank - b.rank);
+    const selected = preparing ? primed : visible;
+    selected.clear();
+    const limit = preparing ? concurrency : mobile ? 10 : 19;
     let budget = mobile ? 185000 : 375000;
-    for (const { cell } of visible) {
-      if (queue.length >= (mobile ? 10 : 19)) break;
+    for (const { cell } of candidates) {
+      if (selected.size >= limit) break;
       if (cell.points > budget) continue;
-      queue.push(cell);
+      selected.set(cell.id, cell);
       budget -= cell.points;
     }
-    const keep = new Set(queue.map(cell => cell.id));
-    if (active.size && !Array.from(active.keys()).some(id => keep.has(id))) shutdown();
-    for (const [id, block] of active) if (!keep.has(id)) release(id, block);
-    if (reported && !Array.from(active.values()).some(block => block.failed)) {
-      reported = false;
-      onDetailError(false);
-    }
-    pump();
   }
 
   async function open(abort: AbortController) {
@@ -169,26 +203,63 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
       const response = await fetch(root + 'index.json', { signal: abort.signal });
       if (!response.ok) throw Error('NYC building index unavailable');
       const data: Atlas = await response.json();
-      if (!abort.signal.aborted && last) {
-        atlas = data;
-        select(last);
-      }
+      if (abort.signal.aborted) return;
+      districts = data.cells.map(cell => ({
+        cell, radius: Math.hypot(cell.sx * cell.half, cell.sy * cell.half, cell.high),
+      }));
+      atlas = data;
+      if (target) select(target, true);
+      if (last) select(last, false);
+      reconcile();
     } catch {
-      if (!abort.signal.aborted) fail();
+      if (!abort.signal.aborted) { indexFailed = true; reportReady(); }
     }
   }
 
-  return (view: EarthView) => {
+  function ensureIndex() {
+    if (downloading) { if (indexFailed) reportReady(); return; }
+    downloading = new AbortController();
+    void open(downloading);
+    // Start the worker in parallel with the first network request.
+    try { decoder(); } catch { /* A visible block will report unavailable decoding. */ }
+  }
+
+  function update(view: EarthView) {
     if (signal.aborted) return;
     if (view.range > (last ? 11000 : 8500) || distanceToBounds(view, skyline.bounds) > 4500) {
-      if (last) reset();
+      if (last) {
+        last = undefined;
+        visible.clear();
+        reconcile();
+      }
       return;
     }
+    // A block spans ~1.4 km. Reuse the selection over sub-block motion while
+    // the camera continues to move at the display's full refresh rate.
+    const ratio = scene.canvas.width / scene.canvas.height;
+    if (last && last.flat === view.flat && ratio === aspect &&
+        Math.abs(view.range - last.range) < last.range * .035 &&
+        Math.abs(view.bearing - last.bearing) < 2 &&
+        Math.abs(view.lng - last.lng) < .00036 && Math.abs(view.lat - last.lat) < .00027) return;
     last = { ...view };
-    if (atlas) select(view);
-    else if (!downloading) {
-      downloading = new AbortController();
-      void open(downloading);
-    }
-  };
+    aspect = ratio;
+    if (!atlas) { ensureIndex(); return; }
+    select(view, false);
+    reconcile();
+  }
+
+  // Only an explicit flight warms the landing. Process a single wave of
+  // hidden models during transit. Visible cells adopt those exact primitives.
+  function prepare(view?: EarthView) {
+    if (signal.aborted) return;
+    const local = view && view.range <= 8500 && distanceToBounds(view, skyline.bounds) <= 4500;
+    if (!local && !target) return;
+    target = local ? { ...view } : undefined;
+    primed.clear();
+    if (target && !atlas) { ensureIndex(); return; }
+    if (target) select(target, true);
+    reconcile();
+  }
+
+  return Object.assign(update, { prepare });
 }
