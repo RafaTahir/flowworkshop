@@ -16,6 +16,9 @@ try {
   });
   const errors = [];
   page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 90000));
+  page.on('console', message => {
+    if (/Flow Earth renderer|shader failed to compile/i.test(message.text())) errors.push(message.text().slice(0, 250));
+  });
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => {
     if (r.status() >= 400 && r.url().startsWith(origin + '/earth/')) errors.push(r.url());
@@ -60,6 +63,31 @@ try {
     const result = await page.evaluate(() => window.flightResult);
     console.log(webkit ? 'WebKit' : 'Chromium', JSON.stringify(result));
     if (process.env.FLOW_EXPECT_EARLY === '1') assert.ok(result.firstRequestMs < result.arrivalMs, id);
+    // The renderer can report loaded tiles even when WebKit cleared the
+    // drawing buffer. Sample the actual center of the phone below the card.
+    await button('Zoom in').tap();
+    await page.waitForFunction(range => +document.querySelector('.earth-canvas').dataset.range < .75 * range,
+      destinationView(id).range);
+    await page.waitForTimeout(1050);
+    const shot = await page.screenshot({ clip: { x: 28, y: 262, width: 320, height: 200 }, scale: 'css' });
+    const edges = await page.evaluate(async data => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 200;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, 320, 200);
+      const pixels = context.getImageData(0, 0, 320, 200).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length - 16; i += 4) {
+        if (Math.abs(pixels[i + 1] - pixels[i + 17]) > 12) count++;
+      }
+      return count;
+    }, shot.toString('base64'));
+    assert.ok(edges > 500, id + ' close-up should render visible features');
+    assert.equal(await page.evaluate(() => window.visualViewport.scale), 1);
     await button('Overhead view').tap();
     await button('Show skyline').tap();
   }

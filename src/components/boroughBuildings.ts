@@ -1,4 +1,4 @@
-import type { BoundingSphere, CesiumWidget, Model } from 'cesium';
+import type { BoundingSphere, CesiumWidget, CustomShader, Model } from 'cesium';
 import { distanceToBounds, skyline, type EarthView } from '../lib/earthView.ts';
 import type { Engine } from './earthCamera';
 import type { BoroughCell } from './boroughBlocks.worker';
@@ -21,7 +21,7 @@ interface District {
 const root = '/earth/boroughs/';
 
 export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolean,
-  signal: AbortSignal, onDetailError: (failed: boolean) => void) {
+  signal: AbortSignal, onDetailError: (failed: boolean) => void, material?: () => CustomShader) {
   const { scene } = widget;
   const { primitives, camera } = scene;
   const concurrency = mobile ? 2 : 3;
@@ -120,6 +120,7 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     const url = URL.createObjectURL(blob);
     try {
       const model = await C.Model.fromGltfAsync({
+        customShader: material?.(),
         url, id: 'borough-' + cell.id, show: visible.has(cell.id), allowPicking: false,
         releaseGltfJson: true, enableShowOutline: false, incrementallyLoadTextures: true,
         upAxis: C.Axis.Y, forwardAxis: C.Axis.X,

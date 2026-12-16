@@ -22,6 +22,18 @@ test('all 24 markets have a local 3D arrival, offline credits and matching camer
   assert.ok(minRange(skyline.landmarks['One World Trade Center']) > 541);
 });
 
+test('all downtown models have close-up surface data and keep the 2D view flat', () => {
+  for (const scene of cityScenes) {
+    const close = { ...scene.arrival, range: minRange(scene.arrival) };
+    assert.ok(tilt(close) > 32, scene.id);
+    assert.equal(tilt({ ...close, flat: true }), 0);
+    if (scene === skyline) continue;
+    const field = gunzipSync(readFileSync('public/earth/roof-detail/' + scene.id + '.bin'));
+    assert.equal(field.length, 2048 * 2048, scene.id);
+    assert.ok(field.some(value => value < 110) && field.some(value => value > 145), scene.id);
+  }
+});
+
 test('street view safely round trips independently of the legacy zoom limit', () => {
   const camera = { ...skyline.arrival, range: 1000, bearing: 12, flat: true };
   const opener = { city: 'new-york', source: 'earth' };

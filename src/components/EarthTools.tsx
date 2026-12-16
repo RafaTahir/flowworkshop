@@ -4,17 +4,27 @@ import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, type Destination } from '../lib/earthView';
 import type { GlobeCity } from '../data/globeCities';
 
-export function ZoomKey({ direction, ready, zoom }: { direction: number; ready: boolean; zoom: (amount: number) => void }) {
+export function ZoomKey({ direction, ready, zoom, holdZoom }: {
+  direction: number; ready: boolean; zoom: (amount: number) => void; holdZoom?: (direction: number) => void;
+}) {
   const repeat = useRef<number>();
   const held = useRef(false);
+  const continuous = useRef<typeof holdZoom>();
   const label = direction > 0 ? 'Zoom in' : 'Zoom out';
   function release() {
     clearTimeout(repeat.current);
     repeat.current = undefined;
+    continuous.current?.(0);
+    continuous.current = undefined;
   }
   useEffect(() => {
     window.addEventListener('blur', release);
-    return () => { window.removeEventListener('blur', release); release(); };
+    document.addEventListener('visibilitychange', release);
+    return () => {
+      window.removeEventListener('blur', release);
+      document.removeEventListener('visibilitychange', release);
+      release();
+    };
   }, []);
   return <button type="button" title={label} aria-label={label} disabled={!ready}
     onContextMenu={event => event.preventDefault()}
@@ -24,6 +34,11 @@ export function ZoomKey({ direction, ready, zoom }: { direction: number; ready: 
       held.current = false;
       function step() {
         held.current = true;
+        if (holdZoom) {
+          continuous.current = holdZoom;
+          holdZoom(direction);
+          return;
+        }
         zoom(direction * .46);
         repeat.current = window.setTimeout(step, 85);
       }

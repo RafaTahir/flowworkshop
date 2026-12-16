@@ -113,29 +113,46 @@ export default function FlowEarth(props: Props) {
       if (scene.sun) scene.sun.show = false;
       if (scene.moon) scene.moon.show = false;
       const layers = earthLayers(C, widget, mobile, signal, navigation.onImageError, navigationError => latest.current.onDetailError(navigationError));
-      // During sustained movement draw fewer pixels. The viewport and CSS hit
-      // coordinates stay fixed, and the stationary frame uses full detail.
+      // WebKit can clear the canvas during a drawing-buffer resize without
+      // reporting a context loss. Keep it fixed there, including iOS Chrome.
+      const fixedBuffer = /AppleWebKit/.test(navigator.userAgent) &&
+        (!/Chrome\//.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent));
       const earthWidget = widget;
       let restoreQuality: number | undefined;
       let lastMove = -Infinity;
-      function moving() {
+      let slowFrames = 0;
+      let moving = false;
+      function quality(scale: number, error: number) {
+        if (!fixedBuffer && earthWidget.resolutionScale !== scale) earthWidget.resolutionScale = scale;
+        scene.globe.maximumScreenSpaceError = error;
+        layers.motion(scale !== 1);
+      }
+      function rest() {
+        restoreQuality = undefined;
+        if (signal.aborted) return;
+        const since = performance.now() - lastMove;
+        if (since < 260) {
+          restoreQuality = window.setTimeout(rest, 265 - since);
+          return;
+        }
+        moving = false;
+        slowFrames = 0;
+        quality(1, 2.8);
+        scene.requestRender();
+      }
+      function adapt() {
         if (!mobile) return;
         const now = performance.now();
-        const continuous = now - lastMove < 130;
+        const delta = now - lastMove;
         lastMove = now;
-        if (!continuous && restoreQuality === undefined) return;
-        if (restoreQuality === undefined) {
-          earthWidget.resolutionScale = .8;
-          scene.globe.maximumScreenSpaceError = 4;
+        if (!moving && delta < 140) {
+          moving = true;
+          quality(.82, 4);
+        } else if (moving && slowFrames < 5) {
+          slowFrames = delta > 32 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+          if (slowFrames === 5) quality(.68, 4.8);
         }
-        clearTimeout(restoreQuality);
-        restoreQuality = window.setTimeout(() => {
-          restoreQuality = undefined;
-          if (signal.aborted) return;
-          earthWidget.resolutionScale = 1;
-          scene.globe.maximumScreenSpaceError = 2.8;
-          scene.requestRender();
-        }, 230);
+        if (restoreQuality === undefined) restoreQuality = window.setTimeout(rest, 265);
       }
       signal.addEventListener('abort', () => clearTimeout(restoreQuality), { once: true });
       request.current = layers.setLayer;
@@ -144,11 +161,14 @@ export default function FlowEarth(props: Props) {
       const { lat, lng, zoom } = navigation.initialView;
       const controls = earthCamera(C, widget, element, initial ?? { ...homeView(), lat, lng, range: homeRange / zoom },
         (view, manual) => {
-          if (controlsRef.current) moving();
-          element.dataset.range = String(Math.round(view.range));
-          element.dataset.lat = view.lat.toFixed(7);
-          element.dataset.lng = view.lng.toFixed(7);
-          element.dataset.bearing = view.bearing.toFixed(2);
+          if (controlsRef.current) adapt();
+          const data = element.dataset;
+          const range = String(Math.round(view.range)), lat = view.lat.toFixed(7), lng = view.lng.toFixed(7);
+          const heading = view.bearing.toFixed(2);
+          if (data.range !== range) data.range = range;
+          if (data.lat !== lat) data.lat = lat;
+          if (data.lng !== lng) data.lng = lng;
+          if (data.bearing !== heading) data.bearing = heading;
           layers.update(view);
           latest.current.onMove(view, manual);
         }, signal, layers.prepare);

@@ -455,8 +455,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">
         <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => rotate(-1)}><ChevronLeft/></button>
         <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => rotate(1)}><ChevronRight/></button>
-        <ZoomKey direction={1} ready={ready} zoom={value => controls.current?.zoom(value)}/>
-        <ZoomKey direction={-1} ready={ready} zoom={value => controls.current?.zoom(value)}/>
+        <ZoomKey direction={1} ready={ready} zoom={value => controls.current?.zoom(value)} holdZoom={controls.current?.holdZoom}/>
+        <ZoomKey direction={-1} ready={ready} zoom={value => controls.current?.zoom(value)} holdZoom={controls.current?.holdZoom}/>
         {earth && depth === 'street' && <button type="button" aria-label={flat ? 'Show skyline' : 'Overhead view'}
           title={flat ? 'Show skyline' : 'Overhead view'} onClick={() => controls.current?.toggleTilt?.()}>{flat ? '3D' : '2D'}</button>}
         <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>

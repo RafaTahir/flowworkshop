@@ -9,6 +9,10 @@ Indicative transportation centerlines are derived from zoom 13, including
 paths and other crossings. Some routes may be elevated or underground.
 Line widths are illustrative. This layer is unsuitable for navigation.
 
+Illustrative shadows use a fixed light direction and modelled heights
+from the adapted Overture building data. See /earth/world-buildings/credits.txt
+for the source, licence and downloadable footprints.
+
 Adapted data under ODbL 1.0, pixel paths relative to the top left of each
 geographic bounding box, x east and y south. Download from this host.
 /earth/streets/san-francisco.json.gz

@@ -63,7 +63,8 @@ export const cityScenes: CityScene[] = releasedCities.map(({ id }) => {
     id, arrival, bounds: [lng - dx, lat - dy, lng + dx, lat + dy],
     imagery: 'satellite', landmarks: { [destinationLabel(id)]: { lat, lng } },
     models: ['/earth/world-buildings/' + id + '/tileset.json'],
-    credits: ['/earth/world-imagery/credits.txt', '/earth/world-buildings/credits.txt'],
+    credits: ['/earth/world-imagery/credits.txt', '/earth/world-buildings/credits.txt',
+      '/earth/roof-detail/credits.txt', '/earth/streets/credits.txt'],
   };
 });
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -71,7 +72,7 @@ export const wrap = (value: number) => value >= -180 && value < 180 ? value : ((
 export const ease = (t: number) => t * t * (3 - 2 * t);
 export function tilt(view: EarthView) {
   return view.flat ? 0 : 52 * ease(clamp(Math.log(14000 / view.range) / Math.log(5), 0, 1))
-    * (.45 + .55 * ease(clamp((view.range - 320) / 850, 0, 1)));
+    * (.67 + .33 * ease(clamp((view.range - 320) / 850, 0, 1)));
 }
 export function distanceToBounds({lat, lng}: Point, [w,s,e,n]: CityScene['bounds']) {
   const x = wrap(lng - (w + e) / 2);

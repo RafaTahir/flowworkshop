@@ -18,6 +18,7 @@ export interface GlobeHandle {
   retryImage?: () => void;
   focus: (city: GlobeCity) => void;
   zoom: (direction: number) => void;
+  holdZoom?: (direction: number) => void;
   reset: () => void;
   rotate: (direction: number) => void;
   getView: () => GlobeView;

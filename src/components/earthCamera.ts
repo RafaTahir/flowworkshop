@@ -6,6 +6,7 @@ import { cityScenes, clamp, destinationView, ease, homeRange, homeView, minRange
 export type Engine = typeof import('cesium');
 type Pixel = { x: number; y: number };
 type Contact = { from: Pixel; to: Pixel };
+type Pinch = { last: number; pendingScale: number; turn: number; surface?: Point };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const logMix = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
 export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, view: EarthView,
@@ -24,19 +25,24 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   let center: Pixel;
   let frame: number | undefined;
   let gesturePending = false;
+  let pinch: Pinch | undefined;
+  let panStarted = false;
   let orbit = false;
   let flying = false;
   let targetRange = view.range;
   let cursor: Pixel | undefined;
   let lastZoom = 0;
   let zooming = false;
+  let holding = false;
   let dragged = false;
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
     if (gesturePending) for (const finger of fingers.values()) finger.from = finger.to;
     gesturePending = false;
+    pinch = undefined;
     zooming = false;
+    holding = false;
     targetRange = view.range;
     if (flying) {
       flying = false;
@@ -59,6 +65,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   }
   function resize() {
     widget.resize();
+    if (pinch) pinch.surface = undefined;
     center = { x: host.clientWidth / 2, y: host.clientHeight / 2 };
     const ratio = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
     const frustum = camera.frustum as PerspectiveFrustum;
@@ -82,12 +89,12 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   }
   // Solve again after changing pitch, distance or heading. Keeping the surface
   // under the gesture fixed also works when crossing the antimeridian.
-  function anchor(before: Pixel, after: Pixel, range: number, bearingDelta = 0) {
+  function anchor(before: Pixel, after: Pixel, range: number, bearingDelta = 0, surface?: Point) {
     // The look-at target is already exact. Ray intersections at planetary
     // distance otherwise introduce tiny errors on every held-button frame.
     const centered = before.x === after.x && before.y === after.y &&
       before.x === center.x && before.y === center.y;
-    const point = centered ? undefined : pick(before);
+    const point = centered ? undefined : surface ?? pick(before);
     const old = view.range;
     view.range = clamp(range, minRange(range < old && point ? point : view), 26000000);
     view.bearing = wrap(view.bearing + bearingDelta);
@@ -116,6 +123,9 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     }
     if (view.range > 80000 && old <= 80000) view.flat = false;
     update(true, posed);
+    // Keep the original pinch point for the next frame. Re-pick after a
+    // coverage limit or a missed ray shifts the point beneath the fingers.
+    return posed ? point : undefined;
   }
   function zoomFrame(time: number) {
     const elapsed = clamp(time - lastZoom, 4, 36);
@@ -145,6 +155,28 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     targetRange = clamp(targetRange * Math.exp(-amount), 320, 26000000);
     if (motion.matches && !at) zoomFrame(performance.now());
     else if (frame === undefined) frame = requestAnimationFrame(zoomFrame);
+  }
+  function holdZoom(direction: number) {
+    if (!direction) {
+      if (holding) stop();
+      return;
+    }
+    stop();
+    holding = true;
+    let last = performance.now();
+    function advance(time: number) {
+      // Constant travel in log distance on both 60 Hz and 120 Hz screens.
+      // Only move while pressed, with no easing tail after the user lets go.
+      const elapsed = clamp(time - last, 0, 60);
+      last = time;
+      if (elapsed) {
+        const original = view.range;
+        anchor(center, center, original * Math.exp(-direction * elapsed * .00315));
+        if (original === view.range) { stop(); return; }
+      }
+      frame = requestAnimationFrame(advance);
+    }
+    frame = requestAnimationFrame(advance);
   }
   function fly(to: EarthView) {
     stop();
@@ -196,7 +228,13 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     zoom(clamp(-pixels * (e.ctrlKey ? .013 : .0038), -1.35, 1.35),
       { x: e.clientX - rect.left, y: e.clientY - rect.top });
   }, { passive: false, signal });
-  function applyGesture() {
+  function queueGesture() {
+    if (gesturePending) return;
+    if (zooming || holding || flying) stop();
+    gesturePending = true;
+    frame = requestAnimationFrame(applyGesture);
+  }
+  function applyGesture(time: number, final = false) {
     frame = undefined;
     gesturePending = false;
     const [a, b] = fingers.values();
@@ -207,8 +245,31 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       const mid = (p: Pixel, q: Pixel) => ({ x: (p.x + q.x) / 2 - left, y: (p.y + q.y) / 2 - top });
       const span = (p: Pixel, q: Pixel) => Math.max(8, Math.hypot(p.x - q.x, p.y - q.y));
       const angle = (p: Pixel, q: Pixel) => Math.atan2(p.y - q.y, p.x - q.x);
-      const twist = view.range < 20000 ? toDegrees(angle(a.from, b.from) - angle(a.to, b.to)) : 0;
-      anchor(mid(a.from, b.from), mid(a.to, b.to), view.range * span(a.from, b.from) / span(a.to, b.to), twist);
+      const start = span(a.from, b.from), end = span(a.to, b.to);
+      pinch ??= { last: time - 16, pendingScale: 0, turn: 0 };
+      const elapsed = clamp(time - pinch.last, 4, 64);
+      pinch.last = time;
+      // Lightly filter tiny oscillations in measured finger separation.
+      // Follow deliberate strokes directly. Settle the exact ratio even if
+      // the user pauses between samples, and flush it before a finger lifts.
+      const scale = Math.log(end / start) + pinch.pendingScale;
+      const blend = clamp((.1 - Math.abs(scale)) / .09, 0, 1);
+      const residual = scale * Math.exp(-elapsed / 24) * blend * blend;
+      pinch.pendingScale = final || motion.matches || Math.abs(residual) < .0006 ? 0 : residual;
+      let twist = 0;
+      if (view.range < 20000 && Math.min(start, end) >= 32) {
+        // A pixel of lateral finger noise should not rotate the skyline.
+        // Accumulate slow intentional turns, including across ±180 degrees.
+        const turn = pinch.turn + wrap(toDegrees(angle(a.from, b.from) - angle(a.to, b.to)));
+        const threshold = toDegrees(1.5 / end);
+        pinch.turn = clamp(turn, -threshold, threshold);
+        twist = turn - pinch.turn;
+      } else pinch.turn = 0;
+      const before = mid(a.from, b.from), after = mid(a.to, b.to);
+      if (scale || twist || before.x !== after.x || before.y !== after.y) {
+        pinch.surface = anchor(before, after, view.range * Math.exp(pinch.pendingScale - scale), twist, pinch.surface);
+      }
+      if (pinch.pendingScale) queueGesture();
       b.from = b.to;
     } else if (orbit) {
       view.bearing = wrap(view.bearing + (a.to.x - a.from.x) * .35);
@@ -222,12 +283,13 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   function flushGesture() {
     if (!gesturePending) return;
     if (frame !== undefined) cancelAnimationFrame(frame);
-    applyGesture();
+    applyGesture(performance.now(), true);
   }
   host.addEventListener('pointerdown', e => {
     if ((e.button !== 0 && e.button !== 2) || fingers.size >= 2) return;
     flushGesture();
     stop();
+    panStarted = false;
     if (!fingers.size) dragged = false;
     const start = position(e);
     fingers.set(e.pointerId, { from: start, to: start });
@@ -238,19 +300,21 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     const finger = fingers.get(e.pointerId);
     if (!finger) return;
     const now = position(e);
-    if (!dragged && Math.hypot(now.x - finger.from.x, now.y - finger.from.y) < 4) return;
+    if (fingers.size === 1 && !panStarted && Math.hypot(now.x - finger.from.x, now.y - finger.from.y) < 4) return;
+    panStarted = true;
     dragged = true;
     finger.to = now;
     orbit = e.buttons === 2 || e.shiftKey;
-    if (!gesturePending) {
-      stop();
-      gesturePending = true;
-      frame = requestAnimationFrame(applyGesture);
-    }
+    queueGesture();
   }, { signal });
   const release = (e: PointerEvent) => {
     if (!fingers.has(e.pointerId)) return;
-    flushGesture();
+    if (e.type === 'pointerup') flushGesture();
+    else if (gesturePending) stop();
+    pinch = undefined;
+    // Ignore tiny lift-off jitter without turning a completed pinch into
+    // a tap on a city. A new drag can start with the remaining finger.
+    panStarted = false;
     fingers.delete(e.pointerId);
   };
   host.addEventListener('pointerup', release, { signal });
@@ -262,6 +326,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     getEarthView: () => ({ ...view }),
     getView: () => ({ lat: view.lat, lng: view.lng, zoom: clamp(homeRange / view.range, .75, 3.7) }),
     zoom: direction => zoom(direction * .58),
+    holdZoom,
     reset: () => fly(homeView()),
     rotate(direction) {
       stop();

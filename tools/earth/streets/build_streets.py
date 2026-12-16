@@ -8,8 +8,8 @@ from pathlib import Path
 import sys
 
 import mapbox_vector_tile
-import numpy as np
-from PIL import Image, ImageDraw
+
+from shade_streets import render as render_overlay
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world-buildings"))
 import build as archive
@@ -57,20 +57,10 @@ def render(slug, point, cache):
                 segments.append(coords)
     if not segments:
         raise RuntimeError("No transport segments for " + slug)
-    image = Image.new("L", (SIZE, SIZE))
-    draw = ImageDraw.Draw(image)
-    for width, color in ((5, 1), (3, 2)):
-        for line in segments:
-            draw.line(line, fill=color, width=width, joint="curve")
-    edge = np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1])
-    fade = np.minimum(8, np.minimum(edge[None, :], edge[:, None]) // 22).astype('uint8')
-    palette = np.array([[0,0,0,0], [40,44,45,9], [169,165,155,16]], dtype='uint8')
-    pixels = palette[np.asarray(image)]
-    pixels[:,:,3] *= fade
-    Image.fromarray(pixels).save(OUTPUT / (slug + ".webp"), "WEBP", lossless=True, quality=70, method=4)
     bounds = [lng - dx, lat - dy, lng + dx, lat + dy]
     # Offer the underlying adapted paths in the same coordinate space as the raster.
     raw = dict(bounds=bounds, width=SIZE, height=SIZE, lines=segments, license="ODbL-1.0")
+    render_overlay(slug, raw)
     (OUTPUT / (slug + ".json.gz")).write_bytes(gzip.compress(json.dumps(raw, separators=(",", ":")).encode(), mtime=0))
     print(slug, len(segments), "segments", flush=True)
     return dict(city=slug, tier="streets", url="/earth/streets/" + slug + ".webp", bounds=bounds)
@@ -98,6 +88,10 @@ def main():
         "Indicative transportation centerlines are derived from zoom 13, including",
         "paths and other crossings. Some routes may be elevated or underground.",
         "Line widths are illustrative. This layer is unsuitable for navigation.",
+        "",
+        "Illustrative shadows use a fixed light direction and modelled heights",
+        "from the adapted Overture building data. See /earth/world-buildings/credits.txt",
+        "for the source, licence and downloadable footprints.",
         "",
         "Adapted data under ODbL 1.0, pixel paths relative to the top left of each",
         "geographic bounding box, x east and y south. Download from this host.",

@@ -67,7 +67,8 @@ try {
     assert.ok(await surface.evaluate(el => el === document.querySelector('.earth-canvas canvas')));
     if (city !== 'new-york') {
       for (const path of ['/earth/approaches/' + city + '.webp', '/earth/world-imagery/' + city + '/metro.webp',
-        '/earth/world-imagery/' + city + '/core.webp', '/earth/streets/' + city + '.webp']) {
+        '/earth/world-imagery/' + city + '/core.webp', '/earth/streets/' + city + '.webp',
+        '/earth/roof-detail/' + city + '.bin']) {
         assert.ok(seen.has(path), path);
       }
     }

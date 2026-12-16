@@ -3,6 +3,7 @@ import { EARTH_TEXTURES, type EarthLayer } from '../lib/globeProjection';
 import { distanceToBounds, localScene, pilotBounds, skyline, type CityScene, type EarthView } from '../lib/earthView';
 import type { Engine } from './earthCamera';
 import { boroughBuildings } from './boroughBuildings';
+import { buildingFinish } from './buildingFinish';
 
 type Bounds = [number, number, number, number];
 interface TileSpec {
@@ -102,7 +103,27 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
   const { imageryLayers, primitives } = scene;
   const layers: { layer: ImageryLayer; spec: TileSpec }[] = [];
   const updatePhotos = cityPhotos(C, widget, signal);
-  const updateBoroughs = boroughBuildings(C, widget, mobile, signal, onDetailError);
+  const finishes = new Map<CityScene, ReturnType<typeof buildingFinish>>();
+  let moving = false;
+  function motion(next: boolean) {
+    if (moving === next) return;
+    moving = next;
+    for (const item of finishes.values()) item.shader.setUniform('u_moving', moving ? 1 : 0);
+  }
+  function finish(city: CityScene) {
+    let entry = finishes.get(city);
+    if (!entry) {
+      entry = buildingFinish(C, city.id, () => scene.requestRender());
+      if (moving) entry.shader.setUniform('u_moving', 1);
+      finishes.set(city, entry);
+    }
+    return entry;
+  }
+  const updateBoroughs = boroughBuildings(C, widget, mobile, signal, onDetailError, () => finish(skyline).shader);
+  signal.addEventListener('abort', () => {
+    for (const entry of finishes.values()) entry.destroy();
+    finishes.clear();
+  }, { once: true });
   let base: ImageryLayer | undefined;
   const groups = new Map<CityScene, Set<Cesium3DTileset>>();
   let active: CityScene | undefined;
@@ -158,12 +179,14 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
   async function loadMesh(path: string, city: CityScene, group: Set<Cesium3DTileset>) {
     const current = () => !signal.aborted && groups.get(city) === group;
     try {
+      const material = path.includes('/bridges/') ? undefined : finish(city);
       const mesh = await C.Cesium3DTileset.fromUrl(path, {
         maximumScreenSpaceError: mobile ? 20 : 12, cacheBytes: (mobile ? 38 : 110) * 1024 ** 2,
         maximumCacheOverflowBytes: (mobile ? 18 : 48) * 1024 ** 2,
         cullRequestsWhileMoving: true, preloadWhenHidden: false, dynamicScreenSpaceError: true,
       });
       if (!current()) { mesh.destroy(); return; }
+      if (material) mesh.customShader = material.shader;
       configure(mesh, city, previous?.range ?? Infinity);
       mesh.tileFailed.addEventListener(() => { if (current()) onDetailError(true); });
       mesh.tileVisible.addEventListener(() => {
@@ -182,6 +205,11 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
       if (city === active || city === destination) continue;
       groups.delete(city);
       for (const mesh of group) primitives.remove(mesh);
+      // NYC's borough worker shares its material with the downtown tiles.
+      if (city !== skyline) {
+        finishes.get(city)?.destroy();
+        finishes.delete(city);
+      }
     }
     for (const city of [active, destination]) {
       if (!city || groups.has(city)) continue;
@@ -225,7 +253,8 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
       active = next;
       syncMeshes();
     }
+    if (active && active !== skyline && view.range < 8200) void finishes.get(active)?.detail();
     if (destination) for (const mesh of groups.get(destination) ?? []) configure(mesh, destination, view.range);
   }
-  return { update, prepare, setLayer, retry(next: EarthLayer) { void setLayer(next); } };
+  return { update, prepare, motion, setLayer, retry(next: EarthLayer) { void setLayer(next); } };
 }

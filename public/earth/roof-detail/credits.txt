@@ -1,0 +1,15 @@
+Flow Earth | Roof lighting outside New York
+
+© OpenStreetMap contributors, Overture Maps Foundation.
+Flow derived roof outlines and relative elevations from the Overture Maps
+Buildings release of 18 November 2026. The outline database is available
+under the Open Database License 1.0. See /earth/world-buildings/credits.txt
+for source details and contributors. Each adapted source file is at
+/earth/world-buildings/<city>/outlines.json.gz.
+
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://docs.overturemaps.org/attribution/
+
+The lighting, parapets, skylights and equipment details are illustrative.
+Heights are approximate, and some were estimated from floor counts or area.
