@@ -15,6 +15,14 @@ try {
     deviceScaleFactor: 3, reducedMotion: 'no-preference',
   });
   const errors = [];
+  let missingPhoto = false;
+  if (!webkit) {
+    // A failed featured photo must still leave usable buildings, streets and controls.
+    await page.route('**/earth/frontages/paris.webp', route => {
+      missingPhoto = true;
+      return route.abort();
+    });
+  }
   page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 90000));
   page.on('console', message => {
     if (/Flow Earth renderer|shader failed to compile/i.test(message.text())) errors.push(message.text().slice(0, 250));
@@ -91,6 +99,7 @@ try {
     await button('Overhead view').tap();
     await button('Show skyline').tap();
   }
+  assert.equal(missingPhoto, !webkit);
   assert.deepEqual(errors, []);
   // A local SPA fallback can return the homepage with status 200 for a missing
   // Cesium file, concealing a production 404. Verify real ephemeris data.

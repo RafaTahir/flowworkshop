@@ -108,18 +108,22 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
   function motion(next: boolean) {
     if (moving === next) return;
     moving = next;
-    for (const item of finishes.values()) item.shader.setUniform('u_moving', moving ? 1 : 0);
+    for (const item of finishes.values()) item.motion(moving);
   }
   function finish(city: CityScene) {
     let entry = finishes.get(city);
     if (!entry) {
       entry = buildingFinish(C, city.id, () => scene.requestRender());
-      if (moving) entry.shader.setUniform('u_moving', 1);
+      if (moving) entry.motion(true);
       finishes.set(city, entry);
     }
     return entry;
   }
-  const updateBoroughs = boroughBuildings(C, widget, mobile, signal, onDetailError, () => finish(skyline).shader);
+  const updateBoroughs = boroughBuildings(C, widget, mobile, signal, onDetailError, () => {
+    const borough = finish(skyline);
+    void borough.detail();
+    return borough.shader;
+  });
   signal.addEventListener('abort', () => {
     for (const entry of finishes.values()) entry.destroy();
     finishes.clear();
@@ -253,7 +257,7 @@ export function earthLayers(C: Engine, widget: CesiumWidget, mobile: boolean, si
       active = next;
       syncMeshes();
     }
-    if (active && active !== skyline && view.range < 8200) void finishes.get(active)?.detail();
+    if (active && view.range < 8200) void finishes.get(active)?.detail();
     if (destination) for (const mesh of groups.get(destination) ?? []) configure(mesh, destination, view.range);
   }
   return { update, prepare, motion, setLayer, retry(next: EarthLayer) { void setLayer(next); } };

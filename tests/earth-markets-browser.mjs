@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { cityHubPath, releasedCities } from '../src/data/cityReleases.ts';
 import { boroughStops, destinationCity, destinationView, districtNames } from '../src/lib/earthView.ts';
+import { featuredBuilding } from '../src/lib/featuredBuilding.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -44,6 +45,7 @@ try {
   await page.locator('.earth-canvas a[data-show-label]').first().waitFor();
   const surface = await canvas.elementHandle();
   assert.ok(!Array.from(seen).some(path => /\.(glb|bin)$/.test(path)));
+  assert.ok(!Array.from(seen).some(path => path.includes('/earth/frontages/')));
   for (const stop of selected) {
     const started = Date.now();
     const city = destinationCity(stop);
@@ -73,6 +75,24 @@ try {
       }
     }
     assert.equal(await page.locator('.gl-credit [role=status]').count(), 0, stop);
+    const featured = featuredBuilding(stop);
+    const closer = page.locator('.earth-closeup');
+    if (featured) {
+      for (const image of [stop, 'district']) {
+        const path = '/earth/frontages/' + image + '.webp';
+        if (!seen.has(path)) await page.waitForResponse(response => new URL(response.url()).pathname === path);
+      }
+      assert.equal((await closer.innerText()).trim(), featured.name);
+      await press(closer);
+      await page.waitForFunction(view => {
+        const pose = document.querySelector('.earth-canvas').dataset;
+        return +pose.range === Math.round(view.range) &&
+          Math.abs(+pose.lat - view.lat) < .00001 && Math.abs(+pose.lng - view.lng) < .00001;
+      }, featured.view);
+      const panel = await page.locator('.earth-card').boundingBox();
+      assert.ok(panel.y + panel.height < page.viewportSize().height * .3, stop);
+      assert.equal(await page.locator('.earth-card a').getAttribute('href'), cityHubPath(city));
+    } else assert.equal(await closer.count(), 0);
     console.log(stop, 'rendered', Date.now() - started, 'ms');
     if (shots) {
       await page.waitForTimeout(Number(process.env.FLOW_EARTH_SETTLE || 2000));

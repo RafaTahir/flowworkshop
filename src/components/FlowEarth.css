@@ -80,6 +80,28 @@
 }
 .earth-district svg:last-child { margin-left: auto; }
 .earth-card .earth-district + a { margin-top: 2px; }
+.earth-card .earth-closeup {
+  display: flex; align-items: center; gap: 9px; min-height: 44px; width: 100%;
+  color: #d9ebde; margin: -5px 0 0; text-align: left;
+}
+.earth-card .earth-closeup span {
+  margin: 0; max-width: min(215px, 54vw); white-space: nowrap; text-overflow: ellipsis;
+  overflow: hidden; color: inherit;
+}
+.earth-card .earth-closeup:hover { color: var(--gl-accent); }
+.earth-card .earth-closeup + a { margin-top: 2px; }
+.earth-card[data-closeup] {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 4px 48px 4px 14px; border-radius: 18px;
+}
+.earth-card[data-closeup] .earth-district {
+  width: auto; border-top: 0; margin-top: 0; min-width: 0; min-height: 44px;
+}
+.earth-card[data-closeup] .earth-district span {
+  margin: 0; color: inherit; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+}
+.earth-card[data-closeup] svg { flex: none; }
+.earth-card[data-closeup] .earth-district + a { margin: 0; gap: 4px; padding: 0 10px; }
 .earth-shortcuts {
   display: flex; width: max-content; align-items: center; margin-top: 18px; color: var(--gl-accent);
   background: #122d26ed; border: 1px solid #a8c48878; border-radius: 26px; pointer-events: auto;

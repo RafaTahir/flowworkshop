@@ -1,3 +1,4 @@
+import frontages from '../data/earthFrontages.json';
 import type { Engine } from './earthCamera';
 
 // All three compilers emit metre-scale glTF in east/up/south coordinates.
@@ -10,8 +11,14 @@ float flowHash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
-float flowBand(float x, float center, float radius, float aa) {
-    return 1.0 - smoothstep(radius - aa, radius + aa, abs(x - center));
+// A 16-pixel wrapped border keeps trilinear samples in their own tile.
+// Choose the mip from the continuous coordinates, before wrapping at seams.
+vec3 photo(sampler2D sheet, vec2 grid, vec2 tile, vec2 repeats, vec2 bay, vec2 footprint) {
+    vec2 pixels = 224.0 * footprint / repeats;
+    float lod = clamp(log2(max(max(pixels.x, pixels.y), 1.0)) + u_moving * .35, 0.0, 5.0);
+    vec2 uv = (tile + .0625 + .875 * fract(bay / repeats)) / grid;
+    vec3 srgb = textureLod(sheet, uv, lod).rgb;
+    return pow(srgb, vec3(2.2));
 }
 
 void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
@@ -50,78 +57,80 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
     // Landmark steelwork and other untextured surfaces have no facade UVs.
     if (max(footprint.x, footprint.y) == 0.0) return;
 
-    vec2 aa = clamp(footprint * .48, .012, .48);
-    vec2 pane = fract(bay);
-    float near = 1.0 - smoothstep(.42, 1.15, max(footprint.x, footprint.y));
-    float glass = smoothstep(.01, .046, base.b - base.r);
-    float sun = clamp(dot(face.xz, vec2(.606, .795)), 0.0, 1.0);
-    float air = smoothstep(1.0, 70.0, p.y);
-    vec3 exposure = mix(vec3(.55,.63,.73), vec3(1.16,1.09,.98), sun);
-    exposure *= mix(.56, 1.0, air);
-
-    // A distant skyline reflected across each wall. Reflection changes
-    // continuously in model space, while each pane and blind stays fixed.
-    vec3 ray = normalize(mat3(czm_inverseModelView) * fsInput.attributes.positionEC);
-    vec3 reflection = reflect(ray, face);
-    float grazing = 1.0 - abs(dot(ray,face));
-    float bearing = dot(p.xz + reflection.xz * 72.0, vec2(.71,.91));
-    float horizon = p.y + reflection.y * 67.0;
-    float offset = floor(bearing / 15.0);
-    float silhouette = flowHash(vec2(offset, 19.0));
-    float height = 12.0 + silhouette * 95.0;
-    float openSky = smoothstep(height - 14.0, height + 12.0, horizon);
-    float veil = .5 + .5 * sin(.035 * bearing + .064 * horizon);
-    vec3 sky = mix(vec3(.20,.305,.39), vec3(.48,.615,.7), veil);
-    vec3 reflected = mix(vec3(.043,.071,.095) * (.8 + silhouette), sky, openSky);
-    reflected += vec3(.16,.18,.20) * grazing * grazing;
-    // Estimate the cornice height from the bays remaining above a pane.
-    // Use the same low-frequency finish for adjacent sides of one tower.
-    float finish = .5 + .5 * sin(.174 * (p.y + 3.55 * bay.y));
-    vec3 coating = mix(vec3(.51,.64,.72), vec3(1.03,1.0,.91), finish);
-    reflected *= coating * mix(vec3(.66,.74,.82), vec3(1.18,1.09,.98), sun);
-    vec3 tint = base / max(.055, dot(base, vec3(.3,.5,.2)));
-    vec3 distant = mix(material.diffuse * exposure, reflected * tint * .73, glass * .60);
-    // At subpixel scale the mipmapped facade is smoother and cheaper.
-    if (near <= 0.0 || (u_moving > .5 && near < .82)) {
-        material.diffuse = mix(material.diffuse, distant, scale);
-        return;
+    // Geographic selection stays fixed as the camera moves. Each city file
+    // contains the rectified photograph and a local mask of the mapped walls.
+    vec2 local = (p.xz - u_rect.xy) / u_rect.zw;
+    bool matched = all(greaterThanEqual(local, vec2(0.0))) && all(lessThanEqual(local, vec2(1.0)))
+        && p.y >= u_panel.z - .6 && p.y <= u_panel.w + .6 && textureSize(u_local, 0).x > 1;
+    #ifndef FLOW_ROOF_FIELD
+        // Borough blocks have independent origins. Only test the pilot's ENU frame.
+        matched = matched && distance(czm_model[3].xyz, vec3(1334272.4, -4654234., 4138001.4)) < 5.;
+    #endif
+    vec3 sampleColor;
+    if (matched && textureLod(u_local, vec2(.5 + .5 * local.x, local.y), 0.).r > .5) {
+        sampleColor = photo(u_local, vec2(2.,1.), vec2(0.), u_panel.xy, bay, footprint);
+        #ifndef FLOW_ROOF_FIELD
+            // Balance the saturated blue exposure of the WTC source. Light
+            // each sloping facet separately, retaining photographed seams.
+            float sky = clamp(.48 + .48 * dot(face.xz, vec2(-.4,.92)), .0, 1.);
+            sampleColor = mix(sampleColor, vec3(dot(sampleColor, vec3(.2,.52,.28))), .35);
+            sampleColor += vec3(.18,.23,.27) * sky * (.4 + .6 * p.y / 417.);
+        #endif
+    } else {
+        // Pick an architectural sample from the original RGB material palette.
+        // Chromaticity stays nearly constant from the shaded base to the crown.
+        if (textureSize(u_district, 0).x <= 1) return;
+        float ratio = base.b / max(.01, base.r);
+        bool glass = ratio > 1.02;
+        int index = glass ? (ratio > 1.87 ? 0 : ratio > 1.71 ? 3 : ratio > 1.47 ? 2 : 1)
+                          : (ratio < .48 ? 4 : ratio < .69 ? 6 : ratio < .82 ? 5 : 7);
+        const vec2 counts[8] = vec2[8](${frontages.materials.map(pair => 'vec2(' + pair.join('.,') + '.)').join(',')});
+        sampleColor = photo(u_district, vec2(4.,2.), vec2(index % 4, index / 4),
+            counts[index], bay, footprint);
+        vec3 neutral = vec3(dot(sampleColor, vec3(.25,.63,.12)));
+        sampleColor = mix(sampleColor, neutral, glass ? .47 : .21);
+        sampleColor *= mix(vec3(1.), base / max(.03, dot(base, vec3(.3,.5,.2))), .13);
     }
-    float room = flowHash(floor(bay) + vec2(3.0, 17.0));
-    float shade = flowHash(vec2(floor(bay.x * .33), floor(bay.y)));
-    float blind = step(.74, shade) * (1.0 - smoothstep(shade - .56 - aa.y, shade - .56 + aa.y, pane.y));
-    vec3 window = reflected * mix(vec3(.67,.76,.82), tint, .32 * glass);
-    window *= .69 + .37 * room + .13 * shade;
-    window = mix(window, vec3(.38,.37,.32) * exposure, .57 * blind);
-    window += vec3(.42,.24,.085) * step(.984, room) * step(.52, shade) * (1.0 - openSky);
-    window *= .76 + .24 * smoothstep(.0, .25, pane.y);
-
-    // Window reveals, transoms, floor edges and individual metal mullions.
-    float width = mix(.265, .47, glass);
-    float frameX = flowBand(pane.x, .5, width, aa.x);
-    float frameY = flowBand(pane.y, .46, mix(.32, .375, glass), aa.y);
-    float glazing = frameX * frameY;
-    float divider = flowBand(pane.y, .32, .024, aa.y) * (1.0 - glass);
-    float sill = flowBand(pane.y, mix(.804,.862,glass), .034, aa.y) * frameX;
-    float slab = flowBand(pane.y, .96, .035, aa.y);
-    vec3 stone = base * exposure;
-    vec3 mullion = mix(vec3(.085,.112,.13), base * .68, .48) * exposure;
-    vec3 structure = mix(stone, mullion, glass);
-    vec3 surface = mix(structure, window, glazing * (1.0 - .79 * divider));
-    float pier = 1.0 - smoothstep(.02, .07 + aa.x * .33, abs(fract(bay.x / 3.0 + .5) - .5));
-    surface = mix(surface, mullion * 1.75, glass * pier * smoothstep(.62,.9,finish) * .82);
-    surface = mix(surface, vec3(.49,.49,.47) * exposure, sill * mix(.56,.32,glass));
-    surface *= 1.0 - slab * .26;
-    float coping = 1.0 - smoothstep(.025, .09 + aa.y, bay.y);
-    surface = mix(surface, vec3(.58,.60,.59) * (.64 + sun * .36), coping);
-    material.diffuse = mix(material.diffuse, mix(distant, surface, near), scale);
+    float sun = clamp(dot(face.xz, vec2(.606,.795)), 0., 1.);
+    vec3 exposure = mix(vec3(.57,.66,.79), vec3(1.19,1.12,1.03), sun);
+    exposure *= mix(.56, 1., smoothstep(0., 64., p.y));
+    material.diffuse = mix(material.diffuse, sampleColor * exposure, scale);
 }
 `;
+
+// Decode only at district scale. Hand Cesium tightly packed, top-first RGBA
+// so the photo, mask and model all use the same UV origin on Safari and Chrome.
+async function sheet(key: string, signal: AbortSignal, whenStill: () => Promise<void>) {
+  const response = await fetch('/earth/frontages/' + key + '.webp', { signal });
+  if (!response.ok || signal.aborted) return;
+  const bitmap = await createImageBitmap(await response.blob());
+  try {
+    // Downloads can overlap the descent. Keep the readback and GPU upload
+    // off pinch and held-zoom frames, especially with WebKit's fixed buffer.
+    if (!signal.aborted) await whenStill();
+    const { width, height } = bitmap;
+    if (signal.aborted || width !== height * 2 || height !== (key === 'district' ? 512 : 256)) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return;
+    context.drawImage(bitmap, 0, 0);
+    const typedArray = new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
+    canvas.width = 0;
+    return { typedArray, width, height };
+  } finally {
+    bitmap.close();
+  }
+}
 
 // Only the visible district needs a relief texture. One channel keeps a
 // 2048² district to 4 MiB before mipmaps. Cancellation leaves the base roofs.
 export function buildingFinish(C: Engine, city: string, render: () => void) {
   const hasField = city !== 'new-york';
+  const target = frontages.cities[city as keyof typeof frontages.cities];
   const size = 2048;
+  const empty = () => new C.TextureUniform({ typedArray: new Uint8Array(4), width: 1, height: 1 });
   const texture = (typedArray: Uint8Array, width: number) => new C.TextureUniform({
     typedArray, width, height: width, repeat: false, pixelFormat: C.PixelFormat.RED,
     minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR,
@@ -130,16 +139,44 @@ export function buildingFinish(C: Engine, city: string, render: () => void) {
     mode: C.CustomShaderMode.MODIFY_MATERIAL,
     lightingModel: C.LightingModel.UNLIT,
     uniforms: {
+      u_rect: { type: C.UniformType.VEC4, value: C.Cartesian4.fromArray(target.rect) },
+      u_panel: { type: C.UniformType.VEC4, value: C.Cartesian4.fromArray(target.panel) },
+      u_district: { type: C.UniformType.SAMPLER_2D, value: empty() },
+      u_local: { type: C.UniformType.SAMPLER_2D, value: empty() },
       u_moving: { type: C.UniformType.FLOAT, value: 0 },
       ...(hasField && { u_relief: { type: C.UniformType.SAMPLER_2D, value: texture(new Uint8Array([128]), 1) } }),
     },
     fragmentShaderText: (hasField ? '#define FLOW_ROOF_FIELD\n' : '') + surfaces,
   });
   let request: AbortController | undefined;
+  let moving = false;
+  const waiting = new Set<() => void>();
+  const whenStill = () => moving ? new Promise<void>(resolve => waiting.add(resolve)) : Promise.resolve();
+  function motion(next: boolean) {
+    moving = next;
+    shader.setUniform('u_moving', moving ? 1 : 0);
+    if (!moving) {
+      for (const resume of waiting) resume();
+      waiting.clear();
+    }
+  }
+  async function loadPhoto(key: string, uniform: string, signal: AbortSignal) {
+    try {
+      const pixels = await sheet(key, signal, whenStill);
+      if (!pixels || signal.aborted) return;
+      shader.setUniform(uniform, new C.TextureUniform({
+        ...pixels, repeat: false, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR,
+      }));
+      render();
+    } catch { /* A missing photo never blocks model or roof loading. */ }
+  }
   async function detail() {
-    if (!hasField || request) return;
+    if (request) return;
     request = new AbortController();
     const { signal } = request;
+    void loadPhoto(city, 'u_local', signal);
+    void loadPhoto('district', 'u_district', signal);
+    if (!hasField) return;
     try {
       const response = await fetch('/earth/roof-detail/' + city + '.bin', { signal });
       if (!response.ok || !response.body || signal.aborted) return;
@@ -160,7 +197,8 @@ export function buildingFinish(C: Engine, city: string, render: () => void) {
   }
   function destroy() {
     request?.abort();
+    motion(false);
     shader.destroy();
   }
-  return { shader, detail, destroy };
+  return { shader, detail, destroy, motion };
 }

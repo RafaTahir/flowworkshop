@@ -371,7 +371,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         </Suspense>
       </ErrorBoundary>
     </div>}
-    {card && selection && <EarthCard city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
+    {card && selection && <EarthCard key={selection} city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
+      closeUp={view => controls.current?.closeUp?.(view)}
       dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
     {earth && depth !== 'world' && !card && !directory && !nearby &&
       <button type="button" className="earth-suggestion" aria-haspopup="dialog" onClick={() => showPlaces(inNewYork ? 'boroughs' : 'cities')}>
@@ -471,6 +472,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       {earth && detailError && <span role="status">Some buildings unavailable</span>}
       <a href={earth ? '/earth/credits.html' : '/globe/NASA-IMAGERY-CREDITS.txt'} target="_blank" rel="noreferrer"><Globe2 size={13} aria-hidden="true"/>{earth ? 'NASA · Copernicus' + (inNewYork ? ' · © City of New York' : '') : 'NASA Earth imagery'}</a>
       {earth && depth !== 'world' && !inNewYork && <a href="/earth/credits.html#overture" target="_blank" rel="noreferrer">© OpenStreetMap contributors · Overture</a>}
+        {earth && depth === 'street' && !nearby && <a href="/earth/frontages/credits.html" target="_blank" rel="noreferrer">Building photos</a>}
     </footer>
   </main>;
 }

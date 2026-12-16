@@ -341,6 +341,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     },
     focus(city) { fly(cityScenes.find(scene => scene.id === city.id)!.arrival); },
     flyTo(id) { fly(destinationView(id)); },
+    closeUp: fly,
     stop,
     wasDragged: () => dragged,
   };

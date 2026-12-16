@@ -1,0 +1,15 @@
+[
+  {
+    "city": "new-york",
+    "building": "One World Trade Center",
+    "source": "https://commons.wikimedia.org/wiki/File:One_World_Trade_Center_Facade.jpg",
+    "author": "Epiphinot",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "bin": "1088469",
+    "outline": [[-74.0130301554,40.712627417796],[-74.013674674942,40.7129028597],[-74.013311382243,40.713390681937],[-74.012676098965,40.713116748056]],
+    "quad": [[1798,1786],[2564,1820],[2580,2906],[1742,2854]],
+    "columns": 4, "floors": 4,
+    "note": "The blue glass section repeats on the tapering shaft above the podium. The spire and the base are modeled separately."
+  }
+]

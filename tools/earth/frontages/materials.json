@@ -1,0 +1,22 @@
+[
+  {
+    "file": "brick",
+    "building": "Washington Square Park area, New York",
+    "source": "https://commons.wikimedia.org/wiki/File:Brick_Apartment_Building_Facade,_Vertical,_in_the_Washington_Square_Park_Area,_Manhattan,_New_York_City_(MV-NYC-0800).jpg",
+    "author": "Anastasia Zhuch for Maven Cost Segregation (Mavencostseg, MV-NYC-0800)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "quad": [[550,980],[2115,1100],[2100,5650],[280,5060]],
+    "columns": 2, "floors": 6
+  },
+  {
+    "file": "stone",
+    "building": "Rio de Janeiro apartments",
+    "source": "https://commons.wikimedia.org/wiki/File:Apartment_building_facade_with_window_air_conditioners_in_Rio_de_Janeiro,_Brazil.jpg",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "quad": [[5007,131],[6878,131],[6878,5340],[5007,5340]],
+    "columns": 2, "floors": 5
+  }
+]

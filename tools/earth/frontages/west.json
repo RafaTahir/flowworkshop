@@ -1,0 +1,230 @@
+[
+  {
+    "city": "san-francisco",
+    "building": "101 California Street",
+    "source": "https://commons.wikimedia.org/wiki/File:101_California_Street_2021.jpg",
+    "author": "Dead.rabbit",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "indices": [
+      4897
+    ],
+    "quad": [
+      [
+        756,
+        1403
+      ],
+      [
+        1068,
+        1419
+      ],
+      [
+        1068,
+        1971
+      ],
+      [
+        714,
+        1959
+      ]
+    ],
+    "columns": 8,
+    "floors": 7,
+    "note": "The 183 m tower at California and Front streets. A flat middle section of its blue glazing repeats around the stepped perimeter."
+  },
+  {
+    "city": "toronto",
+    "building": "First Canadian Place",
+    "source": "https://commons.wikimedia.org/wiki/File:First_Canadian_Place_August_2017_01.jpg",
+    "author": "Arild Vågen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "indices": [
+      4338
+    ],
+    "quad": [
+      [
+        1394,
+        823
+      ],
+      [
+        1763,
+        1058
+      ],
+      [
+        1767,
+        1384
+      ],
+      [
+        1397,
+        1172
+      ]
+    ],
+    "columns": 10,
+    "floors": 7,
+    "note": "The 298 m tower at King and Bay. Its white cladding and ribbon windows repeat below the sign, excluding the corner strips."
+  },
+  {
+    "city": "mexico-city",
+    "building": "Torre Latinoamericana",
+    "source": "https://commons.wikimedia.org/wiki/File:Mexico_df_-_Torre_Latinoamerica.jpg",
+    "author": "Thomas Ledl",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "indices": [
+      3452
+    ],
+    "quad": [
+      [
+        1694,
+        2410
+      ],
+      [
+        1996,
+        2541
+      ],
+      [
+        1997,
+        3136
+      ],
+      [
+        1694,
+        3037
+      ]
+    ],
+    "columns": 11,
+    "floors": 7,
+    "note": "The slender glass shaft above the stepped podium at Madero and Eje Central. This sample excludes the observation deck and antenna."
+  },
+  {
+    "city": "sao-paulo",
+    "building": "Edifício Itália",
+    "source": "https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_It%C3%A1lia-12151.jpg",
+    "author": "Paul R. Burley",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "indices": [
+      13907
+    ],
+    "quad": [
+      [
+        1615,
+        2127
+      ],
+      [
+        1770,
+        2127
+      ],
+      [
+        1773,
+        2818
+      ],
+      [
+        1595,
+        2824
+      ]
+    ],
+    "columns": 3,
+    "floors": 6,
+    "note": "A narrow sample from the rounded end of the 168 m tower at Ipiranga and São Luís. The louvres repeat around the shaft."
+  },
+  {
+    "city": "london",
+    "building": "22 Bishopsgate",
+    "source": "https://commons.wikimedia.org/wiki/File:22_Bishopsgate_2025-02-10.jpg",
+    "author": "Tom Page",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "indices": [
+      5626,
+      5729,
+      5747,
+      5863,
+      5950
+    ],
+    "quad": [
+      [
+        973,
+        1506
+      ],
+      [
+        1672,
+        1397
+      ],
+      [
+        1625,
+        2799
+      ],
+      [
+        896,
+        2900
+      ]
+    ],
+    "columns": 5,
+    "floors": 4,
+    "note": "Five connected sections of the 278 m tower. A single glazed bay group represents the stepped elevations, excluding the vents."
+  },
+  {
+    "city": "paris",
+    "building": "École militaire",
+    "source": "https://commons.wikimedia.org/wiki/File:Central_building_of_Ecole_Militaire_at_dusk,_Paris_7e_20140607_1.jpg",
+    "author": "DXR / Daniel Vorndran",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "indices": [
+      6090
+    ],
+    "quad": [
+      [
+        1574,
+        2546
+      ],
+      [
+        3426,
+        2545
+      ],
+      [
+        3426,
+        3556
+      ],
+      [
+        1574,
+        3556
+      ]
+    ],
+    "columns": 5,
+    "floors": 2,
+    "note": "The long central block facing the Champ de Mars. Two storeys of the left wing repeat on the main walls, excluding the dome and pavilions."
+  },
+  {
+    "city": "berlin",
+    "building": "Park Inn by Radisson Berlin Alexanderplatz",
+    "source": "https://commons.wikimedia.org/wiki/File:Berlin_TV_Tower_and_Park_Inn.jpg",
+    "author": "Nick Thweatt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "indices": [
+      4314
+    ],
+    "quad": [
+      [
+        2060,
+        940
+      ],
+      [
+        2365,
+        1056
+      ],
+      [
+        2423,
+        1500
+      ],
+      [
+        2101,
+        1411
+      ]
+    ],
+    "columns": 9,
+    "floors": 10,
+    "note": "The hotel tower above the podium on Alexanderplatz. Paired window bays were photographed at dusk, with a few rooms lit."
+  }
+]

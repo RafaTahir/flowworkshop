@@ -1,5 +1,6 @@
 import { releasedCities } from '../data/cityReleases.ts';
 import destinations from '../data/earthDestinations.json' with { type: 'json' };
+import frontages from '../data/earthFrontages.json' with { type: 'json' };
 import { globeHomeView } from './globeLandingState.ts';
 
 export type Point = { lat: number; lng: number };
@@ -102,7 +103,15 @@ export function minRange(point: Point) {
     const midtown = distanceToBounds(point, [-74.006, 40.745, -73.967, 40.769]);
     return Math.max(minimum, 720 - offset * .65, 650 - midtown * .65);
   }
-  return Math.max(minimum, clearance - Math.max(0, offset - 650) * .7);
+  const limit = Math.max(minimum, clearance - Math.max(0, offset - 650) * .7);
+  const feature = frontages.cities[scene.id as keyof typeof frontages.cities];
+  // Low-rise landmark blocks can be explored closer. Blend back into the
+  // district clearance as the user pans away, without moving the anchor.
+  if (feature.panel[3] < 30 || scene.id === 'dubai') {
+    const distance = Math.hypot((point.lat - feature.lat) * 111320, (point.lng - feature.lng) * metres(feature.lat));
+    return Math.min(limit, (scene.id === 'dubai' ? 480 : 120) + distance);
+  }
+  return limit;
 }
 export function readEarthView(value: unknown): EarthView | undefined {
   if (!value || typeof value !== 'object') return;
