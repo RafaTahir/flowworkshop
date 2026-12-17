@@ -55,7 +55,7 @@ async function exercise(width, height, mobile) {
     });
     const page = await context.newPage();
     const activate = control => mobile ? control.tap() : control.press('Enter');
-    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.goto(origin + '/#/nyc', { waitUntil: 'domcontentloaded' });
     await activate(link(page, 'Open the New York market-entry plan'));
     await activate(link(page, 'Change industry'));
     await page.waitForURL(pickerUrl);

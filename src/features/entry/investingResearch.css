@@ -293,6 +293,10 @@
 .fi-study[open] summary svg { transform: rotate(180deg); }
 .fi-study .fi-benchmark-pair { margin-inline: clamp(.4rem, 1.2vw, 1rem); }
 .fi-study:is(.fi-market-study, .fi-expenses) summary strong { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.65rem); }
+@media (max-width: 360px) {
+  .fi-benchmarks .fi-study { margin-bottom: .625rem; }
+  .fi-benchmarks .fi-study > summary { padding: .75rem; gap: .65rem; }
+}
 .fi-preferences .fi-preference-table { table-layout: fixed; font-size: .9rem; overflow-wrap: anywhere; }
 .fi-preferences .fi-preference-table caption { color: var(--fi-ink); font-weight: 650; }
 .fi-preferences .fi-preference-table th { width: 44%; padding-right: .25rem; }

@@ -12,8 +12,11 @@ Use Python 3.12 or newer in an isolated environment. From the repository root, r
 ```sh
 python -m pip install numpy==2.3.5 shapely==2.2.0 mapbox-earcut==2.1.0 pillow==13.0.0
 python tools/earth/buildings/build.py ../flow-nyc-buildings.json
+python tools/earth/buildings/build.py ../flow-nyc-buildings.json --compact
 node --experimental-strip-types --test tests/nycBuildingTiles.test.mjs
 ```
+
+Use the same snapshot for both profiles. The compact export uses an eight-by-eight district grid, 896 px skyline and 512 px district roof atlas limits, and matching attribute layouts on all surfaces. It writes a second manifest in `public/earth/nyc/buildings/compact` with the same input digest and building count.
 
 The JSON argument identifies a local cache. A missing file triggers a paginated
 request to [NYC OTI's BUILDING dataset](https://data.cityofnewyork.us/resource/5zhs-2jue).

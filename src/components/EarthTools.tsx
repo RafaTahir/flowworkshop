@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Focus, Minus, Navigation, Plus, X } from 'lucide-react';
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, type Destination, type EarthView } from '../lib/earthView';
@@ -9,7 +9,6 @@ export function ZoomKey({ direction, ready, zoom, holdZoom }: {
   direction: number; ready: boolean; zoom: (amount: number) => void; holdZoom?: (direction: number) => void;
 }) {
   const repeat = useRef<number>();
-  const held = useRef(false);
   const continuous = useRef<typeof holdZoom>();
   const label = direction > 0 ? 'Zoom in' : 'Zoom out';
   function release() {
@@ -32,9 +31,8 @@ export function ZoomKey({ direction, ready, zoom, holdZoom }: {
     onPointerDown={event => {
       if (event.button || !event.isPrimary) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      held.current = false;
+      zoom(direction);
       function step() {
-        held.current = true;
         if (holdZoom) {
           continuous.current = holdZoom;
           holdZoom(direction);
@@ -43,10 +41,10 @@ export function ZoomKey({ direction, ready, zoom, holdZoom }: {
         zoom(direction * .46);
         repeat.current = window.setTimeout(step, 85);
       }
-      repeat.current = window.setTimeout(step, 260);
+      repeat.current = window.setTimeout(step, 160);
     }}
     onPointerUp={release} onLostPointerCapture={release} onPointerCancel={release}
-    onClick={event => { if (!held.current || !event.detail) zoom(direction); }}>
+    onClick={event => { if (!event.detail) zoom(direction); }}>
     {direction > 0 ? <Plus/> : <Minus/>}
   </button>;
 }
@@ -96,6 +94,9 @@ export function EarthCard({ city, destination, change, closeUp, dismiss }: {
   closeUp: (view: EarthView) => void;
 }) {
   const [now, setNow] = useState(Date.now);
+  const clock = useMemo(() => new Intl.DateTimeFormat('en-US', {
+    timeZone: city.timezone, hour: 'numeric', minute: '2-digit',
+  }), [city.timezone]);
   const district = boroughStops.find(stop => stop === destination);
   const borough = district && districtNames[district];
   const place = destinationLabel(destination);
@@ -108,9 +109,7 @@ export function EarthCard({ city, destination, change, closeUp, dismiss }: {
   }, []);
   return <aside className="earth-card" data-closeup={compact || undefined} aria-label={city.name + ' market guide'}>
     {!compact && <div aria-live="polite"><strong>{city.name}</strong>
-      <span>{city.country} · {new Intl.DateTimeFormat('en-US', {
-        timeZone: city.timezone, hour: 'numeric', minute: '2-digit',
-      }).format(now)} local</span></div>}
+      <span>{city.country} · {clock.format(now)} local</span></div>}
     <button ref={picker} type="button" className="earth-district" onClick={change} aria-haspopup="dialog"
       aria-label={city.id === 'new-york' ? 'Explore New York boroughs' : 'Change 3D destination'}>
       {compact && featured ? <span>{featured.name}</span> : <>

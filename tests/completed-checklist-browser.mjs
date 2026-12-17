@@ -43,7 +43,7 @@ try {
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   await page.locator('#gl-cities > summary').tap();
   await page.locator('#gl-cities a[data-city="new-york"]').tap();
-  await page.getByRole('link', { name: 'Open the New York market-entry plan', exact: true }).tap();
+  await page.getByRole('link', { name: '90-day plan for New York City', exact: true }).tap();
   await page.getByRole('link', { name: 'Change industry', exact: true }).tap();
   await page.getByRole('link', { name: 'Finance and Insurance', exact: true }).tap();
   await header.waitFor();

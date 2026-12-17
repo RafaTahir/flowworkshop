@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:5173').origin;
-const homeUrl = origin + '/#/';
+const homeUrl = origin + '/#/nyc';
 const planUrl = origin + '/#/entry/new-york';
 const customerTask = 'Talk to potential customers';
 const browser = await chromium.launch({
@@ -55,7 +55,7 @@ async function withPage(width, exercise) {
 
 async function verifyOpening(page, activate, width) {
   await page.goto(homeUrl, { waitUntil: 'domcontentloaded' });
-  await page.getByText(/^Get a downloadable 90-day checklist with New York market evidence and source links/).waitFor();
+  await page.getByText('Get a downloadable 90-day checklist with local evidence and a first offer to test.', { exact: true }).waitFor();
   await activate(page.getByRole('link', { name: 'Open the New York market-entry plan', exact: true }));
   await page.waitForURL(planUrl);
   await page.getByRole('heading', { name: 'New York City', exact: true }).waitFor();
@@ -107,6 +107,9 @@ try {
     await expectProgress(page, 1);
     await nextAction(page, 30, 'Compare three alternatives').waitFor();
     await page.getByRole('link', { name: '‹ Home', exact: true }).press('Enter');
+    await page.locator('#gl-cities > summary').press('Enter');
+    await page.locator('#gl-cities a[data-city="new-york"]').press('Enter');
+    await page.getByRole('link', { name: 'New York planning overview', exact: true }).press('Enter');
     await page.getByRole('link', { name: /^Continue your plan New York City/ }).press('Enter');
     await page.waitForURL(planUrl);
     await expectProgress(page, 1);

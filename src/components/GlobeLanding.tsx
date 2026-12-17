@@ -17,12 +17,12 @@ import { businessDestination } from '../features/commerce/relatedMarkets';
 import { spokenRegionReport } from '../lib/spokenRegionReport';
 import type { GlobeHandle } from './GlobeScene';
 import type { EarthLayer } from '../lib/globeProjection';
+import FlowEarth from './FlowEarth';
 import ErrorBoundary from './ErrorBoundary';
 import '../features/voice/answers.css';
 import './GlobeLanding.css';
 import './FlowEarth.css';
 
-const FlowEarth = lazy(() => import('./FlowEarth'));
 const earthEnabled = import.meta.env.VITE_FLOW_EARTH !== 'false';
 const GlobeScene = lazy(() => import('./GlobeScene'));
 const SectorDownloads = lazy(() => import('./SectorDownloads'));

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { pdfText } from './downloadedPdf.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
@@ -9,7 +10,7 @@ const plan = '/#/entry/new-york?industry=all';
 const hub = '/nyc/industries';
 const buyers = '/nyc/city-buyers';
 const library = '/#/nyc/sources?topic=buyers';
-const filename = 'flow-nyc-city-buyers.txt';
+const filename = 'flow-nyc-city-buyers.pdf';
 const downloadPath = buyers + '/' + filename;
 const appendix = 'https://www.nyc.gov/assets/mocs/downloads/Resources/citywide-indicator-reports/2026/AppendixC_2026.xlsx';
 const passport = 'https://passport.cityofnewyork.us/page.aspx/en/rfp/request_browse_public';
@@ -50,7 +51,7 @@ function expectContext(text) {
   assert.match(text, /requested an extension[^.]*halal chicken/i);
   assert.match(text, /under the proposal[^.]*contracted food distributors[^.]*school kitchens/i);
   assert.match(text, /30 listed summer halal meal (?:locations|sites)/i);
-  assert.match(text, /June 29–September 4, 2026/);
+  assert.match(text, /June 29[–-]September 4, 2026/);
   assert.match(text, /39,426,798 school-year lunches through December 31, 2025/);
   assert.match(text, /no separate count for halal meals/i);
   assert.match(text, /April 1, 2027/);
@@ -89,15 +90,24 @@ async function download(page, control, name, activate) {
   const [file] = await Promise.all([page.waitForEvent('download'), activate(control)]);
   assert.equal(file.suggestedFilename(), name);
   assert.equal(await file.failure(), null);
-  const text = await readFile(await file.path(), 'utf8');
+  const bytes = await readFile(await file.path());
+  // Ignore recurring page furniture when comparing the same three pages
+  // of notes in the standalone PDF and in the source library's report.
+  const text = pdfText(bytes)
+    .replace(/(?:CITY BUYERS · FY 2026|City buyers) \d+ \/ \d+/g, '')
+    .replace(/(?:flow\. )?(?:Source notes for New York City|New York City market research)/g, '')
+    .replace(/\s+/g, ' ');
   expectContext(text);
   for (const [label, count, value, share] of published) {
-    const line = text.split(/\r?\n/).find(line => line.startsWith(label + ' · '));
-    assert.ok(line && [count, value, share].every(item => line.includes(item)), label + ' must match the source table');
+    const line = label + ' · ' + value + ' · ' + share + ' of contract value · ' + count + ' procurement transactions';
+    assert.ok(text.includes(line), label + ' must match the source table');
   }
   assert.ok(text.includes('$35,885,679,948.48'));
-  assert.ok(sources.every(url => text.includes(url)));
-  return text;
+  const joined = text.replace(/\s/g, '');
+  for (const url of sources) assert.ok(joined.includes(url), url);
+  const start = joined.indexOf('NYCmayoralagencies·July1,2025-June30,2026209,352');
+  assert.ok(start > 0);
+  return { notes: joined.slice(start), bytes };
 }
 
 async function exercise(width, javaScriptEnabled = true) {
@@ -126,11 +136,11 @@ async function exercise(width, javaScriptEnabled = true) {
       await page.waitForURL(origin + buyers);
       await main.getByRole('heading', { level: 1, name: 'New York City buyers', exact: true }).waitFor();
       await evidence(page, main, activate);
-      const fileLink = link(main, 'Download city buyer notes');
+      const fileLink = link(main, 'Download city buyer notes (PDF)');
       assert.equal(await fileLink.getAttribute('href'), downloadPath);
       assert.equal(await fileLink.getAttribute('download'), filename);
       const notes = await download(page, fileLink, filename, activate);
-      if (buyerNotes) assert.equal(notes, buyerNotes);
+      if (buyerNotes) assert.deepEqual(notes.bytes, buyerNotes.bytes);
       buyerNotes = notes;
       await page.goBack();
       await page.waitForURL(origin + from);
@@ -139,13 +149,13 @@ async function exercise(width, javaScriptEnabled = true) {
     if (javaScriptEnabled) {
       await page.goto(origin + library, { waitUntil: 'domcontentloaded' });
       await evidence(page, main, activate);
-      const notes = await download(page, main.getByRole('button', { name: 'Download source notes', exact: true }), 'flow-nyc-sources-buyers.txt', activate);
-      assert.ok(notes.includes(buyerNotes.trim()), 'The library includes the same buyer notes as the standalone brief');
+      const report = await download(page, main.getByRole('button', { name: 'Download source notes (PDF)', exact: true }), 'flow-nyc-sources-buyers.pdf', activate);
+      assert.equal(report.notes, buyerNotes.notes, 'The library includes the same buyer notes as the standalone brief');
     } else {
       const response = await context.request.get(origin + downloadPath, { maxRedirects: 0 });
       assert.equal(response.status(), 200);
-      assert.match(response.headers()['content-type'], /^text\/plain\b/i);
-      assert.equal(await response.text(), buyerNotes);
+      assert.match(response.headers()['content-type'], /^application\/pdf\b/i);
+      assert.deepEqual(await response.body(), buyerNotes.bytes);
     }
 
     await page.goto(origin + buyers, { waitUntil: 'domcontentloaded' });

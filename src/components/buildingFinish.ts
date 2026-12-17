@@ -1,4 +1,6 @@
 import frontages from '../data/earthFrontages.json';
+import { earthAsset } from '../lib/earthAssets';
+import type { Pixels, PhotoJob } from '../lib/earthPhotos';
 import type { Engine } from './earthCamera';
 
 // All three compilers emit metre-scale glTF in east/up/south coordinates.
@@ -37,8 +39,13 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
         // traces parapets and roof relief in the tile's local coordinate frame.
         vec3 roof = material.diffuse;
         #ifdef FLOW_ROOF_FIELD
-            float relief = textureLod(u_relief, .5 + p.xz / 3200.0, max(0.0, log2(pixel * .64))).r;
+            #ifdef FLOW_LIGHT
+                float relief = textureLod(u_relief, .5 + p.xz / 3200.0, max(0.0, log2(pixel * .32))).r;
+            #else
+                float relief = textureLod(u_relief, .5 + p.xz / 3200.0, max(0.0, log2(pixel * .64))).r;
+            #endif
             roof *= clamp(relief * (255.0 / 128.0), .38, 1.52);
+            #ifndef FLOW_LIGHT
             if (u_moving > .5) {
                 material.diffuse = mix(material.diffuse, roof, scale);
                 return;
@@ -48,6 +55,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
             vec2 edge = abs(fract(panel) - .5);
             float seam = smoothstep(.44 - pixel * .075, .5 + pixel * .075, max(edge.x,edge.y));
             roof *= 1.0 + fade * (.06 * (flowHash(floor(panel)) - .5) - .085 * seam);
+            #endif
         #else
             roof = mix(roof, max(vec3(.0), roof * 1.12 - .018), .6);
         #endif
@@ -98,38 +106,9 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
 }
 `;
 
-// Decode only at district scale. Hand Cesium tightly packed, top-first RGBA
-// so the photo, mask and model all use the same UV origin on Safari and Chrome.
-async function sheet(key: string, signal: AbortSignal, whenStill: () => Promise<void>) {
-  const response = await fetch('/earth/frontages/' + key + '.webp', { signal });
-  if (!response.ok || signal.aborted) return;
-  const bitmap = await createImageBitmap(await response.blob());
-  try {
-    // Downloads can overlap the descent. Keep the readback and GPU upload
-    // off pinch and held-zoom frames, especially with WebKit's fixed buffer.
-    if (!signal.aborted) await whenStill();
-    const { width, height } = bitmap;
-    if (signal.aborted || width !== height * 2 || height !== (key === 'district' ? 512 : 256)) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) return;
-    context.drawImage(bitmap, 0, 0);
-    const typedArray = new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
-    canvas.width = 0;
-    return { typedArray, width, height };
-  } finally {
-    bitmap.close();
-  }
-}
-
-// Only the visible district needs a relief texture. One channel keeps a
-// 2048² district to 4 MiB before mipmaps. Cancellation leaves the base roofs.
-export function buildingFinish(C: Engine, city: string, render: () => void) {
+export function buildingFinish(C: Engine, city: string, render: () => void, efficient: boolean) {
   const hasField = city !== 'new-york';
   const target = frontages.cities[city as keyof typeof frontages.cities];
-  const size = 2048;
   const empty = () => new C.TextureUniform({ typedArray: new Uint8Array(4), width: 1, height: 1 });
   const texture = (typedArray: Uint8Array, width: number) => new C.TextureUniform({
     typedArray, width, height: width, repeat: false, pixelFormat: C.PixelFormat.RED,
@@ -146,58 +125,103 @@ export function buildingFinish(C: Engine, city: string, render: () => void) {
       u_moving: { type: C.UniformType.FLOAT, value: 0 },
       ...(hasField && { u_relief: { type: C.UniformType.SAMPLER_2D, value: texture(new Uint8Array([128]), 1) } }),
     },
-    fragmentShaderText: (hasField ? '#define FLOW_ROOF_FIELD\n' : '') + surfaces,
+    fragmentShaderText: (hasField ? '#define FLOW_ROOF_FIELD\n' : '') + (efficient ? '#define FLOW_LIGHT\n' : '') + surfaces,
   });
   let request: AbortController | undefined;
+  let decoder: Worker | undefined;
+  let downloaded = false;
   let moving = false;
-  const waiting = new Set<() => void>();
-  const whenStill = () => moving ? new Promise<void>(resolve => waiting.add(resolve)) : Promise.resolve();
+  let frame = 0;
+  type Name = PhotoJob['name'];
+  const jobs = new Map<Name, PhotoJob>();
+  const uploads = new Map<Name, Pixels>();
+
+  // A download can overlap a descent. Install at most one texture per
+  // rendered frame after movement stops. When a new pinch begins, pause.
+  function schedule() {
+    if (moving || frame || !uploads.size || request?.signal.aborted) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (moving || request?.signal.aborted) return;
+      const [name, data] = uploads.entries().next().value!;
+      uploads.delete(name);
+      shader.setUniform(name, name === 'u_relief' ? texture(data.typedArray, data.width) :
+        new C.TextureUniform({
+          ...data, repeat: false, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR,
+        }));
+      render();
+      schedule();
+    });
+  }
   function motion(next: boolean) {
     moving = next;
     shader.setUniform('u_moving', moving ? 1 : 0);
-    if (!moving) {
-      for (const resume of waiting) resume();
-      waiting.clear();
-    }
+    schedule();
   }
-  async function loadPhoto(key: string, uniform: string, signal: AbortSignal) {
+  function receive(name: Name, result?: Pixels) {
+    if (!jobs.delete(name)) return;
+    if (downloaded && !jobs.size) stopDecoder();
+    if (request?.signal.aborted || !result) return;
+    uploads.set(name, result);
+    schedule();
+  }
+  async function local(job: PhotoJob) {
     try {
-      const pixels = await sheet(key, signal, whenStill);
-      if (!pixels || signal.aborted) return;
-      shader.setUniform(uniform, new C.TextureUniform({
-        ...pixels, repeat: false, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR,
-      }));
-      render();
-    } catch { /* A missing photo never blocks model or roof loading. */ }
+      const { pixels } = await import('../lib/earthPhotos');
+      if (!request?.signal.aborted) receive(job.name, await pixels(job));
+    } catch { receive(job.name); }
   }
-  async function detail() {
+  function stopDecoder() {
+    decoder?.terminate();
+    decoder = undefined;
+  }
+  async function load(name: Name, path: string, signal: AbortSignal) {
+    try {
+      const response = await fetch(earthAsset(path), { signal });
+      if (!response.ok || signal.aborted) return;
+      const blob = await response.blob();
+      if (signal.aborted) return;
+      const job = { name, blob, efficient };
+      jobs.set(name, job);
+      if (decoder) decoder.postMessage(job);
+      else await local(job);
+    } catch { receive(name); }
+  }
+  function detail() {
     if (request) return;
     request = new AbortController();
     const { signal } = request;
-    void loadPhoto(city, 'u_local', signal);
-    void loadPhoto('district', 'u_district', signal);
-    if (!hasField) return;
-    try {
-      const response = await fetch('/earth/roof-detail/' + city + '.bin', { signal });
-      if (!response.ok || !response.body || signal.aborted) return;
-      let field: Uint8Array;
-      if (typeof DecompressionStream !== 'undefined') {
-        const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-        field = new Uint8Array(await new Response(stream).arrayBuffer());
-      } else {
-        const { gunzip } = await import('fflate');
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        field = await new Promise<Uint8Array>((resolve, reject) =>
-          gunzip(bytes, (error, data) => error ? reject(error) : resolve(data)));
-      }
-      if (signal.aborted || field.length !== size * size) return;
-      shader.setUniform('u_relief', texture(field, size));
-      render();
-    } catch { /* Preserve the city's model and base material on slow or failed requests. */ }
+    if (typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined') {
+      try {
+        decoder = new Worker(new URL('./buildingPhotos.worker.ts', import.meta.url), { type: 'module' });
+        decoder.onmessage = ({ data }) => {
+          if (!data.result && jobs.has(data.name)) void local(jobs.get(data.name)!);
+          else receive(data.name, data.result);
+        };
+        decoder.onerror = () => {
+          stopDecoder();
+          for (const job of jobs.values()) void local(job);
+        };
+      } catch { stopDecoder(); }
+    }
+    // Each city has a finite set of photo sheets. The decoded pixels are
+    // transferred to this thread, so the decoder needn't stay resident.
+    const batch = [
+      load('u_local', '/earth/frontages/' + city + '.webp', signal),
+      load('u_district', '/earth/frontages/district.webp', signal),
+    ];
+    if (hasField) batch.push(load('u_relief', '/earth/roof-detail/' + city + '.bin', signal));
+    void Promise.all(batch).then(() => {
+      downloaded = true;
+      if (!jobs.size) stopDecoder();
+    });
   }
   function destroy() {
     request?.abort();
-    motion(false);
+    stopDecoder();
+    cancelAnimationFrame(frame);
+    jobs.clear();
+    uploads.clear();
     shader.destroy();
   }
   return { shader, detail, destroy, motion };

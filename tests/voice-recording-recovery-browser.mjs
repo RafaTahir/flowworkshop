@@ -44,6 +44,7 @@ async function exercise(mode, width) {
         }
       } });
       Object.defineProperty(window, 'Worker', { value: class extends EventTarget {
+        terminate() { events.push('worker-stopped'); }
         postMessage(message) {
           events.push(message.action);
           if (message.action === 'load') {
@@ -86,7 +87,10 @@ async function exercise(mode, width) {
         }
         const events = await page.evaluate(() => window.voiceEvents);
         assert.deepEqual(events.slice(0, 2), ['microphone', 'track-stopped']);
-        if (events.includes('load')) assert.ok(events.includes('terminate'));
+        if (events.includes('load')) {
+          assert.equal(events.filter(e => e === 'worker-stopped').length, 1);
+          assert.ok(!events.includes('terminate'), 'Do not message a recognizer before its model loads');
+        }
         assert.ok(!events.includes('create'), 'A discarded recording must never reach a recognizer');
       }
     }

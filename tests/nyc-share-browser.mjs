@@ -156,12 +156,12 @@ try {
     await page.goto(address('/#' + investing + '?filter=managed'), { waitUntil: 'domcontentloaded' });
     await expectFilter(page, 'managed', 'Managed');
 
-    await page.goto(address('/#/'), { waitUntil: 'domcontentloaded' });
+    await page.goto(address('/#/nyc'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /^NYC industries\b/ }).click();
     await expectAddress(page, industries);
     await expectResearch(page, industryPage);
     await page.goBack();
-    await expectAddress(page, '/', '', '#/');
+    await expectAddress(page, '/', '', '#/nyc');
     await page.getByRole('link', { name: /^NYC industries\b/ }).waitFor();
     await expectGenericHead(page);
     await page.goForward();

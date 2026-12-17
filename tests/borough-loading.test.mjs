@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { setImmediate as nextTask } from 'node:timers/promises';
 import { boroughBuildings } from '../src/components/boroughBuildings.ts';
 import { destinationView, homeView } from '../src/lib/earthView.ts';
+import { EarthPerformanceProfile } from '../src/lib/earthPerformance.ts';
 
 const midtown = destinationView('midtown');
 
-function makeScene(t, { slow = false } = {}) {
+function makeScene(t, { slow = false, threads = 4 } = {}) {
   const requests = [];
   const models = new Set();
   const warnings = [];
@@ -25,7 +26,7 @@ function makeScene(t, { slow = false } = {}) {
   };
   t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
     requests.push({ url, signal });
-    if (url.endsWith('.json')) return Response.json({ cells, facades: [] });
+    if (url.split('?')[0].endsWith('.json')) return Response.json({ cells, facades: [] });
     if (!slow) return new Response(new Uint8Array([1]));
     return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
   });
@@ -47,7 +48,9 @@ function makeScene(t, { slow = false } = {}) {
   };
   const abort = new AbortController();
   t.after(() => abort.abort());
-  const update = boroughBuildings(C, { scene }, true, abort.signal, failed => warnings.push(failed));
+  const profile = new EarthPerformanceProfile({ threads, memory: 8, small: false, userAgent: 'Chrome/131', touchPoints: 0 });
+  const update = boroughBuildings(C, { scene }, profile, abort.signal, failed => warnings.push(failed),
+    { imageBasedLighting: {}, environmentMapOptions: { enabled: false } });
   return { update, canvas, requests, models, warnings };
 }
 
@@ -60,7 +63,7 @@ test('only an explicit local flight prepares hidden cells and the landing reuses
   update.prepare(midtown);
   update(homeView());
   await nextTask();
-  assert.equal(models.size, 2);
+  assert.equal(models.size, 1);
   const initial = [...models];
   for (const model of initial) { assert.equal(model.show, false); model.finish(); }
   assert.equal(canvas.dataset.boroughBlocks, '0');
@@ -70,9 +73,17 @@ test('only an explicit local flight prepares hidden cells and the landing reuses
   update.prepare(undefined);
   await nextTask();
   assert.ok(initial.every(model => models.has(model) && model.show));
-  assert.equal(canvas.dataset.boroughBlocks, '2');
-  assert.equal(models.size, 4);
-  assert.equal(requests.length, 5); // Index and four unique blocks.
+  assert.equal(canvas.dataset.boroughBlocks, '1');
+  assert.equal(models.size, 2);
+  // Finish every upload and make sure the same model isn't requested twice.
+  for (let count = 2; count <= 5; count++) {
+    assert.equal(models.size, count);
+    [...models].at(-1).finish();
+    await nextTask();
+  }
+  assert.equal(canvas.dataset.boroughBlocks, '5');
+  assert.equal(requests.length, 6); // Index and five unique blocks.
+  assert.ok(requests.every(r => r.url.includes('?earthRev=')));
   assert.equal(new Set(requests.map(r => r.url)).size, requests.length);
   update(homeView());
   assert.equal(models.size, 0);
@@ -83,7 +94,7 @@ test('interruption cancels a flight before a stale building can be shown', async
   const { update, requests, models, warnings } = makeScene(t, { slow: true });
   update.prepare(midtown);
   await nextTask();
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 2);
   update.prepare(undefined);
   await nextTask();
   assert.ok(requests.slice(1).every(r => r.signal.aborted));
@@ -95,22 +106,36 @@ test('manual movement caps GPU uploads and avoids rewriting an unchanged loader'
   const { update, canvas, requests, models, warnings } = makeScene(t);
   update(midtown);
   await nextTask();
-  assert.equal(models.size, 2);
+  assert.equal(models.size, 1);
   assert.equal(canvas['aria-busy'], 'true');
   const { writes } = canvas;
   for (let i = 0; i < 25; i++) update({ ...midtown, range: midtown.range + i });
   assert.equal(canvas.writes, writes);
-  assert.equal(requests.length, 3);
-  const [first, second] = models;
+  assert.equal(requests.length, 2);
+  const [first] = models;
   first.finish();
   await nextTask();
-  assert.equal(models.size, 3);
+  assert.equal(models.size, 2);
   assert.equal(canvas['aria-busy'], 'false');
+  const [, second] = models;
   second.errorEvent.emit();
   await nextTask();
   assert.deepEqual(warnings, [true]);
-  assert.equal(models.size, 4);
+  assert.equal(models.size, 3);
   update(homeView());
   assert.deepEqual(warnings, [true, false]);
   assert.equal(models.size, 0);
+});
+
+test('the efficient downtown view skips surrounding boroughs and balanced devices can upload three cells', async t => {
+  const { update, requests } = makeScene(t);
+  update.prepare(destinationView('new-york'));
+  update(destinationView('new-york'));
+  await nextTask();
+  assert.equal(requests.length, 0);
+  const balanced = makeScene(t, { threads: 8 });
+  balanced.update(midtown);
+  await nextTask();
+  assert.equal(balanced.models.size, 3);
+  for (const model of balanced.models) assert.equal(model.environmentMapOptions.enabled, false);
 });

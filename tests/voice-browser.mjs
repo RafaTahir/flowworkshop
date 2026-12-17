@@ -11,7 +11,11 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(120000);
   const posts = [];
+  const models = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/voice/')) models.push(request.url());
     if (request.method() !== 'POST') return;
     const url = new URL(request.url());
     const body = request.postDataBuffer();
@@ -48,15 +52,19 @@ try {
   const finish = page.getByRole('button', { name: 'Finish speaking' });
   await finish.waitFor();
   await page.waitForFunction(() => window.fixtureAudio.context.currentTime >= 4.0);
+  assert.deepEqual(models, [], 'Do not fetch the English model before recording ends');
   await finish.click();
   const editor = page.getByRole('textbox', { name: 'Review your spoken answer' });
-  await editor.waitFor();
+  await editor.or(page.getByRole('button', { name: 'Close voice input' })).first().waitFor();
+  assert.ok(await editor.isVisible(), (await page.getByRole('status').allTextContents()).join(' '));
+  assert.deepEqual(models, [new URL('/voice/vosk-en-us-0.15-f0b24bb9.bin', base).href]);
   assert.match(await editor.inputValue(), /new york/i);
   assert.equal(await page.evaluate(() => window.fixtureAudio.tracks.every(track => track.readyState === 'ended')), true);
   assert.equal(new URL(page.url()).pathname, '/');
-  await page.getByRole('button', { name: 'Use this answer' }).click();
+  await page.getByRole('button', { name: 'Use New York City', exact: true }).click();
   await page.waitForURL(new URL('/cities/new-york', base).href);
   assert.deepEqual(posts, []);
+  assert.deepEqual(errors, []);
   console.log('On-device capture, microphone cleanup, transcript review and confirmed New York city guide passed.');
 } finally { await browser.close(); }
 

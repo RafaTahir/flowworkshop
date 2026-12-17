@@ -321,7 +321,7 @@ def gltf_position(lonlat, altitude):
     return (local[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")
 
 
-def glb(meshes, aerial, name, max_edge):
+def glb(meshes, aerial, name, max_edge, compact=False):
     """Write a self-contained glTF 2.0 mesh per district (3D Tiles 1.1)."""
     blob = bytearray()
     primitives, views, accessors, images, textures, materials = [], [], [], [], [], []
@@ -361,16 +361,21 @@ def glb(meshes, aerial, name, max_edge):
                 pos, "VEC3", 5126, min=pos.min(axis=0).tolist(), max=pos.max(axis=0).tolist()
             )
         }
-        if i != 3:
+        # A consistent vertex layout and sampler lets Cesium reuse a single
+        # compiled program for walls, rooftop photography and untextured trim.
+        if i != 3 or compact:
             # Vertex colors are linear in glTF. Facade swatches above are sRGB.
             rgb = np.rint((np.array(mesh.colors) / 255) ** 2.2 * 255)
             rgba = np.column_stack([rgb, np.full(len(pos), 255)]).astype("u1")
             attrs["COLOR_0"] = attribute(rgba, "VEC4", 5121, normalized=True)
         pbr = {"metallicFactor": 0, "roughnessFactor": 1}
-        if i != 2:
+        if i != 2 or compact:
             if i == 3:
                 img, uv = aerial.atlas(lonlat, mesh.rings, max_edge)
                 mime = "image/jpeg"
+            elif i == 2:
+                img, uv = encode(Image.new("RGB", (1, 1), "white")), [(0, 0)] * len(pos)
+                mime = "image/png"
             else:
                 img, uv = windows(i == 0), mesh.uv
                 mime = "image/png"
@@ -417,7 +422,8 @@ def glb(meshes, aerial, name, max_edge):
     }
     header = json.dumps(doc, separators=(",", ":")).encode()
     header += b" " * (-len(header) % 4)
-    with (OUT / f"{name}.glb").open("wb") as f:
+    folder = OUT / "compact" if compact else OUT
+    with (folder / f"{name}.glb").open("wb") as f:
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(header) + len(blob)))
         f.write(struct.pack("<I4s", len(header), b"JSON"))
         f.write(header)
@@ -464,7 +470,9 @@ architects have not reviewed or endorsed it.
 """
 
 
-def build(source, zoom):
+def build(source, zoom, compact=False):
+    folder = OUT / "compact" if compact else OUT
+    grid = 8 if compact else 4
     if not source.exists():
         fetch(source)
     data = json.loads(source.read_text(encoding="utf8"))
@@ -475,10 +483,10 @@ def build(source, zoom):
             continue
         geom = shape(row["the_geom"])
         x, y = geom.centroid.coords[0]
-        ix, iy = int(4 * (x - WEST) / (EAST - WEST)), int(4 * (y - SOUTH) / (NORTH - SOUTH))
+        ix, iy = int(grid * (x - WEST) / (EAST - WEST)), int(grid * (y - SOUTH) / (NORTH - SOUTH))
         name = "skyline" if float(row["height_roof"]) * FEET >= 95 else f"district-{ix}-{iy}"
         tiles[name].append((row, geom))
-    OUT.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     layers = {}
     triangles = 0
     for name, rows in sorted(tiles.items()):
@@ -487,13 +495,15 @@ def build(source, zoom):
             aligned = geom if geom.is_valid else geom.buffer(0)
             for polygon in getattr(aligned, "geoms", [aligned]):
                 if not polygon.is_empty:
-                    structure(row, polygon.simplify(0.000002, preserve_topology=True), meshes)
+                    tolerance = 0.000006 if compact else 0.000002
+                    structure(row, polygon.simplify(tolerance, preserve_topology=True), meshes)
         triangles += sum(len(m.indices) // 3 for m in meshes)
-        layers[name] = glb(meshes, aerial, name, 1792 if name == "skyline" else 1408)
+        edge = (896 if compact else 1792) if name == "skyline" else (512 if compact else 1408)
+        layers[name] = glb(meshes, aerial, name, edge, compact)
     # ADD keeps the skyline visible while the street blocks are downloaded.
     main = layers.pop("skyline")
     main["boundingVolume"]["region"][:4] = list(map(radians, [WEST, SOUTH, EAST, NORTH]))
-    main.update(transform=TRANSFORM, geometricError=205, refine="ADD", children=list(layers.values()))
+    main.update(transform=TRANSFORM, geometricError=120 if compact else 205, refine="ADD", children=list(layers.values()))
     count = sum(map(len, tiles.values()))
     manifest = {
         "asset": {"version": "1.1"},
@@ -506,12 +516,13 @@ def build(source, zoom):
             "inputSHA256": hashlib.sha256(source.read_bytes()).hexdigest(),
         },
     }
-    (OUT / "tileset.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
+    (folder / "tileset.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
     snapshot = datetime.fromtimestamp(source.stat().st_mtime, UTC).date()
-    (OUT / "credits.txt").write_text(credits(snapshot, count), encoding="utf8")
+    if not compact:
+        (OUT / "credits.txt").write_text(credits(snapshot, count), encoding="utf8")
     print(
         f"{count} buildings, {triangles} triangles, {len(tiles)} files, "
-        f"{sum(p.stat().st_size for p in OUT.iterdir()) / 1e6:.2f} MB"
+        f"{sum(p.stat().st_size for p in folder.glob("*.glb")) / 1e6:.2f} MB"
     )
 
 
@@ -519,5 +530,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="NYC JSON snapshot path. Downloaded if absent.")
     parser.add_argument("--zoom", type=int, default=18)
+    parser.add_argument("--compact", action="store_true", help="Smaller district tiles and roof atlases")
     args = parser.parse_args()
-    build(args.cache, args.zoom)
+    build(args.cache, args.zoom, args.compact)

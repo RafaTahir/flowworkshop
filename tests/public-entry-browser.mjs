@@ -9,8 +9,10 @@ const filename = 'flow-new-york-all-plan.txt';
 const downloadPath = '/nyc/' + filename;
 const planPath = '/#/entry/new-york';
 const financePlan = planPath + '?industry=52&day=60';
-const homeTitle = 'Flow — Market-entry plans';
-const downloadName = 'Download the unfilled citywide NYC checklist';
+const homeTitle = 'World market guide · Flow';
+const guidePath = '/cities/new-york';
+const starterPdf = filename.replace('.txt', '.pdf');
+const downloadName = 'Download the unfilled citywide NYC checklist (PDF)';
 const boroughChooserPath = '/nyc/investing/launch-plans';
 const boroughs = [
   ['Bronx', 'bronx'], ['Brooklyn', 'brooklyn'], ['Manhattan', 'manhattan'], ['Queens', 'queens'], ['Staten Island', 'staten-island'],
@@ -26,6 +28,14 @@ function directDownload(page) {
 
 function investingPlanLink(page) {
   return page.getByRole('link', { name: 'Get a halal investing launch plan', exact: true });
+}
+
+async function openNewYorkPlanner(page) {
+  await page.locator('#gl-cities > summary').click();
+  await page.locator('#gl-cities a[data-city="new-york"]').click();
+  await page.waitForURL(origin + guidePath);
+  await page.getByRole('link', { name: 'New York planning overview', exact: true }).click();
+  await page.waitForURL(origin + '/#/nyc');
 }
 
 async function captureDownload(page, action, expectedFilename = filename) {
@@ -65,6 +75,11 @@ try {
   }
   assert.equal(await head.text(), '');
   const unfilled = Buffer.from(await get.arrayBuffer());
+  const pdf = await fetch(origin + '/nyc/' + starterPdf);
+  assert.equal(pdf.status, 200);
+  assert.match(pdf.headers.get('content-type'), /^application\/pdf\b/i);
+  const unfilledPdf = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(unfilledPdf.subarray(0, 5).toString(), '%PDF-');
   assert.match(unfilled.toString(), /New York City \/ All industries[\s\S]*\n0 of 6 tasks complete\n/);
   assert.equal((unfilled.toString().match(/^\[ \]/gm) || []).length, 6);
 
@@ -73,30 +88,37 @@ try {
       for (const route of ['/', planPath, financePlan]) {
         await page.goto(origin + '/?from=test' + route.slice(1), { waitUntil: 'domcontentloaded' });
         assert.equal(await page.title(), homeTitle);
-        await page.getByRole('heading', { level: 1, name: 'Enter New York with a plan.', exact: true }).waitFor();
+        await page.getByRole('heading', { level: 1, name: 'Choose a city', exact: true }).waitFor();
         assert.equal(await page.getByRole('main').count(), 1);
-        assert.match(await page.getByRole('main').innerText(), /citywide starting plan across all industries[\s\S]*no saved selections or progress/);
-        for (const path of ['/nyc/investing', '/nyc/industries', '/nyc/muslim-markets']) {
-          assert.equal(await page.getByRole('navigation').locator(`a[href="${path}"]`).count(), 1);
-        }
+        const directory = page.getByRole('navigation', { name: 'Browse cities' });
+        assert.equal(await directory.getByRole('link').count(), 24);
+        const city = directory.getByRole('link', { name: 'New York City', exact: true });
+        assert.equal(await city.getAttribute('href'), guidePath);
+        const bounds = await city.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.height >= 44 && bounds.y + bounds.height <= 780);
         assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        for (const link of [directDownload(page), investingPlanLink(page)]) {
-          const bounds = await link.boundingBox();
-          assert.ok(bounds && bounds.y >= 0 && bounds.height >= 44 && bounds.y + bounds.height <= 780);
-        }
       }
+      await page.getByRole('link', { name: 'Skip to regional downloads' }).focus();
       await page.keyboard.press('Tab');
-      assert.equal(await directDownload(page).evaluate(link => link === document.activeElement), true);
-      assert.ok(await directDownload(page).evaluate(link => parseInt(getComputedStyle(link).outlineWidth) >= 2));
-      assert.deepEqual(await captureDownload(page, () => page.keyboard.press('Enter')), unfilled);
-      await page.getByRole('link', { name: 'NYC industries', exact: true }).click();
+      const nyc = page.getByRole('link', { name: 'New York City', exact: true });
+      assert.equal(await nyc.evaluate(link => link === document.activeElement), true);
+      assert.ok(await nyc.evaluate(link => parseInt(getComputedStyle(link).outlineWidth) >= 2));
+      await page.keyboard.press('Enter');
+      await page.waitForURL(origin + guidePath);
+      for (const path of ['/nyc/investing', '/nyc/industries', '/nyc/muslim-markets']) {
+        assert.ok(await page.locator(`a[href="${path}"]`).count());
+      }
+      assert.deepEqual(await captureDownload(page, () => directDownload(page).press('Enter'), starterPdf), unfilledPdf);
+      const industries = page.locator('details.city-hub-detail').filter({ has: page.locator('a[href="/nyc/industries"]') });
+      await industries.locator('summary').press('Enter');
+      await industries.getByRole('link', { name: 'Open the NYC industry research directory', exact: true }).click();
       await page.getByRole('heading', { name: 'New York City industry research', exact: true, level: 1 }).waitFor();
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://flowworkshop.vercel.app/nyc/industries');
 
       const activate = link => width === 320 ? link.tap() : link.press('Enter');
       for (const [name, borough] of boroughs) {
-        await page.goto(origin, { waitUntil: 'domcontentloaded' });
+        await page.goto(origin + guidePath, { waitUntil: 'domcontentloaded' });
         await activate(investingPlanLink(page));
         await page.waitForURL(origin + boroughChooserPath);
         await page.getByRole('heading', { level: 1, name: 'Choose a borough for your investing launch', exact: true }).waitFor();
@@ -123,16 +145,19 @@ try {
     });
     try {
       await page.goto(origin, { waitUntil: 'commit' });
-      await page.locator('.flow-public-entry h1').waitFor();
-      await directDownload(page).waitFor();
+      await page.locator('.flow-native-globe h1').waitFor();
+      await page.locator('.flow-native-globe a[href="/cities/new-york"]').waitFor();
     } finally {
       releaseScripts();
     }
+    await page.locator('#gl-cities > summary').waitFor();
+    assert.equal(await page.locator('.flow-native-globe').count(), 0);
+    assert.equal(await page.title(), homeTitle);
+    await openNewYorkPlanner(page);
     const openPlan = page.getByRole('link', { name: 'Open the New York market-entry plan', exact: true });
     await openPlan.waitFor();
-    assert.equal(await page.locator('.flow-public-entry').count(), 0);
-    assert.equal(await page.title(), homeTitle);
-    assert.deepEqual(await captureDownload(page, () => directDownload(page).click()), unfilled);
+    assert.equal(await page.title(), 'New York planning overview · Flow');
+    assert.deepEqual(await captureDownload(page, () => directDownload(page).click(), starterPdf), unfilledPdf);
     await openPlan.click();
     await page.waitForURL(origin + planPath);
     await page.getByRole('heading', { level: 1, name: 'New York City', exact: true }).waitFor();
@@ -145,8 +170,9 @@ try {
     const worked = await captureDownload(page, () => planDownload.click());
     assert.match(worked.toString(), /^\[x\] Talk to potential customers$/m);
     await page.getByRole('link', { name: '‹ Home', exact: true }).click();
+    await openNewYorkPlanner(page);
     await page.getByRole('link', { name: /^Continue your plan/ }).waitFor();
-    assert.deepEqual(await captureDownload(page, () => directDownload(page).click()), unfilled);
+    assert.deepEqual(await captureDownload(page, () => directDownload(page).click(), starterPdf), unfilledPdf);
 
     await page.goto(origin + financePlan, { waitUntil: 'domcontentloaded' });
     await page.getByText(/^Finance and Insurance · Your download includes/).waitFor();

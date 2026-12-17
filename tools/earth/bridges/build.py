@@ -7,6 +7,7 @@ survey sources and the limitations of these visual models.
 
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
 import struct
@@ -192,7 +193,7 @@ def steel_tower(m, x):
                 m.bar("steel", a, (face, a[1], 74), 0.52)
 
 
-def generate(bridge):
+def generate(bridge, compact=False):
     m = Mesh()
     a, b = np.array([local(*p) for p in bridge.piers])
     midpoint = (a + b) / 2
@@ -217,7 +218,7 @@ def generate(bridge):
         return 21 - 20.96 * (d - anchor) / (abs(end_a if x < 0 else end_b) - anchor)
 
     # Continuous road, separate promenade / upper decks, guardrails and trusses.
-    knots = np.r_[end_a, -anchor, -half, np.linspace(-half, half, 21)[1:], anchor, end_b]
+    knots = np.r_[end_a, -anchor, -half, np.linspace(-half, half, 11 if compact else 21)[1:], anchor, end_b]
     for x0, x1 in itertools.pairwise(knots):
         z0, z1 = elevation(x0), elevation(x1)
         m.slab("asphalt", x0, x1, 0, bridge.width, z0, z1, 2.45)
@@ -229,16 +230,18 @@ def generate(bridge):
         for side in (-1, 1):
             y = side * (edge - 0.3)
             m.slab(paint, x0, x1, y, 0.6, z0 + 0.85, z1 + 0.85, 3.6)
-            m.slab("line", x0, x1, side * 3.5, 0.17, z0 + 0.045, z1 + 0.045, 0.055)
+            if not compact:
+                m.slab("line", x0, x1, side * 3.5, 0.17, z0 + 0.045, z1 + 0.045, 0.055)
             if not stone:
                 m.slab("asphalt", x0, x1, side * 10.6, 8, z0 + h0, z1 + h1, 1.1)
                 m.slab(paint, x0, x1, side * 14.5, 0.6, z0 + h0 + 1, z1 + h1 + 1, 2.3)
-                m.slab("line", x0, x1, side * 10.6, 0.16, z0 + h0 + 0.045, z1 + h1 + 0.045, 0.055)
+                if not compact:
+                    m.slab("line", x0, x1, side * 10.6, 0.16, z0 + h0 + 0.045, z1 + h1 + 0.045, 0.055)
             if not approach:
                 height = 3.1 if stone else 6.4
                 y = side * (12.6 if stone else 14.4)
                 m.slab(paint, x0, x1, y, 0.5, z0 + height, z1 + height, 0.54)
-                bays = np.linspace(x0, x1, round((x1 - x0) / 10) + 1)
+                bays = np.linspace(x0, x1, round((x1 - x0) / (23 if compact else 10)) + 1)
                 for j, (u, v) in enumerate(itertools.pairwise(bays)):
                     z_u = elevation(u) + (height if j % 2 else -0.7)
                     z_v = elevation(v) + (-0.7 if j % 2 else height)
@@ -264,15 +267,16 @@ def generate(bridge):
 
     # Four parabolic suspension cables, suspenders and Brooklyn's diagonal stays.
     # Use heavier-than-scale wires so their silhouette survives phone-sized views.
-    for y in (-12.6, -2.5, 2.5, 12.6) if stone else (-15.7, -6.2, 6.2, 15.7):
+    cables = (-12.6, -2.5, 2.5, 12.6) if stone else (-15.7, -6.2, 6.2, 15.7)
+    for y in cables[::3] if compact else cables:
         low = 48.7 if stone else 54.6
         high = bridge.saddle
         support = 2.9 if stone else 0
         for sign in (-1, 1):
-            central = [(sign * half * t, y, low + (high - low) * t * t) for t in np.linspace(0, 1, 24)]
+            central = [(sign * half * t, y, low + (high - low) * t * t) for t in np.linspace(0, 1, 13 if compact else 24)]
             outer = [
                 (sign * (half + t * bridge.side_span), y, high + (24 - high) * t - 34 * t * (1 - t))
-                for t in np.linspace(0, 1, 24)
+                for t in np.linspace(0, 1, 13 if compact else 24)
             ]
             for span in (central, outer):
                 for start, stop in itertools.pairwise(span):
@@ -289,8 +293,8 @@ def generate(bridge):
     return m, midpoint, basis
 
 
-def encode(bridge):
-    mesh, center, basis = generate(bridge)
+def encode(bridge, folder, compact):
+    mesh, center, basis = generate(bridge, compact)
     blob = bytearray()
     views, attrs, primitives, materials = [], [], [], []
     bounds = []
@@ -312,6 +316,7 @@ def encode(bridge):
         blob.extend(bytes(-size % 4))
         return len(attrs) - 1
 
+    positions, colors = [], []
     for name, faces in mesh.faces.items():
         # Convert the right-handed local frame to glTF Y-up and compute flat normals.
         points = np.asarray(faces) @ basis + center
@@ -323,6 +328,15 @@ def encode(bridge):
             raise ValueError("Degenerate geometry")
         normals = np.repeat(normals / lengths, 4, axis=0)
         vertices = pos.reshape(-1, 3)
+        if compact:
+            # Bake diffuse daylight into vertex colors. The neutral sampler and
+            # zero UVs match the photographed tiles' steelwork shader exactly.
+            base = (np.array(list(bytes.fromhex(MATERIALS[name][0]))) / 255) ** 2.2
+            sun = np.clip(normals @ [0.45, 0.72, 0.52], 0, 1)
+            rgb = base * (0.54 + 0.63 * sun[:, None])
+            colors.append(np.column_stack([np.clip(rgb, 0, 1), np.ones(len(rgb))]))
+            positions.append(vertices)
+            continue
         idx = (4 * np.arange(len(faces))[:, None] + [0, 1, 2, 0, 2, 3]).ravel()
         if len(vertices) >= 65535:
             raise ValueError("Bridge primitive exceeds 16 bit vertex budget")
@@ -350,6 +364,31 @@ def encode(bridge):
                 },
             }
         )
+    if compact:
+        vertices = np.vstack(positions)
+        count = len(vertices)
+        if count >= 65535:
+            raise ValueError("Compact bridge must fit in one draw")
+        xyz = attribute(vertices, "VEC3", 5126, min=vertices.min(0).tolist(), max=vertices.max(0).tolist())
+        rgba = attribute(np.rint(np.vstack(colors) * 255).astype("u1"), "VEC4", 5121, normalized=True)
+        uv = attribute(np.zeros((count, 2), dtype="<f4"), "VEC2", 5126)
+        idx = (4 * np.arange(count // 4)[:, None] + [0, 1, 2, 0, 2, 3]).ravel()
+        primitives.append({
+            "attributes": {"POSITION": xyz, "COLOR_0": rgba, "TEXCOORD_0": uv},
+            "indices": attribute(idx.astype("<u2"), "SCALAR", 5123), "material": 0,
+        })
+        materials.append({
+            "name": "Bridge", "extensions": {"KHR_materials_unlit": {}},
+            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0},
+        })
+        from io import BytesIO
+        from PIL import Image
+        white = BytesIO()
+        Image.new("RGB", (1, 1), "white").save(white, "PNG")
+        data = white.getvalue()
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        blob.extend(data)
+        blob.extend(bytes(-len(blob) % 4))
     doc = {
         "asset": {"version": "2.0", "generator": "Flow Earth"},
         "scene": 0,
@@ -361,9 +400,12 @@ def encode(bridge):
         "bufferViews": views,
         "accessors": attrs,
     }
+    if compact:
+        doc.update(extensionsUsed=["KHR_materials_unlit"], textures=[{"source": 0}],
+                   images=[{"bufferView": len(views)-1, "mimeType": "image/png"}])
     header = json.dumps(doc, separators=(",", ":")).encode("utf8")
     header += b" " * (-len(header) % 4)
-    path = OUT / (bridge.name + ".glb")
+    path = folder / (bridge.name + ".glb")
     with path.open("wb") as out:
         out.write(struct.pack("<4sII", b"glTF", 2, 28 + len(header) + len(blob)))
         out.write(struct.pack("<I4s", len(header), b"JSON") + header)
@@ -383,9 +425,10 @@ def volume(points):
     return {"box": [*((low + high) / 2).tolist(), *np.diag((high - low) / 2).flatten().tolist()]}
 
 
-def build():
-    OUT.mkdir(exist_ok=True, parents=True)
-    vertices = [encode(b) for b in BRIDGES]
+def build(compact=False):
+    folder = OUT / "compact" if compact else OUT
+    folder.mkdir(exist_ok=True, parents=True)
+    vertices = [encode(b, folder, compact) for b in BRIDGES]
     children = [
         {"boundingVolume": volume(points), "geometricError": 0, "content": {"uri": b.name + ".glb"}}
         for b, points in zip(BRIDGES, vertices)
@@ -401,8 +444,10 @@ def build():
             "children": children,
         },
     }
-    (OUT / "tileset.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
+    (folder / "tileset.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compact", action="store_true")
+    build(parser.parse_args().compact)

@@ -1,6 +1,9 @@
 import type { BoundingSphere, CesiumWidget, CustomShader, Model } from 'cesium';
-import { distanceToBounds, skyline, type EarthView } from '../lib/earthView.ts';
+import { distanceToBounds, pilotBounds, skyline, type EarthView } from '../lib/earthView.ts';
+import type { EarthPerformanceProfile } from '../lib/earthPerformance';
+import { earthAsset } from '../lib/earthAssets.ts';
 import type { Engine } from './earthCamera';
+import type { earthLighting } from './earthLighting';
 import type { BoroughCell } from './boroughBlocks.worker';
 
 interface Atlas {
@@ -20,11 +23,12 @@ interface District {
 
 const root = '/earth/boroughs/';
 
-export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolean,
-  signal: AbortSignal, onDetailError: (failed: boolean) => void, material?: () => CustomShader) {
+export function boroughBuildings(C: Engine, widget: CesiumWidget, profile: EarthPerformanceProfile,
+  signal: AbortSignal, onDetailError: (failed: boolean) => void,
+  lighting: ReturnType<typeof earthLighting>, material?: () => CustomShader) {
   const { scene } = widget;
   const { primitives, camera } = scene;
-  const concurrency = mobile ? 2 : 3;
+  const concurrency = () => profile.efficient ? 1 : 3;
   const active = new Map<string, Active>();
   const visible = new Map<string, BoroughCell>();
   const primed = new Map<string, BoroughCell>();
@@ -110,7 +114,7 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
   async function load(cell: BoroughCell, block: Active) {
     const live = block.abort.signal;
     const path = root + cell.id + '.bin';
-    const response = await fetch(path, { signal: live });
+    const response = await fetch(earthAsset(path), { signal: live });
     if (!response.ok) throw Error(path);
     const bytes = await response.arrayBuffer();
     if (live.aborted) return;
@@ -120,6 +124,7 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     const url = URL.createObjectURL(blob);
     try {
       const model = await C.Model.fromGltfAsync({
+        ...lighting,
         customShader: material?.(),
         url, id: 'borough-' + cell.id, show: visible.has(cell.id), allowPicking: false,
         releaseGltfJson: true, enableShowOutline: false, incrementallyLoadTextures: true,
@@ -145,7 +150,7 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     // buffers have been uploaded, so opening a slot there can flood one frame.
     let pending = 0;
     for (const block of active.values()) if (!block.failed && !block.model?.ready) pending++;
-    while (pending < concurrency && queue.length) {
+    while (pending < concurrency() && queue.length) {
       const cell = queue.shift()!;
       if (active.has(cell.id)) continue;
       const block: Active = { abort: new AbortController() };
@@ -189,8 +194,9 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     candidates.sort((a, b) => a.rank - b.rank);
     const selected = preparing ? primed : visible;
     selected.clear();
-    const limit = preparing ? concurrency : mobile ? 10 : 19;
-    let budget = mobile ? 185000 : 375000;
+    const pilot = distanceToBounds(view, pilotBounds) === 0;
+    const limit = preparing ? concurrency() : pilot ? 4 : profile.cells;
+    let budget: number = profile.settings.points;
     for (const { cell } of candidates) {
       if (selected.size >= limit) break;
       if (cell.points > budget) continue;
@@ -201,7 +207,7 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
 
   async function open(abort: AbortController) {
     try {
-      const response = await fetch(root + 'index.json', { signal: abort.signal });
+      const response = await fetch(earthAsset(root + 'index.json'), { signal: abort.signal });
       if (!response.ok) throw Error('NYC building index unavailable');
       const data: Atlas = await response.json();
       if (abort.signal.aborted) return;
@@ -227,7 +233,11 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
 
   function update(view: EarthView) {
     if (signal.aborted) return;
-    if (view.range > (last ? 11000 : 8500) || distanceToBounds(view, skyline.bounds) > 4500) {
+    // The pilot contains all 4,171 downtown buildings. Nearby borough tiles
+    // are independent models and add nothing to a close-up inside the pilot.
+    const inPilot = distanceToBounds(view, pilotBounds) === 0;
+    if ((inPilot && (profile.efficient || view.range < 2100)) ||
+        view.range > (last ? 11000 : 8500) || distanceToBounds(view, skyline.bounds) > 4500) {
       if (last) {
         last = undefined;
         visible.clear();
@@ -253,7 +263,8 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
   // hidden models during transit. Visible cells adopt those exact primitives.
   function prepare(view?: EarthView) {
     if (signal.aborted) return;
-    const local = view && view.range <= 8500 && distanceToBounds(view, skyline.bounds) <= 4500;
+    const local = view && view.range <= 8500 && distanceToBounds(view, skyline.bounds) <= 4500 &&
+      distanceToBounds(view, pilotBounds) > 0;
     if (!local && !target) return;
     target = local ? { ...view } : undefined;
     primed.clear();
@@ -262,5 +273,5 @@ export function boroughBuildings(C: Engine, widget: CesiumWidget, mobile: boolea
     reconcile();
   }
 
-  return Object.assign(update, { prepare });
+  return Object.assign(update, { prepare, local: () => !!last || !!target });
 }

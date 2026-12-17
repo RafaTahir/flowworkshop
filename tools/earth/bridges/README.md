@@ -11,9 +11,12 @@ The root and both child bounding boxes use local meters.
 From the repository root in a Python 3.12 environment, run
 
 ```sh
-python -m pip install numpy==2.3.5
+python -m pip install numpy==2.3.5 pillow==13.0.0
 python tools/earth/bridges/build.py
+python tools/earth/bridges/build.py --compact
 ```
+
+The compact export in `public/earth/nyc/bridges/compact` uses fewer road and suspension segments and bakes directional lighting into vertex colors. Each crossing uses one draw call with the same attributes as the downtown building tiles.
 
 The model generator measures the span between the two tower centers and
 slopes the approaches toward the surface. The points below were read on

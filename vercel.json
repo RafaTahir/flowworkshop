@@ -2,6 +2,23 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
+      "source": "/voice/vosk-en-us-0.15-f0b24bb9.bin",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/earth/:path*",
+      "has": [{ "type": "query", "key": "earthRev", "value": "[A-Za-z0-9.-]+" }],
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/assets/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/earth/cesium/Workers/chunk-:hash.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
       "source": "/markets/:file([a-z-]+).pdf",
       "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=\":file.pdf\"" }]
     },

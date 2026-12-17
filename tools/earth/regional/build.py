@@ -79,7 +79,12 @@ def lower_levels(layer, box, quality):
                     for v in (0, 1):
                         with Image.open(image_path(name, z + 1, 2*x + u, 2*y + v)) as src:
                             canvas.paste(src, (tile*u, tile*v))
-                save_tile(canvas.resize((tile, tile), LANCZOS), name, z, x, y, quality)
+                # The two root hemispheres stay visible throughout the first
+                # spin. Keep their native detail within the startup budget.
+                if name == 'world' and z == 0:
+                    save_tile(canvas, name, z, x, y, 55)
+                else:
+                    save_tile(canvas.resize((tile, tile), LANCZOS), name, z, x, y, quality)
 
 
 def geographic(root, name, url, max_level, low, box, lon, north, degrees, quality):

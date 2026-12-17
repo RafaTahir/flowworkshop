@@ -18,7 +18,7 @@ try {
   let missingPhoto = false;
   if (!webkit) {
     // A failed featured photo must still leave usable buildings, streets and controls.
-    await page.route('**/earth/frontages/paris.webp', route => {
+    await page.route('**/earth/frontages/paris.webp*', route => {
       missingPhoto = true;
       return route.abort();
     });

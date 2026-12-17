@@ -111,7 +111,14 @@ export default function CanvasGlobe(props: GlobeSceneProps) {
     let previousDistance = 0;
     const pointerdown = (event: PointerEvent) => {
       if (pointers.size >= 2) return;
-      if (pointers.size === 0) { generation.current++; view.current = interruptGlobeFlight(displayed.current); target.current = interruptGlobeFlight(displayed.current); }
+      if (pointers.size === 0) {
+        // With reduced motion a region change has already landed. A tap
+        // while its bitmap is in flight must not undo the latest zoom.
+        const start = reduced.current ? view.current : displayed.current;
+        generation.current++;
+        view.current = interruptGlobeFlight(start);
+        target.current = interruptGlobeFlight(start);
+      }
       latest.current.onInteract(); latest.current.onHover(null);
       surface.setPointerCapture(event.pointerId); pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 2) { const [a,b] = [...pointers.values()]; previousDistance = Math.hypot(a.x-b.x,a.y-b.y); }

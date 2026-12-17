@@ -34,6 +34,7 @@ export function placeGlobeLabels(
   previous: ReadonlyMap<string, number>,
   active?: string,
   obstructions: readonly Rect[] = [],
+  labelLimit = Infinity,
 ): Map<string, Placement> {
   const { width, height, zoom } = view;
   const visible = points.filter(point => point.x > 0 && point.x < width && point.y > 0 && point.y < height);
@@ -57,6 +58,7 @@ export function placeGlobeLabels(
   for (const [index, point] of visible.entries()) {
     const placement: Placement = { hitSize: dots[index].hitSize };
     placements.set(point.id, placement);
+    if (accepted.length >= labelLimit && point.id !== active) continue;
     const oldSlot = previous.get(point.id);
     const slots = directions.map((_, slot) => slot);
     if (point.id === active || zoom >= 1.45) slots.push(...directions.map((_, slot) => slot + directions.length));

@@ -128,6 +128,9 @@ try {
       const page = await context.newPage();
       page.setDefaultTimeout(timeout);
       page.setDefaultNavigationTimeout(timeout);
+      // The full-size NASA texture now belongs exclusively to the fallback
+      // renderer. Tiled recovery is tested in earth-resilience-browser.
+      await page.route('**/earth/cesium/index.js*', route => route.abort('failed'));
       await page.bringToFront();
       if (mobile) await delayedImage(page);
       else await missingImagery(page);

@@ -3,7 +3,8 @@ Vosk small US English model 0.15, Copyright 2020 Alpha Cephei Inc.
 Model inventory and licensing: https://alphacephei.com/vosk/models
 Vosk Browser 0.0.8 by Ciaran O'Reilly and contributors, Apache License 2.0.
 Runtime source: https://github.com/ccoreilly/vosk-browser
-Model weights are downloaded, with consent, from the runtime project's pinned English archive.
+Flow serves the unmodified archive on demand after consent.
+Source https://github.com/ccoreilly/vosk-browser/blob/a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/vosk-model-small-en-us-0.15.tar.gz
 The runtime processes audio locally. Flow has not modified the model weights.
 
                                  Apache License

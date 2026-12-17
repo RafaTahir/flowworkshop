@@ -1,5 +1,6 @@
-/** Exercise the Robinhood Gold handoff and native cash-settings checklist in a built Flow preview. */
+/** Exercise the cash-settings handoff and downloads. Use pdftotext or FLOW_PDF_PYTHON with pypdf. */
 import assert from 'node:assert/strict';
+import { pdfText } from './downloadedPdf.mjs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -8,7 +9,7 @@ const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').ori
 const guide = origin + '/nyc/investing?filter=mainstream';
 const targetId = 'fi-cash-settings';
 const destination = guide + '#' + targetId;
-const filename = 'flow-uninvested-cash-checklist.txt';
+const filename = 'flow-uninvested-cash-checklist.pdf';
 const path = '/nyc/investing/examples/' + filename;
 const title = 'Where does uninvested cash go?';
 const browser = await chromium.launch({
@@ -21,7 +22,7 @@ function panel(page) {
 }
 
 function checklistLink(page) {
-  return panel(page).getByRole('link', { name: 'Download the cash checklist', exact: true });
+  return panel(page).getByRole('link', { name: 'Download the cash checklist (PDF)', exact: true });
 }
 
 async function withPage(width, javaScriptEnabled, exercise) {
@@ -96,6 +97,14 @@ async function tabTo(page, target) {
   assert.fail('Tab did not reach ' + await target.innerText());
 }
 
+function checkCashCopy(text, sources) {
+  assert.ok(text.includes(title));
+  expectCashTerms(text);
+  // Long URLs wrap between lines in the printable document.
+  const joined = text.replace(/\s+/g, '');
+  for (const source of sources) assert.ok(joined.includes(source), 'Missing source in the downloaded checklist: ' + source);
+}
+
 let checklistBytes;
 async function downloadChecklist(page, sources, mobile) {
   const trigger = checklistLink(page);
@@ -107,26 +116,28 @@ async function downloadChecklist(page, sources, mobile) {
   else {
     const response = await page.request.get(origin + path, { maxRedirects: 0 });
     assert.equal(response.status(), 200);
-    assert.match(response.headers()['content-type'], /^text\/plain\b/i);
+    assert.match(response.headers()['content-type'], /^application\/pdf\b/i);
     assert.deepEqual(bytes, await response.body());
     checklistBytes = bytes;
+    const alternate = await page.request.get(origin + path.replace(/\.pdf$/, '.txt'), { maxRedirects: 0 });
+    assert.equal(alternate.status(), 200);
+    assert.match(alternate.headers()['content-type'], /^text\/plain\b/i);
+    checkCashCopy(await alternate.text(), sources);
   }
-  const text = bytes.toString('utf8');
-  assert.ok(text.includes(title));
-  expectCashTerms(text);
-  for (const source of sources) assert.ok(text.includes(source), 'Missing source in the downloaded checklist: ' + source);
+  checkCashCopy(pdfText(bytes), sources);
 }
 
 async function comparisonExports(page) {
   const cashGuideUrl = 'https://flowworkshop.vercel.app/nyc/investing#' + targetId;
-  const trigger = page.getByRole('button', { name: 'Download comparison', exact: true });
+  const trigger = page.getByRole('button', { name: 'Download comparison (PDF)', exact: true });
   for (const label of ['Mainstream membership', 'All products', 'Screening', 'Self-directed', 'Managed', 'Fund']) {
     const filter = page.getByRole('button', { name: label, exact: true });
     if (await filter.getAttribute('aria-pressed') !== 'true') await filter.tap();
     await page.getByRole('button', { name: label, exact: true, pressed: true }).waitFor();
-    const text = (await download(page, trigger, 'flow-us-investing-comparison.txt', true)).toString('utf8');
-    assert.ok(text.startsWith('Compare US products — ' + label));
-    assert.equal(text.includes(cashGuideUrl), ['Mainstream membership', 'All products'].includes(label), label);
+    const text = pdfText(await download(page, trigger, 'flow-us-investing-comparison.pdf', true));
+    assert.ok(text.includes(label + ' comparison'), text.slice(0, 120));
+    assert.ok(text.replace(/[—–]/g, '-').includes('Compare US products - ' + label), label);
+    assert.equal(text.replace(/\s+/g, '').includes(cashGuideUrl), ['Mainstream membership', 'All products'].includes(label), label);
     assert.ok(!text.includes(title), label + ' must keep the full checklist in its own file');
   }
 }
@@ -155,9 +166,9 @@ async function interactive(page, mobile) {
   await page.goForward();
   await checkOpened(page, true);
   if (mobile) {
-    const full = await download(page, page.getByRole('button', { name: 'Download research', exact: true }),
-      'flow-nyc-halal-investing-research.txt', true);
-    assert.ok(full.toString('utf8').includes(checklistBytes.toString('utf8').trim()), 'The full research must include the same sourced cash checklist');
+    const full = await download(page, page.getByRole('button', { name: 'Download research (PDF)', exact: true }),
+      'flow-nyc-halal-investing-research.pdf', true);
+    checkCashCopy(pdfText(full), sources);
     await comparisonExports(page);
   }
 }

@@ -4,8 +4,11 @@ import type { EarthLayer } from '../lib/globeProjection';
 import { cityScenes, homeRange, homeView, type EarthView } from '../lib/earthView';
 import { globeMarkerLabels } from './globeMarkerLabels';
 import type { GlobeHandle, GlobeNavigation } from './GlobeScene';
-import { earthCamera, type Engine } from './earthCamera';
+import { captureFirstDrag, earthCamera, type Engine } from './earthCamera';
 import { earthLayers } from './earthLayers';
+import { EarthPerformanceProfile } from '../lib/earthPerformance';
+import { atmosphere, parallelMaterials } from './earthLighting';
+import { engineBase, engineEntry } from '../lib/earthAssets';
 
 type Props = {
   controlsRef: MutableRefObject<GlobeHandle | null>;
@@ -18,7 +21,7 @@ type Props = {
   onDetailError: (failed: boolean) => void;
 };
 
-function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, props: MutableRefObject<Props>) {
+function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, props: MutableRefObject<Props>, profile: EarthPerformanceProfile) {
   const { navigation } = props.current;
   const pins = navigation.cities.map(city => {
     const link = document.createElement('a');
@@ -37,35 +40,47 @@ function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, pr
     const point = city.id === 'new-york' ? city : cityScenes.find(item => item.id === city.id)!.arrival;
     const xyz = C.Cartesian3.fromDegrees(point.lng, point.lat);
     const normal = C.Ellipsoid.WGS84.geodeticSurfaceNormal(xyz);
-    return { city, xyz, normal, link };
+    return { id: city.id, city, xyz, normal, point, dot, link, x: NaN, y: NaN };
   });
-  const labels = globeMarkerLabels(host, () => homeRange / (props.current.controlsRef.current?.getEarthView?.().range ?? homeRange));
+  const labels = globeMarkerLabels(host, () => homeRange / (props.current.controlsRef.current?.getEarthView?.().range ?? homeRange), pins, profile);
   const vector = new C.Cartesian3();
+  const pixel = new C.Cartesian2();
   let pinsHidden = false;
+  let dirty = true;
   function project() {
+    if (!dirty) return;
+    dirty = false;
     const { region, controlsRef } = props.current;
     const range = controlsRef.current?.getEarthView?.().range ?? homeRange;
     if (range <= 10000) {
-      if (!pinsHidden) for (const { link } of pins) link.style.display = 'none';
+      if (!pinsHidden) {
+        for (const pin of pins) pin.x = NaN;
+        labels.project();
+      }
       pinsHidden = true;
       return;
     }
     pinsHidden = false;
-    for (const { city, link, normal, xyz } of pins) {
+    for (const pin of pins) {
+      const { normal, xyz, city } = pin;
       const front = C.Cartesian3.dot(normal, C.Cartesian3.subtract(scene.camera.positionWC, xyz, vector)) > 0;
       const pos = front && globeMarkerMatchesRegion(city, region) &&
-        C.SceneTransforms.worldToWindowCoordinates(scene, xyz);
-      const display = pos ? '' : 'none';
-      if (link.style.display !== display) link.style.display = display;
-      if (pos) {
-        const x = pos.x.toFixed(2) + 'px', y = pos.y.toFixed(2) + 'px';
-        if (link.style.left !== x) link.style.left = x;
-        if (link.style.top !== y) link.style.top = y;
-      }
+        C.SceneTransforms.worldToWindowCoordinates(scene, xyz, pixel);
+      pin.x = pos ? pos.x : NaN;
+      pin.y = pos ? pos.y : NaN;
     }
+    labels.project();
   }
   const remove = scene.postRender.addEventListener(project);
-  return () => { remove(); labels.dispose(); };
+  // WheelEvent rounds coordinates to whole pixels, each covering tens
+  // of kilometres from orbit. Only use the exact projected centre when
+  // scrolling directly on the painted 7px dot, never the wider tap area.
+  function wheelFocus(target: EventTarget | null, x: number, y: number) {
+    if (pinsHidden || target === scene.canvas) return;
+    const pin = pins.find(p => p.dot === target && Math.hypot(p.x - x, p.y - y) <= 3.5);
+    if (pin) return { x: pin.x, y: pin.y, point: pin.point };
+  }
+  return { wheelFocus, invalidate() { dirty = true; }, dispose() { remove(); labels.dispose(); } };
 }
 
 export default function FlowEarth(props: Props) {
@@ -79,88 +94,113 @@ export default function FlowEarth(props: Props) {
     const abort = new AbortController();
     const { signal } = abort;
     const { controlsRef, fallback, navigation, initial } = latest.current;
-    let dispose: (() => void) | undefined;
+    const takeDrag = captureFirstDrag(element, signal);
+    let labels: ReturnType<typeof markers> | undefined;
     let widget: import('cesium').CesiumWidget | undefined;
     const fail = () => { if (!signal.aborted) fallback(); };
     async function init() {
-      const probe = document.createElement('canvas').getContext('webgl2');
-      if (!probe) return fail();
-      probe.getExtension('WEBGL_lose_context')?.loseContext();
-      const base = '/earth/cesium/';
-      Object.assign(window, { CESIUM_BASE_URL: base });
-      const url = base + 'index.js';
-      const C: Engine = await import(/* @vite-ignore */ url);
+      if (typeof WebGL2RenderingContext === 'undefined') return fail();
+      Object.assign(window, { CESIUM_BASE_URL: engineBase });
+      const C: Engine = await import(/* @vite-ignore */ engineEntry);
       if (signal.aborted) return;
       C.CreditDisplay.cesiumCredit = new C.Credit('<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noreferrer">CesiumJS</a>', true);
-      const mobile = matchMedia('(max-width: 700px), (pointer: coarse)').matches || navigator.hardwareConcurrency <= 4;
+      const profile = new EarthPerformanceProfile({
+        threads: navigator.hardwareConcurrency || 4,
+        memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+        small: matchMedia('(max-width: 700px), (pointer: coarse)').matches,
+        userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints,
+      });
       widget = new C.CesiumWidget(element, {
         baseLayer: false, terrainProvider: new C.EllipsoidTerrainProvider(), skyBox: false,
-        skyAtmosphere: new C.SkyAtmosphere(), shouldAnimate: false,
+        skyAtmosphere: profile.efficient ? false : new C.SkyAtmosphere(), shouldAnimate: false,
+        scene3DOnly: true, orderIndependentTranslucency: false, msaaSamples: 1,
         showRenderLoopErrors: false, requestRenderMode: true, maximumRenderTimeChange: Infinity,
         contextOptions: { webgl: { alpha: true, antialias: false, powerPreference: 'high-performance' } },
       });
       const { scene } = widget;
+      parallelMaterials(scene, signal);
+      const rim = profile.efficient ? atmosphere(element) : undefined;
       scene.renderError.addEventListener((_scene, error) => { console.warn('Flow Earth renderer', error); fail(); });
       scene.canvas.addEventListener('webglcontextlost', fail, { signal });
       scene.screenSpaceCameraController.enableInputs = false;
       scene.backgroundColor = C.Color.TRANSPARENT;
       scene.globe.baseColor = C.Color.fromCssColorString('#163b50');
-      scene.globe.maximumScreenSpaceError = mobile ? 2.8 : 1.65;
-      scene.globe.tileCacheSize = mobile ? 62 : 145;
+      // Cesium opts into nearest-neighbor upscaling. Let the compositor
+      // smooth the reduced buffer without a second GPU antialiasing pass.
+      scene.canvas.style.imageRendering = 'auto';
+      widget.resolutionScale = profile.scale;
+      scene.globe.maximumScreenSpaceError = profile.groundError(false);
+      scene.globe.tileCacheSize = profile.tileCount;
       scene.globe.showGroundAtmosphere = false;
       scene.globe.enableLighting = false;
+      scene.globe.showWaterEffect = false;
       scene.fog.enabled = false;
       if (scene.sun) scene.sun.show = false;
       if (scene.moon) scene.moon.show = false;
-      const layers = earthLayers(C, widget, mobile, signal, navigation.onImageError, navigationError => latest.current.onDetailError(navigationError));
-      // WebKit can clear the canvas during a drawing-buffer resize without
-      // reporting a context loss. Keep it fixed there, including iOS Chrome.
-      const fixedBuffer = /AppleWebKit/.test(navigator.userAgent) &&
-        (!/Chrome\//.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent));
+      const layers = earthLayers(C, widget, profile, signal, navigation.onImageError, navigationError => latest.current.onDetailError(navigationError));
       const earthWidget = widget;
-      let restoreQuality: number | undefined;
+      let timer: number | undefined;
       let lastMove = -Infinity;
-      let slowFrames = 0;
+      let lastFrame = 0;
       let moving = false;
-      function quality(scale: number, error: number) {
-        if (!fixedBuffer && earthWidget.resolutionScale !== scale) earthWidget.resolutionScale = scale;
-        scene.globe.maximumScreenSpaceError = error;
-        layers.motion(scale !== 1);
+      let changed = false;
+      function sampling() {
+        // A slow WebKit compositor can spend longer resampling the canvas
+        // than drawing the globe. Keep its buffer intact during gestures.
+        const fast = moving && profile.fastPan;
+        if (element.hasAttribute('data-fast-pan') === fast) return;
+        element.toggleAttribute('data-fast-pan', fast);
+        scene.canvas.style.imageRendering = fast ? 'pixelated' : 'auto';
       }
+      function tune() {
+        sampling();
+        if (earthWidget.resolutionScale !== profile.scale) earthWidget.resolutionScale = profile.scale;
+        scene.globe.maximumScreenSpaceError = profile.groundError(moving);
+        scene.globe.tileCacheSize = profile.tileCount;
+        element.dataset.quality = profile.settings.tier;
+        layers.tune();
+      }
+      tune();
+      const removeSample = scene.postRender.addEventListener(() => {
+        if (!changed) { lastFrame = 0; return; }
+        changed = false;
+        const now = performance.now();
+        if (lastFrame && profile.sample(now - lastFrame)) tune();
+        lastFrame = now;
+      });
       function rest() {
-        restoreQuality = undefined;
         if (signal.aborted) return;
         const since = performance.now() - lastMove;
-        if (since < 260) {
-          restoreQuality = window.setTimeout(rest, 265 - since);
+        if (since < 180) {
+          timer = window.setTimeout(rest, 185 - since);
           return;
         }
         moving = false;
-        slowFrames = 0;
-        quality(1, 2.8);
+        sampling();
+        lastFrame = 0;
+        scene.globe.maximumScreenSpaceError = profile.groundError(false);
+        layers.motion(false);
         scene.requestRender();
       }
       function adapt() {
-        if (!mobile) return;
-        const now = performance.now();
-        const delta = now - lastMove;
-        lastMove = now;
-        if (!moving && delta < 140) {
-          moving = true;
-          quality(.82, 4);
-        } else if (moving && slowFrames < 5) {
-          slowFrames = delta > 32 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-          if (slowFrames === 5) quality(.68, 4.8);
-        }
-        if (restoreQuality === undefined) restoreQuality = window.setTimeout(rest, 265);
+        lastMove = performance.now();
+        changed = true;
+        if (moving) return;
+        moving = true;
+        sampling();
+        scene.globe.maximumScreenSpaceError = profile.groundError(true);
+        layers.motion(true);
+        timer = window.setTimeout(rest, 185);
       }
-      signal.addEventListener('abort', () => clearTimeout(restoreQuality), { once: true });
+      signal.addEventListener('abort', () => { clearTimeout(timer); removeSample(); }, { once: true });
       request.current = layers.setLayer;
-      refresh.current = () => scene.requestRender();
+      refresh.current = () => { labels?.invalidate(); scene.requestRender(); };
       void layers.setLayer(latest.current.layer);
       const { lat, lng, zoom } = navigation.initialView;
       const controls = earthCamera(C, widget, element, initial ?? { ...homeView(), lat, lng, range: homeRange / zoom },
-        (view, manual) => {
+        (view, manual, projectionScale) => {
+          labels?.invalidate();
+          rim?.(view.range, projectionScale);
           if (controlsRef.current) adapt();
           const data = element.dataset;
           const range = String(Math.round(view.range)), lat = view.lat.toFixed(7), lng = view.lng.toFixed(7);
@@ -171,19 +211,33 @@ export default function FlowEarth(props: Props) {
           if (data.bearing !== heading) data.bearing = heading;
           layers.update(view);
           latest.current.onMove(view, manual);
-        }, signal, layers.prepare);
+        }, signal, layers.prepare, takeDrag(), profile, (target, x, y) => labels?.wheelFocus(target, x, y));
       controls.retryImage = () => layers.retry(latest.current.layer);
       controlsRef.current = controls;
-      dispose = markers(C, scene, element, latest);
-      navigation.onReady();
+      labels = markers(C, scene, element, latest, profile);
+      let baseFrames = 0;
+      const ready = scene.postRender.addEventListener(() => {
+        if (signal.aborted || !layers.hasBase()) return;
+        // Wait for the first textured frame, never for the whole city.
+        if (!scene.globe.tilesLoaded && ++baseFrames < 4) {
+          scene.requestRender();
+          return;
+        }
+        ready();
+        element.dataset.textured = 'true';
+        navigation.onReady();
+      });
+      signal.addEventListener('abort', ready, { once: true });
     }
     void init().catch(error => { console.warn('Flow Earth could not start', error); fail(); });
     return () => {
       abort.abort();
       request.current = refresh.current = undefined;
       controlsRef.current = null;
-      dispose?.();
+      labels?.dispose();
       if (widget && !widget.isDestroyed()) widget.destroy();
+      delete element.dataset.textured;
+      delete element.dataset.fastPan;
       element.replaceChildren();
     };
   }, []);

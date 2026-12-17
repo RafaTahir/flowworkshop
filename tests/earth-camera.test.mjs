@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { earthCamera } from '../src/components/earthCamera.ts';
-import { cityScenes, destinationView, homeView, wrap } from '../src/lib/earthView.ts';
+import { captureFirstDrag, earthCamera } from '../src/components/earthCamera.ts';
+import { cityScenes, destinationView, homeView, minRange, wrap } from '../src/lib/earthView.ts';
 
 // Exercise Cesium's actual ellipsoid and camera math without needing a GPU.
-const C = createRequire(import.meta.url)('cesium');
-function rig(t, initial = homeView(), reduced = false) {
+const require = createRequire(import.meta.url);
+const C = require('cesium');
+const frontages = require('../src/data/earthFrontages.json');
+function rig(t, initial = homeView(), reduced = false, wheelFocus) {
   const pending = new Map();
   let id = 0;
   let time = performance.now();
@@ -33,7 +35,7 @@ function rig(t, initial = homeView(), reduced = false) {
   scene.camera = new C.Camera(scene);
   const moves = [], flights = [];
   const controls = earthCamera(C, { scene, resize() {} }, host, { ...initial },
-    view => moves.push({ ...view }), abort.signal, to => flights.push(to));
+    view => moves.push({ ...view }), abort.signal, to => flights.push(to), undefined, undefined, wheelFocus);
   moves.length = 0;
   function tick(ms = 16) {
     time += ms;
@@ -95,6 +97,29 @@ test('wheel bursts preserve the total zoom, keep the cursor anchored and limit t
   assert.ok(C.Cartesian3.distance(point, ground(240, 390)) < 30);
 });
 
+test('a precise dot anchor survives a wheel burst and releases as the pointer moves', t => {
+  let focus, lookups = 0;
+  const { ground, tick, wheel } = rig(t, homeView(), false, (_target, x) => {
+    ++lookups;
+    return x === 240 ? focus : undefined;
+  });
+  const x = 240.84, y = 390.37;
+  const start = ground(x, y);
+  const ll = C.Cartographic.fromCartesian(start);
+  focus = { x, y, point: { lat: C.Math.toDegrees(ll.latitude), lng: C.Math.toDegrees(ll.longitude) } };
+  for (let i = 0; i < 20; ++i) {
+    wheel(-40, 240, 390);
+    tick();
+  }
+  assert.equal(lookups, 1);
+  assert.ok(C.Cartesian3.distance(start, ground(x, y)) < 25);
+  const away = ground(261, 383);
+  wheel(-30, 261, 383);
+  tick();
+  assert.equal(lookups, 2);
+  assert.ok(C.Cartesian3.distance(away, ground(261, 383)) < 25);
+});
+
 test('reversing a wheel gesture drops its outstanding motion and a touch interrupts a flight immediately', t => {
   const { controls, flights, pending, tick, touch, view, wheel } = rig(t);
   wheel(-260);
@@ -119,7 +144,9 @@ test('reversing a wheel gesture drops its outstanding motion and a touch interru
 test('slow frames and resuming a hidden tab cannot indefinitely extend a city flight', t => {
   const { controls, flights, pending, tick, view } = rig(t, destinationView('new-york'));
   controls.flyTo('sydney');
-  for (let i = 0; i < 28; i++) tick(200);
+  for (let i = 0; i < 9; i++) tick(200);
+  assert.ok(view().range < 8000, 'the last step should already be over the city');
+  tick(200);
   assert.deepEqual(view(), destinationView('sydney'));
   assert.equal(pending.size, 0);
   controls.flyTo('paris');
@@ -260,4 +287,47 @@ test('moving phone pinches keep the ground point through tilt and twist in all 2
     assert.ok(Math.abs(wrap(view().bearing - arrival.bearing) + 24) < 1, id);
     assert.ok(C.Cartesian3.distance(point, ground(222, 433)) < .01, id);
   }
+});
+
+test('the first drag survives loading, including a release before the engine is ready', () => {
+  const host = new EventTarget();
+  let captured;
+  host.setPointerCapture = id => { captured = id; };
+  const transfer = captureFirstDrag(host, new AbortController().signal);
+  const send = (name, x) => host.dispatchEvent(Object.assign(new Event(name), {
+    pointerId: 14, clientX: x, clientY: 80, isPrimary: true, button: 0,
+  }));
+  send('pointerdown', 10);
+  send('pointermove', 93);
+  send('pointerup', 93);
+  assert.equal(captured, 14);
+  assert.deepEqual(transfer(), { id: 14, down: false, from: { x: 10, y: 80 }, to: { x: 93, y: 80 } });
+});
+
+test('scrolling in toward the One World Trade clearance boundary cannot push the camera out', t => {
+  const initial = { ...homeView(), lat: 40.7127, lng: -74.006, range: 320, flat: true };
+  assert.equal(minRange(initial), 320);
+  const { wheel, tick, view, ground } = rig(t, initial);
+  const target = C.Cartographic.fromCartesian(ground(30, 400));
+  assert.ok(minRange({ lat: C.Math.toDegrees(target.latitude), lng: C.Math.toDegrees(target.longitude) }) > 320);
+  wheel(-110, 30, 400);
+  tick();
+  assert.equal(view().range, 320);
+});
+
+test('plus and wheel never zoom out from a low-rise close-up below 320 m', t => {
+  const point = Object.values(frontages.cities).find(p => p.panel[3] < 30);
+  const initial = { ...homeView(), lng: point.lng, lat: point.lat, range: 180 };
+  assert.ok(minRange(initial) < initial.range);
+  const { controls, tick, view, wheel } = rig(t, initial);
+  controls.zoom(1);
+  for (let i = 0; i < 40; ++i) {
+    const previous = view().range;
+    tick();
+    assert.ok(view().range <= previous + 1e-6);
+  }
+  assert.equal(view().range, minRange(initial));
+  wheel(-550);
+  tick();
+  assert.equal(view().range, minRange(initial));
 });

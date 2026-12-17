@@ -60,7 +60,7 @@ async function manual() {
   assert.ok(view.range < 750 && Math.abs(view.lng + 74.006) < .006 && Math.abs(view.lat - 40.7128) < .005);
   assert.equal(await page.locator('.earth-card').count(), 0);
   assert.equal(page.url(), base + '/');
-  await page.waitForFunction(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('skyline.glb')));
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(e => new URL(e.name).pathname.endsWith('skyline.glb')));
   assert.ok(requests.some(u => u.pathname.includes('/earth/nyc/aerial/')));
   assert.ok(!requests.some(u => u.origin !== base && /cesium|arcgis|tiles|maps/.test(u.href)));
   await tool(page, 'Overhead view').click();
@@ -125,6 +125,8 @@ async function touch() {
   await tool(page, 'Rotate west').tap();
   const explored = await pose(page);
   assert.notEqual(explored.bearing, arrival.bearing);
+  await page.locator('canvas[data-model-city="new-york"]').waitFor();
+  await page.waitForTimeout(1100);
   await capture(page, 'phone-city');
   await link.tap();
   await page.waitForURL(base + '/cities/new-york', { waitUntil: 'commit' });

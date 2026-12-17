@@ -1,24 +1,33 @@
 import type { Model } from 'vosk-browser';
 import { SAMPLE_RATE } from './capture';
 
-const MODEL_URL = 'https://raw.githubusercontent.com/ccoreilly/vosk-browser/a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/vosk-model-small-en-us-0.15.tar.gz';
+// Fetched only after an opted-in recording finishes. A fixed URL lets
+// Vosk reuse the unpacked model from IndexedDB on subsequent visits.
+const MODEL_URL = '/voice/vosk-en-us-0.15-f0b24bb9.bin';
 
 export async function loadOfflineModel(signal: AbortSignal): Promise<Model> {
   const { Model } = await import('vosk-browser');
   if (signal.aborted) throw new Error('Canceled');
   const model = new Model(MODEL_URL, -2);
   return new Promise((resolve, reject) => {
-    function stop() { model.terminate(); reject(new Error('Model could not be loaded')); }
-    function finish() { clearTimeout(timeout); signal.removeEventListener('abort', cancel); }
-    function cancel() { finish(); stop(); }
+    let settled = false;
+    function finish(loaded: boolean) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      if (loaded && !signal.aborted) { resolve(model); return; }
+      // In vosk-browser 0.0.8 the graceful shutdown message calls
+      // model.delete() even when the worker is still downloading the model.
+      if (!model.ready && model.worker?.terminate) model.worker.terminate();
+      else model.terminate();
+      reject(new Error('Model could not be loaded'));
+    }
+    function cancel() { finish(false); }
     const timeout = window.setTimeout(cancel, 120000);
     signal.addEventListener('abort', cancel, { once: true });
     model.on('error', cancel);
-    model.on('load', message => {
-      finish();
-      if (message.result && !signal.aborted) resolve(model);
-      else stop();
-    });
+    model.on('load', message => finish(message.result === true));
   });
 }
 

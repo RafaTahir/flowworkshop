@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
+const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
+const browser = await chromium.launch({ channel: process.env.FLOW_BROWSER_CHANNEL || undefined });
+try {
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 45000));
+  const problems = [];
+  const paths = [];
+  page.on('pageerror', error => problems.push(error.message));
+  page.on('response', response => paths.push(new URL(response.url()).pathname));
+  const button = name => page.getByRole('button', { name, exact: true });
+  const host = page.locator('.earth-canvas');
+  const canvas = host.locator('canvas');
+  // Exercise the compatibility path for older browsers using the same files.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'OffscreenCanvas', { value: undefined });
+    const prototype = WebGL2RenderingContext.prototype, extension = prototype.getExtension;
+    prototype.getExtension = function(name) {
+      return name === 'KHR_parallel_shader_compile' ? null : extension.call(this, name);
+    };
+  });
+  let resume;
+  const delayed = new Promise(resolve => { resume = resolve; });
+  await page.route('**/earth/cesium/index.js*', async route => { await delayed; await route.continue(); });
+  const east = '**/earth/regional/world/0/1/0.webp*';
+  let release;
+  const stalled = new Promise(resolve => { release = resolve; });
+  await page.route(east, async route => { await stalled; await route.abort('failed'); });
+  await page.goto(origin, { waitUntil: 'commit' });
+  await host.waitFor();
+  await page.locator('.gl-loading img').waitFor();
+  await page.mouse.move(450, 350);
+  await page.mouse.down();
+  await page.mouse.move(566, 350, { steps: 10 });
+  await page.mouse.up();
+  resume();
+  await canvas.waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.gl-loading img').count(), 1, 'one decoded half cannot dismiss the poster');
+  await page.locator('.earth-canvas[data-textured]').waitFor();
+  release();
+  await page.unroute(east);
+  await button('Zoom in').waitFor();
+  assert.ok(Math.abs(Number(await host.getAttribute('data-lng')) + 32) > 1, 'lost early drag');
+  assert.equal(await page.locator('.gl-loading').count(), 0);
+  assert.ok(!paths.some(path => path.includes('5400.jpg')), 'oversized image during hemisphere recovery');
+  for (const x of [2, 3]) for (const y of [0, 1]) {
+    assert.ok(paths.includes('/earth/regional/world/1/' + x + '/' + y + '.webp'), 'missing recovery tile');
+  }
+  await button('Reset globe').click();
+  const night = '**/globe/nasa-black*';
+  await page.route(night, route => route.abort('failed'), { times: 1 });
+  await button('Night lights').click();
+  const retry = button('Retry night lights');
+  await retry.waitFor();
+  const [restored] = await Promise.all([page.waitForResponse(night), retry.click()]);
+  assert.ok(restored.ok());
+  await button('Night lights').click();
+  const first = await canvas.elementHandle();
+  let failed = 0;
+  await page.route('**/earth/nyc/aerial/**/*.jpg*', route => { failed++; return route.abort('failed'); });
+  await button('Fly to New York').click();
+  await page.locator('canvas[data-model-city="new-york"]').waitFor();
+  await page.locator('.earth-closeup').click();
+  await page.waitForFunction(() => Number(document.querySelector('.earth-canvas')?.dataset.range) < 1300);
+  if (!failed) await page.waitForRequest('**/earth/nyc/aerial/**/*.jpg*');
+  await page.waitForTimeout(600);
+  assert.ok(failed > 0);
+  assert.ok(paths.some(path => path.includes('/nyc/citywide/boroughs/') && path.endsWith('.webp')));
+  assert.ok(await first.evaluate(el => el === document.querySelector('.earth-canvas canvas')));
+  assert.equal(await page.locator('.earth-card a').getAttribute('href'), '/cities/new-york');
+  await button('Reset globe').click();
+  await page.locator('.earth-canvas[data-range="16800000"]').waitFor();
+  const world = '**/earth/regional/world/**/*.webp*';
+  await page.route(world, route => route.abort('failed'));
+  await page.reload({ waitUntil: 'commit' });
+  const retryDay = button('Retry Earth imagery');
+  await retryDay.waitFor();
+  await button('Zoom in').click();
+  assert.ok(Number(await host.getAttribute('data-range')) < 16800000);
+  await page.unroute(world);
+  const [image] = await Promise.all([page.waitForResponse('**/earth/regional/world/0/0/0.webp*'), retryDay.click()]);
+  assert.ok(image.ok());
+  await retryDay.waitFor({ state: 'hidden' });
+  // Reverse the asymmetry. This time the missing image arrives normally.
+  const west = '**/earth/regional/world/0/0/0.webp*';
+  const waiting = new Promise(resolve => { release = resolve; });
+  await page.route(west, async route => { await waiting; await route.continue(); });
+  await page.reload({ waitUntil: 'commit' });
+  await canvas.waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.gl-loading img').count(), 1);
+  release();
+  await page.locator('.earth-canvas[data-textured]').waitFor();
+  await page.locator('.gl-loading').waitFor({ state: 'hidden' });
+  assert.deepEqual(problems, []);
+  console.log('Early drag, delayed engine, WebGL compatibility, night retry and missing downtown imagery passed.');
+} finally { await browser.close(); }

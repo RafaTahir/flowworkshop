@@ -17,6 +17,7 @@ const zoom = [...boroughStops, ...releasedCities.map(c => c.id).filter(id => id 
 const selected = process.env.FLOW_EARTH_STOPS?.split(',') ?? zoom;
 const shots = process.env.FLOW_EARTH_SHOTS;
 const mobile = process.env.FLOW_DEVICE !== 'desktop';
+const cycles = Number(process.env.FLOW_EARTH_CYCLES || 1);
 
 try {
   const page = await browser.newPage({
@@ -36,6 +37,25 @@ try {
     if (/^https?:/.test(request.url()) && /arcgis|cesium|amazonaws|openstreetmap/.test(request.url()) &&
         new URL(request.url()).origin !== origin) errors.push(request.url());
   });
+  const census = [];
+  const cdp = cycles > 1 ? await page.context().newCDPSession(page) : undefined;
+  if (cdp) await page.addInitScript(() => {
+    window.allocations = { Buffer: 0, Texture: 0, Program: 0 };
+    const gl = WebGL2RenderingContext.prototype;
+    for (const resource of Object.keys(window.allocations)) {
+      const make = gl['create' + resource], drop = gl['delete' + resource];
+      const live = new WeakSet();
+      gl['create' + resource] = function(...args) {
+        const item = make.apply(this, args);
+        if (item) { live.add(item); ++window.allocations[resource]; }
+        return item;
+      };
+      gl['delete' + resource] = function(item) {
+        if (live.delete(item)) --window.allocations[resource];
+        return drop.call(this, item);
+      };
+    }
+  });
   await page.goto(origin, { waitUntil: 'commit' });
   const picker = page.locator('.earth-picker');
   const canvas = page.locator('.earth-canvas canvas');
@@ -46,7 +66,7 @@ try {
   const surface = await canvas.elementHandle();
   assert.ok(!Array.from(seen).some(path => /\.(glb|bin)$/.test(path)));
   assert.ok(!Array.from(seen).some(path => path.includes('/earth/frontages/')));
-  for (const stop of selected) {
+  async function visit(stop) {
     const started = Date.now();
     const city = destinationCity(stop);
     const arrival = destinationView(stop);
@@ -71,6 +91,9 @@ try {
       for (const path of ['/earth/approaches/' + city + '.webp', '/earth/world-imagery/' + city + '/metro.webp',
         '/earth/world-imagery/' + city + '/core.webp', '/earth/streets/' + city + '.webp',
         '/earth/roof-detail/' + city + '.bin']) {
+        // A prepared skyline may be visible before the last aerial or
+        // roof request. All layers must still arrive for the selected city.
+        if (!seen.has(path)) await page.waitForResponse(response => new URL(response.url()).pathname === path);
         assert.ok(seen.has(path), path);
       }
     }
@@ -98,6 +121,30 @@ try {
       await page.waitForTimeout(Number(process.env.FLOW_EARTH_SETTLE || 2000));
       await page.screenshot({ path: join(shots, 'flow-earth-city-' + stop + '.png') });
     }
+  }
+  for (let i = 0; i < cycles; ++i) {
+    for (const stop of selected) {
+      await visit(stop);
+      if (cdp) await page.waitForTimeout(1250);
+    }
+    if (cdp) {
+      await page.waitForTimeout(800);
+      await cdp.send('HeapProfiler.collectGarbage');
+      const { usedSize } = await cdp.send('Runtime.getHeapUsage');
+      const { nodes } = await cdp.send('Memory.getDOMCounters');
+      const sample = { heapMB: Math.round(usedSize / 1048576 * 10) / 10, nodes, workers: page.workers().length,
+        ...await page.evaluate(() => window.allocations) };
+      console.log('Cycle', i + 1, JSON.stringify(sample));
+      census.push(sample);
+    }
+  }
+  if (census.length >= 3) {
+    const warm = census[1], end = census.at(-1);
+    assert.ok(end.heapMB <= warm.heapMB + 8, 'retained JS heap grew across revisits');
+    assert.ok(end.workers <= warm.workers + 1, 'worker leak');
+    assert.ok(end.Texture <= warm.Texture + 20 && end.Buffer <= warm.Buffer + 40 &&
+      end.Program <= warm.Program + 10, 'WebGL objects accumulated across revisits');
+    assert.ok(end.nodes <= warm.nodes + 50, 'DOM nodes accumulated across revisits');
   }
   assert.deepEqual(errors, []);
   console.log('Passed', selected.length, 'destinations on a single Cesium surface.');
