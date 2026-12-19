@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
-const all = ['Demand', 'Spending', 'Competition', 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
+const all = ['Demand', 'Customer reach', 'Spending', 'Competition', 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
 const button = (root, name) => root.getByRole('button', { name, exact: true });
 const browser = await chromium.launch({ headless: true, channel: process.env.FLOW_BROWSER_CHANNEL });
 

@@ -1,9 +1,10 @@
-import { cityDataSections, cityReportPresets, cityReportSections, householdNames, type CityReportSection } from './cityReportSections.ts';
+import { cityDataSections, cityReportPresets, cityReportSections, householdNames, reachNames, type CityReportSection } from './cityReportSections.ts';
 
 const sectionNames = new Map<string, CityReportSection>(cityReportSections.map(section =>
   [section.label.toLowerCase().replace(/-/g, ' '), section.id] as const));
 for (const [id, aliases] of Object.entries({
   demand: ['local demand', 'customer demand', 'market demand'],
+  reach: reachNames,
   spending: ['customer spending', 'consumer spending', 'spend', ...householdNames],
   competition: ['competitors', 'local competitors', 'competitive landscape'],
   opportunity: ['opportunities', 'market opportunity', 'pilot', 'pilot idea'],
@@ -20,7 +21,7 @@ export function spokenReportSections(raw: string): readonly CityReportSection[] 
     .replace(/[.！!]+$/, '').replace(/[-‐‑–]/g, ' ').replace(/\s+/g, ' ')
     .replace(/^please /, '').replace(/^(?:i want|i would like|i’d like|i'd like|select|include|show me|give me) /, '')
     .replace(/^(?:just|only) /, '').replace(/(?: please| only)$/, '').trim();
-  if (/^(?:all(?: seven| 7)?(?: sections)?|everything|(?:the )?(?:full|whole|entire) report)$/.test(text)) return cityDataSections;
+  if (/^(?:all(?: eight| 8| seven| 7)?(?: sections)?|everything|(?:the )?(?:full|whole|entire) report)$/.test(text)) return cityDataSections;
   const selected = new Set<CityReportSection>();
   for (const item of text.split(/\s*,\s*and\s+|\s*,\s*|\s+and\s+|\s*&\s*/)) {
     const name = item.replace(/^(?:the|a) /, '');

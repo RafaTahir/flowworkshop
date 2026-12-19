@@ -4,6 +4,8 @@ Flow opens on an interactive globe with 24 market guides and 90-day plans. Zoom 
 
 ## Local development
 
+The [Customer reach guide](docs/customer-reach.md) covers city footprint trends, digital access benchmarks, sourcing, channel tests and report exports.
+
 The [Flow Earth guide](docs/flow-earth.md) covers the 24-city globe, New York boroughs, imagery licenses, camera controls, fallback settings and renderer tests.
 
 Build and edit the app directly in this Git repository. Use Vercel exclusively for hosted previews and production. Production runs at [flowworkshop.vercel.app](https://flowworkshop.vercel.app). The Vercel project `flowworkshop` is connected to `RafaTahir/flowworkshop`. Its production branch is `main`. Feature branches receive preview deployments. Verify the Git commit on Vercel before reporting a production update.

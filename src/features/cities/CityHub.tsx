@@ -14,6 +14,7 @@ import CityReportExport from './CityReportExport';
 import './cityHub.css';
 import './cityAtlas.css';
 import './marketBriefing.css';
+import './customerReach.css';
 import './cityReportExport.css';
 import { marketSignalSections } from './marketSignals/index';
 

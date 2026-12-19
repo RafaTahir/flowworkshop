@@ -10,7 +10,52 @@ import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
 import { cityDataSections, cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from '../src/features/cities/evidence/index.ts';
 import { marketSignals } from '../src/features/cities/marketSignals/index.ts';
+import { customerReach, reachSources } from '../src/features/cities/marketSignals/customerReach.ts';
 import { buildSelectionWorkbook } from '../src/lib/selectionWorkbook.ts';
+
+test('customer reach separates country estimates, local responses and city footprints in all 24 markets', () => {
+  for (const { id } of releasedCities) {
+    const data = customerReach(id);
+    const { sheets } = cityDataWorkbook(id, ['reach']);
+    assert.deepEqual(sheets.map(sheet => sheet.name), ['Digital reach', 'Building footprint', 'Sources']);
+    const [digital, footprint, sources] = sheets;
+    assert.ok(digital.title.includes(data.country));
+    assert.ok(digital.description.includes(data.test) && digital.description.includes(data.measure));
+    assert.deepEqual(digital.rows.map(row => row.slice(0, 5)),
+      data.digital.map(point => [point.label + '\n' + point.definition, point.urban ?? 'N/A', point.national, null, null]));
+    assert.ok(footprint.title.includes(data.centre));
+    assert.ok(footprint.description.includes(String(data.centreId)));
+    assert.deepEqual(footprint.rows.map(([year, total, nonResidential, share]) => [year, total, nonResidential, share.result]),
+      data.history.map(row => [row.year, row.total, row.nonResidential, row.nonResidential / row.total]));
+    assert.deepEqual(sources.rows.map(row => row[1].hyperlink), reachSources.map(source => source.url));
+  }
+});
+
+test('reach workbooks preserve missing survey estimates and validate counts separately from the published rates', async () => {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await buildSelectionWorkbook(cityDataWorkbook('lagos', ['reach'])));
+  const digital = workbook.getWorksheet('Digital reach');
+  const footprint = workbook.getWorksheet('Building footprint');
+  const missing = customerReach('lagos').digital.findIndex(row => row.urban === null);
+  assert.ok(missing >= 0);
+  assert.equal(digital.getCell('B' + (6 + missing)).value, 'N/A');
+  assert.equal(digital.getCell('G' + (6 + missing)).value, 'N/A');
+  for (const sheet of [digital, footprint]) {
+    const bar = sheet.conditionalFormattings[0].rules[0];
+    assert.deepEqual(bar.cfvo, [{ type: 'num', value: 0 }, { type: 'num', value: 1 }]);
+    assert.deepEqual([bar.minLength, bar.maxLength], [0, 100]);
+  }
+  assert.equal(digital.getCell('D6').dataValidation.type, 'whole');
+  assert.equal(digital.getCell('E6').value, null);
+  assert.match(digital.getCell('F6').formula, /COUNTBLANK\(D6:E6\)/);
+  assert.match(digital.getCell('F6').formula, /E6<=D6/);
+  assert.match(digital.getCell('F6').formula, /E6\/D6/);
+  assert.match(digital.getCell('G6').formula, /\(F6-B6\)\*100/);
+  assert.equal(digital.getCell('F6').numFmt, '0.0%');
+  assert.equal(footprint.getCell('A10').value, 2025);
+  assert.match(footprint.getCell('D10').formula, /C10\/B10/);
+  assert.equal(footprint.getCell('E10').fill.fgColor.argb, 'FFFFF1CC');
+});
 
 test('atlas exports keep UN estimates and projections separate from monthly climate observations', async () => {
   for (const { id } of releasedCities) {

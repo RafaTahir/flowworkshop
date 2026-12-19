@@ -6,11 +6,12 @@ import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { cityHubPlanPath, cityHubPriorityEvidence } from './cityHubPresentation.ts';
-import { businessAnchor, cityReportOrigin as publicOrigin, cityReportSections, cityReportShareLink, type CityReportSection } from './cityReportSections.ts';
+import { businessAnchor, cityReportOrigin as publicOrigin, cityReportSections, cityReportShareLink, reachSection, type CityReportSection } from './cityReportSections.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { pilotRules } from './evidence/pilotRules.ts';
 import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { marketSignals, pilotSources } from './marketSignals/index.ts';
+import { customerReach, reachAmount, reachCredit, reachPercent, reachSources } from './marketSignals/customerReach.ts';
 import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets, type HouseholdBudget } from './marketSignals/householdBudgets.ts';
 import { writeScreeningPrices } from '../nyc/screeningPricesPdf.ts';
 import type { MetricSeries } from './marketSignals/types.ts';
@@ -33,6 +34,34 @@ function metric(pdf: PdfWriter, series: MetricSeries, pairCounters = false) {
   }
   pdf.paragraph(series.note);
   pdf.links(series.sources, 'Sources', 'title');
+}
+
+function reach(pdf: PdfWriter, city: ReleasedCityId, withContents: boolean) {
+  const { centre, centreId, areaKm2, history, country, digital, test, measure } = customerReach(city);
+  pdf.heading('Building footprint · ' + centre);
+  pdf.caption('JRC urban centre ' + centreId + ' · ' + number.format(areaKm2) + ' km². The fixed area may span multiple cities. 2025 is a projection.');
+  pdf.table(['Year', 'Total footprint (km²)', 'Mainly non-residential (km²)', 'Share of total'],
+    history.map(({ year, total, nonResidential }) =>
+      [year, reachAmount.format(total), reachAmount.format(nonResidential), reachPercent(nonResidential / total)]),
+    [14, 28, 37, 21]);
+
+  // The urban subsample can be missing. Use one denominator for every bar.
+  const tight = withContents && digital.length > 3;
+  pdf.barChart({
+    title: 'Digital access · ' + country + ' · 2024',
+    unit: 'Ages 15+ · National bars · Figures show national / all urban areas' +
+      (digital.some(row => row.urban === null) ? ' · N/A unavailable' : ''),
+    scaleMax: 100, valueSuffix: '%',
+    points: digital.map(({ label, national, urban }) => ({
+      label, value: national * 100, displayValue: reachPercent(national) + ' / ' + (urban === null ? 'N/A' : reachPercent(urban)),
+    })),
+  }, tight);
+  if (!tight) pdf.caption('The urban sample spans the country. Record local responses in the Excel workbook to compare your audience with the survey.');
+  pdf.actionCard({
+    badge: 'Open', link: 'City guide', title: 'Test a local channel', action: test, outcome: measure,
+  }, publicOrigin + cityHubPath(city) + '#' + reachSection.id);
+  pdf.pairedLinks(reachSources, 'Sources');
+  pdf.caption(reachCredit);
 }
 
 function spendingWithBudget(pdf: PdfWriter, series: MetricSeries, budget: HouseholdBudget, compact: boolean) {
@@ -198,7 +227,7 @@ export async function buildCityReportPdf(
   const pilotOnly = requested.length === 1 && requested[0] === 'opportunity';
   const chartFirst = requested[0] === 'demand' || requested[0] === 'spending';
   const planFirst = requested[0] === 'plan';
-  const compact = chartFirst || requested[0] === 'competition' || requested[0] === 'opportunity' || planFirst;
+  const compact = chartFirst || requested[0] === 'reach' || requested[0] === 'competition' || requested[0] === 'opportunity' || planFirst;
   const pdf = createReportPdf({
     title: guide.name,
     subtitle: pilotOnly ? 'Pilot worksheet' : planFirst ? 'Market entry' : compact ? signals.focus : 'Market-entry guide',
@@ -212,6 +241,7 @@ export async function buildCityReportPdf(
 
   const renderers: Record<CityReportSection, () => void> = {
     demand: () => metric(pdf, signals.demand, city === 'auckland' && requested.length > 1),
+    reach: () => reach(pdf, city, requested[0] === 'reach' && chapters.length >= 3),
     spending: () => spendingWithBudget(pdf, signals.spending, budget, budgetFirst && chapters.length >= 3),
     competition: () => {
       const { competition, rivals } = signals;
@@ -252,7 +282,8 @@ export async function buildCityReportPdf(
     // Keep the price chart, offer table and publisher links together in longer selections too.
     const keepWith = id === 'spending' && !budgetFirst ? 215 : id === 'competition' ? 180
       : series ? 34 + 10 * series.points.length : id === 'atlas' ? 69 : id === 'opportunity' ? 145 : 23;
-    pdf.section(section.label, undefined, id === 'plan' && !planFirst ? 220 : keepWith);
+    const startFresh = (id === 'plan' && !planFirst) || (id === 'reach' && requested[0] !== 'reach');
+    pdf.section(section.label, undefined, startFresh ? 220 : keepWith);
     renderers[id]();
   }
   return pdf.finish({ title: 'Customize in Flow', url: cityReportShareLink(publicOrigin, city, requested) });

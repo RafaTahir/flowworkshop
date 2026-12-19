@@ -6,9 +6,10 @@ import type { MetricSeries, Rival } from './marketSignals/types.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { monthlyScreeningFiles } from '../entry/investingFiles.ts';
 import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
-import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets } from './marketSignals/householdBudgets.ts';
+import { budgetAmount, budgetBasis, budgetShare, budgetShareLabel, householdBudgets } from './marketSignals/householdBudgets.ts';
 import { householdSection } from './cityReportSections.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
+import { CustomerReach } from './CustomerReach.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
 import { compareFromGuide } from '../commerce/comparisonLinks.ts';
 import type { ComparisonTopic } from '../commerce/comparisonResearch.ts';
@@ -116,14 +117,25 @@ function MarketMetric({ series, kind, city }: { series: MetricSeries; kind: keyo
 function HouseholdSpending({ city }: { city: ReleasedCityId }) {
   const data = householdBudgets[city];
   const { items, currency, sharesOnly, source } = data;
-  const largest = Math.max(...items.map(item => item.value));
+  // These rows are distinct expense categories. Never combine a parent category
+  // with one of its children. Sum before rounding, including published shares.
+  const shown = budgetShare(data, items.reduce((sum, item) => sum + item.value, 0));
+  const tenths = Math.round(shown * 1000);
+  const roundedRows = items.reduce((sum, item) => sum + Math.round(budgetShare(data, item.value) * 1000), 0);
   return el('article', { className: 'mb-budget', 'aria-labelledby': householdSection.id },
     el('header', null,
       el('h3', { id: householdSection.id, tabIndex: -1 }, householdSection.label),
       el('p', { className: 'mb-budget-area' }, data.scope, ' · ', data.period),
       el('p', { className: 'mb-budget-total' },
         el('span', null, currency), ' ', budgetAmount(data)),
-      el('p', { className: 'mb-budget-basis' }, 'Average ', budgetBasis(data))),
+      el('p', { className: 'mb-budget-basis' }, 'Average ', budgetBasis(data)),
+      shown > 0 && shown <= 1.000001 && el('div', { className: 'mb-budget-mix' },
+        el('span', { className: 'mb-budget-strip', 'aria-hidden': true },
+          el('span', { style: { width: tenths / 10 + '%' } })),
+        el('p', null,
+          el('span', null, el('strong', null, (tenths / 10).toFixed(1) + '%'), ' Listed categories'),
+          tenths < 1000 && el('span', null, el('strong', null, ((1000 - tenths) / 10).toFixed(1) + '%'), ' Other spending')),
+        roundedRows !== tenths && el('small', null, 'Individual shares are rounded.'))),
     el('div', { className: 'mb-budget-body' },
       el('table', { 'aria-label': 'Household spending by category', 'aria-describedby': 'mb-budget-note' },
         el('thead', null, el('tr', null,
@@ -134,7 +146,7 @@ function HouseholdSpending({ city }: { city: ReleasedCityId }) {
           el('tr', { key: label },
             el('th', { scope: 'row' }, label,
               el('span', { className: 'mb-budget-track', 'aria-hidden': true },
-                el('span', { style: { width: value * 100 / largest + '%' } }))),
+                el('span', { style: { width: budgetShare(data, value) * 100 + '%' } }))),
             !sharesOnly && el('td', null, budgetAmount(data, value)),
             el('td', null, budgetShareLabel(data, value)))))),
       el('p', { id: 'mb-budget-note' }, data.note),
@@ -158,7 +170,7 @@ function Competitors({ rivals, benchmark, city }: { rivals: readonly Rival[]; be
         el('td', { role: 'cell' }, rival.offer), el('td', { role: 'cell' }, rival.channel))))));
 }
 
-export function MarketBriefing({ city, children }: { city: ReleasedCityId; children: ReactNode }) {
+export function MarketBriefing({ city, children, interactive = false }: { city: ReleasedCityId; children: ReactNode; interactive?: boolean }) {
   const data = marketSignals[city];
   return el('section', { className: 'market-briefing', 'aria-labelledby': 'city-local-market' },
     el('header', { className: 'mb-heading' },
@@ -172,6 +184,7 @@ export function MarketBriefing({ city, children }: { city: ReleasedCityId; child
         el('a', { className: 'mb-compare', href: compareFromGuide(city, 'demand') }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
       el(MarketMetric, { series: data.demand, kind: 'demand', city }), el(MarketMetric, { series: data.spending, kind: 'spending', city })),
+    el(CustomerReach, { city, interactive }),
     el(HouseholdSpending, { city }),
     el('div', { className: 'mb-decision' },
       el(Competitors, { rivals: data.rivals, benchmark: data.competition, city }),

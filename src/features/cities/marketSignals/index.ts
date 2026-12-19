@@ -5,7 +5,7 @@ import { globalSignals } from './global.ts';
 import type { MarketSignals } from './types.ts';
 import { screeningBenchmark } from './newYorkInvesting.ts';
 import { marketInsight } from './marketInsight.ts';
-import { householdSection } from '../cityReportSections.ts';
+import { householdSection, reachSection } from '../cityReportSections.ts';
 import { budgetAmount, budgetBasis, budgetShareLabel, householdBudgets } from './householdBudgets.ts';
 
 const published: Record<ReleasedCityId, MarketSignals> = {
@@ -35,6 +35,7 @@ export function pilotSources(city: ReleasedCityId) {
 export const marketSignalSections = [
   { id: 'market-demand', label: 'Demand' },
   { id: 'market-spending', label: 'Spending' },
+  reachSection,
   householdSection,
   { id: 'market-competition', label: 'Competition' },
   { id: 'market-opportunity', label: 'Opportunity' },

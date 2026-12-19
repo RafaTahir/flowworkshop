@@ -11,6 +11,7 @@ import { marketTopics } from '../src/features/cities/evidence/index.ts';
 import { CityHubView } from '../src/features/cities/CityHubView.ts';
 import { atlasGuideText } from '../src/features/cities/cityAtlasModel.ts';
 import { marketSignalsText } from '../src/features/cities/marketSignals/index.ts';
+import { reachText } from '../src/features/cities/marketSignals/customerReach.ts';
 
 export const regionDownloadStyles = readFileSync(new URL('../src/components/regionDownloads.css', import.meta.url), 'utf8');
 export const regionDownloadMarkup = () => renderToStaticMarkup(createElement(RegionDownloads));
@@ -19,6 +20,7 @@ export const cityHubStyles = [
   readFileSync(new URL('../src/features/cities/cityHub.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/features/cities/cityAtlas.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/features/cities/marketBriefing.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/features/cities/customerReach.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/features/cities/cityReportExport.css', import.meta.url), 'utf8'),
 ].join('\n');
 const origin = 'https://flowworkshop.vercel.app';
@@ -50,6 +52,7 @@ export function cityHubDownload(cityId: string) {
     guide.heading, new URL(cityHubPath(cityId), origin).href, '', guide.description, '',
     market.title.toUpperCase(), '',
     ...marketSignalsText(guide.id),
+    ...reachText(guide.id),
     ...marketTopics.flatMap(({ key, label }) => [
       label.toUpperCase(), '',
       ...page.market[key].flatMap(finding => [

@@ -199,7 +199,7 @@ function cityGuide(page: NonNullable<ReturnType<typeof cityHubGuide>>, liveMedia
     ),
     navigation ?? el(CityGuideLinks),
     el('div', { className: 'city-hub-body' },
-      el(MarketBriefing, { city: guide.id, children: el(MarketTopics, { city: guide.id, market: page.market, onClick: onMarketClick }) }),
+      el(MarketBriefing, { city: guide.id, interactive: !!navigation, children: el(MarketTopics, { city: guide.id, market: page.market, onClick: onMarketClick }) }),
       el(CityAtlas, { cityId: guide.id, cityName: guide.name, demand: page.market.demand[0].title }),
       section(priorities, el('div', { className: 'city-hub-disclosures', onClick: onMarketClick },
         guide.research && el('div', { className: 'city-hub-evidence' },

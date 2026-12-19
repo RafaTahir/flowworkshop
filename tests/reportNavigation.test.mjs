@@ -3,6 +3,7 @@ import test from 'node:test';
 import { releasedCities } from '../src/data/cityReleases.ts';
 import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
 import { marketSignals, pilotSources } from '../src/features/cities/marketSignals/index.ts';
+import { reachSources } from '../src/features/cities/marketSignals/customerReach.ts';
 import { cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { pilotRules } from '../src/features/cities/evidence/pilotRules.ts';
 import { cityHubContent } from '../src/features/cities/cityHubContent.ts';
@@ -38,16 +39,18 @@ function checkSources(page, links, id) {
   }
 }
 
-test('each full city guide keeps the four main sections with their source links', async () => {
+test('each full city guide keeps source links on the matching market and plan pages', async () => {
   for (const { id } of releasedCities) {
     const pages = checkNavigation(await buildCityReportPdf(id), cityReportSections.map(section => section.label));
     assert.equal(pages[0].index, 0, id);
     const { demand, spending, competition, rivals } = marketSignals[id];
-    checkSources(pages[0], demand.sources, id);
-    checkSources(pages[1], spending.sources, id);
-    checkSources(pages[2], [...competition.sources, ...rivals.map(rival => rival.source)], id);
-    checkSources(pages[3], pilotSources(id), id);
-    checkPlanLinks(pages.at(-1), id);
+    const page = Object.fromEntries(cityReportSections.map(({ id }, i) => [id, pages[i]]));
+    checkSources(page.demand, demand.sources, id);
+    checkSources(page.reach, reachSources, id);
+    checkSources(page.spending, spending.sources, id);
+    checkSources(page.competition, [...competition.sources, ...rivals.map(rival => rival.source)], id);
+    checkSources(page.opportunity, pilotSources(id), id);
+    checkPlanLinks(page.plan, id);
   }
 });
 

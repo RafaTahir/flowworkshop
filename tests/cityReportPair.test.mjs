@@ -23,7 +23,8 @@ test('each city and topic selection has distinct, order-independent filenames fo
       }
     }
   }
-  assert.equal(used.size, 24 * 127 * 3);
+  assert.equal(cityDataSections.length, 8);
+  assert.equal(used.size, 24 * (2 ** cityDataSections.length - 1) * 3);
 });
 
 test('all city pairs match their selected PDF and workbook sections and preserve the pilot sources', async () => {

@@ -3,6 +3,9 @@ import { homeInvestingPlanLink } from '../entry/boroughInvestingRoute.ts';
 import { nycStarterChecklist } from '../entry/planMetadata.ts';
 import { cityMarketEvidence, marketTopics } from './evidence/index.ts';
 import { marketSignals } from './marketSignals/index.ts';
+import { reachSources } from './marketSignals/customerReach.ts';
+import { householdBudgets } from './marketSignals/householdBudgets.ts';
+import { atlasMeasures, atlasSources } from './cityAtlasModel.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { cityHubContent } from './cityHubContent.ts';
 import type { CityHubContent, CityHubLink, CityHubPriority } from './cityHubTypes.ts';
@@ -73,6 +76,12 @@ export function cityHubSources(guide: CityHubContent) {
   const market = cityMarketEvidence[guide.id];
   const { demand, spending, competition, rivals } = marketSignals[guide.id];
   const sources = [
+    ...[...reachSources, householdBudgets[guide.id].source].map(item => ({
+      ...item, publisher: new URL(item.url).hostname.replace(/^www\./, ''),
+    })),
+    ...atlasMeasures.flatMap(({ key, label }) => atlasSources(guide.id, key).links.map(link => ({
+      title: label + ' · ' + link.label, url: link.url, publisher: new URL(link.url).hostname.replace(/^www\./, ''),
+    }))),
     ...[...demand.sources, ...spending.sources, ...competition.sources, ...(guide.id === 'new-york' ? screeningBenchmark.sources : []), ...rivals.map(rival => rival.source)].map(source => ({
       ...source, publisher: new URL(source.url).hostname.replace(/^www\./, ''),
     })),

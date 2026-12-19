@@ -3,17 +3,39 @@ import { test } from 'node:test';
 import { buildCityReportPdf } from '../src/features/cities/cityReportPdf.ts';
 import { cityReportPdfFilename, cityReportPdfPath, cityReportSections } from '../src/features/cities/cityReportSections.ts';
 import { marketSignals } from '../src/features/cities/marketSignals/index.ts';
+import { reachSources } from '../src/features/cities/marketSignals/customerReach.ts';
 import { screeningBenchmark } from '../src/features/cities/marketSignals/newYorkInvesting.ts';
 import { buildComparisonPdf } from '../src/features/commerce/comparisonPdf.ts';
 import { comparisonResearch } from '../src/features/commerce/comparisonResearch.ts';
 
-test('the city report uses a stable native URL and seven independently selectable sections', async () => {
+test('the city report uses a stable native URL and eight independently selectable sections', async () => {
   assert.deepEqual(cityReportSections.map(section => section.id), [
-    'demand', 'spending', 'competition', 'opportunity', 'atlas', 'evidence', 'plan',
+    'demand', 'reach', 'spending', 'competition', 'opportunity', 'atlas', 'evidence', 'plan',
   ]);
   assert.equal(cityReportPdfPath('london'), '/cities/london/guide.pdf');
   assert.equal(cityReportPdfFilename('london'), 'flow-london-market-guide.pdf');
   await assert.rejects(() => buildCityReportPdf('london', []), /report section/);
+});
+
+test('customer reach is a one-page brief in every city with direct sources and links back to the guide', async () => {
+  for (const [city, signals] of Object.entries(marketSignals)) {
+    const pdf = Buffer.from(await buildCityReportPdf(city, ['reach'])).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, 1, city);
+    for (const { url } of reachSources) assert.ok(pdf.includes('/URI (' + url + ')'), city + ' ' + url);
+    assert.ok(pdf.includes('/cities/' + city + '#market-reach)'), city);
+    assert.ok(pdf.includes('/cities/' + city + '#city-report-reach)'), city);
+    assert.ok(!pdf.includes(signals.demand.sources[0].url));
+  }
+});
+
+test('a two-row contents panel leaves room for the reach sources before spending starts', async () => {
+  const sections = ['reach', 'spending', 'competition', 'opportunity', 'atlas', 'plan'];
+  for (const city of ['new-york', 'lagos', 'mumbai']) {
+    const pdf = Buffer.from(await buildCityReportPdf(city, sections)).toString('latin1');
+    const pages = [...pdf.matchAll(/\/Type \/Page\b[\s\S]*?endobj/g)].map(match => match[0]);
+    for (const { url } of reachSources) assert.ok(pages[0].includes('/URI (' + url + ')'), city);
+    assert.ok(pages[1].includes(marketSignals[city].spending.sources[0].url), city + ' spending on page 2');
+  }
 });
 
 test('a selected city PDF embeds its font and only the relevant clickable sources', async () => {

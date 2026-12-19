@@ -6,6 +6,7 @@ import { atlasMeasures, atlasSources, atlasTable } from './cityAtlasModel.ts';
 import { marketSignals } from './marketSignals/index.ts';
 import { householdBudgets } from './marketSignals/householdBudgets.ts';
 import { householdBudgetSheet } from './householdBudgetSheet.ts';
+import { reachSheets } from './reachSheet.ts';
 import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { screeningBillingSheet } from '../nyc/screeningBillingSheet.ts';
 import { screeningPricesSheet } from '../nyc/screeningPricesWorkbook.ts';
@@ -73,6 +74,7 @@ export function cityDataWorkbook(city: ReleasedCityId, sections: readonly CityRe
     for (const source of series.sources) sources.rows.push([series.title, { text: source.title, hyperlink: source.url }]);
   }
   if (sections.includes('demand')) observations('Demand', research.demand);
+  if (sections.includes('reach')) sheets.push(...reachSheets(city, sources));
   if (sections.includes('spending')) {
     observations('Spending', research.spending);
     const budget = householdBudgets[city];

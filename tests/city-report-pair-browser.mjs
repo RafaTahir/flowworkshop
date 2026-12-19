@@ -14,7 +14,7 @@ const full = 'flow-sydney-market-kit.zip', selected = 'flow-sydney-pilot-kit.zip
 const marketBrief = 'flow-sydney-market-brief.zip';
 const brief = ['Demand', 'Spending', 'Competition'];
 const pilot = ['Competition', 'Opportunity'];
-const all = [...brief, 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
+const all = ['Demand', 'Customer reach', 'Spending', 'Competition', 'Opportunity', 'City atlas', 'Local evidence', '90-day plan'];
 
 async function unpack(bytes, pdf, sections) {
   const files = unzipSync(bytes);
@@ -75,7 +75,7 @@ try {
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
   await expectSelection(all);
   const complete = await unpack(await save(pair, full), guide, all);
-  for (const name of ['Demand', 'Spending', 'Household budget', 'Competitors', 'Local evidence', '90-day plan', 'Sources']) {
+  for (const name of ['Demand', 'Digital reach', 'Building footprint', 'Spending', 'Household budget', 'Competitors', 'Local evidence', '90-day plan', 'Sources']) {
     assert.ok(complete.sheets.includes(name), name);
   }
   for (const [path, name] of [['/guide.pdf', guide], ['/data.xlsx', data]]) {

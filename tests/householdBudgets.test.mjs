@@ -37,6 +37,27 @@ test('each budget keeps the published scope, denomination, denominator and sourc
   assert.equal(householdBudgets.nairobi.unit, 'adult equivalent');
 });
 
+test('budget bars use the full published denominator and the split rounds only after summing the selected lines', () => {
+  for (const [id, data] of Object.entries(householdBudgets)) {
+    const html = cityHubMarkup(id);
+    const bars = [...html.matchAll(/class="mb-budget-track"[^>]*><span style="width:([\d.]+)%"/g)];
+    const percentages = data.items.map(row => data.sharesOnly ? row.value : row.value / data.total * 100);
+    assert.equal(bars.length, percentages.length, id);
+    for (const [i, percent] of percentages.entries()) {
+      assert.ok(Math.abs(Number(bars[i][1]) - percent) < 0.000001, id + ' ' + data.items[i].label);
+    }
+    const sum = percentages.reduce((a, b) => a + b, 0);
+    const selected = Number(sum.toFixed(1));
+    const panel = html.slice(html.indexOf('class="mb-budget-mix"'), html.indexOf('class="mb-budget-body"'));
+    assert.ok(panel.includes('width:' + selected + '%'), id);
+    assert.ok(panel.includes(selected.toFixed(1) + '%</strong> Listed categories'), id);
+    if (selected === 100) assert.ok(!panel.includes('Other spending'), id);
+    else assert.ok(panel.includes((100 - selected).toFixed(1) + '%</strong> Other spending'), id);
+    const roundedRows = data.items.reduce((n, item) => n + parseFloat(budgetShareLabel(data, item.value)), 0);
+    assert.equal(panel.includes('Individual shares are rounded.'), roundedRows.toFixed(1) !== selected.toFixed(1), id);
+  }
+});
+
 test('confirmed speech distinguishes a household chart, general spending and an explicit request for a file', () => {
   for (const { id, name } of releasedCities) {
     const target = '/cities/' + id + '#' + householdSection.id;
