@@ -1,5 +1,5 @@
 import { createElement as el, type CSSProperties, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, FileSpreadsheet, FileText, ShoppingBag, Store, TrendingUp } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, FileSpreadsheet, FileText, MapPinned, ShoppingBag, Store, TrendingUp } from 'lucide-react';
 import type { ReleasedCityId } from '../../data/cityReleases.ts';
 import { marketNumber, marketSignalSections, marketSignals } from './marketSignals/index.ts';
 import type { MetricSeries, Rival } from './marketSignals/types.ts';
@@ -7,7 +7,8 @@ import { screeningBenchmark } from './marketSignals/newYorkInvesting.ts';
 import { monthlyScreeningFiles } from '../entry/investingFiles.ts';
 import { groceryBaskets } from './marketSignals/groceryBaskets.ts';
 import { budgetAmount, budgetBasis, budgetShare, budgetShareLabel, householdBudgets } from './marketSignals/householdBudgets.ts';
-import { householdSection } from './cityReportSections.ts';
+import { householdSection, mapSection } from './cityReportSections.ts';
+import { Neighbourhoods } from './localMarkets/Neighbourhoods.ts';
 import { CitySectionExport } from './CitySectionExport.ts';
 import { CustomerReach } from './CustomerReach.ts';
 import { cityPilotMeasures } from './cityPilotMeasures.ts';
@@ -176,7 +177,8 @@ export function MarketBriefing({ city, children, interactive = false }: { city: 
     el('header', { className: 'mb-heading' },
       el('div', null, el('h2', { id: 'city-local-market', tabIndex: -1 }, 'The local market'),
         el('p', { className: 'mb-focus' }, 'Featured market · ', data.focus)),
-      el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.map(item =>
+      el('a', { className: 'mb-map', href: '#' + mapSection.id }, el(MapPinned, { size: 17, 'aria-hidden': true }), mapSection.label),
+      el('nav', { 'aria-label': 'Jump within local market research' }, marketSignalSections.filter(item => item.id !== mapSection.id).map(item =>
         el('a', { key: item.id, href: '#' + item.id }, item.label)),
         city === 'new-york' && el('a', { href: '#market-screening' }, 'Screening prices'),
         city === 'new-york' && el('a', { className: 'mb-investing', href: '/nyc/investing#fi-demand' },
@@ -184,6 +186,7 @@ export function MarketBriefing({ city, children, interactive = false }: { city: 
         el('a', { className: 'mb-compare', href: compareFromGuide(city, 'demand') }, 'Compare cities', el(ArrowRight, { size: 14, 'aria-hidden': true })))),
     el('div', { className: 'mb-metrics' },
       el(MarketMetric, { series: data.demand, kind: 'demand', city }), el(MarketMetric, { series: data.spending, kind: 'spending', city })),
+    el(Neighbourhoods, { key: city, city, interactive }),
     el(CustomerReach, { city, interactive }),
     el(HouseholdSpending, { city }),
     el('div', { className: 'mb-decision' },

@@ -28,7 +28,9 @@ test('opportunity tiles and exact spoken requests point to the same local eviden
 
 test('every guide offers the same destinations, with a static text link for each main section', () => {
   const destinations = [...researchJumps, ...guideJumps];
-  assert.equal(new Set(destinations.map(item => item.id)).size, 16);
+  assert.equal(new Set(destinations.map(item => item.id)).size, 17);
+  assert.equal(spokenGuideSection('Neighbourhood map'), 'market-map');
+  assert.equal(spokenGuideSection('Show me neighborhoods'), 'market-map');
   assert.equal(spokenGuideSection('Show me customer reach'), 'market-reach');
   assert.equal(spokenGuideSection('Digital access'), 'market-reach');
   for (const { id } of releasedCities) {

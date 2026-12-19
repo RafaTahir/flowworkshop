@@ -1,0 +1,218 @@
+{
+  "new-york": {
+    "places": [
+      [
+        "Chinatown",
+        40.713058,
+        -73.998253,
+        "Chinatown · TLC zone 45"
+      ],
+      [
+        "East Village",
+        40.727944,
+        -73.985214,
+        "East Village · TLC zone 79"
+      ],
+      [
+        "SoHo",
+        40.723899,
+        -74.001375,
+        "SoHo · TLC zone 211"
+      ],
+      [
+        "FiDi North",
+        40.70666,
+        -74.007812,
+        "Financial District North · TLC zone 87"
+      ],
+      [
+        "DUMBO",
+        40.701732,
+        -73.986383,
+        "DUMBO and Vinegar Hill · TLC zone 66"
+      ],
+      [
+        "Williamsburg",
+        40.718834,
+        -73.957134,
+        "Williamsburg North Side · TLC zone 255"
+      ]
+    ],
+    "demand": {
+      "label": "Yellow taxi arrivals",
+      "unit": "rides",
+      "period": "Dec 2025",
+      "values": [
+        8259,
+        53773,
+        24956,
+        21047,
+        4460,
+        7038
+      ],
+      "note": "Counted paid cash and card rides starting in December and ending in each taxi zone. A drop-off can include several people. Walking, transit and app rides are excluded.",
+      "sources": [
+        [
+          "NYC TLC · December ride records and zones",
+          "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Median charge per arriving taxi",
+      "unit": "USD",
+      "period": "Dec 2025",
+      "values": [
+        26.09,
+        21.45,
+        22.75,
+        33.18,
+        38.34,
+        47.46
+      ],
+      "note": "The taxi total includes fees, tolls and recorded card tips. Cash tips and purchases after arrival are outside this figure. A longer trip can raise the median.",
+      "sources": [
+        [
+          "NYC TLC · December ride records and zones",
+          "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+        ],
+        [
+          "NYC TLC · charge definitions",
+          "https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Inspected dining establishments",
+      "unit": "establishments",
+      "period": "2025",
+      "values": [
+        124,
+        395,
+        80,
+        116,
+        51,
+        145
+      ],
+      "note": "Distinct restaurant IDs with a 2025 inspection and coordinates inside each taxi zone. The city’s rolling file covers active businesses, so closures and missing locations affect coverage.",
+      "sources": [
+        [
+          "NYC Health · inspection results",
+          "https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j/about_data"
+        ],
+        [
+          "NYC TLC · December ride records and zones",
+          "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+        ]
+      ]
+    }
+  },
+  "san-francisco": {
+    "places": [
+      [
+        "Mission",
+        37.762441,
+        -122.421647,
+        "600 block, Valencia Street · Mission"
+      ],
+      [
+        "Marina",
+        37.800505,
+        -122.438695,
+        "2100 block, Chestnut Street · Marina"
+      ],
+      [
+        "Inner Richmond",
+        37.782896,
+        -122.464971,
+        "500 block, Clement Street · Inner Richmond"
+      ],
+      [
+        "North Beach",
+        37.799919,
+        -122.409647,
+        "500 block, Columbus Avenue · North Beach and Chinatown"
+      ],
+      [
+        "Pacific Heights",
+        37.790325,
+        -122.434115,
+        "2200 block, Fillmore Street · Pacific Heights"
+      ],
+      [
+        "Castro",
+        37.761693,
+        -122.434923,
+        "400 block, Castro Street · Castro and Upper Market"
+      ]
+    ],
+    "demand": {
+      "label": "Paid parking starts",
+      "unit": "sessions",
+      "period": "Dec 2025",
+      "values": [
+        843,
+        3296,
+        3041,
+        566,
+        1371,
+        553
+      ],
+      "note": "New paid meter sessions on one commercial block per district. Meter supply and parking rules vary. Walking, transit arrivals and time extensions are excluded.",
+      "sources": [
+        [
+          "SFMTA · detailed meter payments",
+          "https://data.sf.gov/Transportation/SFMTA-Parking-Meter-Detailed-Revenue-Transactions/imvp-dq3v"
+        ],
+        [
+          "SFMTA · meter locations",
+          "https://data.sf.gov/Transportation/Parking-Meters/8vzz-qzz9"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Initial meter payments",
+      "unit": "USD",
+      "period": "Dec 2025",
+      "values": [
+        4000.83,
+        15819.31,
+        3766.4,
+        2316.01,
+        10743.91,
+        2183.37
+      ],
+      "note": "Sum of positive charges when drivers started a parking session on the selected block. This measures the cost of arriving by car. Spending in nearby shops is separate.",
+      "sources": [
+        [
+          "SFMTA · detailed meter payments",
+          "https://data.sf.gov/Transportation/SFMTA-Parking-Meter-Detailed-Revenue-Transactions/imvp-dq3v"
+        ],
+        [
+          "SFMTA · meter locations",
+          "https://data.sf.gov/Transportation/Parking-Meters/8vzz-qzz9"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Food and drink registrations",
+      "unit": "locations",
+      "period": "31 Dec 2025",
+      "values": [
+        3,
+        6,
+        5,
+        12,
+        4,
+        14
+      ],
+      "note": "Distinct business location IDs with a matching block address and a self-reported food service code starting with 722. Businesses with unclassified or nonstandard addresses can be missed.",
+      "sources": [
+        [
+          "DataSF · registered business locations",
+          "https://data.sf.gov/Economy-and-Community/Registered-Business-Locations-San-Francisco/g8m3-pdis"
+        ]
+      ]
+    }
+  }
+}

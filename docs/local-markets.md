@@ -1,0 +1,33 @@
+# Neighbourhood maps
+
+Open `/cities/new-york#market-map`, choose **Neighbourhood map** in a city guide, or say “Open neighbourhood map in Tokyo”. Switch between the three topics, then select a numbered point or a chart row. **All figures and sources** also works in static HTML. A place link opens a larger OpenStreetMap view of its approximate location.
+
+## How to use the comparisons
+
+Flow's 24 studies cover 87 selected sites, districts, streets and neighbourhoods. They give three observations for each location. Each sample covers a limited set of locations. The city guide above the map retains its own geography and dates. Avoid adding up rows to infer a city total.
+
+* **Demand** can mean observed activity such as visits or paid rides. For markets such as Jakarta and Ho Chi Minh City the figures describe potential local customers. A resident count or a workforce cannot establish purchase intent.
+* **Spending** is specific to each study. Examples include ticket sales, average checks, spending by residents, charges for a trip and estimated changes in sales. Compare only the stated measure. Tenant turnover and household expenditure use different populations. District and site figures can cover different periods. The Kuala Lumpur promotions ran for different lengths of time. Berlin's operator profiles disagree with their accompanying copy.
+* **Competition** covers establishment counts where available. In capacity studies it describes supply, including cinema screens, hotel rooms, student beds or available space. Use it to investigate local options. It cannot establish a particular operator's market share.
+* Each series has its own sources and units in `src/features/cities/localMarkets/{asia,east,us,west}.json`. Locations and values share the same index. The bars use one linear scale per series, including zero. Negative changes extend left. The proposed field tests are editorial suggestions in `localTests.ts`. The figures and links are also in the plain-text guide. The combined city PDF and workbook keep their existing section structure.
+
+The data is a December 2026 research snapshot. Individual observation dates are displayed. The actual observation period takes precedence over the date a link was checked. Some primary publications require a browser, and the historic yearbook and investor materials include identified mirrors. Review original and archived pages before refreshing. Update the field test and any scope qualification when changing periods or sites.
+
+## Reproducing the US observations
+
+Run `python scripts/verify-local-us.py` with Python 3.11+, DuckDB, pyproj, pyshp and Shapely 2. Pass `--cache ABSOLUTE_PATH` outside the repository to reuse downloads. Rolling municipal registers may change. Review differences and never commit the raw downloads.
+
+* **New York City.** December 2025 yellow cab pickups with positive distance and total, payment codes 1 or 2. Group by drop-off zone. Count rides and take the median recorded total. The city includes card tips. Cash tips are unrecorded. The competition series counts distinct active restaurant identifiers with a 2025 inspection and a geocoded point in the TLC polygon, transformed to New York Long Island State Plane coordinates. See [NYC TLC records and polygons](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) and [NYC Health inspection results](https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j/about_data).
+* **San Francisco.** Count and sum positive new-session payments by street block in December 2025. Exclude extensions. Count distinct registered location IDs open on 31 December by numbered block with a self-reported NAICS prefix of 722. The meter inventory provides a representative coordinate per block. See [SFMTA payments](https://data.sf.gov/Transportation/SFMTA-Parking-Meter-Detailed-Revenue-Transactions/imvp-dq3v), [meter inventory](https://data.sf.gov/Transportation/Parking-Meters/8vzz-qzz9) and [DataSF registrations](https://data.sf.gov/Economy-and-Community/Registered-Business-Locations-San-Francisco/g8m3-pdis).
+
+## Map generation and credits
+
+The maps are rendered locally from [Overture Maps PMTiles](https://docs.overturemaps.org/examples/overture-tiles/) release 2026-11-18.0, base and transportation. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps Foundation and contributors](https://docs.overturemaps.org/attribution/). Includes ESA WorldCover land cover. See [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The script specifies the exact source archive URLs, projected extent, scale, linework and rendering transformations.
+
+Run `python scripts/build-neighbourhood-maps.py CACHE_DIR` outside the app build using Python 3.11+, Pillow, pmtiles and mapbox-vector-tile. Optionally append city IDs for a partial refresh. Point the cache at a directory outside the repository. Commit the 960 × 720 WebP outputs and the matching positions file together. Leaders keep the underlying coordinates intact when touch targets would overlap. A street or venue pin is a representative location. No addresses, survey responses or customer identities are required from a visitor.
+
+The browser loads a single local image on approach to the map. All three series, the marker layout and local references are bundled with the guide. The globe does not need to load the map tiles, a map SDK or an external service.
+
+## Checks
+
+Run `node --experimental-strip-types --test tests/localMarkets.test.mjs tests/cityGuideSections.test.mjs`. Against a production build, set `FLOW_TEST_URL` and run `node --experimental-strip-types tests/local-markets-browser.mjs` with Playwright available. Repeat with `FLOW_ENGINE=webkit` for touch samples. The tests cover numerical alignment, signed chart scales, geographic projection, touch target spacing, keyboard selection, navigation, a missing basemap and image request counts.

@@ -1,0 +1,549 @@
+{
+  "toronto": {
+    "places": [
+      [
+        "Eaton Centre",
+        43.6544,
+        -79.3807,
+        "CF Toronto Eaton Centre · Downtown"
+      ],
+      [
+        "Yorkdale",
+        43.7255,
+        -79.452,
+        "Yorkdale Shopping Centre · North York"
+      ],
+      [
+        "Scarborough",
+        43.7762,
+        -79.2583,
+        "Scarborough Town Centre · Scarborough Centre"
+      ]
+    ],
+    "demand": {
+      "label": "Annual shopper visits",
+      "unit": "million visits",
+      "period": "Operator profiles",
+      "values": [
+        50,
+        18,
+        18
+      ],
+      "note": "Cadillac Fairview reports over 50 million visits, shown at the lower bound. Oxford rounds to millions. The operators give no common count year.",
+      "sources": [
+        [
+          "Cadillac Fairview · Eaton visitor profile, p. 4",
+          "https://assets.cadillacfairview.com/m/766dd3401140e7f6/original/Tenant-Emergency-Preparedness-Manual-Office.pdf#page=4"
+        ],
+        [
+          "Oxford Properties · Yorkdale",
+          "https://www.oxfordproperties.com/lease/retail/yorkdale-shopping-centre"
+        ],
+        [
+          "Oxford Properties · Scarborough",
+          "https://www.oxfordproperties.com/lease/retail/scarborough-town-centre"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Retail sales per square foot",
+      "unit": "CAD per sq ft",
+      "period": "2025",
+      "values": [
+        1642,
+        2368,
+        1073
+      ],
+      "note": "ICSC sales productivity reflects the stores in each centre. Yorkdale’s luxury mix can lift sales per square foot even with fewer visits than downtown.",
+      "sources": [
+        [
+          "Retail Insider · ICSC sales rankings",
+          "https://retail-insider.com/retail-insider/2026/04/yorkdale-outpaces-canadian-malls-by-700-per-square-foot/"
+        ],
+        [
+          "Retail Insider · Scarborough sales",
+          "https://retail-insider.com/retail-insider/2026/05/scarborough-town-centre-growth-driven-by-community-strategy/"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Retail tenants",
+      "unit": "stores",
+      "period": "Operator profiles",
+      "values": [
+        250,
+        270,
+        250
+      ],
+      "note": "The Eaton Centre count is from March 2026. Oxford lists stores at each centre without a reference month. Service outlets may count.",
+      "sources": [
+        [
+          "Cadillac Fairview · Eaton profile, March 2026",
+          "https://assets.cadillacfairview.com/asset/58561e80-ffb9-4a63-b0bc-2dcc8cd802e0/CF_1P_TEC_Mar26.pdf"
+        ],
+        [
+          "Oxford Properties · Yorkdale",
+          "https://www.oxfordproperties.com/lease/retail/yorkdale-shopping-centre"
+        ],
+        [
+          "Oxford Properties · Scarborough",
+          "https://www.oxfordproperties.com/lease/retail/scarborough-town-centre"
+        ]
+      ]
+    }
+  },
+  "mexico-city": {
+    "places": [
+      [
+        "Cuauhtémoc",
+        19.4233,
+        -99.1529,
+        "Cuauhtémoc borough · includes Roma and Condesa"
+      ],
+      [
+        "Miguel Hidalgo",
+        19.4301,
+        -99.1954,
+        "Miguel Hidalgo borough · includes Polanco"
+      ],
+      [
+        "Benito Juárez",
+        19.3803,
+        -99.1577,
+        "Benito Juárez borough · includes Del Valle"
+      ],
+      [
+        "Coyoacán",
+        19.3466,
+        -99.1617,
+        "Coyoacán borough · includes the historic centre"
+      ],
+      [
+        "Iztapalapa",
+        19.3581,
+        -99.0922,
+        "Iztapalapa borough · includes Central de Abasto"
+      ]
+    ],
+    "demand": {
+      "label": "Hotel guest arrivals",
+      "unit": "guests",
+      "period": "2023",
+      "values": [
+        7562755,
+        1772776,
+        990581,
+        267458,
+        480717
+      ],
+      "note": "Borough totals for visitors staying in hotels give a sense of the overnight audience. Local diners and day visitors also buy food.",
+      "sources": [
+        [
+          "Mexico City Tourism Secretariat · Table 9, p. 118",
+          "https://www.turismo.cdmx.gob.mx/storage/app/media/info_25/comparecencia/Glosa%20Primer%20informe%202025%20S%20Turismo_Final.pdf#page=118"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Taco and torta restaurant sales",
+      "unit": "MXN million",
+      "period": "2023",
+      "values": [
+        2113.113,
+        772.547,
+        1099.783,
+        920.957,
+        1422.426
+      ],
+      "note": "The census records all goods and services revenue at these restaurants, including purchases by residents. Use class 722514 and column M000A.",
+      "sources": [
+        [
+          "INEGI · 2024 Economic Census",
+          "https://www.inegi.org.mx/programas/ce/2024/"
+        ],
+        [
+          "INEGI · Mexico City data, ZIP",
+          "https://www.inegi.org.mx/contenidos/programas/ce/2024/datosabiertos/conjunto_de_datos_ce_cdmx_2024_csv.zip"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Taco and torta restaurants",
+      "unit": "establishments",
+      "period": "2023",
+      "values": [
+        1352,
+        575,
+        616,
+        569,
+        1709
+      ],
+      "note": "Counts cover restaurants in census class 722514, column UE. A borough with more outlets can offer a larger pool of tour partners as well as more competition.",
+      "sources": [
+        [
+          "INEGI · 2024 Economic Census",
+          "https://www.inegi.org.mx/programas/ce/2024/"
+        ],
+        [
+          "INEGI · Mexico City data, ZIP",
+          "https://www.inegi.org.mx/contenidos/programas/ce/2024/datosabiertos/conjunto_de_datos_ce_cdmx_2024_csv.zip"
+        ]
+      ]
+    }
+  },
+  "sao-paulo": {
+    "places": [
+      [
+        "Morumbi",
+        -23.6237,
+        -46.6988,
+        "MorumbiShopping · Chácara Santo Antônio"
+      ],
+      [
+        "Anália Franco",
+        -23.5613,
+        -46.5608,
+        "Shopping Anália Franco · Jardim Anália Franco"
+      ],
+      [
+        "Vila Olímpia",
+        -23.5952,
+        -46.6878,
+        "Shopping Vila Olímpia · Vila Olímpia"
+      ]
+    ],
+    "demand": {
+      "label": "Shopping centre footfall",
+      "unit": "million visits",
+      "period": "2024",
+      "values": [
+        16.6,
+        12.5,
+        5.6
+      ],
+      "note": "Multiplan counts visits across each shopping centre. A returning shopper can count more than once.",
+      "sources": [
+        [
+          "Multiplan · Morumbi, p. 3",
+          "https://assets.multiplan.com.br/Multiplan/filer_public/a3/a9/a3a9b9cf-5aa9-49e9-8c09-1b4916d495e2/af_morumbi_book-digital2025.pdf#page=3"
+        ],
+        [
+          "Multiplan · Anália Franco",
+          "https://www.multiplan.com.br/shoppings/shoppinganaliafranco/"
+        ],
+        [
+          "Multiplan · Vila Olímpia",
+          "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Sales at each centre",
+      "unit": "BRL million",
+      "period": "2024",
+      "values": [
+        2900,
+        1734.8,
+        443.6
+      ],
+      "note": "Tenant sales cover all categories at each property. Multiplan rounds Morumbi to BRL 2.9 billion.",
+      "sources": [
+        [
+          "Multiplan · Morumbi, p. 3",
+          "https://assets.multiplan.com.br/Multiplan/filer_public/a3/a9/a3a9b9cf-5aa9-49e9-8c09-1b4916d495e2/af_morumbi_book-digital2025.pdf#page=3"
+        ],
+        [
+          "Multiplan · Anália Franco",
+          "https://www.multiplan.com.br/shoppings/shoppinganaliafranco/"
+        ],
+        [
+          "Multiplan · Vila Olímpia",
+          "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Stores at each centre",
+      "unit": "stores",
+      "period": "Operator profiles",
+      "values": [
+        506,
+        405,
+        217
+      ],
+      "note": "Compare the size of each retail mix. Store counts come from property profiles and can change when centres expand.",
+      "sources": [
+        [
+          "Multiplan · Morumbi, p. 3",
+          "https://assets.multiplan.com.br/Multiplan/filer_public/a3/a9/a3a9b9cf-5aa9-49e9-8c09-1b4916d495e2/af_morumbi_book-digital2025.pdf#page=3"
+        ],
+        [
+          "Multiplan · Anália Franco",
+          "https://www.multiplan.com.br/shoppings/shoppinganaliafranco/"
+        ],
+        [
+          "Multiplan · Vila Olímpia",
+          "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ]
+      ]
+    }
+  },
+  "london": {
+    "places": [
+      [
+        "White City",
+        51.5075,
+        -0.221,
+        "Westfield London · White City"
+      ],
+      [
+        "Stratford",
+        51.5434,
+        -0.006,
+        "Westfield Stratford City · Stratford"
+      ]
+    ],
+    "demand": {
+      "label": "Shopping centre footfall",
+      "unit": "million visits",
+      "period": "Westfield brochures",
+      "values": [
+        28,
+        52.2
+      ],
+      "note": "Westfield reports annual visits. The White City profile draws on 2023 CACI research. Stratford does not give a survey year.",
+      "sources": [
+        [
+          "Westfield · London, p. 6",
+          "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/8408d287c6770153877889616d7cebea-b1745-westfield-london-core-brochure-ds12-1.pdf#page=6"
+        ],
+        [
+          "Westfield · Stratford City, p. 7",
+          "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/17a522972478c2b37a75676392822114-b1607-westfield-stratford-core-brochure-v26-1.pdf#page=7"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Average retail spend",
+      "unit": "GBP",
+      "period": "Westfield brochures",
+      "values": [
+        107,
+        100
+      ],
+      "note": "These CACI figures describe retail purchases. Westfield reports restaurant spending separately and does not give a common survey period.",
+      "sources": [
+        [
+          "Westfield · London, p. 6",
+          "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/8408d287c6770153877889616d7cebea-b1745-westfield-london-core-brochure-ds12-1.pdf#page=6"
+        ],
+        [
+          "Westfield · Stratford City, p. 7",
+          "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/17a522972478c2b37a75676392822114-b1607-westfield-stratford-core-brochure-v26-1.pdf#page=7"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Retail units at each site",
+      "unit": "units",
+      "period": "December 2024",
+      "values": [
+        463,
+        316
+      ],
+      "note": "The owner lists each cinema complex separately. A chain with several units can appear more than once.",
+      "sources": [
+        [
+          "Unibail-Rodamco-Westfield · 2024 portfolio, p. 30",
+          "https://downloads.eu.ctfassets.net/1e76kztii87u/4qMSUEWSY1ktQRXnEfBLgf/ff826035be788331d2004df7e0457319/URD_2024_ENG_-_VDEF_March_21.pdf#page=30"
+        ]
+      ]
+    }
+  },
+  "paris": {
+    "places": [
+      [
+        "Louvre",
+        48.8606,
+        2.3376,
+        "Musée du Louvre · 1st arrondissement"
+      ],
+      [
+        "Eiffel Tower",
+        48.8584,
+        2.2945,
+        "Eiffel Tower · 7th arrondissement"
+      ],
+      [
+        "Musée Picasso",
+        48.8599,
+        2.3623,
+        "Musée national Picasso-Paris · 3rd arrondissement"
+      ]
+    ],
+    "demand": {
+      "label": "Visits to each attraction",
+      "unit": "million visits",
+      "period": "2024",
+      "values": [
+        8.681,
+        6.3,
+        0.482
+      ],
+      "note": "Museum attendance includes free visits. The city rounds Eiffel Tower attendance to the nearest 100,000. These counts cover the venues only.",
+      "sources": [
+        [
+          "French Ministry of Culture · Museum attendance",
+          "https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1"
+        ],
+        [
+          "City of Paris · Eiffel Tower, pp. 35–36",
+          "https://cdn.paris.fr/paris/2026/02/13/rapport-d-activite-des-delegataires-et-des-concessions_ex2024-WIKo.pdf#page=35"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Ticket receipts",
+      "unit": "EUR million",
+      "period": "2024",
+      "values": [
+        124.5,
+        113,
+        4.322
+      ],
+      "note": "Each operator reports its own admission revenue. The Louvre figure covers the institution. Restaurants, shops and independent tours have separate sales.",
+      "sources": [
+        [
+          "Cour des comptes · Louvre ticket sales",
+          "https://www.ccomptes.fr/sites/default/files/2025-11/20251106-Etablissement-public-musee-du-Louvre.pdf#page=95"
+        ],
+        [
+          "City of Paris · Eiffel Tower, pp. 35–36",
+          "https://cdn.paris.fr/paris/2026/02/13/rapport-d-activite-des-delegataires-et-des-concessions_ex2024-WIKo.pdf#page=35"
+        ],
+        [
+          "Musée Picasso · 2024 accounts, p. 84",
+          "https://www.museepicassoparis.fr/sites/default/files/2025-07/Picasso_RA24_def_WEB.pdf#page=84"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Other museums in the district",
+      "unit": "reporting museums",
+      "period": "2024",
+      "values": [
+        2,
+        6,
+        5
+      ],
+      "note": "Count of other Musées de France reporting visits in the same arrondissement. Excludes the featured museum and attractions outside the register.",
+      "sources": [
+        [
+          "French Ministry of Culture · Museum attendance",
+          "https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1"
+        ],
+        [
+          "Ministry of Culture · Attendance CSV",
+          "https://ministere-culture.s3.sbg.io.cloud.ovh.net/FREQ_MUSEES/ENTREES_ET_CATEGORIES_DE_PUBLIC.csv"
+        ]
+      ]
+    }
+  },
+  "berlin": {
+    "places": [
+      [
+        "Spandau",
+        52.5336,
+        13.1981,
+        "Spandau Arcaden · Spandau"
+      ],
+      [
+        "Neukölln",
+        52.4823,
+        13.4336,
+        "Neukölln Arcaden · Neukölln"
+      ],
+      [
+        "Charlottenburg",
+        52.5082,
+        13.3061,
+        "Wilma Shoppen · Charlottenburg"
+      ]
+    ],
+    "demand": {
+      "label": "Shopping centre footfall",
+      "unit": "million visits",
+      "period": "2024",
+      "values": [
+        11.4,
+        9,
+        6.7
+      ],
+      "note": "The operator’s annual traffic counts include repeat visits. Each covers the whole shopping centre.",
+      "sources": [
+        [
+          "Sonae Sierra · Spandau",
+          "https://www.mallactivation.com/en/our-portfolio/spandau-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Neukölln",
+          "https://www.mallactivation.com/en/our-portfolio/neukolln-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Wilma Shoppen",
+          "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ]
+      ]
+    },
+    "spending": {
+      "label": "Average spend per visit",
+      "unit": "EUR",
+      "period": "Operator profiles",
+      "values": [
+        65,
+        90,
+        90
+      ],
+      "note": "These figures come from Sonae Sierra’s demographics tables. The promotional text gives different amounts and no survey date. Confirm with the operator before forecasting.",
+      "sources": [
+        [
+          "Sonae Sierra · Spandau",
+          "https://www.mallactivation.com/en/our-portfolio/spandau-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Neukölln",
+          "https://www.mallactivation.com/en/our-portfolio/neukolln-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Wilma Shoppen",
+          "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ]
+      ]
+    },
+    "competition": {
+      "label": "Stores at each centre",
+      "unit": "stores",
+      "period": "Operator profiles",
+      "values": [
+        125,
+        50,
+        100
+      ],
+      "note": "Sonae Sierra counts stores across all categories at each mall. The profiles give no common count date.",
+      "sources": [
+        [
+          "Sonae Sierra · Spandau",
+          "https://www.mallactivation.com/en/our-portfolio/spandau-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Neukölln",
+          "https://www.mallactivation.com/en/our-portfolio/neukolln-arcaden/"
+        ],
+        [
+          "Sonae Sierra · Wilma Shoppen",
+          "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ]
+      ]
+    }
+  }
+}

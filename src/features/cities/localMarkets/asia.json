@@ -1,0 +1,310 @@
+{
+  "sydney": {
+    "places": [
+      ["Sydney CBD",-33.87,151.209,"Westfield Sydney, including Sydney Central Plaza"],
+      ["Bondi Junction",-33.8913,151.2509,"Westfield Bondi Junction, eastern Sydney"],
+      ["Chatswood",-33.7969,151.1845,"Westfield Chatswood, North Shore"],
+      ["Parramatta",-33.8174,151.0008,"Westfield Parramatta, western Sydney"],
+      ["Miranda",-34.0351,151.1009,"Westfield Miranda, Sutherland Shire"]
+    ],
+    "demand": {
+      "label": "Shopping centre visits",
+      "unit": "million visits",
+      "period": "2025",
+      "values": [34.9,18.6,17.1,33.3,14.8],
+      "note": "Westfield counts visits to each centre. A shopper can visit more than once.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    },
+    "spending": {
+      "label": "In-store sales",
+      "unit": "AUD million",
+      "period": "Year to Dec 2025",
+      "values": [1156.8,1235.8,599.7,1092,1105.8],
+      "note": "Rolling 12-month sales reported for each centre. Spending elsewhere in the neighbourhood is excluded.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    },
+    "competition": {
+      "label": "Shopping centre tenants",
+      "unit": "tenants",
+      "period": "Dec 2025",
+      "values": [269,445,243,425,414],
+      "note": "Counts include tenants across different trades. Use these to judge how crowded each centre is before checking direct rivals.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    }
+  },
+  "auckland": {
+    "places": [
+      ["Newmarket",-36.872,174.7761,"Westfield Newmarket, Broadway"],
+      ["Albany",-36.7283,174.7091,"Westfield Albany, North Shore"],
+      ["Manukau",-36.9928,174.8813,"Westfield Manukau, south Auckland"],
+      ["St Lukes",-36.8837,174.7339,"Westfield St Lukes, Mount Albert"]
+    ],
+    "demand": {
+      "label": "Shopping centre visits",
+      "unit": "million visits",
+      "period": "2025",
+      "values": [12.7,8.4,6.8,5.6],
+      "note": "Westfield counts visits to each centre. A shopper can visit more than once.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    },
+    "spending": {
+      "label": "In-store sales",
+      "unit": "NZD million",
+      "period": "Year to Dec 2025",
+      "values": [667.6,455.9,309.7,330],
+      "note": "Rolling 12-month sales reported for each centre. Spending elsewhere in the neighbourhood is excluded.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    },
+    "competition": {
+      "label": "Shopping centre tenants",
+      "unit": "tenants",
+      "period": "Dec 2025",
+      "values": [249,145,170,161],
+      "note": "Counts include tenants across different trades. Use these to judge how crowded each centre is before checking direct rivals.",
+      "sources": [
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+      ]
+    }
+  },
+  "singapore": {
+    "places": [
+      ["HarbourFront",1.2645,103.8222,"VivoCity, HarbourFront Walk"],
+      ["Orchard",1.3039,103.8335,"Wisma Atria, Orchard Road"]
+    ],
+    "demand": {
+      "label": "Change in shopper traffic",
+      "unit": "%",
+      "period": "FY 2025/26",
+      "values": [3.6,0.4],
+      "note": "Year-on-year footfall change. VivoCity recorded 45.4 million visits in the year to March. Wisma Atria reports to June.",
+      "sources": [
+        ["Mapletree · FY25/26 results, p. 29","https://links.sgx.com/FileOpen/20260428_MPACT%204Q%20FY2526%20Results%20Presentation.ashx?App=Announcement&FileID=886205#page=29"],
+        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"]
+      ]
+    },
+    "spending": {
+      "label": "Change in tenant sales",
+      "unit": "%",
+      "period": "FY 2025/26",
+      "values": [3.7,-3.7],
+      "note": "Year-on-year sales growth. VivoCity reported SGD 1,093.5 million to March, partly estimated. Tenant changes disrupted Wisma Atria’s sales in the year to June.",
+      "sources": [
+        ["Mapletree · FY25/26 results, p. 29","https://links.sgx.com/FileOpen/20260428_MPACT%204Q%20FY2526%20Results%20Presentation.ashx?App=Announcement&FileID=886205#page=29"],
+        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"]
+      ]
+    },
+    "competition": {
+      "label": "Tenants in reported properties",
+      "unit": "tenants",
+      "period": "Mar and Jun 2026",
+      "values": [328,115],
+      "note": "VivoCity covers retail tenants as of March. Starhill’s June count covers its share of Wisma Atria, including offices and excluding Isetan.",
+      "sources": [
+        ["Mapletree · 2025/26 report, tenant breakdown","https://links.sgx.com/FileOpen/20260630-MPACT_Annual%20Report%202025_26.ashx?App=Announcement&FileID=894759#page=44"],
+        ["Starhill · 2025/26 report, p. 36","https://starhillglobalreit.listedcompany.com/misc/ar/ar2026/38/"]
+      ]
+    }
+  },
+  "kuala-lumpur": {
+    "places": [
+      ["Bukit Bintang",3.1489,101.7133,"Pavilion Kuala Lumpur, Bukit Bintang"],
+      ["KLCC",3.1575,101.7121,"Suria KLCC, Kuala Lumpur City Centre"]
+    ],
+    "demand": {
+      "label": "Mall visits during campaigns",
+      "unit": "visits",
+      "period": "2024 and 2025",
+      "values": [9000000,4853024],
+      "note": "Pavilion’s Chinese New Year event ran in Jan–Feb 2024. Suria reports its 2025 picnic campaign. These totals cover different durations.",
+      "sources": [
+        ["Pavilion KL · Dragon Dynasty results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/134/details/26040"],
+        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"]
+      ]
+    },
+    "spending": {
+      "label": "Campaign sales receipts",
+      "unit": "MYR million",
+      "period": "2024 and 2025",
+      "values": [20,1.919],
+      "note": "Mall-reported receipts for Pavilion’s 2024 celebration and Suria’s 2025 festival. Campaign rules and dates differ. These are partial sales totals.",
+      "sources": [
+        ["Pavilion KL · Dragon Dynasty results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/134/details/26040"],
+        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"]
+      ]
+    },
+    "competition": {
+      "label": "Published store thresholds",
+      "unit": "stores",
+      "period": "Profiles checked Dec 2026",
+      "values": [700,340],
+      "note": "Pavilion advertises over 700 stores and Suria over 340 specialty stores. Both figures are lower bounds.",
+      "sources": [
+        ["Tourism Malaysia · Bukit Bintang","https://www.malaysia.travel/explore/bukit-bintang"],
+        ["Suria KLCC · centre profile","https://www.suriaklcc.com.my/about/discover-suria-klcc"]
+      ]
+    }
+  },
+  "bangkok": {
+    "places": [
+      ["Pathum Wan",13.7442,100.538,"Pathum Wan, Siam and Ratchaprasong"],
+      ["Bang Rak",13.7262,100.5229,"Bang Rak, Silom and riverside"],
+      ["Sathon",13.7088,100.5282,"Sathon, south of Sathon Road"],
+      ["Khlong Toei",13.7213,100.5708,"Khlong Toei, south of Sukhumvit Road"],
+      ["Watthana",13.7413,100.5886,"Watthana, north of Sukhumvit Road"]
+    ],
+    "demand": {
+      "label": "Short-stay occupancy",
+      "unit": "%",
+      "period": "8 Aug 2026 snapshot",
+      "values": [46.6,43.5,44.2,43.8,42.4],
+      "note": "AirROI estimates booked nights as a share of available nights for Airbnb listings. Its market areas can differ from the hotel districts.",
+      "sources": [
+        ["AirROI · Bangkok market tables, Aug 2026","https://www.airroi.com/airbnb-data/thailand/bangkok"]
+      ]
+    },
+    "spending": {
+      "label": "Hotel revenue per sold night",
+      "unit": "THB per room",
+      "period": "Q2 2026",
+      "values": [5683,4534,4949,4203,3890],
+      "note": "Average daily room revenue for occupied rooms at two- to five-star hotels. The mix of hotel grades varies across districts.",
+      "sources": [
+        ["Cushman & Wakefield · Bangkok Hotel MarketBeat, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q2/apac-and-gc/bangkok-hotel-marketbeats-2q2026-final-th.pdf?rev=df6ab0bf68774c3b8f77cec2bd56d371#page=2"]
+      ]
+    },
+    "competition": {
+      "label": "Hotel room supply",
+      "unit": "rooms",
+      "period": "Q2 2026",
+      "values": [14056,12194,7241,19753,24699],
+      "note": "Two- to five-star hotel rooms in five districts within Bangkok’s central business district. Short-term rentals are excluded.",
+      "sources": [
+        ["Cushman & Wakefield · Bangkok Hotel MarketBeat, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q2/apac-and-gc/bangkok-hotel-marketbeats-2q2026-final-th.pdf?rev=df6ab0bf68774c3b8f77cec2bd56d371#page=2"]
+      ]
+    }
+  },
+  "manila": {
+    "places": [
+      ["Entertainment City",14.5225,120.9823,"Solaire Resort Entertainment City, Parañaque"],
+      ["Vertis North",14.65,121.0349,"Solaire Resort North, Quezon City"]
+    ],
+    "demand": {
+      "label": "Diners served",
+      "unit": "covers",
+      "period": "2025",
+      "values": [2063025,2234244],
+      "note": "Solaire-operated restaurants and outlets at two Metro Manila resorts. Guests can be counted at several meals. Both properties are outside the City of Manila.",
+      "sources": [
+        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"]
+      ]
+    },
+    "spending": {
+      "label": "Average dining check",
+      "unit": "PHP per check",
+      "period": "2025",
+      "values": [1213,998],
+      "note": "The operator reports both cash and non-cash activity. Cash accounted for 57.7% of dining revenue in Entertainment City and 73.3% in Vertis North.",
+      "sources": [
+        ["Bloomberry · annual report, pp. 61–62","https://bloomberry.ph/file-manager/file-manager/2025%20Annual%20Report/BLOOM%202025%20Annual%20Report%20-.pdf#page=32"]
+      ]
+    },
+    "competition": {
+      "label": "Resort capacity",
+      "unit": "room nights",
+      "period": "2025",
+      "values": [289445,176403],
+      "note": "Each available hotel room counts once per night it could be sold. The two properties represent only part of Metro Manila’s hotel supply.",
+      "sources": [
+        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"]
+      ]
+    }
+  },
+  "jakarta": {
+    "places": [
+      ["Central",-6.1813,106.838,"Central Jakarta, Jakarta Pusat"],
+      ["North",-6.1226,106.89,"North Jakarta, Jakarta Utara"],
+      ["South",-6.2625,106.811,"South Jakarta, Jakarta Selatan"],
+      ["East",-6.2476,106.9004,"East Jakarta, Jakarta Timur"],
+      ["West",-6.1685,106.7634,"West Jakarta, Jakarta Barat"]
+    ],
+    "demand": {
+      "label": "Resident density",
+      "unit": "people per km²",
+      "period": "2025",
+      "values": [21831,12356,15311,16628,19898],
+      "note": "Projected resident density in Jakarta’s five mainland municipalities. This helps size a local catchment but cannot measure daytime foot traffic.",
+      "sources": [
+        ["BPS Jakarta · population and density","https://jakarta.bps.go.id/en/statistics-table/2/MTI0IzI%3D/3-1-1-penduduk-"]
+      ]
+    },
+    "spending": {
+      "label": "Prepared meals and drinks",
+      "unit": "IDR per person",
+      "period": "Monthly average, 2025",
+      "values": [539189,579539,566094,420652,478327],
+      "note": "Monthly household spending per resident on prepared food and drinks. Purchases can occur outside the municipality where a household lives.",
+      "sources": [
+        ["Databoks · BPS prepared food figures","https://databoks.katadata.co.id/pdb/statistik/0b5c20e7e0e14e4/pengeluaran-perkapita-sebulan-untuk-makanan-dan-minuman-jadi-kota-jakarta-utara-2025"]
+      ]
+    },
+    "competition": {
+      "label": "Restaurants and eateries",
+      "unit": "outlets",
+      "period": "2020",
+      "values": [662,755,1424,624,768],
+      "note": "BPS village statistics provide a historical count. Check for openings and closures before comparing the figures with 2025 spending.",
+      "sources": [
+        ["BPS Jakarta · PODES restaurants","https://jakarta.bps.go.id/en/statistics-table/2/MTIwNyMy/jumlah-restoran-atau-rumah-makan-podes-"]
+      ]
+    }
+  },
+  "ho-chi-minh-city": {
+    "places": [
+      ["District 1",10.7759,106.7004,"District 1, central business district"],
+      ["District 3",10.7838,106.6838,"District 3, northwest of the centre"],
+      ["District 7",10.7321,106.7218,"District 7, southern business district"],
+      ["Bình Thạnh",10.8083,106.7108,"Bình Thạnh District, northeast of the centre"],
+      ["Tân Bình",10.797,106.6526,"Tân Bình District, near the airport"]
+    ],
+    "demand": {
+      "label": "Employees at active firms",
+      "unit": "employees",
+      "period": "Dec 2023, preliminary",
+      "values": [554763,150759,180784,245494,216923],
+      "note": "A measure of potential demand for workplace services. Counts follow the enterprise’s reporting district under the 2023 boundaries.",
+      "sources": [
+        ["HCMC Statistics · 2024 yearbook, table 77 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]
+      ]
+    },
+    "spending": {
+      "label": "Net business sales",
+      "unit": "VND trillion",
+      "period": "2023, preliminary",
+      "values": [1974.54,498.42,666.5,465.68,479.35],
+      "note": "All industries, including sales to other businesses. Revenue follows the reporting firm and can include customers outside the district.",
+      "sources": [
+        ["HCMC Statistics · 2024 yearbook, table 89 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]
+      ]
+    },
+    "competition": {
+      "label": "Active enterprises",
+      "unit": "firms",
+      "period": "Dec 2023, preliminary",
+      "values": [17068,9820,10859,16858,16568],
+      "note": "These businesses include potential clients as well as competitors. The count covers all industries and can include firms with multiple branches.",
+      "sources": [
+        ["HCMC Statistics · 2024 yearbook, table 74 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]
+      ]
+    }
+  }
+}

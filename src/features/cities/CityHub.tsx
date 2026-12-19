@@ -15,6 +15,7 @@ import './cityHub.css';
 import './cityAtlas.css';
 import './marketBriefing.css';
 import './customerReach.css';
+import './localMarkets/neighbourhoods.css';
 import './cityReportExport.css';
 import { marketSignalSections } from './marketSignals/index';
 

@@ -21,6 +21,12 @@
   font-weight: 600; font-size: .87rem; line-height: 1.3; text-decoration: none;
 }
 .mb-heading a:hover { background: var(--city-wash); border-color: var(--mb-green); }
+.mb-heading .mb-map { gap: 9px; color: var(--city-surface); background: #173e37; }
+.mb-heading .mb-map:hover { background: var(--mb-green); }
+@media (min-width: 720px) {
+  .mb-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .mb-heading nav { grid-column: 1 / -1; }
+}
 .mb-heading .mb-compare { gap: 6px; font-weight: 650; background: transparent; border-color: var(--mb-green); }
 .mb-heading .mb-investing { gap: 6px; padding-inline: 12px; border-radius: 7px; color: #f3f6ed; background: #1c473a; font-weight: 650; text-decoration: none; }
 .mb-heading .mb-investing:hover { background: #265f4e; }

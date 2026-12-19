@@ -3,6 +3,8 @@ import type { CityHubPriority } from './cityHubTypes.ts';
 
 export const householdSection = { id: 'market-households', label: 'Household budgets' } as const;
 export const reachSection = { id: 'market-reach', label: 'Customer reach' } as const;
+export const mapSection = { id: 'market-map', label: 'Neighbourhood map' } as const;
+export const mapNames = ['neighbourhood map', 'neighborhood map', 'neighbourhoods', 'neighborhoods', 'local map', 'compare neighbourhoods', 'compare neighborhoods'];
 export const reachNames = ['customer reach', 'digital access', 'online access', 'city footprint', 'building footprint', 'sales channels', 'reach'];
 export const householdNames = ['household budgets', 'household budget', 'household spending', 'resident spending', 'household expenditure'];
 

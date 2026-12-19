@@ -1,7 +1,7 @@
 import { cityHubPath, cityHubPlanPath, releasedCities } from '../../data/cityReleases.ts';
 import { cityWords, spokenGlobeCity } from '../../lib/globeLandingState.ts';
 import { businessAliases, businessLabel, businessTopics, cityBusinesses, screeningChoices, type Business } from '../cities/businessCatalog.ts';
-import { businessAnchor, cityDataSections, cityReportPath, cityReportPresets, cityReportSections, householdNames, householdSection, reachNames, reachSection, type CityReportFormat } from '../cities/cityReportSections.ts';
+import { businessAnchor, cityDataSections, cityReportPath, cityReportPresets, cityReportSections, householdNames, householdSection, mapNames, mapSection, reachNames, reachSection, type CityReportFormat } from '../cities/cityReportSections.ts';
 import { spokenReportSections } from '../cities/spokenReportSections.ts';
 import { boroughInvestingPlanPath, boroughInvestingPlansPath } from '../entry/boroughInvestingRoute.ts';
 import { atlasPath, atlasBasePath, boroughGeography } from '../nyc/boroughAtlasRoute.ts';
@@ -160,7 +160,7 @@ export function spokenDestination(answer: string) {
   const business = businessGuide(words);
   if (business) return business;
   const subjectRequest = words.replace(/^(?:open|take me to|jump to|go to|show|explore) /, '').replace(/^the /, '');
-  for (const [section, aliases] of [[householdSection, householdNames], [reachSection, reachNames]] as const) {
+  for (const [section, aliases] of [[householdSection, householdNames], [reachSection, reachNames], [mapSection, mapNames]] as const) {
     for (const name of aliases) {
       const prefix = [' in ', ' for ', ' of '].map(join => name + join).find(start => subjectRequest.startsWith(start));
       const location = prefix ? subjectRequest.slice(prefix.length)
