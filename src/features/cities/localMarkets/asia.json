@@ -5,13 +5,16 @@
       ["Bondi Junction",-33.8913,151.2509,"Westfield Bondi Junction, eastern Sydney"],
       ["Chatswood",-33.7969,151.1845,"Westfield Chatswood, North Shore"],
       ["Parramatta",-33.8174,151.0008,"Westfield Parramatta, western Sydney"],
-      ["Miranda",-34.0351,151.1009,"Westfield Miranda, Sutherland Shire"]
+      ["Miranda",-34.0351,151.1009,"Westfield Miranda, Sutherland Shire"],
+      ["Burwood",-33.87462,151.1059,"Westfield Burwood, Inner West"],
+      ["Liverpool",-33.91895,150.92383,"Westfield Liverpool, south-west Sydney"],
+      ["Hurstville",-33.96616,151.10519,"Westfield Hurstville, southern Sydney"]
     ],
     "demand": {
       "label": "Shopping centre visits",
       "unit": "million visits",
       "period": "2025",
-      "values": [34.9,18.6,17.1,33.3,14.8],
+      "values": [34.9,18.6,17.1,33.3,14.8,14.1,14,19.8],
       "note": "Westfield counts visits to each centre. A shopper can visit more than once.",
       "sources": [
         ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
@@ -21,7 +24,7 @@
       "label": "In-store sales",
       "unit": "AUD million",
       "period": "Year to Dec 2025",
-      "values": [1156.8,1235.8,599.7,1092,1105.8],
+      "values": [1156.8,1235.8,599.7,1092,1105.8,553.4,581.3,630.4],
       "note": "Rolling 12-month sales reported for each centre. Spending elsewhere in the neighbourhood is excluded.",
       "sources": [
         ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
@@ -31,7 +34,7 @@
       "label": "Shopping centre tenants",
       "unit": "tenants",
       "period": "Dec 2025",
-      "values": [269,445,243,425,414],
+      "values": [269,445,243,425,414,227,307,234],
       "note": "Counts include tenants across different trades. Use these to judge how crowded each centre is before checking direct rivals.",
       "sources": [
         ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
@@ -43,114 +46,148 @@
       ["Newmarket",-36.872,174.7761,"Westfield Newmarket, Broadway"],
       ["Albany",-36.7283,174.7091,"Westfield Albany, North Shore"],
       ["Manukau",-36.9928,174.8813,"Westfield Manukau, south Auckland"],
-      ["St Lukes",-36.8837,174.7339,"Westfield St Lukes, Mount Albert"]
+      ["St Lukes",-36.8837,174.7339,"Westfield St Lukes, Mount Albert"],
+      ["Sylvia Park",-36.91592,174.84086,"Sylvia Park, Mount Wellington"],
+      ["LynnMall",-36.90757,174.68555,"LynnMall, New Lynn"],
+      ["Botany",-36.93303,174.91301,"Botany Town Centre, East Tāmaki"]
     ],
     "demand": {
       "label": "Shopping centre visits",
       "unit": "million visits",
-      "period": "2025",
-      "values": [12.7,8.4,6.8,5.6],
-      "note": "Westfield counts visits to each centre. A shopper can visit more than once.",
+      "period": "Years to Mar 2025–Jul 2026",
+      "values": [12.7,8.4,6.8,5.6,16.1,null,11.5],
+      "note": "Visits over 12 months, including repeat trips. Westfield reports to December. Sylvia Park reports to March and Botany to July. Botany’s count is approximate.",
       "sources": [
-        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
-      ]
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"],
+        ["Kiwi Property · 2025 annual report, p. 17","https://view.publitas.com/kiwi-property-89am9pxqykbk/kiwi-property-annual-report-2025/page/20-21"],
+        ["JLL and Colliers · Botany Town Centre, July 2026","https://invest.jll.com/nz/en/listings/retail/botany-town-centre"]
+      ],
+      "qualifiers": ["Dec 2025","Dec 2025","Dec 2025","Dec 2025","Mar 2025","Unavailable","Jul 2026"]
     },
     "spending": {
       "label": "In-store sales",
       "unit": "NZD million",
       "period": "Year to Dec 2025",
-      "values": [667.6,455.9,309.7,330],
+      "values": [667.6,455.9,309.7,330,879.9,341.2,381.4],
       "note": "Rolling 12-month sales reported for each centre. Spending elsewhere in the neighbourhood is excluded.",
       "sources": [
-        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"],
+        ["Shopping Centre News · NZ Guns 2026, turnover table","https://shoppingcentrenews.com.au/the-guns/nz-guns/new-zealand-guns-2026/"]
       ]
     },
     "competition": {
       "label": "Shopping centre tenants",
       "unit": "tenants",
-      "period": "Dec 2025",
-      "values": [249,145,170,161],
-      "note": "Counts include tenants across different trades. Use these to judge how crowded each centre is before checking direct rivals.",
+      "period": "2025–26 reports and profiles",
+      "values": [249,145,170,161,231,127,200],
+      "note": "Westfield and Kiwi Property count tenants across trades. Colliers gives an approximate tenancy count for Botany. Some retailers occupy more than one space.",
       "sources": [
-        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"]
-      ]
+        ["Scentre Group · 2025 Property Compendium, p. 13","https://assets.ctfassets.net/0vreywxqlgab/6Akr2FWL1op8qg4qujnUZo/a43fa6f6f175e593a262a315aba309f0/2025_Property_Compendium.pdf#page=15"],
+        ["Kiwi Property · Sylvia Park profile","https://www.kiwiproperty.com/properties/sylvia-park/sylvia-park-shopping-centre"],
+        ["Kiwi Property · LynnMall profile","https://www.kiwiproperty.com/properties/lynnmall"],
+        ["JLL and Colliers · Botany Town Centre, July 2026","https://invest.jll.com/nz/en/listings/retail/botany-town-centre"]
+      ],
+      "qualifiers": ["Dec 2025","Dec 2025","Dec 2025","Dec 2025","Centre profile","Centre profile","Approx. 2026"]
     }
   },
   "singapore": {
     "places": [
       ["HarbourFront",1.2645,103.8222,"VivoCity, HarbourFront Walk"],
-      ["Orchard",1.3039,103.8335,"Wisma Atria, Orchard Road"]
+      ["Orchard",1.3039,103.8335,"Wisma Atria, Orchard Road"],
+      ["Changi",1.36022,103.98968,"Jewel Changi Airport"],
+      ["Marina Centre",1.2952,103.85785,"Suntec City Mall, Marina Centre"]
     ],
     "demand": {
       "label": "Change in shopper traffic",
       "unit": "%",
-      "period": "FY 2025/26",
-      "values": [3.6,0.4],
-      "note": "Year-on-year footfall change. VivoCity recorded 45.4 million visits in the year to March. Wisma Atria reports to June.",
+      "period": "Annual change, 2024–26",
+      "values": [3.6,0.4,10,-1],
+      "note": "Year-on-year change for each centre. Jewel recorded over 80 million visits in 2024. VivoCity logged 45.4 million in the year to March 2026.",
       "sources": [
         ["Mapletree · FY25/26 results, p. 29","https://links.sgx.com/FileOpen/20260428_MPACT%204Q%20FY2526%20Results%20Presentation.ashx?App=Announcement&FileID=886205#page=29"],
-        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"]
-      ]
+        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"],
+        ["Changi Airport · Jewel 2024 results","https://www.changiairport.com/en/corporate/our-media-hub/newsroom/2025/jewel-reports-record-high-footfall-and-sales.html"],
+        ["Suntec REIT · FY2025 results, p. 36","https://www.reitas.sg/wp-content/uploads/2026/03/Suntec-REIT-FY2025-Presentation-Slides.pdf#page=36"]
+      ],
+      "qualifiers": ["To Mar 2026","To Jun 2026","To Dec 2024","To Dec 2025"]
     },
     "spending": {
       "label": "Change in tenant sales",
       "unit": "%",
-      "period": "FY 2025/26",
-      "values": [3.7,-3.7],
-      "note": "Year-on-year sales growth. VivoCity reported SGD 1,093.5 million to March, partly estimated. Tenant changes disrupted Wisma Atria’s sales in the year to June.",
+      "period": "Annual change, 2024–26",
+      "values": [3.7,-3.7,5,null],
+      "note": "VivoCity sales reached SGD 1,093.5 million, partly estimated. Tenant changes affected Wisma Atria. Suntec reports 1% growth per square foot only.",
       "sources": [
         ["Mapletree · FY25/26 results, p. 29","https://links.sgx.com/FileOpen/20260428_MPACT%204Q%20FY2526%20Results%20Presentation.ashx?App=Announcement&FileID=886205#page=29"],
-        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"]
-      ]
+        ["Starhill · FY25/26 AGM, p. 13","https://links.sgx.com/FileOpen/AGM%202026%20Presentation.ashx?App=Announcement&FileID=909773#page=13"],
+        ["Changi Airport · Jewel 2024 results","https://www.changiairport.com/en/corporate/our-media-hub/newsroom/2025/jewel-reports-record-high-footfall-and-sales.html"],
+        ["Suntec REIT · FY2025 results, p. 36","https://www.reitas.sg/wp-content/uploads/2026/03/Suntec-REIT-FY2025-Presentation-Slides.pdf#page=36"]
+      ],
+      "qualifiers": ["To Mar 2026","To Jun 2026","To Dec 2024","To Dec 2025"]
     },
     "competition": {
-      "label": "Tenants in reported properties",
-      "unit": "tenants",
-      "period": "Mar and Jun 2026",
-      "values": [328,115],
-      "note": "VivoCity covers retail tenants as of March. Starhill’s June count covers its share of Wisma Atria, including offices and excluding Isetan.",
+      "label": "Tenants and outlets",
+      "unit": "units",
+      "period": "2026 reports and profiles",
+      "values": [328,115,280,360],
+      "note": "VivoCity counts retail tenants. Wisma Atria covers Starhill’s share including offices and excluding Isetan. Jewel and Suntec publish minimum retail and dining counts.",
       "sources": [
         ["Mapletree · 2025/26 report, tenant breakdown","https://links.sgx.com/FileOpen/20260630-MPACT_Annual%20Report%202025_26.ashx?App=Announcement&FileID=894759#page=44"],
-        ["Starhill · 2025/26 report, p. 36","https://starhillglobalreit.listedcompany.com/misc/ar/ar2026/38/"]
-      ]
+        ["Starhill · 2025/26 report, p. 36","https://starhillglobalreit.listedcompany.com/misc/ar/ar2026/38/"],
+        ["Changi Airport · Jewel retail and dining","https://www.changiairport.com/in/en/fly/sea-and-land-transfer/fly-cruise.html"],
+        ["Suntec City · mall profile","https://sunteccity.com.sg/about_us/"]
+      ],
+      "qualifiers": ["Mar 2026","Jun 2026","Lower bound","Lower bound"]
     }
   },
   "kuala-lumpur": {
     "places": [
       ["Bukit Bintang",3.1489,101.7133,"Pavilion Kuala Lumpur, Bukit Bintang"],
-      ["KLCC",3.1575,101.7121,"Suria KLCC, Kuala Lumpur City Centre"]
+      ["KLCC",3.1575,101.7121,"Suria KLCC, Kuala Lumpur City Centre"],
+      ["Cheras",3.12739,101.72448,"Sunway Velocity Mall, Cheras"],
+      ["TRX",3.14264,101.71795,"The Exchange TRX, Tun Razak Exchange"]
     ],
     "demand": {
-      "label": "Mall visits during campaigns",
+      "label": "Campaign footfall",
       "unit": "visits",
-      "period": "2024 and 2025",
-      "values": [9000000,4853024],
-      "note": "Pavilion’s Chinese New Year event ran in Jan–Feb 2024. Suria reports its 2025 picnic campaign. These totals cover different durations.",
+      "period": "Campaigns in 2019, 2024 and 2025",
+      "values": [9000000,4853024,1400000,4000000],
+      "note": "Events ran for different lengths. Pavilion reports Jan–Feb, TRX reports 24 days and Sunway highlights its first-floor event. Counts may include repeat visits.",
       "sources": [
         ["Pavilion KL · Dragon Dynasty results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/134/details/26040"],
-        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"]
-      ]
+        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"],
+        ["Sunway Velocity · Play2Win results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/67/details/15833"],
+        ["The Exchange TRX · Market Lane results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26828"],
+        ["The Exchange TRX · May–June 2025 campaign","https://www.theexchange.my/journal/trx-eats-market-lane/"]
+      ],
+      "qualifiers": ["Dragon Dynasty 2024","Picnic 2025","Play2Win 2019","Market Lane 2025"]
     },
     "spending": {
-      "label": "Campaign sales receipts",
-      "unit": "MYR million",
-      "period": "2024 and 2025",
-      "values": [20,1.919],
-      "note": "Mall-reported receipts for Pavilion’s 2024 celebration and Suria’s 2025 festival. Campaign rules and dates differ. These are partial sales totals.",
+      "label": "Sales linked to campaigns",
+      "unit": "USD million",
+      "period": "Campaigns in 2019, 2024 and 2025",
+      "values": [4.5,0.454,0.898,0.8],
+      "note": "Reported USD amounts use each campaign’s dates and rules. Pavilion and Suria track receipts, Sunway tracks four weekends of redemptions and TRX exceeded USD 800,000.",
       "sources": [
         ["Pavilion KL · Dragon Dynasty results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/134/details/26040"],
-        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"]
-      ]
+        ["Suria KLCC · Picnic in the Park results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/145/details/26916"],
+        ["Sunway Velocity · Play2Win results, ICSC","https://icsc.secure-platform.com/a/gallery/rounds/67/details/15833"],
+        ["ICSC · 2026 MAXI Awards, TRX Market Lane","https://www.icsc.com/news-and-views/icsc-exchange/the-2026-icsc-maxi-awards-gold-winners-18-campaigns-that-drove-visits-sales-and-community-impact"],
+        ["The Exchange TRX · May–June 2025 campaign","https://www.theexchange.my/journal/trx-eats-market-lane/"]
+      ],
+      "qualifiers": ["Receipts 2024","Receipts 2025","Redemptions 2019","Over 0.8m · 2025"]
     },
     "competition": {
       "label": "Published store thresholds",
       "unit": "stores",
       "period": "Profiles checked Dec 2026",
-      "values": [700,340],
-      "note": "Pavilion advertises over 700 stores and Suria over 340 specialty stores. Both figures are lower bounds.",
+      "values": [700,340,500,350],
+      "note": "Each centre advertises more stores or outlets than the figure shown. Suria counts specialty stores. TRX includes dining and concept stores.",
       "sources": [
-        ["Tourism Malaysia · Bukit Bintang","https://www.malaysia.travel/explore/bukit-bintang"],
-        ["Suria KLCC · centre profile","https://www.suriaklcc.com.my/about/discover-suria-klcc"]
+        ["Pavilion KL · mall profile","https://www.pavilion-kl.com/about/"],
+        ["Suria KLCC · centre profile","https://www.suriaklcc.com.my/about/discover-suria-klcc"],
+        ["Sunway · Velocity Mall profile","https://www.sunwayhotels.com/sunway-velocity/experiences/sunway-velocity-mall"],
+        ["The Exchange TRX · retail precinct","https://www.theexchange.my/about/lifestyle-precinct/"]
       ]
     }
   },
@@ -160,72 +197,97 @@
       ["Bang Rak",13.7262,100.5229,"Bang Rak, Silom and riverside"],
       ["Sathon",13.7088,100.5282,"Sathon, south of Sathon Road"],
       ["Khlong Toei",13.7213,100.5708,"Khlong Toei, south of Sukhumvit Road"],
-      ["Watthana",13.7413,100.5886,"Watthana, north of Sukhumvit Road"]
+      ["Watthana",13.7413,100.5886,"Watthana, north of Sukhumvit Road"],
+      ["Huai Khwang",13.776,100.58,"Huai Khwang, Ratchadaphisek corridor"],
+      ["Khlong San",13.728,100.506,"Khlong San, west bank of the Chao Phraya"],
+      ["Bang Na",13.673,100.624,"Bang Na, southeast Bangkok"]
     ],
     "demand": {
       "label": "Short-stay occupancy",
       "unit": "%",
       "period": "8 Aug 2026 snapshot",
-      "values": [46.6,43.5,44.2,43.8,42.4],
-      "note": "AirROI estimates booked nights as a share of available nights for Airbnb listings. Its market areas can differ from the hotel districts.",
+      "values": [46.6,43.5,44.2,43.8,42.4,37.6,47.7,52.1],
+      "note": "AirROI estimates the share of available nights booked. Listing counts cover active Airbnb rentals over 12 months. Market boundaries can differ from hotel districts.",
       "sources": [
         ["AirROI · Bangkok market tables, Aug 2026","https://www.airroi.com/airbnb-data/thailand/bangkok"]
-      ]
+      ],
+      "qualifiers": ["74 listings","97 listings","88 listings","475 listings","844 listings","378 listings","58 listings","78 listings"]
     },
     "spending": {
       "label": "Hotel revenue per sold night",
       "unit": "THB per room",
-      "period": "Q2 2026",
-      "values": [5683,4534,4949,4203,3890],
-      "note": "Average daily room revenue for occupied rooms at two- to five-star hotels. The mix of hotel grades varies across districts.",
+      "period": "Q3 2026",
+      "values": [5421,4335,4495,3938,3810,null,null,null],
+      "note": "Average daily revenue per occupied hotel room. The survey covers two- to five-star properties in five central districts, with a different mix in each.",
       "sources": [
-        ["Cushman & Wakefield · Bangkok Hotel MarketBeat, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q2/apac-and-gc/bangkok-hotel-marketbeats-2q2026-final-th.pdf?rev=df6ab0bf68774c3b8f77cec2bd56d371#page=2"]
+        ["Cushman & Wakefield · Bangkok hotels, Q3 2026, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q3/apac-and-gc/bangkok-hotel-mb-3q2026-final-th.pdf?rev=ddf0d4d7f69144f4b15ea395764621d9#page=2"],
+        ["Cushman & Wakefield · Thailand reports, English","https://www.cushmanwakefield.com/en/thailand/insights/thailand-marketbeat"]
       ]
     },
     "competition": {
+      "label": "Active short-stay listings",
+      "unit": "active rentals",
+      "period": "8 Aug 2026 snapshot",
+      "values": [74, 97, 88, 475, 844, 378, 58, 78],
+      "note": "AirROI counts Airbnb listings active during the previous 12 months. These markets can cross hotel district boundaries.",
+      "sources": [["AirROI · Bangkok market tables, Aug 2026", "https://www.airroi.com/airbnb-data/thailand/bangkok"]]
+    },
+    "supplemental": [{
+      "topic": "competition",
       "label": "Hotel room supply",
       "unit": "rooms",
-      "period": "Q2 2026",
-      "values": [14056,12194,7241,19753,24699],
+      "period": "Q3 2026",
+      "values": [14056,12194,7241,20346,24699,null,null,null],
       "note": "Two- to five-star hotel rooms in five districts within Bangkok’s central business district. Short-term rentals are excluded.",
       "sources": [
-        ["Cushman & Wakefield · Bangkok Hotel MarketBeat, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q2/apac-and-gc/bangkok-hotel-marketbeats-2q2026-final-th.pdf?rev=df6ab0bf68774c3b8f77cec2bd56d371#page=2"]
+        ["Cushman & Wakefield · Bangkok hotels, Q3 2026, p. 2","https://assets.cushmanwakefield.com/-/media/cw/marketbeat-pdfs/2026/q3/apac-and-gc/bangkok-hotel-mb-3q2026-final-th.pdf?rev=ddf0d4d7f69144f4b15ea395764621d9#page=2"],
+        ["Cushman & Wakefield · Thailand reports, English","https://www.cushmanwakefield.com/en/thailand/insights/thailand-marketbeat"]
       ]
-    }
+    }]
   },
   "manila": {
     "places": [
       ["Entertainment City",14.5225,120.9823,"Solaire Resort Entertainment City, Parañaque"],
-      ["Vertis North",14.65,121.0349,"Solaire Resort North, Quezon City"]
+      ["Vertis North",14.65,121.0349,"Solaire Resort North, Quezon City"],
+      ["Aseana",14.52384,120.99191,"City of Dreams Manila, Asean Avenue, Parañaque"],
+      ["Newport City",14.51975,121.0184,"Newport World Resorts, Pasay"]
     ],
     "demand": {
-      "label": "Diners served",
-      "unit": "covers",
+      "label": "Hotel occupancy",
+      "unit": "%",
       "period": "2025",
-      "values": [2063025,2234244],
-      "note": "Solaire-operated restaurants and outlets at two Metro Manila resorts. Guests can be counted at several meals. Both properties are outside the City of Manila.",
+      "values": [72.7,66.1,94,90],
+      "note": "Solaire counts paying guests. Other operators may include complimentary stays. City of Dreams and Newport combine several hotels within each resort.",
       "sources": [
-        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"]
+        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"],
+        ["Bloomberry · 2025 annual report, pp. 59–62","https://bloomberry.ph/file-manager/file-manager/2025%20Annual%20Report/BLOOM%202025%20Annual%20Report%20-.pdf#page=31"],
+        ["Melco · 2025 Form 20-F, Manila hotel results","https://www.sec.gov/Archives/edgar/data/1381640/000119312526105023/d55680d20f.htm"],
+        ["Newport World Resorts · 2026 annual meeting, p. 3","https://www.newportworldresorts.com/sub/file/Minutes-of-the-2026-ASM.pdf#page=3"]
       ]
     },
     "spending": {
       "label": "Average dining check",
       "unit": "PHP per check",
       "period": "2025",
-      "values": [1213,998],
-      "note": "The operator reports both cash and non-cash activity. Cash accounted for 57.7% of dining revenue in Entertainment City and 73.3% in Vertis North.",
+      "values": [1213,998,null,null],
+      "note": "Solaire checks include non-cash activity. Cash made up 57.7% of dining revenue at Entertainment City and 73.3% at Vertis North. Other dining checks are unavailable.",
       "sources": [
-        ["Bloomberry · annual report, pp. 61–62","https://bloomberry.ph/file-manager/file-manager/2025%20Annual%20Report/BLOOM%202025%20Annual%20Report%20-.pdf#page=32"]
-      ]
+        ["Bloomberry · annual report, pp. 61–62","https://bloomberry.ph/file-manager/file-manager/2025%20Annual%20Report/BLOOM%202025%20Annual%20Report%20-.pdf#page=32"],
+        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"]
+      ],
+      "qualifiers": ["2.06m covers","2.23m covers","Unavailable","Unavailable"]
     },
     "competition": {
-      "label": "Resort capacity",
-      "unit": "room nights",
+      "label": "Resort room supply",
+      "unit": "rooms",
       "period": "2025",
-      "values": [289445,176403],
-      "note": "Each available hotel room counts once per night it could be sold. The two properties represent only part of Metro Manila’s hotel supply.",
+      "values": [793,526,939,2241],
+      "note": "Total guest rooms and suites across each resort, including rooms temporarily unavailable for sale. All four resorts are in Metro Manila outside the City of Manila.",
       "sources": [
-        ["Bloomberry · sustainability report, p. 25","https://bloomberry.ph/file-manager/file-manager/Sustainability%20Report/2025%20Sustainability%20Report%20-.pdf#page=13"]
+        ["Solaire · Entertainment City fact sheet","https://sec.solaireresort.com/sites/default/files/2025-03/031025_HSM_Fact_Sheet.pdf"],
+        ["Bloomberry · 2025 annual report, Solaire North","https://bloomberry.ph/file-manager/file-manager/2025%20Annual%20Report/BLOOM%202025%20Annual%20Report%20-.pdf#page=28"],
+        ["Melco · 2025 Form 20-F, Manila hotel results","https://www.sec.gov/Archives/edgar/data/1381640/000119312526105023/d55680d20f.htm"],
+        ["Newport World Resorts · 2026 annual meeting, p. 3","https://www.newportworldresorts.com/sub/file/Minutes-of-the-2026-ASM.pdf#page=3"]
       ]
     }
   },
@@ -235,24 +297,26 @@
       ["North",-6.1226,106.89,"North Jakarta, Jakarta Utara"],
       ["South",-6.2625,106.811,"South Jakarta, Jakarta Selatan"],
       ["East",-6.2476,106.9004,"East Jakarta, Jakarta Timur"],
-      ["West",-6.1685,106.7634,"West Jakarta, Jakarta Barat"]
+      ["West",-6.1685,106.7634,"West Jakarta, Jakarta Barat"],
+      ["Thousand Islands",-5.74655,106.61391,"Kepulauan Seribu regency, marked at its seat on Pramuka Island"]
     ],
     "demand": {
       "label": "Resident density",
       "unit": "people per km²",
       "period": "2025",
-      "values": [21831,12356,15311,16628,19898],
-      "note": "Projected resident density in Jakarta’s five mainland municipalities. This helps size a local catchment but cannot measure daytime foot traffic.",
+      "values": [21831,12356,15311,16628,19898,2712],
+      "note": "Projected residents per km² in five mainland municipalities and one island regency. Pramuka marks the regency seat. Daytime visitors are excluded.",
       "sources": [
-        ["BPS Jakarta · population and density","https://jakarta.bps.go.id/en/statistics-table/2/MTI0IzI%3D/3-1-1-penduduk-"]
+        ["BPS Jakarta · population and density","https://jakarta.bps.go.id/en/statistics-table/2/MTI0IzI%3D/3-1-1-penduduk-"],
+        ["Kepulauan Seribu · Pramuka Island","https://pulauseribu.jakarta.go.id/post/2024-08-24/melirik-desa-wisata-pulau-pramuka-di-kepulauan-seribu"]
       ]
     },
     "spending": {
       "label": "Prepared meals and drinks",
       "unit": "IDR per person",
       "period": "Monthly average, 2025",
-      "values": [539189,579539,566094,420652,478327],
-      "note": "Monthly household spending per resident on prepared food and drinks. Purchases can occur outside the municipality where a household lives.",
+      "values": [539189,579539,566094,420652,478327,246902],
+      "note": "Monthly spending per resident on prepared food and drinks. Households may buy outside their home municipality or regency.",
       "sources": [
         ["Databoks · BPS prepared food figures","https://databoks.katadata.co.id/pdb/statistik/0b5c20e7e0e14e4/pengeluaran-perkapita-sebulan-untuk-makanan-dan-minuman-jadi-kota-jakarta-utara-2025"]
       ]
@@ -261,7 +325,7 @@
       "label": "Restaurants and eateries",
       "unit": "outlets",
       "period": "2020",
-      "values": [662,755,1424,624,768],
+      "values": [662,755,1424,624,768,4],
       "note": "BPS village statistics provide a historical count. Check for openings and closures before comparing the figures with 2025 spending.",
       "sources": [
         ["BPS Jakarta · PODES restaurants","https://jakarta.bps.go.id/en/statistics-table/2/MTIwNyMy/jumlah-restoran-atau-rumah-makan-podes-"]
@@ -274,13 +338,16 @@
       ["District 3",10.7838,106.6838,"District 3, northwest of the centre"],
       ["District 7",10.7321,106.7218,"District 7, southern business district"],
       ["Bình Thạnh",10.8083,106.7108,"Bình Thạnh District, northeast of the centre"],
-      ["Tân Bình",10.797,106.6526,"Tân Bình District, near the airport"]
+      ["Tân Bình",10.797,106.6526,"Tân Bình District, near the airport"],
+      ["District 4",10.761,106.705,"District 4, south of the Bến Nghé Canal"],
+      ["District 5",10.755,106.665,"District 5, Chợ Lớn"],
+      ["District 10",10.772,106.667,"District 10, west of District 3"]
     ],
     "demand": {
       "label": "Employees at active firms",
       "unit": "employees",
       "period": "Dec 2023, preliminary",
-      "values": [554763,150759,180784,245494,216923],
+      "values": [554763,150759,180784,245494,216923,58430,51256,75589],
       "note": "A measure of potential demand for workplace services. Counts follow the enterprise’s reporting district under the 2023 boundaries.",
       "sources": [
         ["HCMC Statistics · 2024 yearbook, table 77 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]
@@ -290,7 +357,7 @@
       "label": "Net business sales",
       "unit": "VND trillion",
       "period": "2023, preliminary",
-      "values": [1974.54,498.42,666.5,465.68,479.35],
+      "values": [1974.54,498.42,666.5,465.68,479.35,152.02,165.22,196.97],
       "note": "All industries, including sales to other businesses. Revenue follows the reporting firm and can include customers outside the district.",
       "sources": [
         ["HCMC Statistics · 2024 yearbook, table 89 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]
@@ -300,7 +367,7 @@
       "label": "Active enterprises",
       "unit": "firms",
       "period": "Dec 2023, preliminary",
-      "values": [17068,9820,10859,16858,16568],
+      "values": [17068,9820,10859,16858,16568,3250,3074,6175],
       "note": "These businesses include potential clients as well as competitors. The count covers all industries and can include firms with multiple branches.",
       "sources": [
         ["HCMC Statistics · 2024 yearbook, table 74 (mirror)","https://www.scribd.com/document/1063320705/Gui-Duyet-nien-Giam-Tphcm-25-7-25-in-171-252"]

@@ -24,6 +24,30 @@
         6.4985,
         3.3582,
         "Filmhouse, Surulere"
+      ],
+      [
+        "Festac",
+        6.4624,
+        3.3183,
+        "Genesis, Festival Mall, Festac"
+      ],
+      [
+        "Maryland",
+        6.5672,
+        3.3673,
+        "Genesis, Maryland Mall"
+      ],
+      [
+        "Ikota",
+        6.4489,
+        3.552,
+        "Filmhouse, Ikota"
+      ],
+      [
+        "Jakande",
+        6.4382,
+        3.5086,
+        "Filmhouse, Circle Mall, Jakande"
       ]
     ],
     "demand": {
@@ -34,7 +58,11 @@
         206440,
         138644,
         133226,
-        77990
+        77990,
+        64849,
+        64498,
+        49805,
+        45888
       ],
       "note": "Admissions at one cinema per area include repeat visits. Ask about showtimes before planning evening pickup.",
       "sources": [
@@ -52,7 +80,11 @@
         829.536,
         838.746,
         821.389,
-        397.225
+        397.225,
+        387.319,
+        353.119,
+        301.245,
+        288.72
       ],
       "note": "Victoria Island took more at the box office than Ikeja despite selling fewer tickets. Food and drink sales are separate.",
       "sources": [
@@ -70,7 +102,11 @@
         5,
         4,
         6,
-        8
+        8,
+        4,
+        4,
+        6,
+        4
       ],
       "note": "Screens show how many films a venue can run at once. Seat counts and show frequencies vary.",
       "sources": [
@@ -106,6 +142,18 @@
         -1.2948,
         36.86,
         "Qwetu Jogoo Road, Makadara"
+      ],
+      [
+        "Hurlingham",
+        -1.2962,
+        36.8018,
+        "Qwetu Hurlingham, Argwings Kodhek Road"
+      ],
+      [
+        "Mirema",
+        -1.2153,
+        36.8831,
+        "Qwetu Aberdare Heights I, USIU Road near Mirema Road"
       ]
     ],
     "demand": {
@@ -116,9 +164,11 @@
         95,
         86,
         75,
-        72
+        72,
+        94,
+        91
       ],
-      "note": "These four student residences are potential pickup sites. Confirm how many residents stay during holidays.",
+      "note": "Wilson View had the highest occupancy, but Hurlingham has more beds. Confirm holiday stays before planning a student pickup service.",
       "sources": [
         [
           "Acorn I-REIT · Bed occupancy and capacity, p. 32",
@@ -134,7 +184,9 @@
         197.825,
         124.081,
         106.989,
-        93.781
+        93.781,
+        224.769,
+        178.374
       ],
       "note": "Annual rent revenue for each building. Larger sites can earn more even when residents have similar budgets.",
       "sources": [
@@ -152,7 +204,9 @@
         728,
         533,
         580,
-        544
+        544,
+        832,
+        696
       ],
       "note": "Capacity at each Qwetu residence covers one operator. Check food outlets already serving each building.",
       "sources": [
@@ -188,60 +242,130 @@
         -33.786,
         18.4782,
         "Table Bay Mall, Sunningdale"
+      ],
+      [
+        "Waterfront",
+        -33.9079,
+        18.42,
+        "V&A Waterfront retail precinct"
+      ],
+      [
+        "Claremont",
+        -33.9803,
+        18.4633,
+        "Cavendish Square, Claremont"
       ]
     ],
     "demand": {
-      "label": "Mall footfall",
+      "label": "Shopping visits",
       "unit": "million visits",
-      "period": "Year to June 2025",
+      "period": "Annual · 2023–25",
       "values": [
         19.2,
         10,
         9.5,
-        5.6
+        5.6,
+        25,
+        14.4
       ],
-      "note": "Entrance counts include repeat visits. Brackenfell drew more visits than Somerset West, which recorded higher sales.",
+      "note": "The Waterfront counts the entire precinct. Claremont’s estimate uses 12 times the monthly average of 1.2 million in its 2023 report.",
       "sources": [
         [
           "Hyprop · South African trading performance, p. 51",
           "https://www.hyprop.co.za/results/annuals-2025/pdf/presentation.pdf#page=51"
+        ],
+        [
+          "V&A Waterfront · 2025 footfall and retail sales",
+          "https://www.waterfront.co.za/articles/vas-stellar-december-three-million-visitors-r1-4bn-in-sales-for-the-precinct"
+        ],
+        [
+          "Claremont Improvement District · 2023 footfall",
+          "https://www.cidc.co.za/wp-content/uploads/2023/10/STATE-OF-CLAREMONT-REPORT-2023.pdf#page=16"
+        ],
+        [
+          "Bizcommunity · Waterfront annual results",
+          "https://www.bizcommunity.com/article/va-waterfront-ends-2025-with-3-million-visitors-and-r14bn-sales-395068a"
         ]
+      ],
+      "qualifiers": [
+        "To Jun 2025",
+        "To Jun 2025",
+        "To Jun 2025",
+        "To Jun 2025",
+        "To Dec 2025",
+        "Annualised · 2023"
       ]
     },
     "spending": {
       "label": "Tenant sales",
       "unit": "ZAR million",
-      "period": "Year to June 2025",
+      "period": "Annual · 2025",
       "values": [
         8169,
         2647,
         3185,
-        2433
+        2433,
+        11000,
+        null
       ],
-      "note": "Reported tenant turnover covers the whole mall. Check the share from your category before choosing a site.",
+      "note": "The Waterfront precinct exceeded R11 billion in 2025. The other figures cover individual malls for the year to June.",
       "sources": [
         [
           "Hyprop · South African trading performance, p. 51",
           "https://www.hyprop.co.za/results/annuals-2025/pdf/presentation.pdf#page=51"
+        ],
+        [
+          "V&A Waterfront · 2025 footfall and retail sales",
+          "https://www.waterfront.co.za/articles/vas-stellar-december-three-million-visitors-r1-4bn-in-sales-for-the-precinct"
+        ],
+        [
+          "Bizcommunity · Waterfront annual results",
+          "https://www.bizcommunity.com/article/va-waterfront-ends-2025-with-3-million-visitors-and-r14bn-sales-395068a"
         ]
+      ],
+      "qualifiers": [
+        "To Jun 2025",
+        "To Jun 2025",
+        "To Jun 2025",
+        "To Jun 2025",
+        "Over · to Dec 2025",
+        ""
       ]
     },
     "competition": {
-      "label": "Stores in the mall",
+      "label": "Retail outlets",
       "unit": "stores",
-      "period": "June 2025",
+      "period": "2025–26 and directory",
       "values": [
         338,
         146,
         164,
-        166
+        166,
+        450,
+        196
       ],
-      "note": "These counts include complementary stores and potential rivals. Each point represents one shopping centre.",
+      "note": "The Waterfront lists over 450 outlets across the precinct. Mall totals include both potential rivals and complementary shops.",
       "sources": [
         [
           "Hyprop · Western Cape portfolio, p. 6",
           "https://www.hyprop.co.za/pdf/investor/integrated-reports/2025/full-iar.pdf#page=6"
+        ],
+        [
+          "Cape Town Tourism · Waterfront stores",
+          "https://www.capetown.travel/top-attractions/"
+        ],
+        [
+          "Claremont Improvement District · 2025–26, p. 31",
+          "https://www.cidc.co.za/wp-content/uploads/2025/10/SOCR_20256_WEB.pdf#page=33"
         ]
+      ],
+      "qualifiers": [
+        "Jun 2025",
+        "Jun 2025",
+        "Jun 2025",
+        "Jun 2025",
+        "Over · directory",
+        "2025–26"
       ]
     }
   },
@@ -257,22 +381,54 @@
         "Lower Parel",
         18.994,
         72.8244,
-        "Phoenix Palladium, Lower Parel"
+        "High Street Phoenix and Phoenix Palladium, Lower Parel"
+      ],
+      [
+        "Seawoods",
+        19.0216,
+        73.0183,
+        "Nexus Seawoods, Navi Mumbai"
+      ],
+      [
+        "Ghatkopar",
+        19.0908,
+        72.9077,
+        "R City Mall, Ghatkopar West"
+      ],
+      [
+        "Thane",
+        19.2086,
+        72.9717,
+        "Viviana Mall, now Lake Shore Mall, Thane West"
+      ],
+      [
+        "Malad",
+        19.1848,
+        72.8343,
+        "Infiniti Mall, Malad West"
       ]
     ],
     "demand": {
-      "label": "Monthly sales per square foot",
-      "unit": "INR per sq ft",
-      "period": "Year to March 2026",
+      "label": "Daily mall footfall",
+      "unit": "visits per day",
+      "period": "Apr–Jun 2024",
       "values": [
-        1498,
-        3578
+        22999,
+        17829,
+        18506,
+        22906,
+        22294,
+        16578
       ],
-      "note": "Sales per trading area give a measure of demand that accounts for mall size. Product mix and prices still matter.",
+      "note": "GeoIQ estimates visits from location data across the metro area. Lower Parel covers High Street Phoenix. Seawoods was listed as Grand Central.",
       "sources": [
         [
-          "Phoenix Mills · Mall performance, pp. 51 and 55",
-          "https://nsearchives.nseindia.com/corporate/PHOENIXLTD_27042026202829_PML_investorpresentation_27042026.pdf#page=51"
+          "Realty+ · Daily footfall ranking, p. 35",
+          "https://storage.googleapis.com/realtyplusmag-news-photo/news-photo/epaper/01282025145106-NOV_DEC_FINAL.pdf#page=35"
+        ],
+        [
+          "ETRetail · GeoIQ study and coverage",
+          "https://retail.economictimes.indiatimes.com/news/industry/vegas-mall-in-delhi-saw-max-average-footfall-during-april-june-among-top-25-shopping-malls-says-report/113339505"
         ]
       ]
     },
@@ -282,30 +438,74 @@
       "period": "Year to March 2026",
       "values": [
         1350,
-        2599
+        2599,
+        1611.5,
+        null,
+        null,
+        null
       ],
-      "note": "The operator calls these sales consumption. They cover every retail category, including food. One crore is ten million rupees.",
+      "note": "Annual tenant sales across all categories. Lower Parel covers Phoenix Palladium. One crore equals ten million rupees.",
       "sources": [
         [
           "Phoenix Mills · Mall performance, pp. 51 and 55",
           "https://nsearchives.nseindia.com/corporate/PHOENIXLTD_27042026202829_PML_investorpresentation_27042026.pdf#page=51"
+        ],
+        [
+          "Nexus Select Trust · Annual report, pp. 82–83",
+          "https://www.nexusselecttrust.com/resources/assets/pdf/Annual-Report-FY-2025-26.pdf#page=43"
         ]
+      ],
+      "qualifiers": [
+        "",
+        "Phoenix Palladium",
+        "",
+        "",
+        "",
+        ""
       ]
     },
     "competition": {
-      "label": "Retail space trading",
+      "label": "Mall occupancy",
       "unit": "% of area",
-      "period": "Year to March 2026",
+      "period": "Reported snapshots",
       "values": [
-        92,
-        96
+        95,
+        96,
+        98,
+        97.04,
+        99.6,
+        100
       ],
-      "note": "The average share of space with tenants open for business helps gauge competition for a counter.",
+      "note": "Some leased units may still be preparing to open. Seawoods reports 290 operating brands and Infiniti Mall lists 211 stores.",
       "sources": [
         [
-          "Phoenix Mills · Mall performance, pp. 51 and 55",
-          "https://nsearchives.nseindia.com/corporate/PHOENIXLTD_27042026202829_PML_investorpresentation_27042026.pdf#page=51"
+          "Phoenix Mills · Retail portfolio, Kurla and Lower Parel",
+          "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/04092026/a3d03a2e-a694-4fc7-94b0-2dfa9feec3db.pdf#page=21"
+        ],
+        [
+          "Nexus Select Trust · Annual report, pp. 82–83",
+          "https://www.nexusselecttrust.com/resources/assets/pdf/Annual-Report-FY-2025-26.pdf#page=43"
+        ],
+        [
+          "Runwal Realty · R City mall occupancy",
+          "https://runwalrealty.com/blogs/r-city-ghatkopar-largest-lifestyle-mall-mumbai/"
+        ],
+        [
+          "ICRA · Viviana occupancy, p. 1",
+          "https://www.icra.in/Rating/ShowRationalReportFilePdf/141820#page=1"
+        ],
+        [
+          "Shopping Centres Association of India · Infiniti Malad",
+          "https://www.scai.in/portfolio/infiniti-mall-malad/"
         ]
+      ],
+      "qualifiers": [
+        "Mar 2026",
+        "Mar 2026",
+        "Mar 2026",
+        "Mar 2025",
+        "Dec 2025",
+        "Undated profile"
       ]
     }
   },
@@ -322,6 +522,18 @@
         25.0774,
         55.1402,
         "Address Dubai Marina, as named in 2022"
+      ],
+      [
+        "Palm Jumeirah",
+        25.1041,
+        55.1485,
+        "FIVE Palm Jumeirah, Palm West Beach"
+      ],
+      [
+        "Jumeirah Village",
+        25.054,
+        55.2072,
+        "FIVE Jumeirah Village, Jumeirah Village Circle"
       ]
     ],
     "demand": {
@@ -330,13 +542,19 @@
       "period": "2022",
       "values": [
         70,
-        77
+        77,
+        91.18,
+        94.43
       ],
-      "note": "Historical occupancy at two hotels during operating periods. Compare partner locations, then confirm current bookings.",
+      "note": "Jumeirah Village filled the highest share of its rooms at the lowest average rate. Confirm current bookings before choosing a partner.",
       "sources": [
         [
           "Emaar · FY2022 results, slide 51 on 6ix",
           "https://6ix.com/deck/0h4cqon3/emaar-properties-pjsc-fy-2022-earnings-presentation"
+        ],
+        [
+          "FIVE Holdings · FY2022 comparative results, p. 10",
+          "https://www.five-holdings.com/wp-content/uploads/2024/04/FIVE-Holdings-Results-Update-FY-2023.pdf#page=10"
         ]
       ]
     },
@@ -346,13 +564,19 @@
       "period": "2022",
       "values": [
         2650,
-        1282
+        1282,
+        1533,
+        879
       ],
-      "note": "The Downtown property earned more per occupied room. Rates exclude spending outside the hotel.",
+      "note": "Room revenue per sold night at one hotel per area. The figures exclude other visitor spending, such as restaurant bills.",
       "sources": [
         [
           "Emaar · FY2022 results, slide 51 on 6ix",
           "https://6ix.com/deck/0h4cqon3/emaar-properties-pjsc-fy-2022-earnings-presentation"
+        ],
+        [
+          "FIVE Holdings · FY2022 comparative results, p. 10",
+          "https://www.five-holdings.com/wp-content/uploads/2024/04/FIVE-Holdings-Results-Update-FY-2023.pdf#page=10"
         ]
       ]
     },
@@ -362,13 +586,19 @@
       "period": "2022",
       "values": [
         80300,
-        73000
+        73000,
+        173150,
+        161938
       ],
       "note": "Available room nights measure the supply at one property per area. Other hotels add to each market.",
       "sources": [
         [
           "Emaar · FY2022 results, slide 51 on 6ix",
           "https://6ix.com/deck/0h4cqon3/emaar-properties-pjsc-fy-2022-earnings-presentation"
+        ],
+        [
+          "FIVE Holdings · FY2022 comparative results, p. 10",
+          "https://www.five-holdings.com/wp-content/uploads/2024/04/FIVE-Holdings-Results-Update-FY-2023.pdf#page=10"
         ]
       ]
     }
@@ -392,6 +622,18 @@
         31.227,
         121.446,
         "Jing’an district, West Nanjing Road area"
+      ],
+      [
+        "Pudong",
+        31.2391,
+        121.4978,
+        "Pudong New Area, Lujiazui"
+      ],
+      [
+        "Baoshan",
+        31.3993,
+        121.4826,
+        "Baoshan district, Youyi Road area"
       ]
     ],
     "demand": {
@@ -401,7 +643,9 @@
       "values": [
         841700,
         838100,
-        362800
+        362800,
+        1843200,
+        321200
       ],
       "note": "Agencies report customer visits by district. Itineraries may extend beyond the district where the agency operates.",
       "sources": [
@@ -416,6 +660,14 @@
         [
           "Jing’an · District bulletin, section 4",
           "https://www.jingan.gov.cn/main/9bfd101f-4ee5-46cb-b763-c8975c9b479f/0aca5f23-f32a-4256-a610-acd38efe6062/2024%E5%B9%B4%E9%9D%99%E5%AE%89%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%85%AC%E6%8A%A5.pdf#page=8"
+        ],
+        [
+          "Pudong · Statistical yearbook, table 11-7",
+          "https://www.pudong.gov.cn/assets/xls/tjj/2025/%E7%AC%AC%E5%8D%81%E4%B8%80%E7%AF%87%20%E6%9C%8D%E5%8A%A1%E3%80%81%E6%97%85%E6%B8%B8%E5%92%8C%E4%BD%8F%E5%AE%BF%E4%B8%9A.pdf#page=7"
+        ],
+        [
+          "Baoshan · Statistical yearbook, tourism and table 6",
+          "https://xxgk.shbsq.gov.cn/BigFileUpLoadStorage/temp/2025-12-05/de10dce3-2292-4e69-a5bc-0d355daec7a3/2024%E5%B9%B4%E5%AE%9D%E5%B1%B1%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%B9%B4%E9%89%B4.pdf#page=19"
         ]
       ]
     },
@@ -426,9 +678,11 @@
       "values": [
         3559,
         2710,
-        6442
+        6442,
+        5736,
+        1764
       ],
-      "note": "Revenue includes different travel products. Outbound bookings make it risky to treat this figure as spending on the street.",
+      "note": "Jing’an agencies earned more than Pudong’s on fewer traveller visits. Revenue can include outbound bookings and spending beyond the district.",
       "sources": [
         [
           "Huangpu · District bulletin, tourism section (archive)",
@@ -441,17 +695,27 @@
         [
           "Jing’an · District bulletin, section 4",
           "https://www.jingan.gov.cn/main/9bfd101f-4ee5-46cb-b763-c8975c9b479f/0aca5f23-f32a-4256-a610-acd38efe6062/2024%E5%B9%B4%E9%9D%99%E5%AE%89%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%85%AC%E6%8A%A5.pdf#page=8"
+        ],
+        [
+          "Pudong · Statistical yearbook, table 11-7",
+          "https://www.pudong.gov.cn/assets/xls/tjj/2025/%E7%AC%AC%E5%8D%81%E4%B8%80%E7%AF%87%20%E6%9C%8D%E5%8A%A1%E3%80%81%E6%97%85%E6%B8%B8%E5%92%8C%E4%BD%8F%E5%AE%BF%E4%B8%9A.pdf#page=7"
+        ],
+        [
+          "Baoshan · Statistical yearbook, tourism and table 6",
+          "https://xxgk.shbsq.gov.cn/BigFileUpLoadStorage/temp/2025-12-05/de10dce3-2292-4e69-a5bc-0d355daec7a3/2024%E5%B9%B4%E5%AE%9D%E5%B1%B1%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%B9%B4%E9%89%B4.pdf#page=19"
         ]
       ]
     },
     "competition": {
       "label": "Four and five-star hotels",
       "unit": "hotels",
-      "period": "December 2024",
+      "period": "2024 year end",
       "values": [
         17,
         3,
-        15
+        15,
+        20,
+        3
       ],
       "note": "A count of potential hotel partners and accommodation rivals in two star categories. Lower-rated and unrated hotels are excluded.",
       "sources": [
@@ -466,6 +730,14 @@
         [
           "Jing’an · District bulletin, section 4",
           "https://www.jingan.gov.cn/main/9bfd101f-4ee5-46cb-b763-c8975c9b479f/0aca5f23-f32a-4256-a610-acd38efe6062/2024%E5%B9%B4%E9%9D%99%E5%AE%89%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%85%AC%E6%8A%A5.pdf#page=8"
+        ],
+        [
+          "Pudong · Statistical yearbook, table 11-9",
+          "https://www.pudong.gov.cn/assets/xls/tjj/2025/%E7%AC%AC%E5%8D%81%E4%B8%80%E7%AF%87%20%E6%9C%8D%E5%8A%A1%E3%80%81%E6%97%85%E6%B8%B8%E5%92%8C%E4%BD%8F%E5%AE%BF%E4%B8%9A.pdf#page=9"
+        ],
+        [
+          "Baoshan · Statistical yearbook, tourism and table 6",
+          "https://xxgk.shbsq.gov.cn/BigFileUpLoadStorage/temp/2025-12-05/de10dce3-2292-4e69-a5bc-0d355daec7a3/2024%E5%B9%B4%E5%AE%9D%E5%B1%B1%E5%8C%BA%E7%BB%9F%E8%AE%A1%E5%B9%B4%E9%89%B4.pdf#page=19"
         ]
       ]
     }
@@ -489,6 +761,30 @@
         37.544,
         127.056,
         "Seongsu shopping district"
+      ],
+      [
+        "Gangnam",
+        37.499,
+        127.028,
+        "Gangnam-daero shopping district"
+      ],
+      [
+        "Garosu-gil",
+        37.521,
+        127.023,
+        "Garosu-gil shopping district, Sinsa"
+      ],
+      [
+        "Cheongdam",
+        37.526,
+        127.043,
+        "Cheongdam shopping district"
+      ],
+      [
+        "Hannam–Itaewon",
+        37.536,
+        126.999,
+        "Hannam and Itaewon shopping district"
       ]
     ],
     "demand": {
@@ -498,9 +794,13 @@
       "values": [
         48,
         22,
-        7
+        7,
+        10,
+        5,
+        3,
+        5
       ],
-      "note": "Share of international visitor trips across seven high streets tracked by the study. These three areas account for part of that total.",
+      "note": "Share of international visitor trips to seven high streets in the study. Myeongdong and Hongdae together drew seven in ten visits.",
       "sources": [
         [
           "Cushman & Wakefield · KTO visit shares, pp. 18–19",
@@ -509,16 +809,24 @@
       ]
     },
     "spending": {
-      "label": "Foreign cards’ share of sales",
+      "label": "Retail share of card sales",
       "unit": "% of sales",
-      "period": "Oct 2025 – Sep 2026",
+      "period": "Jan–Jun 2025",
       "values": [
-        53,
-        33,
-        23
+        43,
+        32,
+        51,
+        14,
+        44,
+        39,
+        33
       ],
-      "note": "CBRE estimates the share of district sales paid with overseas cards. High shares suggest a test of multilingual checkout.",
+      "note": "Retail took half of Seongsu’s card sales. Separately, overseas cards accounted for 53% of Myeongdong sales and 33% in Hongdae from Oct 2025 to Sep 2026.",
       "sources": [
+        [
+          "Cushman & Wakefield · Card sales mix, pp. 20–33",
+          "https://assets.cushmanwakefield.com/-/media/cw/apac/south-korea/insights/research/2025-seoul-high-street-report_eng.pdf?rev=a8ee7bc9bf144bd7992f2e6fb2b0363a#page=11"
+        ],
         [
           "CBRE Korea · Seoul retail card analysis",
           "https://www.cbrekorea.com/en/press-releases/1215-retail-insights-seoul"
@@ -532,7 +840,11 @@
       "values": [
         4.9,
         10.4,
-        3.4
+        3.4,
+        18.9,
+        43.9,
+        13.4,
+        11.2
       ],
       "note": "Lower vacancy means fewer storefronts to choose from. It cannot establish how many shops sell the same products.",
       "sources": [
@@ -568,6 +880,30 @@
         35.714,
         139.777,
         "Ueno Station and Taito ward"
+      ],
+      [
+        "Tokyo Station",
+        35.6812,
+        139.7671,
+        "Tokyo Station and Chiyoda ward"
+      ],
+      [
+        "Shinagawa",
+        35.6285,
+        139.7387,
+        "Shinagawa Station in Minato ward"
+      ],
+      [
+        "Kita-Senju",
+        35.7495,
+        139.8063,
+        "Kita-Senju Station and Adachi ward"
+      ],
+      [
+        "Kamata",
+        35.5625,
+        139.7161,
+        "Kamata Station and Ota ward"
       ]
     ],
     "demand": {
@@ -578,7 +914,11 @@
         666809,
         499128,
         324414,
-        170042
+        170042,
+        434564,
+        287939,
+        198732,
+        125780
       ],
       "note": "JR East counts people boarding trains. Riders leaving trains and other rail operators are excluded. Compare reach at these stations.",
       "sources": [
@@ -596,7 +936,11 @@
         1467.044,
         857.965,
         1590.409,
-        436.888
+        436.888,
+        844.3,
+        1314.295,
+        533.198,
+        656.025
       ],
       "note": "Annual sales of goods across each ward in the 2021 census. The totals cover shops beyond each station and predate the rail figures.",
       "sources": [
@@ -622,9 +966,13 @@
         2911,
         2328,
         3045,
-        2520
+        2520,
+        2480,
+        2430,
+        2900,
+        3274
       ],
-      "note": "The census counts retail establishments throughout the surrounding ward. Count direct gift shops near the exit you plan to use.",
+      "note": "Each total covers the whole ward. Shinagawa Station lies in Minato. Kamata’s ward has the most retailers here despite the fewest JR boardings.",
       "sources": [
         [
           "Tokyo Statistical Yearbook · Table 12-1",

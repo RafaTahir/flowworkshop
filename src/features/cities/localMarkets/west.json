@@ -18,18 +18,39 @@
         43.7762,
         -79.2583,
         "Scarborough Town Centre · Scarborough Centre"
+      ],
+      [
+        "Sherway",
+        43.61184,
+        -79.55719,
+        "CF Sherway Gardens · Etobicoke"
+      ],
+      [
+        "Fairview",
+        43.77772,
+        -79.34444,
+        "CF Fairview Mall · North York"
+      ],
+      [
+        "Don Mills",
+        43.73527,
+        -79.34351,
+        "CF Shops at Don Mills · Don Mills"
       ]
     ],
     "demand": {
       "label": "Annual shopper visits",
       "unit": "million visits",
-      "period": "Operator profiles",
+      "period": "Published profiles",
       "values": [
         50,
         18,
-        18
+        18,
+        8.7,
+        13,
+        null
       ],
-      "note": "Cadillac Fairview reports over 50 million visits, shown at the lower bound. Oxford rounds to millions. The operators give no common count year.",
+      "note": "Eaton reports over 50 million visits. Sherway and Fairview are historical benchmarks. The sources cover different years.",
       "sources": [
         [
           "Cadillac Fairview · Eaton visitor profile, p. 4",
@@ -42,7 +63,23 @@
         [
           "Oxford Properties · Scarborough",
           "https://www.oxfordproperties.com/lease/retail/scarborough-town-centre"
+        ],
+        [
+          "Rogers Sports & Media · Sherway, p. 63",
+          "https://www.rogerssportsandmedia.com/wp-content/uploads/2024/11/RSM-OOH-Media-Kit-Templafy.pdf#page=63"
+        ],
+        [
+          "Cadillac Fairview · Fairview Mall, p. 13",
+          "https://assets.cadillacfairview.com/m/1eb3eb544d41503/original/-Stories-Worth-Telling.pdf#page=13"
         ]
+      ],
+      "qualifiers": [
+        "Lower bound",
+        "Operator estimate",
+        "Operator estimate",
+        "2024 media kit",
+        "2020 profile",
+        "Unreported"
       ]
     },
     "spending": {
@@ -52,7 +89,10 @@
       "values": [
         1642,
         2368,
-        1073
+        1073,
+        1354,
+        1145,
+        616
       ],
       "note": "ICSC sales productivity reflects the stores in each centre. Yorkdale’s luxury mix can lift sales per square foot even with fewer visits than downtown.",
       "sources": [
@@ -63,6 +103,10 @@
         [
           "Retail Insider · Scarborough sales",
           "https://retail-insider.com/retail-insider/2026/05/scarborough-town-centre-growth-driven-by-community-strategy/"
+        ],
+        [
+          "6ix Retail · ICSC sales per square foot",
+          "https://6ixretail.com/2026/04/canada-mall-productivity-rankings-2025-icsc/"
         ]
       ]
     },
@@ -73,9 +117,12 @@
       "values": [
         250,
         270,
-        250
+        250,
+        202,
+        178,
+        85
       ],
-      "note": "The Eaton Centre count is from March 2026. Oxford lists stores at each centre without a reference month. Service outlets may count.",
+      "note": "Cadillac Fairview counts stores in its 2025 and 2026 leasing profiles. Oxford gives no reference month. Service outlets may count.",
       "sources": [
         [
           "Cadillac Fairview · Eaton profile, March 2026",
@@ -88,7 +135,27 @@
         [
           "Oxford Properties · Scarborough",
           "https://www.oxfordproperties.com/lease/retail/scarborough-town-centre"
+        ],
+        [
+          "Cadillac Fairview · Sherway Gardens",
+          "https://assets.cadillacfairview.com/asset/f7604ce0-77fe-4e95-986b-da46237eecc5/CF_1P_Sherway_Mar26.pdf"
+        ],
+        [
+          "Cadillac Fairview · Fairview Mall",
+          "https://assets.cadillacfairview.com/asset/202839e3-cd11-4dc4-938c-c1fed68bf29b/CF_1P_Fairview_Apr26.pdf"
+        ],
+        [
+          "Cadillac Fairview · Shops at Don Mills",
+          "https://assets.cadillacfairview.com/m/7c8e1d4c5909e640/original/CF_1P_ShopsDM_July25.pdf"
         ]
+      ],
+      "qualifiers": [
+        "Mar 2026",
+        "Oxford profile",
+        "Oxford profile",
+        "Mar 2026",
+        "Apr 2026",
+        "Jul 2025"
       ]
     }
   },
@@ -123,6 +190,24 @@
         19.3581,
         -99.0922,
         "Iztapalapa borough · includes Central de Abasto"
+      ],
+      [
+        "Álvaro Obregón",
+        19.3594,
+        -99.1996,
+        "Álvaro Obregón borough · includes San Ángel"
+      ],
+      [
+        "Gustavo A. Madero",
+        19.484,
+        -99.117,
+        "Gustavo A. Madero borough · includes La Villa"
+      ],
+      [
+        "V. Carranza",
+        19.4329,
+        -99.0987,
+        "Venustiano Carranza borough · includes the airport"
       ]
     ],
     "demand": {
@@ -134,7 +219,10 @@
         1772776,
         990581,
         267458,
-        480717
+        480717,
+        516052,
+        564412,
+        862656
       ],
       "note": "Borough totals for visitors staying in hotels give a sense of the overnight audience. Local diners and day visitors also buy food.",
       "sources": [
@@ -153,7 +241,10 @@
         772.547,
         1099.783,
         920.957,
-        1422.426
+        1422.426,
+        835.105,
+        1099.898,
+        841.982
       ],
       "note": "The census records all goods and services revenue at these restaurants, including purchases by residents. Use class 722514 and column M000A.",
       "sources": [
@@ -176,7 +267,10 @@
         575,
         616,
         569,
-        1709
+        1709,
+        560,
+        1180,
+        840
       ],
       "note": "Counts cover restaurants in census class 722514, column UE. A borough with more outlets can offer a larger pool of tour partners as well as more competition.",
       "sources": [
@@ -210,6 +304,18 @@
         -23.5952,
         -46.6878,
         "Shopping Vila Olímpia · Vila Olímpia"
+      ],
+      [
+        "Cidade Jardim",
+        -23.59954,
+        -46.69724,
+        "Shopping Cidade Jardim · Morumbi"
+      ],
+      [
+        "São Caetano",
+        -23.62593,
+        -46.5801,
+        "ParkShopping São Caetano · São Caetano do Sul, outside city limits"
       ]
     ],
     "demand": {
@@ -219,9 +325,11 @@
       "values": [
         16.6,
         12.5,
-        5.6
+        5.6,
+        null,
+        4.9
       ],
-      "note": "Multiplan counts visits across each shopping centre. A returning shopper can count more than once.",
+      "note": "Visits include returning shoppers. São Caetano is in the wider metro area. The Cidade Jardim fund report gives sales without annual footfall.",
       "sources": [
         [
           "Multiplan · Morumbi, p. 3",
@@ -234,6 +342,10 @@
         [
           "Multiplan · Vila Olímpia",
           "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ],
+        [
+          "Multiplan · São Caetano",
+          "https://www.multiplan.com.br/shoppings/parkshoppingsaocaetano/"
         ]
       ]
     },
@@ -244,9 +356,11 @@
       "values": [
         2900,
         1734.8,
-        443.6
+        443.6,
+        2300,
+        1021
       ],
-      "note": "Tenant sales cover all categories at each property. Multiplan rounds Morumbi to BRL 2.9 billion.",
+      "note": "These totals cover tenant sales across all categories. The reports round Morumbi and Cidade Jardim to the nearest BRL 100 million.",
       "sources": [
         [
           "Multiplan · Morumbi, p. 3",
@@ -259,19 +373,29 @@
         [
           "Multiplan · Vila Olímpia",
           "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ],
+        [
+          "Multiplan · São Caetano",
+          "https://www.multiplan.com.br/shoppings/parkshoppingsaocaetano/"
+        ],
+        [
+          "InVista · Cidade Jardim, p. 4",
+          "https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?cvm=true&id=877880#page=4"
         ]
       ]
     },
     "competition": {
       "label": "Stores at each centre",
       "unit": "stores",
-      "period": "Operator profiles",
+      "period": "Property profiles",
       "values": [
         506,
         405,
-        217
+        217,
+        177,
+        252
       ],
-      "note": "Compare the size of each retail mix. Store counts come from property profiles and can change when centres expand.",
+      "note": "Cidade Jardim uses the December 2024 count to match the sales period. Multiplan lists the stores at the other centres in its property profiles.",
       "sources": [
         [
           "Multiplan · Morumbi, p. 3",
@@ -284,6 +408,14 @@
         [
           "Multiplan · Vila Olímpia",
           "https://www.multiplan.com.br/shoppings/shoppingvilaolimpia/"
+        ],
+        [
+          "Multiplan · São Caetano",
+          "https://www.multiplan.com.br/shoppings/parkshoppingsaocaetano/"
+        ],
+        [
+          "XP Malls · Cidade Jardim, p. 15",
+          "https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?cvm=true&id=815144#page=15"
         ]
       ]
     }
@@ -301,17 +433,45 @@
         51.5434,
         -0.006,
         "Westfield Stratford City · Stratford"
+      ],
+      [
+        "Walthamstow",
+        51.58344,
+        -0.02373,
+        "17 & Central · Walthamstow"
+      ],
+      [
+        "Brent Cross",
+        51.57644,
+        -0.22375,
+        "Brent Cross Shopping Centre · Barnet"
+      ],
+      [
+        "Wandsworth",
+        51.4554,
+        -0.19388,
+        "Southside · Wandsworth"
+      ],
+      [
+        "Bexleyheath",
+        51.4558,
+        0.14601,
+        "Broadway Shopping Centre · Bexleyheath"
       ]
     ],
     "demand": {
       "label": "Shopping centre footfall",
       "unit": "million visits",
-      "period": "Westfield brochures",
+      "period": "Centre profiles",
       "values": [
         28,
-        52.2
+        52.2,
+        8.4,
+        10.5,
+        9,
+        8.4
       ],
-      "note": "Westfield reports annual visits. The White City profile draws on 2023 CACI research. Stratford does not give a survey year.",
+      "note": "Reported annual visits include repeat trips. The operators use different count periods. Walthamstow’s figure is approximate.",
       "sources": [
         [
           "Westfield · London, p. 6",
@@ -320,18 +480,46 @@
         [
           "Westfield · Stratford City, p. 7",
           "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/17a522972478c2b37a75676392822114-b1607-westfield-stratford-core-brochure-v26-1.pdf#page=7"
+        ],
+        [
+          "NewRiver · 17 & Central",
+          "https://www.nrr.co.uk/media/news/2025/17andcentral-walthamstow"
+        ],
+        [
+          "Hammerson · Brent Cross",
+          "https://www.hammerson.com/portfolio"
+        ],
+        [
+          "Landsec · Southside",
+          "https://spotlight.landsec.com/locations/southside/"
+        ],
+        [
+          "NewRiver · Broadway, p. 3",
+          "https://neo.completelyretail.co.uk/media/scheme/4/4881/cg_broadway_shopping_centre_bexleyheath_brochure_2025_12_03_09_12_13.pdf#page=3"
         ]
+      ],
+      "qualifiers": [
+        "2023 research",
+        "Westfield profile",
+        "2025 profile",
+        "2025",
+        "Landsec profile",
+        "2025 brochure"
       ]
     },
     "spending": {
-      "label": "Average retail spend",
+      "label": "Average shopper spend",
       "unit": "GBP",
-      "period": "Westfield brochures",
+      "period": "Centre profiles",
       "values": [
         107,
-        100
+        100,
+        34,
+        110,
+        54,
+        41
       ],
-      "note": "These CACI figures describe retail purchases. Westfield reports restaurant spending separately and does not give a common survey period.",
+      "note": "Westfield and Walthamstow report retail spend. The other profiles do not say whether they include dining. Survey dates vary.",
       "sources": [
         [
           "Westfield · London, p. 6",
@@ -340,23 +528,75 @@
         [
           "Westfield · Stratford City, p. 7",
           "https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/17a522972478c2b37a75676392822114-b1607-westfield-stratford-core-brochure-v26-1.pdf#page=7"
+        ],
+        [
+          "GCW · Walthamstow, p. 1",
+          "https://gcw.co.uk/userfiles/properties/996/particulars/unit%20d1%2C%20walthamstow.pdf#page=1"
+        ],
+        [
+          "Experiential Space · Brent Cross",
+          "https://experientialspace.co.uk/listing/brent-cross/"
+        ],
+        [
+          "Experiential Space · Southside",
+          "https://experientialspace.co.uk/listing/southside-wandsworth-shopping-centre/"
+        ],
+        [
+          "Completely Retail · Broadway",
+          "https://completelyretail.co.uk/scheme/broadway-shopping-centre-bexleyheath-4881"
         ]
+      ],
+      "qualifiers": [
+        "Retail · CACI",
+        "Retail · CACI",
+        "Retail · GCW",
+        "Shopper average",
+        "Shopper average",
+        "Per visit"
       ]
     },
     "competition": {
       "label": "Retail units at each site",
       "unit": "units",
-      "period": "December 2024",
+      "period": "Centre profiles",
       "values": [
         463,
-        316
+        316,
+        65,
+        120,
+        57,
+        65
       ],
-      "note": "The owner lists each cinema complex separately. A chain with several units can appear more than once.",
+      "note": "Brent Cross reports over 120 stores and Bexleyheath at least 65 units. Some operators count food outlets separately. Westfield excludes cinemas.",
       "sources": [
         [
           "Unibail-Rodamco-Westfield · 2024 portfolio, p. 30",
           "https://downloads.eu.ctfassets.net/1e76kztii87u/4qMSUEWSY1ktQRXnEfBLgf/ff826035be788331d2004df7e0457319/URD_2024_ENG_-_VDEF_March_21.pdf#page=30"
+        ],
+        [
+          "LM Real Estate · 17 & Central",
+          "https://lmrealestate.co.uk/properties/17central-walthamstow/"
+        ],
+        [
+          "Experiential Space · Brent Cross",
+          "https://experientialspace.co.uk/listing/brent-cross/"
+        ],
+        [
+          "Green & Partners · Southside, p. 5",
+          "https://www.greenandpartners.co.uk/UserFiles/Properties/1404/particulars/London_The_Filaments_Wandsworth_CHEC_Apr_25.pdf#page=5"
+        ],
+        [
+          "NewRiver · Broadway, p. 3",
+          "https://neo.completelyretail.co.uk/media/scheme/4/4881/cg_broadway_shopping_centre_bexleyheath_brochure_2025_12_03_09_12_13.pdf#page=3"
         ]
+      ],
+      "qualifiers": [
+        "Dec 2024",
+        "Dec 2024",
+        "Leasing profile",
+        "Lower bound",
+        "2025 profile",
+        "Lower bound"
       ]
     }
   },
@@ -379,6 +619,24 @@
         48.8599,
         2.3623,
         "Musée national Picasso-Paris · 3rd arrondissement"
+      ],
+      [
+        "Pompidou",
+        48.8606,
+        2.3522,
+        "Centre Pompidou · 4th arrondissement, closed for renovations"
+      ],
+      [
+        "Quai Branly",
+        48.8609,
+        2.2978,
+        "Musée du quai Branly · 7th arrondissement"
+      ],
+      [
+        "Orsay",
+        48.86,
+        2.3266,
+        "Musée d’Orsay · 7th arrondissement"
       ]
     ],
     "demand": {
@@ -388,9 +646,12 @@
       "values": [
         8.681,
         6.3,
-        0.482
+        0.482,
+        3.312,
+        1.271,
+        3.752
       ],
-      "note": "Museum attendance includes free visits. The city rounds Eiffel Tower attendance to the nearest 100,000. These counts cover the venues only.",
+      "note": "Visits include free entries. The city rounds Eiffel Tower totals to 100,000. Pompidou closed for renovation in 2025, so treat its figures as historical.",
       "sources": [
         [
           "French Ministry of Culture · Museum attendance",
@@ -399,6 +660,10 @@
         [
           "City of Paris · Eiffel Tower, pp. 35–36",
           "https://cdn.paris.fr/paris/2026/02/13/rapport-d-activite-des-delegataires-et-des-concessions_ex2024-WIKo.pdf#page=35"
+        ],
+        [
+          "Centre Pompidou · Building closure",
+          "https://www.centrepompidou.fr/en/centre-pompidou/becoming-a-member/membership-faqs-1"
         ]
       ]
     },
@@ -409,9 +674,12 @@
       "values": [
         124.5,
         113,
-        4.322
+        4.322,
+        18.9,
+        3.92,
+        null
       ],
-      "note": "Each operator reports its own admission revenue. The Louvre figure covers the institution. Restaurants, shops and independent tours have separate sales.",
+      "note": "The Louvre figure covers the institution. Orsay has no separate figure here because its accounts include the Orangerie. Shops and tours have separate sales.",
       "sources": [
         [
           "Cour des comptes · Louvre ticket sales",
@@ -424,6 +692,14 @@
         [
           "Musée Picasso · 2024 accounts, p. 84",
           "https://www.museepicassoparis.fr/sites/default/files/2025-07/Picasso_RA24_def_WEB.pdf#page=84"
+        ],
+        [
+          "Centre Pompidou · 2024 accounts, p. 84",
+          "https://www.centrepompidou.fr/fileadmin/user_upload/Bilans_d_activite/bilan-activite_centre-pompidou_2024.pdf#page=84"
+        ],
+        [
+          "Musée du quai Branly · 2024 accounts, p. 210",
+          "https://www.quaibranly.fr/sites/default/files/medias/fichier/2026/08/rapport-dactivites_EPMQB_2024_0.pdf#page=210"
         ]
       ]
     },
@@ -434,6 +710,9 @@
       "values": [
         2,
         6,
+        5,
+        2,
+        5,
         5
       ],
       "note": "Count of other Musées de France reporting visits in the same arrondissement. Excludes the featured museum and attractions outside the register.",
@@ -468,6 +747,12 @@
         52.5082,
         13.3061,
         "Wilma Shoppen · Charlottenburg"
+      ],
+      [
+        "Alexanderplatz",
+        52.51906,
+        13.41579,
+        "ALEXA · Mitte"
       ]
     ],
     "demand": {
@@ -477,7 +762,8 @@
       "values": [
         11.4,
         9,
-        6.7
+        6.7,
+        14.239
       ],
       "note": "The operator’s annual traffic counts include repeat visits. Each covers the whole shopping centre.",
       "sources": [
@@ -492,19 +778,24 @@
         [
           "Sonae Sierra · Wilma Shoppen",
           "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ],
+        [
+          "Sonae Sierra · ALEXA",
+          "https://www.mallactivation.com/en/our-portfolio/alexa/"
         ]
       ]
     },
     "spending": {
-      "label": "Average spend per visit",
+      "label": "Average shopper spend",
       "unit": "EUR",
       "period": "Operator profiles",
       "values": [
         65,
         90,
-        90
+        90,
+        50
       ],
-      "note": "These figures come from Sonae Sierra’s demographics tables. The promotional text gives different amounts and no survey date. Confirm with the operator before forecasting.",
+      "note": "ALEXA reports sales per customer. The others use Sonae Sierra’s demographic tables, which differ from its promotional copy. Confirm before forecasting.",
       "sources": [
         [
           "Sonae Sierra · Spandau",
@@ -517,7 +808,17 @@
         [
           "Sonae Sierra · Wilma Shoppen",
           "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ],
+        [
+          "ALEXA · Customer profile",
+          "https://alexab2b.com/das-alexa"
         ]
+      ],
+      "qualifiers": [
+        "Per visit",
+        "Per visit",
+        "Per visit",
+        "Per customer"
       ]
     },
     "competition": {
@@ -527,7 +828,8 @@
       "values": [
         125,
         50,
-        100
+        100,
+        180
       ],
       "note": "Sonae Sierra counts stores across all categories at each mall. The profiles give no common count date.",
       "sources": [
@@ -542,6 +844,10 @@
         [
           "Sonae Sierra · Wilma Shoppen",
           "https://www.mallactivation.com/en/our-portfolio/wilma-shoppen/"
+        ],
+        [
+          "Sonae Sierra · ALEXA",
+          "https://www.mallactivation.com/en/our-portfolio/alexa/"
         ]
       ]
     }

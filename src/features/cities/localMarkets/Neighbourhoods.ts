@@ -1,20 +1,20 @@
-import { createElement as el, useState } from 'react';
-import { ArrowUpRight, ChevronDown, MapPin, Navigation2 } from 'lucide-react';
+import { createElement as el, useRef, useState } from 'react';
+import { ArrowUpRight, Columns2, Map as MapIcon, ChevronDown, MapPin, Navigation2 } from 'lucide-react';
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import { mapSection } from '../cityReportSections.ts';
+import { Comparison } from './Comparison.ts';
 import { localTests } from './localTests.ts';
 import {
-  localBars, localNumber, mapPositions, markets, topics,
-  type LocalMarket, type LocalTopic,
+  localBars, localNumber, mapPositions, markets, nearbyNote, nearbyPeriod, nearbySeries, nearbySource, observations, topics,
+  type LocalMarket, type LocalSeries, type LocalTopic,
 } from './data.ts';
 
 const icon = { size: 15, 'aria-hidden': true, strokeWidth: 1.7 } as const;
 type Select = (place: number) => void;
 
-function PlaceMap({ city, topic, selected, select }: { city: ReleasedCityId; topic: LocalTopic; selected: number; select?: Select }) {
+function PlaceMap({ city, series, selected, select }: { city: ReleasedCityId; series: LocalSeries; selected: number; select?: Select }) {
   const { pins, units, km } = mapPositions[city];
   const { places } = markets[city];
-  const series = markets[city][topic];
   const [failed, setFailed] = useState(false);
   return el('figure', { className: 'nm-map' },
     el('div', { className: 'nm-basemap' },
@@ -35,26 +35,29 @@ function PlaceMap({ city, topic, selected, select }: { city: ReleasedCityId; top
       failed && el('span', { className: 'nm-unavailable' }, 'Map offline · locations only')),
     el('figcaption', null,
       select && el('div', { className: 'nm-current', 'aria-hidden': true },
-        el('strong', null, places[selected][0]), el('span', null, localNumber(series.values[selected]), ' ', series.unit)),
+        el('strong', null, places[selected][0]), el('span', null, series.values[selected] === null ? 'Unavailable' : localNumber(series.values[selected]) + ' ' + series.unit)),
       el('a', { href: 'https://docs.overturemaps.org/attribution/' }, 'Overture Maps'), ' · ',
       el('a', { href: 'https://www.openstreetmap.org/copyright' }, '© OpenStreetMap contributors')));
 }
 
-function Ranking({ data, topic, selected, select }: {
-  data: LocalMarket; topic: LocalTopic; selected: number; select?: Select;
+function Ranking({ data, series, choices, selected, select, choose }: {
+  data: LocalMarket; series: LocalSeries; choices: LocalSeries[]; selected: number; select?: Select; choose: Select;
 }) {
-  const series = data[topic];
   const { bars, zero } = localBars(series);
   return el('div', { className: 'nm-ranking' },
+    select && choices.length > 1 && el('div', { className: 'nm-series', role: 'group', 'aria-label': 'Chart measure' },
+      choices.map((item, index) => el('button', { type: 'button', key: item.label,
+        'aria-pressed': item === series, onClick: () => choose(index) }, item.label))),
     el('div', { 'aria-live': 'polite', 'aria-atomic': true },
-      el('h4', null, series.label),
+      el('h4', null, series.label, series.unit === 'listings' && ' within 350 m'),
       el('p', { className: 'nm-unit' }, series.unit + ' · ' + series.period)),
     el('ol', { 'aria-label': series.label + ' · ' + series.unit }, data.places.map(([label], i) => {
       const bar = bars[i];
       const value = series.values[i];
       const row = [
         el('span', { className: 'nm-id', key: 'id', 'aria-hidden': true }, i + 1),
-        el('span', { className: 'nm-name', key: 'label' }, label),
+        el('span', { className: 'nm-name', key: 'label' }, label,
+          series.qualifiers?.[i] && el('small', null, series.qualifiers[i])),
         el('strong', { key: 'value', 'aria-label': value === null ? 'Unavailable' : undefined }, localNumber(value)),
         el('span', { className: 'nm-track', key: 'bar', 'aria-hidden': true },
           bar && el('i', { style: { left: bar.left + '%', width: bar.width + '%' } }),
@@ -68,29 +71,39 @@ function Ranking({ data, topic, selected, select }: {
     el('p', { className: 'nm-note' }, series.note));
 }
 
-function PlaceDetails({ data, selected }: { data: LocalMarket; selected: number }) {
+function PlaceDetails({ city, selected }: { city: ReleasedCityId; selected: number }) {
+  const data = markets[city];
   const [, lat, lon, scope] = data.places[selected];
   return el('div', { className: 'nm-detail', 'aria-live': 'polite', 'aria-atomic': true },
     el('div', { className: 'nm-place' }, el('span', null, el(MapPin, icon), 'Location ' + (selected + 1)),
       el('a', { href: 'https://www.openstreetmap.org/#map=16/' + lat + '/' + lon }, scope, ' ', el(ArrowUpRight, icon))),
-    el('dl', null, topics.map(([key]) => {
-      const { label, unit, period, values } = data[key];
-      return el('div', { key },
+    el('dl', null, observations(data).map(({ label, unit, period, values, qualifiers }) => {
+      return el('div', { key: label },
         el('dt', null, label),
         el('dd', null, el('strong', null, values[selected] === null ? 'Unavailable' : localNumber(values[selected])),
-          ' ', values[selected] === null ? null : unit, el('small', null, period)));
-    })));
+          ' ', values[selected] === null ? null : unit, el('small', null, period),
+          qualifiers?.[selected] && el('small', null, qualifiers[selected])));
+    })),
+    el('div', { className: 'nm-local' }, el('h4', null, 'Businesses within 350 m'),
+      el('span', null, 'Mapped listings · ', nearbyPeriod)),
+    el('ul', { className: 'nm-nearby' }, nearbySeries(city).map(series => el('li', { key: series.label },
+      el('strong', null, localNumber(series.values[selected])), series.label))));
 }
 
-function Evidence({ data }: { data: LocalMarket }) {
+function Evidence({ city }: { city: ReleasedCityId }) {
+  const data = markets[city];
   return el('details', { className: 'nm-evidence' },
     el('summary', null, 'All figures and sources', el(ChevronDown, icon)),
-    el('div', { className: 'nm-data' }, topics.map(([key, name]) => {
-      const { label, values, unit, note, period, sources } = data[key];
-      return el('div', { key }, el('h4', null, name + ' · ' + label),
+    el('div', { className: 'nm-data' }, [...observations(data), ...nearbySeries(city)].map((series, j) => {
+      const { label, values, unit, note, period, sources, qualifiers } = series;
+      const mapped = j >= 3 + (data.supplemental?.length ?? 0);
+      const group = topics[j]?.[1] ?? (mapped ? 'Within 350 m' : 'Local context');
+      return el('div', { key: label }, el('h4', null, group + ' · ' + label),
         el('p', null, unit, ' · ', period),
         el('dl', null, data.places.map(([, , , scope], i) => el('div', { key: i },
-          el('dt', null, (i + 1) + '. ' + scope), el('dd', null, values[i] === null ? 'Unavailable' : localNumber(values[i]))))),
+          el('dt', null, (i + 1) + '. ' + (mapped ? data.places[i][0] : scope),
+            qualifiers?.[i] && el('small', null, qualifiers[i])),
+          el('dd', null, values[i] === null ? 'Unavailable' : localNumber(values[i]))))),
         el('p', null, note),
         sources.map(([title, url]) => el('a', { key: url, href: url }, title + ' ', el(ArrowUpRight, icon))));
     })));
@@ -101,17 +114,41 @@ export function Neighbourhoods({ city, interactive }: { city: ReleasedCityId; in
   const [scope, test] = localTests[city];
   const [topic, switchTopic] = useState<LocalTopic>('demand');
   const [selected, select] = useState(0);
+  const [measure, choose] = useState(0);
+  const choices = [data[topic], ...(data.supplemental ?? []).filter(s => s.topic === topic)];
+  if (topic === 'competition') choices.push(...nearbySeries(city));
+  const series = choices[measure] ?? choices[0];
+  const [second, setSecond] = useState(1);
+  const [comparing, compare] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  function toggleView() {
+    if (second === selected) setSecond(selected === 0 ? 1 : 0);
+    compare(!comparing);
+  }
   const picker = interactive ? select : undefined;
   return el('article', { className: 'nm-panel', 'data-metric': topic, 'aria-labelledby': mapSection.id },
     el('header', null, el('div', null, el('h3', { tabIndex: -1, id: mapSection.id }, 'Neighbourhoods'),
       el('p', { className: 'nm-context' }, scope, ' · Approximate locations')),
-      interactive && el('div', { className: 'nm-topics', role: 'group', 'aria-label': 'Compare locations by' },
-        topics.map(([key, label]) => el('button', { key, type: 'button', 'aria-pressed': topic === key, onClick: () => switchTopic(key) }, label)))),
+      interactive && el('button', { type: 'button', className: 'nm-toggle', ref: toggle,
+        'aria-pressed': comparing, onClick: toggleView }, el(comparing ? MapIcon : Columns2, icon), comparing ? 'Back to map' : 'Compare locations'),
+      interactive && !comparing && el('div', { className: 'nm-topics', role: 'group', 'aria-label': 'Compare locations by' },
+        topics.map(([key, label]) => el('button', { key, type: 'button', 'aria-pressed': topic === key, onClick: () => { switchTopic(key); choose(0); } }, label)))),
     el('div', { className: 'nm-frame' },
-      el('div', { className: 'nm-pair' },
-        el(PlaceMap, { city, topic, selected, select: picker }),
-        el(Ranking, { data, topic, selected, select: picker })),
-      interactive && el(PlaceDetails, { data, selected }),
+      comparing && el(Comparison, { city, first: selected, second, change: (left: number, right: number) => {
+        select(left);
+        setSecond(right);
+      } }),
+      el('div', { className: 'nm-pair', hidden: comparing },
+        el(PlaceMap, { city, series, selected, select: picker }),
+        el(Ranking, { data, series, choices, choose, selected, select: picker })),
+      interactive && !comparing && el(PlaceDetails, { city, selected }),
+      interactive && !comparing && el('div', { className: 'nm-action' },
+        el('p', null, nearbyNote, ' ', el('a', { href: nearbySource[1] }, 'Overture Maps')),
+        el('button', { type: 'button', className: 'nm-toggle', onClick: () => {
+          toggleView();
+          toggle.current?.focus({ preventScroll: true });
+          toggle.current?.scrollIntoView({ block: 'start' });
+        } }, el(Columns2, icon), 'Compare ', data.places[selected][0])),
       el('p', { className: 'nm-test' }, el('strong', null, 'Where to test'), ' ', test)),
-    el(Evidence, { data }));
+    el(Evidence, { city }));
 }

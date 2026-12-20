@@ -69,20 +69,28 @@ def tiles(cache, name):
         file = cache / f"{name}{offset}-{length}"
         if file.is_file() and file.stat().st_size == length:
             return file.read_bytes()
-        request = urllib.request.Request(f"{ARCHIVE}/{name}.pmtiles",
-            headers={"Range": f"bytes={offset}-{offset+length-1}"})
-        for attempt in range(4):
-            try:
-                with urllib.request.urlopen(request, timeout=35) as res:
-                    data = res.read(length+1)
-                    if res.status != 206 or len(data) != length:
-                        raise IOError("Invalid tile byte range")
-                file.write_bytes(data)
-                return data
-            except OSError:
-                if attempt == 3:
-                    raise
-                time.sleep(2**attempt)
+        # Keep range reads small enough for low-bandwidth connections.
+        buf = bytearray()
+        while len(buf) < length:
+            start = offset + len(buf)
+            end = min(offset + length, start + 192 * 1024)
+            req = urllib.request.Request(f"{ARCHIVE}/{name}.pmtiles",
+                headers={"Range": f"bytes={start}-{end-1}"})
+            for attempt in range(4):
+                try:
+                    with urllib.request.urlopen(req, timeout=25) as res:
+                        data = res.read(end-start+1)
+                        if (res.status != 206 or len(data) != end-start or
+                                not res.headers.get("Content-Range", "").startswith(f"bytes {start}-{end-1}/")):
+                            raise IOError("Incorrect tile range")
+                    buf.extend(data)
+                    break
+                except OSError:
+                    if attempt == 3:
+                        raise
+                    time.sleep(2**attempt)
+        file.write_bytes(buf)
+        return bytes(buf)
     return Reader(read)
 
 

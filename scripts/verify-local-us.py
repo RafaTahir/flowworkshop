@@ -74,12 +74,22 @@ def nyc(directory):
         verify(name, tuple(data[k]["values"][index] for k in ("demand", "spending", "competition")),
                (*by_zone[zone], len(ids)))
 
+    counters = directory / "cqsj-cfgu.json"
+    if not counters.exists():
+        counts = query("data.cityofnewyork.us", "cqsj-cfgu", select="loc,sept26_md,sept26_pm")
+        counters.write_text(json.dumps(counts))
+    by_id = {int(row["loc"]): row for row in json.loads(counters.read_text())}
+    ids = [46, None, None, 53, 34, 14, 40, 28, 38]
+    for series, field in zip(data["supplemental"][:2], ["sept26_md", "sept26_pm"]):
+        verify(field, series["values"], [int(by_id[n][field]) if n else None for n in ids])
+
 
 def sf(directory):
     import re
     data = DATA["san-francisco"]
     blocks = ["VALENCIA ST 600", "CHESTNUT ST 2100", "CLEMENT ST 500", "COLUMBUS AVE 500",
-              "FILLMORE ST 2200", "CASTRO ST 400"]
+              "FILLMORE ST 2200", "CASTRO ST 400", "UNION ST 1900", "HAYES ST 400", "GRANT AVE 800"]
+    verify("SF blocks", len(data["places"]), len(blocks))
     snapshot = directory / "sf.json"
     if not snapshot.exists():
         where = ("session_start_dt >= '2025-12-01' and session_start_dt < '2026-01-01' "
@@ -101,6 +111,16 @@ def sf(directory):
                        data["competition"]["values"][index]),
                (int(row["count"]), Decimal(row["sum_gross_paid_amt"]), len(ids)))
 
+    taxes = directory / "sf-tax-q4-2025.json"
+    if not taxes.exists():
+        rows = query("data.sf.gov", "w6qv-daq5", select="area,amount", where="quarter='2025Q4'")
+        taxes.write_text(json.dumps(rows))
+    by_area = {row["area"]: float(row["amount"]) for row in json.loads(taxes.read_text())
+               if "amount" in row and "area" in row}
+    districts = ["Mission", "Marina", "Inner Richmond", "North Beach", "Pacific Heights",
+                 "Castro-Upper Market", "Marina", "Hayes Valley", "Chinatown"]
+    verify("Sales tax", data["supplemental"][1]["values"], [by_area[a] for a in districts])
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -113,4 +133,4 @@ if __name__ == "__main__":
         path.mkdir(exist_ok=True, parents=True)
         nyc(path)
         sf(path)
-    print("Verified December taxi and parking series and both food service counts.")
+    print("Verified December taxi and parking series, food service counts, NYC pedestrians and SF sales tax.")

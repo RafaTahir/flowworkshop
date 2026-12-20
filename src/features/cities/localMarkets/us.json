@@ -36,6 +36,24 @@
         40.718834,
         -73.957134,
         "Williamsburg North Side · TLC zone 255"
+      ],
+      [
+        "Lower East Side",
+        40.718989,
+        -73.989363,
+        "Lower East Side · TLC zone 148"
+      ],
+      [
+        "Brooklyn Heights",
+        40.694535,
+        -73.993364,
+        "Brooklyn Heights · TLC zone 33"
+      ],
+      [
+        "TriBeCa",
+        40.715905,
+        -74.010093,
+        "TriBeCa and Civic Center · TLC zone 231"
       ]
     ],
     "demand": {
@@ -48,7 +66,10 @@
         24956,
         21047,
         4460,
-        7038
+        7038,
+        27228,
+        8036,
+        44835
       ],
       "note": "Counted paid cash and card rides starting in December and ending in each taxi zone. A drop-off can include several people. Walking, transit and app rides are excluded.",
       "sources": [
@@ -68,7 +89,10 @@
         22.75,
         33.18,
         38.34,
-        47.46
+        47.46,
+        24.75,
+        41.75,
+        25.26
       ],
       "note": "The taxi total includes fees, tolls and recorded card tips. Cash tips and purchases after arrival are outside this figure. A longer trip can raise the median.",
       "sources": [
@@ -92,7 +116,10 @@
         80,
         116,
         51,
-        145
+        145,
+        241,
+        74,
+        169
       ],
       "note": "Distinct restaurant IDs with a 2025 inspection and coordinates inside each taxi zone. The city’s rolling file covers active businesses, so closures and missing locations affect coverage.",
       "sources": [
@@ -105,7 +132,126 @@
           "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
         ]
       ]
-    }
+    },
+    "supplemental": [
+      {
+        "label": "Saturday pedestrians",
+        "period": "Sep 2026 · noon–2 pm",
+        "unit": "passages",
+        "values": [
+          2360,
+          null,
+          null,
+          5044,
+          5608,
+          5763,
+          3607,
+          2346,
+          2613
+        ],
+        "qualifiers": [
+          "Forsyth St · Canal to Division, just outside zone 45",
+          "",
+          "",
+          "Wall St · New to Nassau",
+          "Washington St · Front to Water",
+          "Bedford Ave · N 7th to N 6th",
+          "Delancey St · Orchard to Ludlow",
+          "Montague St · Henry to Clinton",
+          "Chambers St · W Broadway to Greenwich"
+        ],
+        "note": "NYC DOT counted people passing one point on both sidewalks during a single survey window. Repeat crossings can count twice. Each counter represents one block.",
+        "sources": [
+          [
+            "NYC DOT · pedestrian counts",
+            "https://data.cityofnewyork.us/Transportation/Bi-Annual-Pedestrian-Counts/cqsj-cfgu/about_data"
+          ],
+          [
+            "NYC DOT · survey method",
+            "https://www.nyc.gov/html/dot/downloads/pdf/bi-annual-ped-count-readme.pdf"
+          ]
+        ],
+        "topic": "demand"
+      },
+      {
+        "label": "Weekday pedestrians",
+        "period": "Sep 2026 · 4–7 pm",
+        "unit": "passages",
+        "values": [
+          2511,
+          null,
+          null,
+          7668,
+          5380,
+          9572,
+          4129,
+          3306,
+          5821
+        ],
+        "qualifiers": [
+          "Forsyth St · Canal to Division, just outside zone 45",
+          "",
+          "",
+          "Wall St · New to Nassau",
+          "Washington St · Front to Water",
+          "Bedford Ave · N 7th to N 6th",
+          "Delancey St · Orchard to Ludlow",
+          "Montague St · Henry to Clinton",
+          "Chambers St · W Broadway to Greenwich"
+        ],
+        "note": "NYC DOT counted people passing one point on both sidewalks during a single survey window. Repeat crossings can count twice. Each counter represents one block.",
+        "sources": [
+          [
+            "NYC DOT · pedestrian counts",
+            "https://data.cityofnewyork.us/Transportation/Bi-Annual-Pedestrian-Counts/cqsj-cfgu/about_data"
+          ],
+          [
+            "NYC DOT · survey method",
+            "https://www.nyc.gov/html/dot/downloads/pdf/bi-annual-ped-count-readme.pdf"
+          ]
+        ],
+        "topic": "demand"
+      },
+      {
+        "label": "Historical district sales",
+        "period": "2019 tax year",
+        "unit": "USD",
+        "values": [
+          447148857,
+          664737470,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "qualifiers": [
+          "Chinatown commercial district",
+          "East Village commercial district",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "note": "Business sales reported on tax returns in the two SBS study areas. These boundaries differ from the taxi zones. The study excludes negative returns and the top 5% of Manhattan filers.",
+        "sources": [
+          [
+            "NYC Small Business Services · Chinatown, p. 13",
+            "https://www.nyc.gov/assets/sbs/downloads/pdf/neighborhoods/avenyc-cdna-chinatown.pdf#page=13"
+          ],
+          [
+            "NYC Small Business Services · East Village, p. 10",
+            "https://www.nyc.gov/assets/sbs/downloads/pdf/neighborhoods/avenyc-cdna-eastvillage.pdf#page=10"
+          ]
+        ],
+        "topic": "spending"
+      }
+    ]
   },
   "san-francisco": {
     "places": [
@@ -144,6 +290,24 @@
         37.761693,
         -122.434923,
         "400 block, Castro Street · Castro and Upper Market"
+      ],
+      [
+        "Cow Hollow",
+        37.797607,
+        -122.431376,
+        "1900 block, Union Street · Cow Hollow"
+      ],
+      [
+        "Hayes Valley",
+        37.776772,
+        -122.423835,
+        "400 block, Hayes Street · Hayes Valley"
+      ],
+      [
+        "Chinatown",
+        37.794717,
+        -122.406436,
+        "800 block, Grant Avenue · Chinatown"
       ]
     ],
     "demand": {
@@ -156,7 +320,10 @@
         3041,
         566,
         1371,
-        553
+        553,
+        1503,
+        466,
+        70
       ],
       "note": "New paid meter sessions on one commercial block per district. Meter supply and parking rules vary. Walking, transit arrivals and time extensions are excluded.",
       "sources": [
@@ -180,7 +347,10 @@
         3766.4,
         2316.01,
         10743.91,
-        2183.37
+        2183.37,
+        5740.91,
+        2474.17,
+        207.32
       ],
       "note": "Sum of positive charges when drivers started a parking session on the selected block. This measures the cost of arriving by car. Spending in nearby shops is separate.",
       "sources": [
@@ -204,7 +374,10 @@
         5,
         12,
         4,
-        14
+        14,
+        11,
+        3,
+        2
       ],
       "note": "Distinct business location IDs with a matching block address and a self-reported food service code starting with 722. Businesses with unclassified or nonstandard addresses can be missed.",
       "sources": [
@@ -213,6 +386,82 @@
           "https://data.sf.gov/Economy-and-Community/Registered-Business-Locations-San-Francisco/g8m3-pdis"
         ]
       ]
-    }
+    },
+    "supplemental": [
+      {
+        "label": "Historical pedestrian count",
+        "unit": "passages",
+        "period": "Sep 2014 · 4.30–6.30 pm",
+        "values": [
+          2458,
+          666,
+          2104,
+          4384,
+          null,
+          2680,
+          null,
+          null,
+          null
+        ],
+        "qualifiers": [
+          "17th & Valencia",
+          "Marina & Cervantes",
+          "8th & Clement",
+          "Broadway & Columbus",
+          "",
+          "17th, Castro & Market",
+          "",
+          "",
+          ""
+        ],
+        "note": "Historical baseline only. SFMTA counted evening pedestrian movements at one intersection in each area. These locations can be several blocks from the parking sample. Recount before making a site decision. The 2023 survey counted 1,500 at 17th & Valencia in a different two-hour evening window.",
+        "sources": [
+          [
+            "SFMTA · 2014 survey, tables E–H",
+            "https://www.sfmta.com/media/9119/download#page=15"
+          ],
+          [
+            "SFMTA · Valencia pilot, table 12",
+            "https://www.sfmta.com/sites/default/files/reports-and-documents/2024/02/mid-valencia_pilot_-_3-month_evaluation_summary_february_2024.pdf#page=37"
+          ]
+        ],
+        "topic": "demand"
+      },
+      {
+        "label": "Sales tax collected",
+        "unit": "USD",
+        "period": "Q4 2025",
+        "values": [
+          4189620.11,
+          1703500.91,
+          971923.63,
+          1336170.61,
+          630320.23,
+          635689.28,
+          1703500.91,
+          1036745.57,
+          1261942.91
+        ],
+        "qualifiers": [
+          "Mission",
+          "Marina · includes Cow Hollow",
+          "Inner Richmond",
+          "North Beach",
+          "Pacific Heights",
+          "Castro–Upper Market",
+          "Marina · includes Cow Hollow",
+          "Hayes Valley",
+          "Chinatown"
+        ],
+        "note": "City sales tax receipts for the wider analysis neighbourhood. Taxable purchases only. The amounts are tax revenue, so they cannot be read as total customer spending. Cow Hollow and Marina share one reporting area.",
+        "sources": [
+          [
+            "DataSF · sales tax by analysis neighbourhood",
+            "https://data.sf.gov/Economy-and-Community/Sales-Tax-by-Analysis-Neighborhood/w6qv-daq5/about_data"
+          ]
+        ],
+        "topic": "spending"
+      }
+    ]
   }
 }
