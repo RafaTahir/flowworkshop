@@ -55,7 +55,22 @@
 .mu details[open] summary::before { content: "−"; }
 .mu .mu-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .mu .mu-alert button { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; }
-.mu .mu-report a { color: #115948; text-decoration: underline; text-underline-offset: 2px; }
+.mu :is(.mu-report,.mu-receipts) a { color: #115948; text-decoration: underline; text-underline-offset: 2px; }
+.mu .mu-scope {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  background: #eef3eb; padding: 11px 13px; border-radius: 10px; margin-bottom: 5px;
+  font-size: 13px;
+}
+.mu-scope strong { margin-right: auto; }
+.mu-scope span { flex-basis: 100%; color: #3b5a50; }
+.mu-study { margin-top: 9px; border-top: 1px solid var(--mu-rule); }
+.mu-study > summary { gap: 4px; padding: 9px 0 0; }
+.mu-study > summary::before {
+  flex: none; display: grid; place-items: center; width: 25px; height: 25px;
+  background: #e5eee6; border-radius: 50%; font-size: 18px;
+}
+.mu-study > summary small { display: block; margin-top: 2px; }
+.mu .mu-receipts { font-size: 13px; border-top: 1px solid var(--mu-rule); padding-top: 13px; }
 @container updates (min-width: 620px) {
   .mu-content { padding: 18px 26px 22px; }
   .mu .mu-categories { grid-template-columns: repeat(4,1fr); }

@@ -1,0 +1,143 @@
+{
+  "city": "ho-chi-minh-city",
+  "checked": "2026-12-21T10:19:55.828Z",
+  "series": [
+    {
+      "kind": "footfall",
+      "title": "Phở Day at Lê Văn Tám Park",
+      "period": "12–13 Dec 2026",
+      "unit": "approximate visits",
+      "rows": [
+        {
+          "area": "District 1",
+          "name": "Lê Văn Tám Park",
+          "value": 150000,
+          "detail": "42 phở stalls · over 30,000 bowls served"
+        }
+      ],
+      "note": "The organiser estimated attendance at the two-day festival. Five participating brands sold over 13,000 products. The report gives no sales value or count of unique buyers.",
+      "source": "Tuổi Trẻ · festival organiser",
+      "url": "https://tuoitre.vn/cong-bo-sang-kien-ban-do-pho-toan-cau-ngay-cua-pho-2026-don-gan-150000-luot-khach-hen-gap-nam-sau-100261213210053877.htm"
+    },
+    {
+      "kind": "footfall",
+      "title": "Nguyễn Huệ Flower Street",
+      "period": "15–22 Feb 2026 · Tết",
+      "unit": "visits · lower bound",
+      "rows": [
+        {
+          "area": "District 1",
+          "name": "Nguyễn Huệ pedestrian street",
+          "value": 1800000
+        }
+      ],
+      "note": "The city reported over 1.8 million visits during eight festival days. Excludes two other displays. Holiday crowds can differ sharply from a typical week.",
+      "source": "Vietnam Ministry of Culture, Sports and Tourism",
+      "url": "https://bvhttdl.gov.vn/cac-hoat-dong-mung-xuan-tai-tphcm-thu-hut-hang-trieu-luot-khach-20260227112809905.htm"
+    },
+    {
+      "kind": "spending",
+      "title": "Book Street stall sales",
+      "period": "Jan–Jun 2026",
+      "unit": "million VND",
+      "rows": [
+        {
+          "area": "District 1",
+          "name": "Nguyễn Văn Bình Book Street",
+          "value": 17413
+        }
+      ],
+      "note": "Retail sales of publications at the stalls were nearly flat year over year despite more visits. Wholesale, online sales and other merchandise are excluded.",
+      "source": "HCMC Book Street Company via Công Lý",
+      "url": "https://xahoi.congly.vn/duong-sach-tp-hcm-thu-hon-32-2-ty-dong-trong-6-thang-532687.html",
+      "mirrorUrl": "https://thanhnien.vn/duong-sach-tphcm-day-manh-su-kien-tim-cach-vuc-suc-mua-sach-185260727164633956.htm",
+      "mirrorLabel": "Thanh Niên"
+    },
+    {
+      "period": "2025 · reported totals",
+      "source": "HCMC Department of Culture and Sports · signed museum fee proposal",
+      "url": "https://svhtt.hochiminhcity.gov.vn/documents/10184/441312/145.2.%C4%90%E1%BB%81%2B%C3%A1n%2Bph%C3%AD%2Btham%2Bquan%2Bc%C3%A1c%2Bb%E1%BA%A3o%2Bt%C3%A0ng%2C%2Bdi%2Bt%C3%ADch%2B-%2Bch%E1%BB%89nh%2Bs%E1%BB%ADa%2Btheo%2Bg%C3%B3p%2B%C3%BD%2BSTC%2B9.4%2Bch%C3%ADnh%2B%281%29.signed.signed.signed.pdf/7b9c408d-cb37-4369-b277-20c8427a1c3e#page=14",
+      "kind": "footfall",
+      "title": "Museum visits",
+      "unit": "visits",
+      "rows": [
+        {
+          "area": "District 1",
+          "name": "Three museums",
+          "value": 475833,
+          "detail": "HCMC Museum 148,333 · History 175,500 · Fine Arts 152,000"
+        },
+        {
+          "area": "District 3",
+          "name": "War Remnants Museum",
+          "value": 1317000
+        }
+      ],
+      "note": "The city counted full-price and discounted admissions at four museums. These venue totals cannot measure passing pedestrians or unique visitors."
+    },
+    {
+      "period": "2025 · reported totals",
+      "source": "HCMC Department of Culture and Sports · signed museum fee proposal",
+      "url": "https://svhtt.hochiminhcity.gov.vn/documents/10184/441312/145.2.%C4%90%E1%BB%81%2B%C3%A1n%2Bph%C3%AD%2Btham%2Bquan%2Bc%C3%A1c%2Bb%E1%BA%A3o%2Bt%C3%A0ng%2C%2Bdi%2Bt%C3%ADch%2B-%2Bch%E1%BB%89nh%2Bs%E1%BB%ADa%2Btheo%2Bg%C3%B3p%2B%C3%BD%2BSTC%2B9.4%2Bch%C3%ADnh%2B%281%29.signed.signed.signed.pdf/7b9c408d-cb37-4369-b277-20c8427a1c3e#page=3",
+      "kind": "spending",
+      "title": "Museum admission receipts",
+      "unit": "million VND",
+      "rows": [
+        {
+          "area": "District 1",
+          "name": "Three museums",
+          "value": 13147,
+          "detail": "HCMC Museum 3,400 · History 4,187 · Fine Arts 5,560"
+        },
+        {
+          "area": "District 3",
+          "name": "War Remnants Museum",
+          "value": 48600
+        }
+      ],
+      "note": "Reported ticket revenue only. The signed proposal lists 48.6 billion VND for War Remnants. A separate draft gives 48.006 billion VND.",
+      "mirrorUrl": "https://svhtt.hochiminhcity.gov.vn/documents/10184/441312/145.4.DuThao_TTr-UBND.pdf/a7a62567-fe6d-4858-a85f-d08e55c902b1#page=5",
+      "mirrorLabel": "City draft"
+    },
+    {
+      "period": "2024–2025 · annual report",
+      "source": "Đầm Sen Water Park · executive board results, p. 14",
+      "url": "https://damsenwaterpark.com.vn/wp-content/uploads/2026/03/7.-Bao-cao-Ban-TGD-nam-2025-KH-2026-V-E.docx.pdf#page=14",
+      "kind": "footfall",
+      "title": "Đầm Sen Water Park visits",
+      "unit": "visits",
+      "rows": [
+        {
+          "name": "District 11 · 2024",
+          "value": 1016972
+        },
+        {
+          "name": "District 11 · 2025",
+          "value": 801005
+        }
+      ],
+      "note": "Annual attendance at one park in the former District 11. A visit can include free admission. This count covers the park grounds only."
+    },
+    {
+      "period": "2024–2025 · annual report",
+      "source": "Đầm Sen Water Park · executive board results, p. 14",
+      "url": "https://damsenwaterpark.com.vn/wp-content/uploads/2026/03/7.-Bao-cao-Ban-TGD-nam-2025-KH-2026-V-E.docx.pdf#page=14",
+      "kind": "spending",
+      "title": "Đầm Sen Water Park sales",
+      "unit": "million VND",
+      "rows": [
+        {
+          "name": "2025 · Entrance tickets",
+          "value": 137741,
+          "detail": "2024 · 168,611 million VND"
+        },
+        {
+          "name": "2025 · Food and drinks",
+          "value": 35457,
+          "detail": "2024 · 39,650 million VND"
+        }
+      ],
+      "note": "Annual net sales in the former District 11, rounded to the nearest million VND. Excludes lockers, rent, sponsorships and other income."
+    }
+  ]
+}

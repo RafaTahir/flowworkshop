@@ -23,5 +23,5 @@ export function UpdatesLauncher({ pair }: Props) {
       el(BarChart3, { size: 19, 'aria-hidden': true }),
       'Neighbourhood updates',
       el(ChevronDown, { size: 18, 'aria-hidden': true })),
-    expanded && (Panel ? el(Panel, { pair }) : el('p', { role: 'status' }, failed ? 'Could not load updates. Close and reopen to retry.' : 'Opening…')));
+    expanded && (Panel ? el(Panel, { pair, key: pair.city }) : el('p', { role: 'status' }, failed ? 'Could not load updates. Close and reopen to retry.' : 'Opening…')));
 }

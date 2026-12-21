@@ -1,0 +1,140 @@
+{
+  "city": "bangkok",
+  "checked": "2026-12-21T10:21:04.750Z",
+  "series": [
+    {
+      "kind": "footfall",
+      "title": "Port FC home crowd",
+      "period": "Reported 2026-12-14",
+      "unit": "spectators",
+      "source": "BallThai · match report",
+      "url": "https://www.ballthai.com/%e0%b9%80%e0%b8%9b%e0%b8%b4%e0%b8%94%e0%b8%a2%e0%b8%ad%e0%b8%94%e0%b9%81%e0%b8%9f%e0%b8%99%e0%b8%9a%e0%b8%ad%e0%b8%a5%e0%b9%80%e0%b8%82%e0%b9%89%e0%b8%b2%e0%b8%aa%e0%b8%99%e0%b8%b2%e0%b8%a1%e0%b9%83%e0%b8%99%e0%b8%a8%e0%b8%b6%e0%b8%81-%e0%b9%84%e0%b8%97%e0%b8%a2%e0%b8%a5%e0%b8%b5%e0%b8%81-%e0%b8%8b%e0%b8%b5%e0%b8%8b%e0%b8%b1%e0%b9%88%e0%b8%99-2026-27-%e0%b8%99%e0%b8%b1%e0%b8%94%e0%b8%97%e0%b8%b5%e0%b9%88-12/",
+      "rows": [
+        {
+          "area": "Khlong Toei",
+          "name": "PAT Stadium",
+          "value": 5424,
+          "detail": "Thai League 1 · 2026/27 · Round 12"
+        }
+      ],
+      "note": "Attendance at one home match. Updated when BallThai publishes a matching report. The count covers spectators inside the ground and excludes street traffic."
+    },
+    {
+      "kind": "footfall",
+      "title": "Annual shopping centre visits",
+      "period": "Reported Sep 2026",
+      "unit": "million visits · lower bounds",
+      "source": "One Bangkok",
+      "url": "https://www.onebangkok.com/en/press-media/one-bangkok-retail-next-chapter/",
+      "mirrorLabel": "Central Pattana",
+      "mirrorUrl": "https://www.centralpattana.co.th/en/shopping/shopping-update/lifestyle-activities/1646/central-pattana-marks-one-year-of-success-for-central-park-from-bangkoks-new-landmark-to-bangkoks-world-stage-elevating-bangkok-into-a-world-class-metropolis",
+      "rows": [
+        {
+          "area": "Pathum Wan",
+          "name": "One Bangkok",
+          "value": 40,
+          "detail": "Over 40 million a year · 15 Sep"
+        },
+        {
+          "area": "Bang Rak",
+          "name": "Central Park",
+          "value": 25,
+          "detail": "Over 25 million in its first year · 4 Sep"
+        }
+      ],
+      "note": "Each operator reports its own annual period. Visits can repeat and cover the centre only. Neither figure measures current street traffic."
+    },
+    {
+      "kind": "spending",
+      "title": "Retail sales growth",
+      "period": "Reported 15 Sep 2026",
+      "unit": "% year on year · lower bound",
+      "source": "One Bangkok",
+      "url": "https://www.onebangkok.com/en/press-media/one-bangkok-retail-next-chapter/",
+      "rows": [
+        {
+          "area": "Pathum Wan",
+          "name": "One Bangkok",
+          "value": 50,
+          "detail": "Sales rose by more than 50%"
+        }
+      ],
+      "note": "The operator includes newly opened shops. The increase covers this retail complex only. No transaction total or average purchase was disclosed."
+    },
+    {
+      "source": "PUBAT · 2026 fair statistics",
+      "url": "https://pubat.or.th/statistics2569/",
+      "period": "23 Oct – 1 Nov 2026",
+      "kind": "footfall",
+      "title": "Book fair attendance",
+      "unit": "visits · rounded",
+      "rows": [
+        {
+          "area": "Khlong Toei",
+          "name": "Book Expo Thailand",
+          "value": 1360000,
+          "detail": "10 days · 1.51 million over 11 days in 2025"
+        }
+      ],
+      "note": "Queen Sirikit National Convention Center only. The separate 12-day spring fair here drew 1.37 million visits from 26 March to 6 April. Repeat visits may count."
+    },
+    {
+      "source": "PUBAT · 2026 fair statistics",
+      "url": "https://pubat.or.th/statistics2569/",
+      "period": "23 Oct – 1 Nov 2026",
+      "kind": "spending",
+      "title": "On-site book sales",
+      "unit": "THB",
+      "rows": [
+        {
+          "area": "Khlong Toei",
+          "name": "Book Expo Thailand",
+          "value": 499810000,
+          "detail": "10 days · ฿474.73 million over 11 days in 2025"
+        }
+      ],
+      "note": "Sales at Queen Sirikit National Convention Center only. The separate spring fair here recorded ฿444 million in book sales, excluding rights deals. These totals cannot tell us how much each buyer spent."
+    },
+    {
+      "kind": "footfall",
+      "title": "Recreation centre attendance",
+      "period": "Mar 2026",
+      "unit": "recorded visits",
+      "source": "Bangkok Metropolitan Administration · pp. 1–2",
+      "url": "https://webportal.bangkok.go.th/public/user_files_editor/299/1%20Pagrad/a5.pdf",
+      "rows": [
+        {
+          "area": "Pathum Wan",
+          "name": "Lumphini",
+          "value": 33432,
+          "detail": "February · 19,141"
+        },
+        {
+          "area": "Bang Rak",
+          "name": "Bang Rak",
+          "value": 6230,
+          "detail": "February · 5,965"
+        },
+        {
+          "area": "Khlong Toei",
+          "name": "Khlong Toei",
+          "value": 21796,
+          "detail": "February · 21,352"
+        },
+        {
+          "area": "Watthana",
+          "name": "Wat That Thong",
+          "value": 3184,
+          "detail": "February · 3,129"
+        },
+        {
+          "area": "Bang Na",
+          "name": "Bang Na",
+          "value": 2708,
+          "detail": "February · 2,698"
+        }
+      ],
+      "note": "One public centre per district. The city counts service users who may return. Opening days and month lengths vary. These figures exclude people passing outside."
+    }
+  ]
+}

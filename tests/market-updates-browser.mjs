@@ -9,7 +9,8 @@ const live = process.env.FLOW_FEED_LIVE === '1';
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const browser = await (webkit ? api.webkit.launch() : api.chromium.launch({ channel: process.env.FLOW_BROWSER_CHANNEL }));
 const all = Object.keys(markets).filter(s => !['auckland','berlin','new-york','san-francisco'].includes(s));
-const ids = webkit ? ['toronto','paris','lagos','sydney','seoul'] : all;
+const venues = ['bangkok','lagos','nairobi','ho-chi-minh-city'];
+const ids = webkit ? ['toronto','paris',...venues,'sydney','seoul'] : all;
 const fixture = path => process.env.FLOW_FEED_DATA ? JSON.parse(readFileSync(process.env.FLOW_FEED_DATA + '/' + path + '.json')) : {};
 const reports = fixture('local-reports');
 const directory = fixture('competitors');
@@ -36,11 +37,18 @@ if (!live) await page.route('**/api/market-*', route => {
     const areas = names.map((area,i) => ({ area, values: [12,28,1,3].map(n => ({ count: n + i, names: ['Example shop'] })) }));
     return route.fulfill({ json: directory[city] || { city, checked, edition: checked.slice(0,10), areas } });
   }
+  if (url.pathname.endsWith('receipts') && venues.includes(city))
+    return route.fulfill({ json: { city, checked, series: [] } });
   if (url.pathname.endsWith('receipts')) return route.fulfill({ json: { city, checked, series: [{
     kind: 'spending', title: 'Median receipt total', period: 'Sample', unit: 'EUR', rows: [{ area: names[0], name: names[0], value: 10.5 }],
     source: 'Open Prices', url: 'https://prices.openfoodfacts.org/', note: 'Three receipts',
   }] } });
-  return route.fulfill({ json: reports[city] || { city, checked, series: [] } });
+  // Exercise the lazy saved edition and retry without requiring network access.
+  if (city === 'lagos' && requests.filter(path => path.endsWith('activity')).length === 1)
+    return route.fulfill({ status: 503, json: {} });
+  const sample = venues.includes(city) && JSON.parse(readFileSync(new URL(
+    '../src/features/cities/localMarkets/venueSamples/' + city + '.json', import.meta.url)));
+  return route.fulfill({ json: sample || reports[city] || { city, checked, series: [] } });
 });
 const root = page.locator('.nm-panel .mu');
 const tab = name => root.getByRole('button', { name, exact: true });
@@ -65,6 +73,24 @@ try {
     await toggle.waitFor();
     assert.equal(requests.length, 0, 'initial load stays local');
     await toggle.tap();
+    if (venues.includes(city)) {
+      await root.locator('.mu-scope').waitFor();
+      assert.equal(await tab('Visits').getAttribute('aria-pressed'), 'true');
+      await root.locator('.mu-report').first().waitFor();
+      if (!live && city === 'lagos') {
+        await root.locator('.mu-scope').getByText(/^Saved/).waitFor();
+        await tab('Retry').tap();
+      }
+      await root.locator('.mu-scope').getByText(/^Checked/).waitFor();
+      assert.deepEqual(requests.filter(p => !p.endsWith('activity')), []);
+      assert.match(await root.locator('.mu-scope').innerText(), /Live street counts are unavailable/);
+      assert.ok(await root.locator('.mu-report a').first().isVisible());
+      if (city === 'bangkok') {
+        await root.getByRole('link', { name: 'Central Pattana' }).waitFor();
+        await capture('bangkok');
+      }
+      await tab('Competition').tap();
+    }
     if (city === ids[0] && !live) {
       await root.getByText('Some map data is unavailable.').waitFor();
       await tab('Retry').tap();
@@ -85,6 +111,18 @@ try {
     if (city === 'sydney') await capture('visits');
     await tab('Spending').tap();
     await root.locator('.mu-report').first().waitFor();
+    if (venues.includes(city)) {
+      assert.equal(requests.filter(p => p.endsWith('receipts')).length, 1);
+      if (!live) await root.locator('.mu-receipts').waitFor();
+      assert.match(await root.locator('.mu-scope').innerText(), /Live checkout totals are unavailable/);
+      const studies = root.locator('.mu-study > summary');
+      for (const summary of await studies.all()) {
+        await summary.tap();
+        await fits(city);
+        await summary.tap();
+      }
+      if (city === 'lagos' || city === 'ho-chi-minh-city') await capture(city);
+    }
     if (city === 'paris' && !live) await root.getByText('Median receipt total').waitFor();
     if (city === 'seoul') await capture('sales');
     await fits(city);

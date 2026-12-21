@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import activity, { validMetric, feeds } from '../api/market-activity.js';
 import businesses, { aggregate, competition, tileKeys } from '../api/market-competition.js';
 import receipts from '../api/market-receipts.js';
@@ -76,7 +77,8 @@ test('unsupported readings are not disguised as zero or attached to a different 
     assert.ok(!validMetric({ ...metric, rows: [{ ...row, ...entry }] }, [area]));
   }
   assert.ok(!validMetric({ ...metric, url: 'file:///wrong' }, [area]));
-  assert.deepEqual((await request(activity, '/api/market-activity?city=lagos')).data.series, []);
+  assert.ok(!validMetric({ ...metric, mirrorLabel: 'Other publisher' }, [area]));
+  assert.deepEqual((await request(activity, '/api/market-activity?city=new-york')).data.series, []);
 });
 
 test('Open Prices receipt medians suppress sparse samples, duplicates and unrelated purchases', async t => {
@@ -95,6 +97,48 @@ test('Open Prices receipt medians suppress sparse samples, duplicates and unrela
   assert.ok(!JSON.stringify(result.data).includes('sensitive'));
   data = data.slice(0, 2);
   assert.deepEqual((await request(receipts, url)).data.series, []);
+});
+
+test('venue samples stay small, attributed and separate from receipt checks', () => {
+  for (const city of ['bangkok','lagos','nairobi','ho-chi-minh-city']) {
+    const data = readFileSync(new URL('../src/features/cities/localMarkets/venueSamples/' + city + '.json', import.meta.url));
+    assert.ok(data.length < 10000);
+    const saved = JSON.parse(data);
+    assert.equal(saved.city, city);
+    assert.ok(Number.isFinite(Date.parse(saved.checked)));
+    assert.ok(saved.series.every(m => validMetric(m, markets.get(city)) && !m.url.includes('openfoodfacts')));
+    assert.ok(saved.series.some(m => m.kind === 'footfall'));
+    assert.ok(saved.series.some(m => m.kind === 'spending'));
+  }
+});
+
+test('all four new receipt feeds require local currency and distinct purchases within 2 km', async t => {
+  let unit, lat, lon;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(globalThis, 'fetch', async href => {
+    if (href.includes('nearby')) return Response.json({ items: [
+      { type: 'OSM', id: 7, osm_lat: lat, osm_lon: lon, proof_count: 4 },
+      { type: 'OSM', id: 8, osm_lat: lat + 3, osm_lon: lon, proof_count: 3 },
+    ] });
+    const params = new URL(href).searchParams;
+    assert.equal(params.get('currency'), unit);
+    assert.equal(params.get('location_id__in'), '7');
+    return Response.json({ items: [240, 280, 160, 10000].map((receipt_price_total, id) => ({
+      type: 'RECEIPT', location_id: 7, currency: unit, receipt_price_total, date: '2026-09-20', id,
+      image_md5_hash: 'proof-' + (id === 3 ? 1 : id),
+    })) });
+  });
+  for (const [city, currency] of [['bangkok','THB'],['lagos','NGN'],['nairobi','KES'],['ho-chi-minh-city','VND']]) {
+    unit = currency;
+    const [name, y, x] = markets.get(city)[0];
+    lat = y;
+    lon = x;
+    const { data } = await request(receipts, '/api/market-receipts?city=' + city);
+    assert.equal(data.series[0].unit, unit);
+    assert.equal(data.series[0].rows[0].area, name);
+    assert.equal(data.series[0].rows[0].value, 240);
+    assert.equal(JSON.stringify(data).includes('proof-'), false);
+  }
 });
 
 test('only verified public samples can cover an outage, and they expire', async () => {

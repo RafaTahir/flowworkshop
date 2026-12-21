@@ -8,7 +8,7 @@ type Row = { area?: string; name: string; value: number | null; detail?: string 
 type Metric = {
   title: string; kind: 'footfall' | 'presence' | 'transit' | 'spending' | 'competition' | 'payments';
   unit: string; period: string; rows: Row[]; note: string; source: string; url: string;
-  license?: string; licenseUrl?: string; mirrorUrl?: string;
+  license?: string; licenseUrl?: string; mirrorUrl?: string; mirrorLabel?: string;
 };
 type Sellers = { count: number; names: string[] };
 type Directory = { edition: string; areas: { area: string; values: Sellers[] | null }[] };
@@ -18,6 +18,7 @@ const labels = { footfall: 'Observed visits', presence: 'Estimated presence', tr
   spending: 'Spending', competition: 'Businesses', payments: 'Transactions' };
 const pages = [['competition', 'Competition'], ['demand', 'Visits'], ['spending', 'Spending']] as const;
 const ageLimit = 10 * 60 * 1000;
+const venues = new Set(['lagos', 'bangkok', 'ho-chi-minh-city', 'nairobi']);
 const cache = new Map<string, { at: number; result: unknown }>();
 const safeUrl = (s?: string) => !s || /^https:\/\/[^/]+\//.test(s);
 
@@ -33,11 +34,12 @@ function valid(body: Report & Activity & Directory, type: string, city: string) 
     && safeUrl(m.licenseUrl) && safeUrl(m.mirrorUrl) && Array.isArray(m.rows) && m.rows.every(r => Number.isFinite(r.value)));
 }
 
-function useReport<T extends Directory | Activity>(city: string, type: 'competition' | 'activity' | 'receipts') {
+function useReport<T extends Directory | Activity>(city: string, type: 'competition' | 'activity' | 'receipts', enabled = true) {
   const path = '/api/market-' + type + '?city=' + city;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ path: string; report?: Report & T; failed?: boolean }>({ path });
   useEffect(() => {
+    if (!enabled) return;
     let stopped = false;
     let timer = 0;
     let controller: AbortController | undefined;
@@ -51,7 +53,8 @@ function useReport<T extends Directory | Activity>(city: string, type: 'competit
         timer = window.setTimeout(refresh, remaining);
         return;
       }
-      setState({ path });
+      // Retain the last chart during a background refresh.
+      setState(old => old.path === path && old.report ? old : { path });
       controller = new AbortController();
       const deadline = window.setTimeout(() => controller?.abort(), 16000);
       try {
@@ -64,7 +67,7 @@ function useReport<T extends Directory | Activity>(city: string, type: 'competit
           setState({ path, report: body });
         }
       } catch {
-        if (!stopped) setState({ path, failed: true });
+        if (!stopped) setState(old => ({ path, failed: true, report: old.path === path ? old.report : undefined }));
       } finally {
         window.clearTimeout(deadline);
         controller = undefined;
@@ -79,7 +82,7 @@ function useReport<T extends Directory | Activity>(city: string, type: 'competit
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [attempt, path, city, type]);
+  }, [attempt, path, city, type, enabled]);
   const report = state.path === path ? state.report : undefined;
   const failed = state.path === path && state.failed;
   return { report, failed, retry: () => { cache.delete(path); setAttempt(a => a + 1); } };
@@ -119,7 +122,7 @@ function Published({ metric, selected }: { metric: Metric; selected: string[] })
     <p>{note}</p>
     <small><a href={url}>{source}</a>
       {licenseUrl && <> · <a href={licenseUrl}>{license ?? 'Licence'}</a></>}
-      {mirrorUrl && <> · <a href={mirrorUrl}>Archive</a></>}
+      {mirrorUrl && <> · <a href={mirrorUrl}>{metric.mirrorLabel || 'Archive'}</a></>}
     </small>
   </div>;
 }
@@ -155,22 +158,56 @@ function Receipts({ city, selected }: { city: string; selected: string[] }) {
   if (failed) return <div className="mu-alert"><small>Receipt sample unavailable.</small>
     <button type="button" onClick={retry}><RefreshCw size={14} aria-hidden/>Retry</button></div>;
   if (!report) return <p role="status">Checking for local receipts…</p>;
-  if (!report.series.length) return <p>Too few recent receipts to report a local median.</p>;
+  if (!report.series.length) return <p className="mu-receipts"><a href="https://prices.openfoodfacts.org/">Open Prices</a> · Checked {date(report.checked)}. No pin has three usable receipts within 2 km in this past-year sample.</p>;
   return <>{report.series.map(metric => <Published key={metric.title} metric={metric} selected={selected}/>)}</>;
 }
 
+// Only load the selected city's saved charts on a slow or failed request.
+// An on-time response or a return visit needs no extra transfer.
+function useSavedVenueReport(city: string, needed: boolean) {
+  const [saved, setSaved] = useState<Report & Activity>();
+  useEffect(() => {
+    if (!needed || saved?.city === city) return;
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      void import(`./venueSamples/${city}.json`).then(({ default: sample }) => {
+        if (!stopped && sample.city === city) setSaved(sample);
+      }).catch(() => { /* Guide data remains available. */ });
+    }, 180);
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [city, needed, saved]);
+  return saved?.city === city ? saved : undefined;
+}
+
+function VenueCharts({ reports, selected }: { reports: Metric[]; selected: string[] }) {
+  // Put studies covering both pins first, then one pin, then other venues.
+  const matches = (m: Metric) => selected.filter(name => m.rows.some(row => row.area === name)).length;
+  const [first, ...rest] = [...reports].sort((a, b) => matches(b) - matches(a));
+  return <>
+    <Published metric={first} selected={selected}/>
+    {rest.map(metric => <details key={metric.title} className="mu-study">
+      <summary><span>{metric.title}<small>{metric.period}</small></span></summary>
+      <Published metric={metric} selected={selected}/>
+    </details>)}
+  </>;
+}
+
 export default function MarketUpdates({ pair }: { pair: Pair }) {
-  const [topic, setTopic] = useState<Topic>('competition');
   const { city, first, second } = pair;
+  const venue = venues.has(city);
+  const [topic, setTopic] = useState<Topic>(venue ? 'demand' : 'competition');
   const selected = [first, second].map(i => markets[city].places[i][0]);
-  const competitors = useReport<Directory>(city, 'competition');
+  const competitors = useReport<Directory>(city, 'competition', topic === 'competition');
   const activity = useReport<Activity>(city, 'activity');
-  const current = (activity.report?.series ?? []).filter(m => topicFor(m.kind) === topic);
+  const showingVenues = venue && topic !== 'competition';
+  const saved = useSavedVenueReport(city, showingVenues && !activity.report);
+  const report = activity.report ?? saved;
+  const current = (report?.series ?? []).filter(m => topicFor(m.kind) === topic);
   const published = markets[city][topic];
-  const receipts = topic === 'spending' && (city === 'paris' || city === 'singapore');
+  const receipts = topic === 'spending' && (venue || city === 'paris' || city === 'singapore');
   const fetching = !activity.report && !activity.failed;
   const retryMap = topic === 'competition' && (competitors.failed || competitors.report?.partial);
-  const failed = retryMap || activity.failed || activity.report?.partial;
+  const failed = retryMap || ((topic !== 'competition' || !venue) && (activity.failed || activity.report?.partial));
   return <div className="mu-content">
     <div className="mu-pair"><span>{selected[0]}</span><span>{selected[1]}</span></div>
     <div className="mu-tabs" role="group" aria-label="Choose an update">
@@ -180,9 +217,16 @@ export default function MarketUpdates({ pair }: { pair: Pair }) {
     {topic === 'competition' && (competitors.failed || competitors.report ?
       <Listings pair={pair} directory={competitors.report} selected={selected}/> :
       <p role="status">Checking the latest business map…</p>)}
+    {showingVenues && <div className="mu-scope">
+      <strong>Venue reports</strong>
+      {report && <small>{activity.report ? 'Checked' : 'Saved'} {date(report.checked)}</small>}
+      <span>{topic === 'demand' ? 'These visits cover specific sites and events. Live street counts are unavailable.' :
+        'These sales cover individual venues. Live checkout totals are unavailable.'}</span>
+    </div>}
+    {!!current.length && (showingVenues ? <VenueCharts key={topic} reports={current} selected={selected}/> :
+      current.map(m => <Published key={m.title} metric={m} selected={selected}/>))}
     {receipts && <Receipts city={city} selected={selected}/>}
-    {current.map(m => <Published key={m.title} metric={m} selected={selected}/>)}
-    {fetching && <p role="status">Checking local sources…</p>}
+    {fetching && topic !== 'competition' && <p role="status">Checking local sources…</p>}
     {failed && <div className="mu-alert"><small>{retryMap ? 'Some map data is unavailable.' : 'Some sources did not respond.'}</small>
       <button type="button" onClick={() => {
         if (retryMap) competitors.retry();

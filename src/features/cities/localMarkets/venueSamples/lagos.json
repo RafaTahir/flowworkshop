@@ -1,0 +1,176 @@
+{
+  "city": "lagos",
+  "checked": "2026-12-21T10:19:50.650Z",
+  "series": [
+    {
+      "kind": "footfall",
+      "period": "2025 vs 2024",
+      "title": "Cinema admissions",
+      "unit": "admissions",
+      "rows": [
+        {
+          "area": "Ikeja",
+          "name": "Silverbird, Ikeja City Mall",
+          "value": 216857,
+          "detail": "+5.0% from 206,440 in 2024"
+        },
+        {
+          "area": "Victoria Island",
+          "name": "EbonyLife Cinemas, Victoria Island",
+          "value": 136571,
+          "detail": "-1.5% from 138,644 in 2024"
+        },
+        {
+          "area": "Lekki",
+          "name": "Filmhouse IMAX, Lekki Phase 1",
+          "value": 136159,
+          "detail": "+2.2% from 133,226 in 2024"
+        },
+        {
+          "area": "Surulere",
+          "name": "Filmhouse, Surulere",
+          "value": 102718,
+          "detail": "+31.7% from 77,990 in 2024"
+        },
+        {
+          "area": "Festac",
+          "name": "Genesis, Festival Mall, Festac",
+          "value": 64060,
+          "detail": "-1.2% from 64,849 in 2024"
+        },
+        {
+          "area": "Maryland",
+          "name": "Genesis, Maryland Mall",
+          "value": 61738,
+          "detail": "-4.3% from 64,498 in 2024"
+        },
+        {
+          "area": "Ikota",
+          "name": "Filmhouse, Ikota",
+          "value": 55463,
+          "detail": "+11.4% from 49,805 in 2024"
+        },
+        {
+          "area": "Jakande",
+          "name": "Filmhouse, Circle Mall, Jakande",
+          "value": 50812,
+          "detail": "+10.7% from 45,888 in 2024"
+        }
+      ],
+      "note": "One venue in each area. Admissions include repeat visits and exclude anyone passing the cinema without a ticket.",
+      "source": "FilmOne / Comscore · 2025",
+      "url": "https://online.fliphtml5.com/ogfbg/abpz/#p=25",
+      "mirrorLabel": "2024",
+      "mirrorUrl": "https://online.fliphtml5.com/ogfbg/sxhk/#p=27"
+    },
+    {
+      "kind": "footfall",
+      "title": "Heritage site visits",
+      "period": "2025",
+      "unit": "visits",
+      "source": "Lagos State tourism ministry via NewsDirect",
+      "url": "https://nigeriannewsdirect.com/lagos-heritage-sites-record-over-94000-visitors-in-one-year/",
+      "note": "Visits to these attractions only. The ministry reported annual totals in May 2026. Badagry lies outside the central city.",
+      "rows": [
+        {
+          "name": "Onikan · J. Randle Centre",
+          "value": 56040
+        },
+        {
+          "name": "Lagos Island · Freedom Park",
+          "value": 27593
+        },
+        {
+          "name": "Badagry · Heritage Museum",
+          "value": 10908
+        }
+      ]
+    },
+    {
+      "kind": "spending",
+      "title": "Hotel sales",
+      "period": "Q3 2026",
+      "unit": "NGN million",
+      "source": "Ikeja Hotel · p. 22",
+      "url": "https://ikejahotelplc.com/wp-content/uploads/2026/10/IKEJA_HOTEL_PLC-_QUARTER_3_-_FINANCIAL_STATEMENT_FOR_2026.pdf#page=22",
+      "mirrorLabel": "Tourist Company · p. 15",
+      "mirrorUrl": "https://tcn.com.ng/uploads/2026/TCN%20-%20UNAUDITED%20FINANCIAL%20STATEMENTS%20-%20QUARTER%203%202026%20_.pdf#page=15",
+      "note": "Quarterly sales at two hotels. Sheraton covers rooms and dining. Federal Palace covers hospitality, excluding gaming. Service mix differs. These are venue revenues, before any adjustment for inflation.",
+      "rows": [
+        {
+          "area": "Ikeja",
+          "name": "Sheraton Lagos",
+          "value": 5909.284,
+          "detail": "₦4,270.204m rooms · ₦1,639.08m food & drink · -4.1% year on year"
+        },
+        {
+          "area": "Victoria Island",
+          "name": "Federal Palace",
+          "value": 1359.679,
+          "detail": "Hospitality · +15.3% year on year"
+        }
+      ]
+    },
+    {
+      "kind": "spending",
+      "period": "2025",
+      "title": "Box office per admission",
+      "unit": "NGN per admission",
+      "rows": [
+        {
+          "area": "Ikeja",
+          "name": "Silverbird, Ikeja City Mall",
+          "value": 5152,
+          "detail": "₦1,117,332,000 gross · 216,857 admissions"
+        },
+        {
+          "area": "Victoria Island",
+          "name": "EbonyLife Cinemas, Victoria Island",
+          "value": 7954,
+          "detail": "₦1,086,316,500 gross · 136,571 admissions"
+        },
+        {
+          "area": "Lekki",
+          "name": "Filmhouse IMAX, Lekki Phase 1",
+          "value": 7966,
+          "detail": "₦1,084,707,650 gross · 136,159 admissions"
+        },
+        {
+          "area": "Surulere",
+          "name": "Filmhouse, Surulere",
+          "value": 6450,
+          "detail": "₦662,534,550 gross · 102,718 admissions"
+        },
+        {
+          "area": "Festac",
+          "name": "Genesis, Festival Mall, Festac",
+          "value": 7070,
+          "detail": "₦452,873,000 gross · 64,060 admissions"
+        },
+        {
+          "area": "Maryland",
+          "name": "Genesis, Maryland Mall",
+          "value": 6804,
+          "detail": "₦420,076,300 gross · 61,738 admissions"
+        },
+        {
+          "area": "Ikota",
+          "name": "Filmhouse, Ikota",
+          "value": 7745,
+          "detail": "₦429,540,000 gross · 55,463 admissions"
+        },
+        {
+          "area": "Jakande",
+          "name": "Filmhouse, Circle Mall, Jakande",
+          "value": 8047,
+          "detail": "₦408,886,400 gross · 50,812 admissions"
+        }
+      ],
+      "note": "Ticket sales divided by admissions at the same cinema, rounded to the nearest naira. Excludes food and drink. Individual ticket prices vary.",
+      "source": "FilmOne / Comscore · sales",
+      "url": "https://online.fliphtml5.com/ogfbg/abpz/#p=24",
+      "mirrorLabel": "Admissions",
+      "mirrorUrl": "https://online.fliphtml5.com/ogfbg/abpz/#p=25"
+    }
+  ]
+}

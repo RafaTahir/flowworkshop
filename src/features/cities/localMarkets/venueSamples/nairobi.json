@@ -1,0 +1,88 @@
+{
+  "city": "nairobi",
+  "checked": "2026-12-21T10:19:54.227Z",
+  "series": [
+    {
+      "kind": "footfall",
+      "title": "Park and museum visits",
+      "period": "2025 · annual",
+      "unit": "visits",
+      "source": "Kenya National Bureau of Statistics · Economic Survey 2026",
+      "url": "https://www.knbs.or.ke/reports/2026-economic-survey/",
+      "mirrorUrl": "https://www.knbs.or.ke/wp-content/uploads/2026/10/Chapter-12-Tourism-Sector.xlsx",
+      "mirrorLabel": "Tourism tables (XLSX)",
+      "note": "Tables 12.11 and 12.13 report provisional visits in thousands. People can visit more than once. These counts cover attractions, including park visitors in vehicles, and cannot measure pedestrian flow on nearby streets.",
+      "rows": [
+        {
+          "name": "Lang’ata · Nairobi National Park",
+          "value": 459900
+        },
+        {
+          "name": "Lang’ata · Animal Orphanage",
+          "value": 438900
+        },
+        {
+          "name": "Museum Hill · National Museum & Snake Park",
+          "value": 416100,
+          "detail": "≈0.5 km straight line from the Parklands pin"
+        },
+        {
+          "name": "Lang’ata · Safari Walk",
+          "value": 286100
+        },
+        {
+          "name": "Karen · Karen Blixen Museum",
+          "value": 65700
+        },
+        {
+          "name": "City centre · Nairobi Gallery",
+          "value": 6300
+        }
+      ]
+    },
+    {
+      "kind": "spending",
+      "title": "Football ticket sales",
+      "unit": "KES",
+      "period": "1 Nov 2026 – 26 Nov 2026",
+      "source": "Kenya Football Data · Premier League gate collections",
+      "url": "https://kenyafootballdata.com/tournament_gate_collections.php?t=uftn0122",
+      "mirrorLabel": "26 Nov · venue and receipts",
+      "mirrorUrl": "https://www.mozzartsport.co.ke/football/news/gor-mahia-records-ksh400000-drop-in-gate-collections-at-secondnight-match/70976",
+      "note": "Gross gate receipts per Gor Mahia home match at confirmed Nairobi venues. The league report covers selected fixtures and can lag. Ticket prices and opponents affect totals. These are event sales only.",
+      "rows": [
+        {
+          "name": "Nyayo · 26 Nov 2026",
+          "detail": "Gor Mahia vs Mombasa United FC · ≈1.5 km straight line from the Wilson View pin",
+          "value": 1289400
+        },
+        {
+          "name": "Kasarani · 8 Nov 2026",
+          "detail": "Gor Mahia vs Nairobi United · ≈1.8 km straight line from the Mirema pin",
+          "value": 728200
+        },
+        {
+          "name": "Kasarani · 1 Nov 2026",
+          "detail": "Gor Mahia vs KCB FC · ≈1.8 km straight line from the Mirema pin",
+          "value": 794100
+        }
+      ]
+    },
+    {
+      "kind": "spending",
+      "title": "Mashemeji Derby ticket sales",
+      "unit": "KES",
+      "period": "6 Dec 2026 · single event",
+      "source": "Gor Mahia via Business Today Kenya",
+      "url": "https://businesstoday.co.ke/gor-mahia-nets-record-ksh12-38-million-at-100th-mashemeji-derby/",
+      "note": "Gross receipts from one sold-out derby against AFC Leopards. This unusually large event has no published headcount and cannot represent everyday shopping.",
+      "rows": [
+        {
+          "name": "Nyayo National Stadium",
+          "value": 12382700,
+          "detail": "≈1.5 km straight line from the Wilson View pin"
+        }
+      ]
+    }
+  ]
+}

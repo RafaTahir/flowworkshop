@@ -1,7 +1,10 @@
 // Open Prices (Open Food Facts), ODbL. Publish aggregated receipt values only.
 // Never store uploader IDs, proof images, purchase details or precise shop coordinates.
 const base = 'https://prices.openfoodfacts.org/api/v1/';
-const currency = new Map([['paris', 'EUR'], ['singapore', 'SGD']]);
+const currency = new Map([
+  ['paris', 'EUR'], ['singapore', 'SGD'], ['bangkok', 'THB'],
+  ['lagos', 'NGN'], ['nairobi', 'KES'], ['ho-chi-minh-city', 'VND'],
+]);
 const day = 86400000;
 
 async function read(path, params, signal) {
