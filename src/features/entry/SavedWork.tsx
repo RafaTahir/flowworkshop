@@ -10,6 +10,7 @@ import { entryHref, industryChoices } from './selection';
 import { workspaceConfig } from '../client/workspaceConfig';
 import SavedCities from './SavedCities';
 import SavedPairs from './SavedPairs';
+import SavedTests from './SavedTests';
 import './actionProgress.css';
 
 export default function SavedWork() {
@@ -25,9 +26,10 @@ export default function SavedWork() {
     return [{ ...record, city: city.name, label, status, href }];
   });
   return <div className="fe-wrap fe-page"><a className="fe-back" href="#/">‹ Home</a>
-    <h1>Saved work</h1><p className="fe-lede">Reopen guides, neighbourhood comparisons and checklists saved in this browser.</p>
+    <h1>Saved work</h1><p className="fe-lede">Reopen guides, neighbourhood comparisons, field tests and checklists saved in this browser.</p>
     <SavedCities/>
     <SavedPairs/>
+    <SavedTests/>
     <h2>Market-entry plans</h2>
     <ProgressNotice readable={workspace.readable} pending={workspace.pending}/>
     {plans.length ? <div className="fe-choice-grid">{plans.map(plan => <a className="fe-choice fe-saved-plan"

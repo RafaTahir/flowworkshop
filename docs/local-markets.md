@@ -55,6 +55,25 @@ Run `python scripts/build-neighbourhood-maps.py CACHE_DIR` outside the app build
 
 The browser loads a single local image on approach to the map. The measures, the marker layout and local references are bundled with the guide. The globe does not need to load the map tiles, a map SDK or an external service.
 
+## Field tests
+
+Open **Neighbourhoods → Field test** in any city. Choose two locations, then start a count at one. Count everyone crossing the same line once. Tap Buyer once for each counted person who buys, even if they buy several items. Use the same offer, time of day and test length at both locations. The timer continues while the screen is locked. Finish the count before leaving. A refresh or closing the panel preserves the draft in Saved work when browser storage is available.
+
+The time filters use the local start date in the city. Seven days includes today and six prior calendar dates. Conversion divides total buyers by total passersby. No traffic gives an undefined rate. A sale with a missing total leaves aggregate revenue incomplete until the user supplies that amount. Each measure uses one scale across both locations. Counts cover the sessions shown. Unequal durations can distort comparisons.
+
+One record per test lives in local browser storage, available to people using that browser profile. Clearing site data removes the records. If storage fails, a warning appears and work stays in memory until the page closes or reloads. The private Excel export contains the selected period and both locations. Shared links contain the locations only. No counter values go to a server, a shared report or a public feed. Flow does not connect to a merchant checkout.
+
+## Public context in the field panel
+
+Each fixed Vercel route accepts GET or HEAD without parameters. The panel requests only the current city's feed. An unavailable reading stays unavailable, and no public measure enters the field results.
+
+* **Auckland** uses the last complete common hour from three [Heart of the City](https://www.hotcity.co.nz/node/445) pedestrian counters, selected under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Allow 15 minutes for publication and reject readings over four hours old. The provider's reporting day starts at 6 a.m.
+* **Berlin** uses the most recent common noon hour within 72 hours from three [Berlin zählt Mobilität (Telraam)](https://daten.berlin.de/datensaetze/berlin-zaehlt-mobilitaet) street segments under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These estimates require 90% sensor uptime. Both cities show the actual sensor streets independently of the selected test sites.
+* **New York** sums [MTA subway ridership](https://data.ny.gov/d/5wq4-mkjj) over fare products, requiring 24 reported hours at all nine [station complexes](https://data.ny.gov/d/5f5g-n3cz). The feed updates weekly. The panel pairs each map pin with the closest sampled complex within 750 m. Entries cannot establish shopping intent.
+* **San Francisco** aggregates [SFMTA meter transactions](https://data.sf.gov/d/imvp-dq3v) for positive new-session payments by block. Exclude extensions, Sundays and today. Prefer the day with the most reporting blocks in the last ten days and choose the newest on ties. Both US feeds have a 45-day maximum lookback. Meter revenue belongs to the parking system.
+
+For browser checks run `node --experimental-strip-types tests/field-tests-browser.mjs` with the same Playwright setup as below. The default test simulates unavailable data and retries. Set `FLOW_FIELD_LIVE=1` for the deployed routes.
+
 ## Checks
 
 Run `node --experimental-strip-types --test tests/localMarkets.test.mjs tests/cityGuideSections.test.mjs`. Against a production build, set `FLOW_TEST_URL` and run `node --experimental-strip-types tests/local-markets-browser.mjs` with Playwright available. Repeat with `FLOW_ENGINE=webkit` for touch samples. The tests cover numerical alignment, signed chart scales, geographic projection, touch target spacing, keyboard selection, side-by-side values, chart switching, swapping locations, navigation, a missing basemap and image request counts.

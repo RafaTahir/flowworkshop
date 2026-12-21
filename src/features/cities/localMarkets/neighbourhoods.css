@@ -132,6 +132,20 @@
   border-radius: 9px; background: #143d36; color: #fff9e7; font-weight: 600; font-size: .91rem; scroll-margin-top: 84px;
 }
 .nm-toggle svg { color: var(--nm-highlight); flex: none; }
+.nm-modes { display: flex; align-items: stretch; gap: 8px; }
+.nm-modes .nm-field-open {
+  display: inline-flex; gap: 6px; justify-content: center; align-items: center; flex: none; min-height: 46px;
+  background: var(--nm-highlight); color: #153f38; padding: 7px 15px; font-size: .91rem; font-weight: 650; border-radius: 9px;
+}
+.nm-modes .nm-field-open:hover { background: #f4cd6a; }
+@media (max-width: 840px) {
+  .nm-modes { width: 100%; }
+  .nm-modes .nm-field-open, .nm-modes .nm-toggle { font-size: .85rem; padding-inline: 9px; }
+}
+@media (max-width: 360px) {
+  .nm-modes .nm-toggle svg { display: none; }
+}
+@media print { .nm-panel .nm-modes { display: none; } }
 .nm-action { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 16px var(--nm-pad); }
 .nm-action .nm-toggle { flex: none; max-width: 45%; }
 .nm-panel :is(.nm-action p,.nm-method,.nm-business p,.nm-scopes,.nm-local span) { color: var(--city-muted); font-size: .84rem; line-height: 1.5; }

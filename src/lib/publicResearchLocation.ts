@@ -66,7 +66,8 @@ export function flowLocation(url: URL) {
     const areas = params.getAll('areas');
     const pair = areas.length === 1 && areas[0].length <= 160 &&
       /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/.test(areas[0]) ? '?areas=' + areas[0] : '';
-    return { route: '#' + address, address: address + pair + anchor };
+    const field = pair && params.get('field') === '1' ? '&field=1' : '';
+    return { route: '#' + address, address: address + pair + field + anchor };
   }
   const borough = readBoroughInvestingPath(destination) ?? (fromFragment && destination === '/entry/new-york'
     ? readPlanBorough('new-york', params.get('industry') ?? '', params.get('borough')) : undefined);

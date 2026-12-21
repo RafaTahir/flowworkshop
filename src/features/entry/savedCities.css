@@ -1,4 +1,6 @@
 .fe-saved-cities { margin-top: 2rem; }
+.fe-field-tests .fe-choice { justify-content: space-between; overflow-wrap: anywhere; }
+.fe-field-tests .fe-choice span { display: block; margin-top: .45rem; color: #1e5944; font-size: .9rem; font-weight: 650; }
 .fe-saved-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .7rem 1rem; margin-bottom: 1rem; }
 .fe-saved-heading h2 { margin: 0; }
 .fe-saved-status:not(:empty), .fe-saved-hint { margin: 0 0 .8rem; color: var(--fe-muted); }
@@ -71,6 +73,7 @@
   .fe-files .fe-files-formats button { padding-inline: .65rem; font-size: .9rem; gap: .45rem; }
 }
 @media print {
+  .fe-field-tests { display: none; }
   .fe-saved-actions, .fe-saved-status, .fe-saved-heading .fe-button, .fe-saved-hint, .fe-saved-cities .fe-saved-browse { display: none; }
   .fe-saved-gallery li { break-inside: avoid; print-color-adjust: exact; }
 }

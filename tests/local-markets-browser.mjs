@@ -107,6 +107,17 @@ async function cityPage(id, touch, noImage = false) {
     await press(controls.first());
     await press(options.nth(2));
     await verify(2, 3);
+    await press(panel.locator('.nm-field-open'));
+    const field = page.locator('.ft-dialog[open]');
+    await field.waitFor();
+    const fieldSites = field.locator('.ft-sites button:first-child');
+    assert.deepEqual(await fieldSites.allTextContents(), [data.places[2][0], data.places[3][0]]);
+    await press(fieldSites.first());
+    assert.equal(await field.locator('.ft-options button').count(), data.places.length);
+    assert.ok(await field.locator('.ft-options button').nth(3).isDisabled());
+    assert.ok(await field.evaluate(el => el.querySelector('.ft-body').scrollWidth <= el.clientWidth + 1));
+    await press(field.getByRole('button', { name: 'Close field test' }));
+    await field.waitFor({ state: 'hidden' });
     await press(controls.first());
     await options.nth(1).focus();
     await page.keyboard.press('Escape');

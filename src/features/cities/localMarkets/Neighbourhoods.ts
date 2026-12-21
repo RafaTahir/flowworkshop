@@ -3,6 +3,7 @@ import { ArrowUpRight, Columns2, Map as MapIcon, ChevronDown, MapPin, Navigation
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import { mapSection } from '../cityReportSections.ts';
 import { Comparison } from './Comparison.ts';
+import { FieldLauncher } from './FieldLauncher.ts';
 import { pairFromSearch, pairPath } from './pairSelection.ts';
 import { localTests } from './localTests.ts';
 import {
@@ -155,8 +156,11 @@ export function Neighbourhoods({ city, interactive }: { city: ReleasedCityId; in
   return el('article', { className: 'nm-panel', 'data-metric': topic, 'aria-labelledby': mapSection.id },
     el('header', null, el('div', null, el('h3', { tabIndex: -1, id: mapSection.id }, 'Neighbourhoods'),
       el('p', { className: 'nm-context' }, scope, ' · Approximate locations')),
-      interactive && el('button', { type: 'button', className: 'nm-toggle', ref: toggle,
-        'aria-pressed': comparing, onClick: toggleView }, el(comparing ? MapIcon : Columns2, icon), comparing ? 'Back to map' : 'Compare locations'),
+      interactive && el('div', { className: 'nm-modes' },
+        el('button', { type: 'button', className: 'nm-toggle', ref: toggle,
+          'aria-pressed': comparing, onClick: toggleView }, el(comparing ? MapIcon : Columns2, icon), comparing ? 'Back to map' : 'Compare locations'),
+        el(FieldLauncher, { choosePair: showPair,
+          pair: { city, first: selected, second: selected === second ? (selected + 1) % data.places.length : second } })),
       interactive && !comparing && el('div', { className: 'nm-topics', role: 'group', 'aria-label': 'Compare locations by' },
         topics.map(([key, label]) => el('button', { key, type: 'button', 'aria-pressed': topic === key, onClick: () => { switchTopic(key); choose(0); } }, label)))),
     el('div', { className: 'nm-frame' },
