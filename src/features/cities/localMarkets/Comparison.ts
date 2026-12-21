@@ -1,6 +1,7 @@
 import { createElement as el, useRef, useState } from 'react';
 import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
+import { PairActions } from './PairActions.ts';
 import {
   localBars, localNumber, markets, nearbyNote, nearbyPeriod, nearbySeries, nearbySource,
   observations, topics, type LocalSeries,
@@ -63,6 +64,7 @@ export function Comparison({ city, first, second, change }: {
           } }, name)))),
     el('div', { className: 'nm-scopes', 'aria-live': 'polite', 'aria-atomic': true },
       pair.map(i => el('span', { key: i }, data.places[i][3]))),
+    el(PairActions, { key: first + '-' + second, pair: { city, first, second } }),
     el('dl', { className: 'nm-measures' },
       observations(data).map((series, i) => el(ComparisonRow, {
         key: series.label, city, series, pair, topic: topics[i]?.[1] ?? 'Local context',

@@ -4,6 +4,14 @@ Open `/cities/new-york#market-map`, choose **Neighbourhood map** in a city guide
 
 Choose **Compare locations** to keep the current place on the left. Tap either name to change that column, or use the middle button to swap sides. Returning to the map keeps the left location and the selected measure. Both bars use the full study scale so changing one column never changes the scale for the other. **All figures and sources** also works in static HTML. A place link opens a larger OpenStreetMap view of its approximate location.
 
+## Keeping a pair
+
+**Save pair** keeps the selected locations in **Saved work** in this browser. Removing a pair there offers one-step undo. Swapping the columns of an existing bookmark does not create a duplicate. Bookmarks store public location keys locally and resolve the latest guide data when opened.
+
+**Copy link** copies a public URL such as [SoHo and Chinatown](https://flowworkshop.vercel.app/cities/new-york?areas=soho--chinatown#market-map). If clipboard access is blocked, select the displayed link. Each key comes from a label in the selected city. Keep these keys unique. Invalid, repeated or retired locations fall back to the map. The address reflects the open pair without adding history entries for each swap. Copying a link never includes other bookmarks.
+
+Run `node --experimental-strip-types --test tests/neighbourhoodPairs.test.mjs` to check all pair combinations. The browser test `tests/neighbourhood-pairs-browser.mjs` exercises the production build with the environment described below.
+
 ## How to use the comparisons
 
 Flow's 24 studies cover 152 selected sites, districts, streets and neighbourhoods. Each location has at least two of three primary observations. Blank figures mean no published figure in the study. Figures marked as lower bounds stay at the reported threshold. Each sample covers a limited set of locations. The city guide above the map retains its own geography and dates. Avoid adding up rows to infer a city total.

@@ -6,6 +6,7 @@ import { CityExportContext, type OpenCityExport } from './CitySectionExport';
 import CityFlyover from './CityFlyover';
 import { cityHubGuide, cityHubMainId } from './cityHubPresentation';
 import { cityGuideTabs, cityGuideTop } from './cityGuideSections';
+import { mapSection } from './cityReportSections';
 import CityGuideJumps from './CityGuideJumps';
 import { CityHubView } from './CityHubView';
 import { InteractivePrices } from './ScreeningOffers';
@@ -20,7 +21,7 @@ import './cityReportExport.css';
 import { marketSignalSections } from './marketSignals/index';
 
 const cityHubAnchors = new Set<string>([
-  cityHubMainId, cityGuideTop, ...[...cityGuideTabs, ...marketSignalSections].map(section => section.id),
+  cityHubMainId, cityGuideTop, mapSection.id, ...[...cityGuideTabs, ...marketSignalSections].map(section => section.id),
 ]);
 
 function revealSection(anchor: string, restoreSource: boolean) {

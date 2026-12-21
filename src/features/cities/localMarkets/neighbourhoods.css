@@ -170,7 +170,23 @@
 .nm-options button { min-height: 44px; font-size: .92rem; padding: 6px; border: 1px solid var(--city-line); border-radius: 8px; }
 .nm-options button[aria-pressed=true] { background: #153f38; color: white; }
 .nm-options button:disabled { opacity: .55; cursor: default; }
-.nm-scopes { margin: 10px 0 18px; }
+.nm-scopes { margin: 5px 0 12px; }
+.nm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.nm-buttons button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  padding: 6px 15px; border: 1px solid var(--city-line); border-radius: 8px;
+  font-size: .875rem; font-weight: 600; color: var(--mb-green); background: var(--city-surface);
+}
+.nm-buttons button[aria-pressed=true] { background: var(--mb-green); color: var(--city-surface); }
+.nm-buttons button:hover:not([aria-pressed=true]) { background: var(--city-wash); }
+.nm-tools { margin-bottom: 18px; }
+.nm-feedback { font-size: .85rem; color: var(--city-muted); line-height: 1.5; }
+.nm-feedback:not(:empty) { margin-top: 8px; }
+.nm-feedback a { margin-left: 6px; color: var(--city-link); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 540px) {
+  .nm-buttons button { padding-inline: 6px; flex: 1 0 auto; font-size: .825rem; }
+}
+@media print { .nm-tools { display: none; } }
 .nm-scopes span + span { text-align: right; }
 .nm-measure { border-top: 1px solid var(--city-line); padding-block: 17px; align-items: start; }
 .nm-measure dt { grid-column: 1 / -1; margin-bottom: 12px; font: 500 clamp(1.18rem,1.88vw,1.65rem)/1.15 var(--city-display); letter-spacing: -.018em; }

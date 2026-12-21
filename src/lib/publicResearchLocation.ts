@@ -61,7 +61,12 @@ export function flowLocation(url: URL) {
   if (cityHub) {
     const address = cityHubPath(cityHub);
     const anchor = !hasRouteHash && /^#[a-z][\w-]*$/i.test(url.hash) ? url.hash : '';
-    return { route: '#' + address, address: address + anchor };
+    // Name validation belongs to the lazy city guide. Keep neighbourhood
+    // datasets out of the router and ignore all unrelated search parameters.
+    const areas = params.getAll('areas');
+    const pair = areas.length === 1 && areas[0].length <= 160 &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/.test(areas[0]) ? '?areas=' + areas[0] : '';
+    return { route: '#' + address, address: address + pair + anchor };
   }
   const borough = readBoroughInvestingPath(destination) ?? (fromFragment && destination === '/entry/new-york'
     ? readPlanBorough('new-york', params.get('industry') ?? '', params.get('borough')) : undefined);

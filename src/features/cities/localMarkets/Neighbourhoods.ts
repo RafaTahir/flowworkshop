@@ -1,8 +1,9 @@
-import { createElement as el, useRef, useState } from 'react';
+import { createElement as el, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Columns2, Map as MapIcon, ChevronDown, MapPin, Navigation2 } from 'lucide-react';
 import type { ReleasedCityId } from '../../../data/cityReleases.ts';
 import { mapSection } from '../cityReportSections.ts';
 import { Comparison } from './Comparison.ts';
+import { pairFromSearch, pairPath } from './pairSelection.ts';
 import { localTests } from './localTests.ts';
 import {
   localBars, localNumber, mapPositions, markets, nearbyNote, nearbyPeriod, nearbySeries, nearbySource, observations, topics,
@@ -113,17 +114,42 @@ export function Neighbourhoods({ city, interactive }: { city: ReleasedCityId; in
   const data = markets[city];
   const [scope, test] = localTests[city];
   const [topic, switchTopic] = useState<LocalTopic>('demand');
-  const [selected, select] = useState(0);
+  const [initial] = useState(() => interactive ? pairFromSearch(city, window.location.search) : null);
+  const [selected, select] = useState(initial?.first ?? 0);
   const [measure, choose] = useState(0);
   const choices = [data[topic], ...(data.supplemental ?? []).filter(s => s.topic === topic)];
   if (topic === 'competition') choices.push(...nearbySeries(city));
   const series = choices[measure] ?? choices[0];
-  const [second, setSecond] = useState(1);
-  const [comparing, compare] = useState(false);
+  const [second, setSecond] = useState(initial?.second ?? 1);
+  const [comparing, compare] = useState(!!initial);
   const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function restore() {
+      const pair = pairFromSearch(city, window.location.search);
+      if (pair) {
+        select(pair.first);
+        setSecond(pair.second);
+      }
+      compare(!!pair);
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [city]);
+
+  function showPair(first: number, other: number) {
+    select(first);
+    setSecond(other);
+    compare(true);
+    // Replace in place so a series of swaps never traps the Back button.
+    window.history.replaceState(window.history.state, '', pairPath({ city, first, second: other }));
+  }
   function toggleView() {
-    if (second === selected) setSecond(selected === 0 ? 1 : 0);
-    compare(!comparing);
+    if (comparing) {
+      compare(false);
+      window.history.replaceState(window.history.state, '', window.location.pathname + '#' + mapSection.id);
+    } else {
+      showPair(selected, second === selected ? (selected + 1) % data.places.length : second);
+    }
   }
   const picker = interactive ? select : undefined;
   return el('article', { className: 'nm-panel', 'data-metric': topic, 'aria-labelledby': mapSection.id },
@@ -134,10 +160,7 @@ export function Neighbourhoods({ city, interactive }: { city: ReleasedCityId; in
       interactive && !comparing && el('div', { className: 'nm-topics', role: 'group', 'aria-label': 'Compare locations by' },
         topics.map(([key, label]) => el('button', { key, type: 'button', 'aria-pressed': topic === key, onClick: () => { switchTopic(key); choose(0); } }, label)))),
     el('div', { className: 'nm-frame' },
-      comparing && el(Comparison, { city, first: selected, second, change: (left: number, right: number) => {
-        select(left);
-        setSecond(right);
-      } }),
+      comparing && el(Comparison, { city, first: selected, second, change: showPair }),
       el('div', { className: 'nm-pair', hidden: comparing },
         el(PlaceMap, { city, series, selected, select: picker }),
         el(Ranking, { data, series, choices, choose, selected, select: picker })),
