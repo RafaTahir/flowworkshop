@@ -141,6 +141,58 @@ test('all four new receipt feeds require local currency and distinct purchases w
   }
 });
 
+test('Open Prices fallback verifies a complete fresh release and counts each proof once', async t => {
+  const [name, lat, lon] = markets.get('bangkok')[0];
+  const url = '/api/market-receipts?city=bangkok';
+  const sha = '1'.repeat(40);
+  const info = { sha, cardData: { license: 'odbl' }, lastModified: '2026-12-20T08:00:00Z' };
+  const row = { proof_type: 'RECEIPT', proof_currency: 'THB', proof_date: '2026-11-10', location_id: 81,
+    location_osm_lat: lat, location_osm_lon: lon, location_type: 'OSM', proof_owner: 'private', price: 19 };
+  const rows = [150, 150, 160, 220, 17, 31].map((proof_receipt_price_total, i) => ({
+    row: { ...row, proof_id: i === 0 ? 1 : i, proof_receipt_price_total },
+  }));
+  rows[4].row.location_osm_lat += 1;
+  rows[5].row.proof_currency = 'USD';
+  const features = Object.keys(rows[0].row).map(name => ({ name }));
+  const data = { rows, features, num_rows_total: rows.length, partial: false };
+  let online = false;
+  t.mock.method(Date, 'now', () => now);
+  const fetches = t.mock.method(globalThis, 'fetch', async href => {
+    const u = new URL(href);
+    if (u.hostname === 'prices.openfoodfacts.org') {
+      if (online) return Response.json({ items: [] });
+      throw Error('Timeout');
+    }
+    if (u.hostname === 'datasets-server.huggingface.co') {
+      assert.equal(u.searchParams.get('dataset'), 'openfoodfacts/open-prices');
+      assert.ok(u.searchParams.get('where').includes('THB'));
+      return Response.json(data, { headers: { 'x-revision': sha } });
+    }
+    assert.equal(href, 'https://huggingface.co/api/datasets/openfoodfacts/open-prices/revision/' + sha);
+    return Response.json(info);
+  });
+  const sample = (await request(receipts, url)).data;
+  assert.equal(sample.series[0].rows[0].area, name);
+  assert.equal(sample.series[0].rows[0].value, 160);
+  assert.match(sample.series[0].rows[0].detail, /^3 receipts/);
+  assert.match(sample.series[0].period, /2026-12-20/);
+  assert.ok(!JSON.stringify(sample).includes('private'));
+  for (const mutate of [
+    () => { data.partial = true; },
+    () => { data.partial = false; data.num_rows_total++; },
+    () => { data.num_rows_total--; info.lastModified = '2026-11-01'; },
+    () => { info.lastModified = '2026-12-20'; info.sha = 'changed'; },
+    () => { info.sha = sha; info.cardData.license = 'unknown'; },
+  ]) {
+    mutate();
+    assert.equal((await request(receipts, url)).statusCode, 503);
+  }
+  online = true;
+  const before = fetches.mock.callCount();
+  assert.deepEqual((await request(receipts, url)).data.series, []);
+  assert.equal(fetches.mock.callCount() - before, 1, 'successful empty result stays empty');
+});
+
 test('only verified public samples can cover an outage, and they expire', async () => {
   const after = now + 86400000;
   const down = async () => { throw Error('down'); };

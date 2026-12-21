@@ -88,6 +88,8 @@ If the Jakarta tourism gateway or Open Prices is unavailable, the server can ret
 
 ### Dated venue reports
 
+The four guides below also check a second distribution of the same receipt data when the primary service fails. [Open Food Facts on Hugging Face](https://huggingface.co/datasets/openfoodfacts/open-prices) contains item-level price rows. The server accepts complete queries of at most 100 rows from verified ODbL releases no older than seven days. It uses the receipt total once per proof, with the same currency, date, minimum sample and distance checks. This distribution covers only receipts with published price entries. An empty primary result never triggers a second search. If both checks fail the app reports an outage.
+
 Bangkok, Lagos, Nairobi and Ho Chi Minh City open on **Visits**. A study matching both locations comes first where possible. Expand another report to see its own date, units, chart and source. An unpaired venue keeps its actual name. A named event, attraction or cinema cannot represent activity throughout a neighbourhood. No public street counter or continuous point-of-sale feed was verified for these four guides. Personal observations belong in **Field test**.
 
 | City | Source checked on refresh | Dated context |
