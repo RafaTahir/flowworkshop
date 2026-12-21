@@ -2,7 +2,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bangkok } from '../server/marketFeeds/bangkok.js';
 import { markets } from '../server/marketFeeds/cityFeed.js';
-import { validMetric } from '../api/market-activity.js';
+import { validMetric, venueReports } from '../api/market-activity.js';
 
 const places = markets.get('bangkok');
 const read = (date = '2026-12-21') => bangkok({ places, now: Date.parse(date) });
@@ -43,6 +43,25 @@ test('Bad, ambiguous, stale, future or inaccessible reports leave the published 
   assert.equal((await read()).length, 5);
   fetch.mock.mockImplementation(async () => { throw Error('Offline'); });
   assert.equal((await read()).length, 5);
+});
+
+test('Bangkok keeps one dated match during an outage and replaces it on recovery', async () => {
+  const load = day => venueReports({ city: 'bangkok', places, now: Date.parse(day), signal: AbortSignal.timeout(500) });
+  fetch.mock.mockImplementation(async () => { throw Error('offline'); });
+  const fallback = await load('2026-12-23');
+  assert.equal(fallback.archived, true);
+  assert.match(fallback.series[0].period, /^Saved · Reported 2026-12-14$/);
+  assert.equal(fallback.series[0].rows[0].value, 5424);
+  assert.ok(fallback.series.every(m => validMetric(m, places)));
+  assert.equal(fallback.series.filter(m => m.period.startsWith('Saved')).length, 1);
+  for (const date of ['2026-12-15', '2027-03-30']) {
+    assert.ok(!(await load(date)).archived);
+  }
+  fetch.mock.mockImplementation(async () => Response.json([{ ...crowd, date: '2026-12-22T19:00:00' }]));
+  const fresh = await load('2026-12-23');
+  assert.ok(!fresh.archived);
+  assert.equal(fresh.series.filter(m => m.title === 'Port FC home crowd').length, 1);
+  assert.equal(fresh.series[0].period, 'Reported 2026-12-22');
 });
 
 test('Bangkok reports identify the district, reporting window and both mall operators', async () => {

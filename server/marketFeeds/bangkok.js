@@ -41,7 +41,7 @@ function homeMatch(post, now) {
 }
 
 async function stadium(now, signal) {
-  const timeout = AbortSignal.timeout(3000);
+  const timeout = AbortSignal.timeout(5500);
   const response = await fetch(crowdReports, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error',
     headers: { Accept: 'application/json', 'User-Agent': 'Flow City Guides (https://flowworkshop.vercel.app)' },

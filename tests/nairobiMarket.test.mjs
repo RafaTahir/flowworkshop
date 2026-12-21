@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import https from 'node:https';
 import { strToU8, zipSync } from 'fflate';
 import { nairobi } from '../server/marketFeeds/nairobi.js';
-import { validMetric } from '../api/market-activity.js';
+import { validMetric, venueReports } from '../api/market-activity.js';
 import { markets } from '../server/marketFeeds/cityFeed.js';
 
 const now = Date.parse('2026-12-21T10:00Z');
@@ -76,6 +76,17 @@ test('Nairobi keeps saved dates if KNBS changes units or the gate collections co
   assert.equal(visits.rows[0].value, 459900);
   assert.ok(!reports.some(m => m.title === 'Football ticket sales'));
   assert.equal(reports.find(m => m.title === 'Mashemeji Derby ticket sales').rows[0].value, 12382700);
+});
+
+test('Nairobi keeps dated receipts when only the match source fails', async t => {
+  provider(t, url => url.endsWith('.xlsx') ? workbook(2025) : undefined);
+  const load = day => venueReports({ city: 'nairobi', places: markets.get('nairobi'), now: Date.parse(day), signal });
+  const report = await load('2026-12-25');
+  assert.equal(report.archived, true);
+  assert.equal(report.series[0].period, 'Saved · 1 Nov 2026 – 26 Nov 2026');
+  assert.equal(report.series[0].rows[0].value, 1289400);
+  assert.ok(report.series.some(m => m.period === '2025 · annual'));
+  assert.ok(!(await load('2027-03-12')).archived);
 });
 
 test('Nairobi updates the annual edition only from a new KNBS workbook', async t => {

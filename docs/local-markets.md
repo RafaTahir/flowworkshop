@@ -101,6 +101,8 @@ Bangkok, Lagos, Nairobi and Ho Chi Minh City open on **Visits**. A study matchin
 
 The dates beside charts are observation or publication periods. The check date records when Flow retrieved the report. Fixed publications stay dated until manually reviewed. To refresh the small first-view copies run `node scripts/refresh-venue-samples.mjs` and check each source and diff before committing. These separate, versioned chunks load only for the chosen city on a slow or failed check. Hosted checks run independently. No report files or PDF parsers are delivered to phones. The competition map and voluntary receipt checks run only when their tabs are selected.
 
+If the Bangkok or Nairobi match publisher fails to return a verified match report, only that chart can use a dated saved edition. Flow labels it **Saved**, keeps the original period, and retries after ten minutes of edge caching. The copy expires after 90 days for Bangkok or 120 days for Nairobi, counted from the earliest date displayed in the chart period.
+
 ## Checks
 
 Run `node --experimental-strip-types --test tests/localMarkets.test.mjs tests/cityGuideSections.test.mjs`. Against a production build, set `FLOW_TEST_URL` and run `node --experimental-strip-types tests/local-markets-browser.mjs` with Playwright available. Repeat with `FLOW_ENGINE=webkit` for touch samples. The tests cover numerical alignment, signed chart scales, geographic projection, touch target spacing, keyboard selection, side-by-side values, chart switching, swapping locations, navigation, a missing basemap and image request counts.

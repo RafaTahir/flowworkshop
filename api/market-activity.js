@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { cityFeed, withArchive } from '../server/marketFeeds/cityFeed.js';
 import { feeds as west } from '../server/marketFeeds/west.js';
 import { feeds as east } from '../server/marketFeeds/east.js';
@@ -32,4 +33,29 @@ export async function reports(params) {
   return { series, partial: metrics.length !== series.length };
 }
 
-export default cityFeed(withArchive('activity', reports), city => city === 'seoul' ? 900 : 21600);
+// A slow match publisher should not remove an already verified result or
+// replace any other chart. Reuse the same editions the phone shows on load.
+const require = createRequire(import.meta.url);
+const fixtures = new Map([
+  ['bangkok', [require('../src/features/cities/localMarkets/venueSamples/bangkok.json'), 'Port FC home crowd', 90]],
+  ['nairobi', [require('../src/features/cities/localMarkets/venueSamples/nairobi.json'), 'Football ticket sales', 120]],
+]);
+
+export async function venueReports(params) {
+  const report = await reports(params);
+  const fixture = fixtures.get(params.city);
+  if (!fixture) return report;
+  const [sample, title, days] = fixture;
+  if (sample.city !== params.city || report.series.some(item => item.title === title)) return report;
+  const match = sample.series.find(item => item.title === title);
+  if (!validMetric(match, params.places) || !(params.now >= Date.parse(sample.checked))) return report;
+  // Expire from the oldest match/report date, even when a copy is refreshed.
+  const date = match.period.replace(/^Reported /, '').split(' – ')[0];
+  const age = params.now - Date.parse(date);
+  if (!(age >= 0 && age < days * 86400000)) return report;
+  const saved = { ...match, period: 'Saved · ' + match.period,
+    note: 'No new match report could be verified. ' + match.note };
+  return { ...report, archived: true, series: [saved, ...report.series] };
+}
+
+export default cityFeed(withArchive('activity', venueReports), city => city === 'seoul' ? 900 : 21600);
