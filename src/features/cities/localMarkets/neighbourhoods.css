@@ -178,8 +178,12 @@
   font-size: .875rem; font-weight: 600; color: var(--mb-green); background: var(--city-surface);
 }
 .nm-buttons button[aria-pressed=true] { background: var(--mb-green); color: var(--city-surface); }
-.nm-buttons button:hover:not([aria-pressed=true]) { background: var(--city-wash); }
+.nm-buttons button:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .nm-tools { margin-bottom: 18px; }
+.nm-downloads { margin-top: 10px; border: 1px solid var(--city-line); background: var(--city-wash); padding: 14px; border-radius: 10px; }
+.nm-panel .nm-downloads p { font-size: .9rem; line-height: 1.5; margin: 0 0 12px; }
+.nm-buttons button[aria-expanded=true], .nm-downloads .nm-buttons button:first-child { background: var(--mb-green); color: var(--city-surface); }
+.nm-buttons button:disabled { cursor: progress; opacity: .7; }
 .nm-feedback { font-size: .85rem; color: var(--city-muted); line-height: 1.5; }
 .nm-feedback:not(:empty) { margin-top: 8px; }
 .nm-feedback a { margin-left: 6px; color: var(--city-link); text-decoration: underline; text-underline-offset: 3px; }

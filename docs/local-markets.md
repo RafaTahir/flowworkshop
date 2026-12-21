@@ -12,6 +12,15 @@ Choose **Compare locations** to keep the current place on the left. Tap either n
 
 Run `node --experimental-strip-types --test tests/neighbourhoodPairs.test.mjs` to check all pair combinations. The browser test `tests/neighbourhood-pairs-browser.mjs` exercises the production build with the environment described below.
 
+## Exporting the selected pair
+
+Choose **Export** under the two location names. File generation runs in the browser. Each download uses the current order and carries a production link to reopen the selection. A downloaded file retains its figures when the live guide changes. Changing the pair closes the export options and removes the old retry link.
+
+* **PDF brief** includes dated measures, matching chart scales, published caveats, nearby businesses and linked references. The tests check text bounds, missing figures, attribution links and column order in every city.
+* **Excel workbook** includes the observations, source links and an editable **Field test**. Use the same offer and price during equivalent periods. Count people reached and people who bought at each location. The summary pools buyers and people reached across valid matched rows. Both sides need positive reach. A blank means unrecorded, while zero buyers is a valid outcome. The workbook cannot check whether the two groups were otherwise comparable.
+
+Run `node --experimental-strip-types --test tests/comparisonPdf.test.mjs tests/neighbourhoodWorkbook.test.mjs` and `node --experimental-strip-types tests/neighbourhood-downloads-browser.mjs`. The browser test checks actual downloads and verifies that opening the panel alone does not request the PDF or spreadsheet generators.
+
 ## How to use the comparisons
 
 Flow's 24 studies cover 152 selected sites, districts, streets and neighbourhoods. Each location has at least two of three primary observations. Blank figures mean no published figure in the study. Figures marked as lower bounds stay at the reported threshold. Each sample covers a limited set of locations. The city guide above the map retains its own geography and dates. Avoid adding up rows to infer a city total.
