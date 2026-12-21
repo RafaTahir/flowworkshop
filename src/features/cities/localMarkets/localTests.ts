@@ -10,7 +10,7 @@ export const localTests: Record<ReleasedCityId, [scope: string, test: string]> =
   london: ['Six shopping centres', 'Stratford reports more visits, while White City reports higher spend per visit. Test the same lunch bundle at both and compare gross profit per staff hour.'],
   paris: ['Six attractions and their districts', 'Compare bookings for a short orientation near the Louvre and Musée Picasso. Track paid bookings per referral so free museum visits do not inflate the result.'],
   berlin: ['Four shopping centres', 'Check current basket sizes with a short till study in Spandau and Neukölln. Resolve the operator’s conflicting spend figures before forecasting revenue.'],
-  lagos: ['Eight cinemas', 'Ikeja sold more tickets, yet Victoria Island took more at the box office. Compare snack purchases per 100 tickets for the same film and showtime.'],
+  lagos: ['Eight cinemas', 'Ikeja sold far more tickets than Victoria Island but their box office totals were close. Compare snack purchases per 100 tickets for the same film and showtime.'],
   nairobi: ['Six Qwetu student residences', 'Try a prepaid meal pickup at Wilson View and Parklands. Compare repeat orders per 100 occupied beds after confirming current occupancy.'],
   'cape-town': ['Six metro shopping centres', 'Brackenfell and Somerset West have similar traffic but different sales. Offer the same product and compare receipts per 100 visitors.'],
   mumbai: ['Six malls across Greater Mumbai', 'Test Kurla and Lower Parel with equal counter space. Track sales per square foot and subtract rent before choosing a site.'],

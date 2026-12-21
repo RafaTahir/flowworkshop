@@ -18,6 +18,7 @@ import './marketBriefing.css';
 import './customerReach.css';
 import './localMarkets/neighbourhoods.css';
 import './localMarkets/field.css';
+import './localMarkets/updates.css';
 import './cityReportExport.css';
 import { marketSignalSections } from './marketSignals/index';
 

@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import activity, { validMetric, feeds } from '../api/market-activity.js';
+import businesses, { aggregate, competition, tileKeys } from '../api/market-competition.js';
+import receipts from '../api/market-receipts.js';
+import { markets } from '../server/marketFeeds/cityFeed.js';
+
+const release = 'https://tiles.openfreemap.org/planet/20261214_190122_pt/{z}/{x}/{y}.pbf';
+const now = Date.parse('2026-12-21T10:00:00Z');
+const area = ['One', 0, 0];
+const restaurant = { category: 'restaurant', lat: 0, lon: 0, id: 1, name: 'First' };
+async function request(route, url, method = 'GET') {
+  const response = { headers: {}, setHeader(k,v) { this.headers[k] = v; }, end(body) { this.data = body && JSON.parse(body); } };
+  await route({ url, method }, response);
+  return response;
+}
+
+test('known city IDs only, no user coordinates or data-bearing requests', async t => {
+  const mock = t.mock.method(globalThis, 'fetch', () => assert.fail());
+  for (const run of [activity, businesses, receipts]) {
+    for (const query of ['city=paris&lat=2','city=paris&city=paris','city=__proto__','city=bogus','', 'city=tokyo?other']) {
+      assert.equal((await request(run, '/api/map?' + query)).statusCode, 400);
+    }
+    assert.equal((await request(run, '/api/map?city=tokyo', 'POST')).statusCode, 405);
+  }
+  assert.equal(mock.mock.callCount(), 0);
+  assert.equal(markets.size, 24);
+  assert.ok([...feeds.keys()].every(key => markets.has(key)));
+});
+
+test('all neighbourhoods use bounded tile sets and include both sides of edges', () => {
+  assert.equal(tileKeys(0, 0).length, 4);
+  for (const places of markets.values()) for (const [,lat,lon] of places) {
+    assert.ok([1,2,4].includes(tileKeys(lat,lon).length));
+  }
+});
+
+test('count each feature once, filter by distance, show nearest names and preserve coverage gaps', () => {
+  const points = [
+    { ...restaurant, name: 'Out', id: 5, lon: .0032 },
+    { ...restaurant, name: 'Near edge', id: 4, lat: -.0031 },
+    restaurant, restaurant,
+    { ...restaurant, id: 3, name: 'Shop', category: 'shop' },
+    { ...restaurant, id: 2, name: 'Middle', lon: .001 },
+  ];
+  const { values } = aggregate(area, points);
+  assert.deepEqual(values.map(v => v.count), [3, 1, 0, 0]);
+  assert.deepEqual(values[0].names, ['First', 'Middle', 'Near edge']);
+  assert.equal(aggregate(area, []).values, null);
+  assert.equal(aggregate(area, [points[0]]).values, null);
+});
+
+test('tile failures suppress partial counts and invalid editions never select a different host', async t => {
+  const params = { places: [area, ['Two', .01, .01]], now, signal: AbortSignal.timeout(2000) };
+  let template = release;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ tiles: [template] }));
+  const report = await competition(params, async (_, [x]) => {
+    if (x === 8191) throw Error('missing');
+    return [restaurant, { ...restaurant, id: 2, lat: .01, lon: .01 }];
+  });
+  assert.ok(report.partial);
+  assert.equal(report.areas[0].values, null);
+  assert.equal(report.areas[1].values[0].count, 1);
+  for (const path of [release.replace('org','org.example'), release.replace('2026','2024'), release.replace('1214','1231')]) {
+    template = path;
+    await assert.rejects(competition(params, async () => []));
+  }
+});
+
+test('unsupported readings are not disguised as zero or attached to a different pin', async () => {
+  const row = { name: 'Station', area: 'One', value: 0 };
+  const metric = { kind: 'transit', title: 'Entries', period: 'Last month', unit: 'entries', note: 'Station only',
+    source: 'Source', url: 'https://example.org/source', rows: [row] };
+  assert.ok(validMetric(metric, [area]));
+  for (const entry of [{ area: 'Two' }, { value: -1 }, { value: null }, { value: '123' }, { value: Infinity }]) {
+    assert.ok(!validMetric({ ...metric, rows: [{ ...row, ...entry }] }, [area]));
+  }
+  assert.ok(!validMetric({ ...metric, url: 'file:///wrong' }, [area]));
+  assert.deepEqual((await request(activity, '/api/market-activity?city=lagos')).data.series, []);
+});
+
+test('Open Prices receipt medians suppress sparse samples, duplicates and unrelated purchases', async t => {
+  const [,osm_lat,osm_lon] = markets.get('paris')[0];
+  const shop = { id: 101, osm_lat, osm_lon, type: 'OSM', proof_count: 8 };
+  const base = { date: '2026-12-08', location_id: 101, type: 'RECEIPT', currency: 'EUR', owner: 'sensitive' };
+  let data = [3, 5, 1, 90].map((receipt_price_total, id) => ({ ...base, id, receipt_price_total }));
+  data.push(data[3], ...[{ location_id: 105 }, { date: '2023-12-07' }, { draft: true },
+    { currency: 'USD' }, { type: 'PRICE_TAG' }, { receipt_price_total: null }].map((props, i) => ({ ...data[3], id: 20 + i, ...props })));
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(globalThis, 'fetch', async url => Response.json({ items: url.includes('nearby') ? [shop] : data }));
+  const url = '/api/market-receipts?city=paris';
+  const result = await request(receipts, url);
+  assert.equal(result.data.series[0].rows[0].value, 4);
+  assert.match(result.data.series[0].rows[0].detail, /^4 receipts/);
+  assert.ok(!JSON.stringify(result.data).includes('sensitive'));
+  data = data.slice(0, 2);
+  assert.deepEqual((await request(receipts, url)).data.series, []);
+});
+
+test('provider outages are retryable and never cached as valid results', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw Error('Unavailable'); });
+  for (const handler of [businesses, receipts]) {
+    const result = await request(handler, '/api/map?city=paris');
+    assert.equal(result.statusCode, 503);
+    assert.equal(result.headers['Cache-Control'], 'no-store');
+    assert.ok(result.headers['Retry-After']);
+  }
+});

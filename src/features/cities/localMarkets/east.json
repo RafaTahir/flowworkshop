@@ -53,51 +53,51 @@
     "demand": {
       "label": "Cinema admissions",
       "unit": "tickets",
-      "period": "2024",
+      "period": "2025",
       "values": [
-        206440,
-        138644,
-        133226,
-        77990,
-        64849,
-        64498,
-        49805,
-        45888
+        216857,
+        136571,
+        136159,
+        102718,
+        64060,
+        61738,
+        55463,
+        50812
       ],
       "note": "Admissions at one cinema per area include repeat visits. Ask about showtimes before planning evening pickup.",
       "sources": [
         [
-          "FilmOne · Comscore admissions, p. 27",
-          "https://online.fliphtml5.com/ogfbg/sxhk/#p=27"
+          "FilmOne · Comscore admissions, p. 25",
+          "https://online.fliphtml5.com/ogfbg/abpz/#p=25"
         ]
       ]
     },
     "spending": {
       "label": "Box office sales",
       "unit": "NGN million",
-      "period": "2024",
+      "period": "2025",
       "values": [
-        829.536,
-        838.746,
-        821.389,
-        397.225,
-        387.319,
-        353.119,
-        301.245,
-        288.72
+        1117.332,
+        1086.317,
+        1084.708,
+        662.535,
+        452.873,
+        420.076,
+        429.54,
+        408.886
       ],
-      "note": "Victoria Island took more at the box office than Ikeja despite selling fewer tickets. Food and drink sales are separate.",
+      "note": "Ticket revenue at each named cinema, rounded to the nearest thousand naira. Food and drink sales are separate.",
       "sources": [
         [
-          "FilmOne · Comscore box office, p. 26",
-          "https://online.fliphtml5.com/ogfbg/sxhk/#p=26"
+          "FilmOne · Comscore box office, p. 24",
+          "https://online.fliphtml5.com/ogfbg/abpz/#p=24"
         ]
       ]
     },
     "competition": {
       "label": "Cinema capacity",
       "unit": "screens",
-      "period": "2024",
+      "period": "2025",
       "values": [
         5,
         4,
@@ -111,8 +111,8 @@
       "note": "Screens show how many films a venue can run at once. Seat counts and show frequencies vary.",
       "sources": [
         [
-          "FilmOne · Comscore box office, p. 26",
-          "https://online.fliphtml5.com/ogfbg/sxhk/#p=26"
+          "FilmOne · Comscore box office, p. 24",
+          "https://online.fliphtml5.com/ogfbg/abpz/#p=24"
         ]
       ]
     }

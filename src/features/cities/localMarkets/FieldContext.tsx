@@ -4,6 +4,7 @@ import { CityObservation } from '../CityObservation.ts';
 import { localNumber, markets } from './data.ts';
 import { zoneFor } from './fieldData.ts';
 import type { Pair } from './pairSelection.ts';
+import { UpdatesLauncher } from './UpdatesLauncher.ts';
 
 const sources = {
   'new-york': {
@@ -143,6 +144,7 @@ export default function FieldContext({ pair }: { pair: Pair }) {
   return <section className="ft-context" aria-label="Public data">
     <small>Public data · excluded from your results</small>
     {feed && <PublicCounts key={feed} feed={feed} pair={pair}/>}
+    {!feed && <UpdatesLauncher pair={pair}/>}
     <CityObservation cityId={pair.city}/>
   </section>;
 }
