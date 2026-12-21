@@ -3,7 +3,7 @@ import test from 'node:test';
 import activity, { validMetric, feeds } from '../api/market-activity.js';
 import businesses, { aggregate, competition, tileKeys } from '../api/market-competition.js';
 import receipts from '../api/market-receipts.js';
-import { markets } from '../server/marketFeeds/cityFeed.js';
+import { markets, withArchive } from '../server/marketFeeds/cityFeed.js';
 
 const release = 'https://tiles.openfreemap.org/planet/20261214_190122_pt/{z}/{x}/{y}.pbf';
 const now = Date.parse('2026-12-21T10:00:00Z');
@@ -97,7 +97,24 @@ test('Open Prices receipt medians suppress sparse samples, duplicates and unrela
   assert.deepEqual((await request(receipts, url)).data.series, []);
 });
 
-test('provider outages are retryable and never cached as valid results', async t => {
+test('only verified public samples can cover an outage, and they expire', async () => {
+  const after = now + 86400000;
+  const down = async () => { throw Error('down'); };
+  for (const [city, source, size] of [['jakarta','activity',5], ['paris','receipts',4], ['singapore','receipts',1]]) {
+    const params = { city, now: after, signal: AbortSignal.timeout(500) };
+    const report = await withArchive(source, down)(params);
+    assert.equal(report.archived, true);
+    assert.equal(report.series[0].rows.length, size);
+    assert.match(report.series[0].period, /^Saved 2026-12-21/);
+    assert.ok(validMetric(report.series[0], markets.get(city)));
+    assert.deepEqual(await withArchive(source, async () => ({ series: [] }))(params), { series: [] });
+    await assert.rejects(withArchive(source, down)({ ...params, now: after + 90 * 86400000 }));
+    await assert.rejects(withArchive(source === 'activity' ? 'receipts' : 'activity', down)(params));
+  }
+});
+
+test('provider outages outside the archive window are retryable and never cached as valid results', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2028-01-01'));
   t.mock.method(globalThis, 'fetch', async () => { throw Error('Unavailable'); });
   for (const handler of [businesses, receipts]) {
     const result = await request(handler, '/api/map?city=paris');

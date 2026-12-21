@@ -1,4 +1,4 @@
-import { cityFeed } from '../server/marketFeeds/cityFeed.js';
+import { cityFeed, withArchive } from '../server/marketFeeds/cityFeed.js';
 import { feeds as west } from '../server/marketFeeds/west.js';
 import { feeds as east } from '../server/marketFeeds/east.js';
 import { feeds as emerging } from '../server/marketFeeds/emerging.js';
@@ -25,4 +25,4 @@ export async function reports(params) {
   return { series, partial: metrics.length !== series.length };
 }
 
-export default cityFeed(reports, city => city === 'seoul' ? 900 : 21600);
+export default cityFeed(withArchive('activity', reports), city => city === 'seoul' ? 900 : 21600);

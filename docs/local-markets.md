@@ -84,6 +84,8 @@ In the 20 other guides, **Neighbourhood updates** opens beside the map or inside
 
 The adapters, attributed publishers and reporting limits are in `server/marketFeeds`. Run `node --experimental-strip-types --test tests/marketUpdates.test.mjs tests/*Feeds.test.mjs` to check calculations and source failures. With the browser setup below, run `node --experimental-strip-types tests/market-updates-browser.mjs`. Set `FLOW_FEED_LIVE=1` to request actual Vercel endpoints.
 
+If the Jakarta tourism gateway or Open Prices is unavailable, the server can return the last verified aggregate for up to 90 days after retrieval. The visible **Saved** date and note identify these copies. The endpoint retries on a subsequent cache miss after ten minutes. A successful response with too few receipts stays empty. Only aggregated rows with their dates, sources and licences belong in the three `server/marketFeeds/*-sample.json` files.
+
 ## Checks
 
 Run `node --experimental-strip-types --test tests/localMarkets.test.mjs tests/cityGuideSections.test.mjs`. Against a production build, set `FLOW_TEST_URL` and run `node --experimental-strip-types tests/local-markets-browser.mjs` with Playwright available. Repeat with `FLOW_ENGINE=webkit` for touch samples. The tests cover numerical alignment, signed chart scales, geographic projection, touch target spacing, keyboard selection, side-by-side values, chart switching, swapping locations, navigation, a missing basemap and image request counts.

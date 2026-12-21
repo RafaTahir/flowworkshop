@@ -1,0 +1,25 @@
+{
+  "city": "singapore",
+  "series": [
+    {
+      "kind": "spending",
+      "title": "Median receipt total",
+      "period": "Sample ending 2026-12-21",
+      "unit": "SGD",
+      "rows": [
+        {
+          "area": "HarbourFront",
+          "name": "HarbourFront",
+          "value": 23.7,
+          "detail": "3 receipts · 2026-05-25 – 2026-11-17"
+        }
+      ],
+      "note": "Voluntary uploads from the past 365 days. Up to 100 recent receipts from a sample of up to 100 shops, assigned to the nearest pin within 2 km. Requires three receipts. Shoppers may repeat. This small sample cannot represent all local spending.",
+      "source": "Open Prices · Open Food Facts",
+      "url": "https://prices.openfoodfacts.org/",
+      "license": "ODbL 1.0",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
+    }
+  ],
+  "checked": "2026-12-21T09:36:50.787Z"
+}
