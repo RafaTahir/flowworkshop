@@ -2,7 +2,7 @@ import { clamp, minRange, type EarthView, type Point } from '../../lib/earthView
 import type { EarthPerformanceProfile } from '../../lib/earthPerformance';
 import type { DetailLens, Engine } from '../../components/earthCamera';
 import type { Pose } from './passageRenderer';
-import { siteAt, sites, metresApart, type Site } from './splatSites.ts';
+import { hasOrbit, siteAt, sites, metresApart, tower, type Site } from './splatSites.ts';
 
 export type SplatReadout = { site: Site; state: 'loading' | 'ready' | 'error'; offset: number };
 
@@ -123,7 +123,7 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       status('error');
     }
     timeout = window.setTimeout(failed, 30000);
-    const small = profile.efficient || profile.fixedBuffer || (site.id === 'shibuya' && profile.settings.tier !== 'high') ||
+    const small = profile.efficient || profile.fixedBuffer || (hasOrbit(site) && profile.settings.tier !== 'high') ||
       Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
     void import('./inlineSplat').then(module =>
       module.inlineSplat(host, site.id, small, current.signal, pose, failed)
@@ -151,10 +151,12 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       render?.();
     },
     drag(dx, dy) {
-      if (active?.id === 'shibuya') {
-        // The aerial mesh supports a full orbit. Keep the eye above the rooftops.
+      if (active && hasOrbit(active)) {
+        // Travel along the tower, or tilt over the photographed crossing.
         pose.yaw += dx * Math.PI / Math.max(host.clientWidth, 1);
-        pose.pitch = clamp(pose.pitch + dy * 1.3 / Math.max(host.clientHeight, 1), -.18, .29);
+        const change = dy / Math.max(host.clientHeight, 1);
+        pose.pitch = active === tower ? clamp(pose.pitch + change * 2.4, -1, 1) :
+          clamp(pose.pitch + change * 1.3, -.18, .29);
         render?.();
         return;
       }

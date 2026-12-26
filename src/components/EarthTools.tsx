@@ -3,7 +3,7 @@ import { ArrowUpRight, Camera, Check, ChevronDown, ChevronRight, Focus, Minus, N
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { featuredBuilding } from '../lib/featuredBuilding';
-import { cityViews, passage, shibuya, viewLabel, viewMethod, viewName, type Site } from '../features/street/splatSites';
+import { cityViews, hasOrbit, passage, viewLabel, viewMethod, viewName, type Site } from '../features/street/splatSites';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom, holdZoom }: {
@@ -114,7 +114,7 @@ export function LandmarkViews({ city, active, choose, dismiss }: {
         <button type="button" className="earth-close" aria-label="Close landmark views" onClick={close}><X size={19}/></button>
       </header>
       <div className="view-choices">{views.map(site => {
-        const Icon = site === passage ? ScanLine : site === shibuya ? Orbit : Camera;
+        const Icon = site === passage ? ScanLine : hasOrbit(site) ? Orbit : Camera;
         const selected = active?.id === site.id;
         return <button key={site.id} type="button" aria-label={'Explore ' + viewName(site)}
           aria-current={selected ? 'location' : undefined} aria-describedby={'method-' + site.id}
@@ -141,7 +141,7 @@ export function EarthCard({ city, destination, change, closeUp, dismiss, explore
   const borough = district && districtNames[district];
   const place = destinationLabel(destination);
   const featured = featuredBuilding(destination);
-  const capture = city.id === 'london' ? passage : city.id === 'tokyo' ? shibuya : undefined;
+  const capture = cityViews(city.id).find(site => site === passage || hasOrbit(site));
   const compact = Boolean(compactName);
   const picker = useRef<HTMLButtonElement>(null);
   useEffect(() => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readGrid, expandGrid, stride } from '../src/features/street/landmarkGrid.ts';
-import { siteAt, sites, metresApart } from '../src/features/street/splatSites.ts';
+import { siteAt, sites, photoSites, metresApart } from '../src/features/street/splatSites.ts';
 import { cityScenes, minRange } from '../src/lib/earthView.ts';
 
 const root = new URL('../public/earth/scans/', import.meta.url);
@@ -12,7 +12,8 @@ const credits = readFileSync(new URL('credits.html', root), 'utf8');
 
 test('Every city arrival can zoom into a view, and every location can be targeted individually', () => {
   assert.equal(cityScenes.length, 24);
-  assert.equal(sites.length, 57);
+  assert.equal(sites.length, 58);
+  assert.equal(photoSites.length, 55);
   assert.equal(sites.filter(site => site.city === 'london').length, 9);
   for (const scene of cityScenes) {
     const point = siteAt(scene.arrival);
@@ -32,7 +33,7 @@ test('Every city arrival can zoom into a view, and every location can be targete
 test('All 55 photo grids have working attribution and bounded, non-flat depth data', () => {
   assert.equal(Object.keys(sources).length, 55);
   let total = 0;
-  for (const site of sites.filter(site => site.id !== 'artillery' && site.id !== 'shibuya')) {
+  for (const site of photoSites) {
     const entry = sources[site.id];
     assert.equal(site.name, entry.name);
     assert.equal(site.city, entry.city);

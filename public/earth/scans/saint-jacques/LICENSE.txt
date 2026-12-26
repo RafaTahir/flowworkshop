@@ -1,0 +1,26 @@
+Saint-Jacques Tower - Paris
+Model by percapto
+https://sketchfab.com/percapto
+https://sketchfab.com/3d-models/saint-jacques-tower-paris-b23b6c1d04c940aea0a447d8fece414d
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Published on 11 April 2019. The capture date is unknown.
+percapto used photogrammetry from 638 ground-level photographs, repaired
+the geometry in ZBrush and reprojected the photographic texture.
+
+Source archive
+https://zenodo.org/records/10342309
+Objaverse 1.0, Matt Deitke et al., Allen Institute for AI
+https://huggingface.co/datasets/allenai/objaverse
+The collection is licensed under ODC Attribution 1.0.
+https://opendatacommons.org/licenses/by/1-0/
+The individual model is licensed under CC BY 4.0.
+
+Flow centred, quantised and compressed the five mesh parts, reduced the
+geometry for mobile devices and converted the texture to WebP.
+
+This historical model covers the tower alone. The approximate map pin
+marks the Paris landmark. No scale or distances have been verified.
+https://www.paris.fr/lieux/tour-saint-jacques-5045

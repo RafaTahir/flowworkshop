@@ -69,6 +69,10 @@
 .earth-canvas[data-splat-state=ready] { background: radial-gradient(ellipse, #143732, #041916); }
 .earth-canvas[data-splat-state=ready] .cesium-widget { opacity: .06; transition: opacity .3s ease; }
 .earth-canvas[data-splat-state=ready] .earth-splats { opacity: 1; }
+.earth-canvas[data-splat=saint-jacques] .earth-splats {
+  /* The model covers the tower alone. Keep its surroundings neutral. */
+  background: radial-gradient(ellipse at 50% 45%, #789187, #31564f 53%, #071d19);
+}
 .earth-canvas[data-splat-state=ready]::before {
   content: "";
   z-index: 2;

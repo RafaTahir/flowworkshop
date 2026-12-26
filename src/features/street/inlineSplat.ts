@@ -30,6 +30,11 @@ async function loadGrid(id: string, budget: number, signal: AbortSignal): Promis
 }
 
 async function createScene(surface: HTMLCanvasElement, id: string, small: boolean, signal: AbortSignal) {
+  if (id === 'saint-jacques') {
+    const { createTower } = await import('./saintJacques');
+    signal.throwIfAborted();
+    return createTower(surface, small, signal);
+  }
   if (id === 'shibuya') {
     const { createShibuya } = await import('./shibuya');
     signal.throwIfAborted();

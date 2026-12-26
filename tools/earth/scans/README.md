@@ -1,6 +1,6 @@
 # Landmark views on the globe
 
-There are 55 single-photograph views, one multi-photograph street scan and one aerial photogrammetry mesh. The London guide also has an accessible player for the street scan. The original globe stays in place while the local camera moves. These views are bounded. Map points identify the pictured subjects. The feature at a city's default landing point can be a few streets away. The readout gives the distance for offsets beyond 245 m.
+There are 55 single-photograph views, one multi-photograph street scan and two textured photogrammetry meshes. The London guide also has an accessible player for the street scan. The original globe stays in place while the local camera moves. These views are bounded. Map points identify the pictured subjects. The feature at a city's default landing point can be a few streets away. The readout gives the distance for offsets beyond 245 m.
 
 ## Single-photograph Gaussians
 
@@ -17,6 +17,20 @@ node --experimental-strip-types --test tests/earth-grid.test.mjs
 The FGS1 envelope holds two little-endian 16-bit dimensions, a 32-bit colour payload length, the WebP colours and a gzip stream of 8-bit relative inverse depths. A regular grid encodes each ray implicitly. A worker reconstructs a 3D mean and thin positive-definite covariance per sample and sorts once into the renderer's 22-byte instance format. The splats have finite thickness and constant base colour. Scale is approximate. A single image provides no unseen sides or metric distances. The camera has limited translation and magnification to keep disocclusion small. Check edges and lettering closely when changing the viewpoint. Update the `earthRev` in inlineSplat.ts when replacing the files.
 
 The tests in earth-splats-browser.mjs exercise the globe with actual input events. Set FLOW_EARTH_STOPS to all to test every arrival. Earth-street-browser.mjs also covers the London street scan, city guide playback, and unsupported hardware.
+
+## Saint-Jacques Tower
+
+In Paris, open the landmark views and select Saint-Jacques Tower, or continue zooming at its dot. The original École militaire and Eiffel Tower views remain independent. Drag sideways to orbit, zoom to inspect the facade and drag vertically to move along it.
+
+[percapto’s model](https://sketchfab.com/3d-models/saint-jacques-tower-paris-b23b6c1d04c940aea0a447d8fece414d) was published 11 April 2019 under CC BY 4.0. The capture date is unknown. The author repaired the mesh and reprojected texture from 638 ground photos. Only the monument is represented. The roof and base have gaps, the [location](https://www.paris.fr/lieux/tour-saint-jacques-5045) is approximate and model units have no verified physical scale. The renderer softens the outer edge of the base over a neutral backdrop. It shares the indexed FTM1 rendering path with Tokyo.
+
+Download the [original GLB from Zenodo](https://zenodo.org/records/10342309) outside the repository. Use the same NumPy and Pillow setup as Shibuya, with Node and the repository’s meshoptimizer 1.3.0 for simplification. The converter checks the input SHA-256, keeps the original UV seams, combines the five indexed parts and reduces the triangle count for lower-power devices. Only one tier and one common WebP are fetched on entry. Keep the licence and versioned filenames together when rebuilding.
+
+```
+python -B tools/earth/scans/saint_jacques.py ../b23b6c1d04c940aea0a447d8fece414d.glb
+node --experimental-strip-types --test tests/earth-paris.test.mjs
+node --experimental-strip-types tests/earth-paris-browser.mjs
+```
 
 ## Shibuya Crossing
 

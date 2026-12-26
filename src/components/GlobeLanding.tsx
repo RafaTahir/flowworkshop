@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun, X } from 'lucide-react';
 import { EarthCard, EarthDestinations, LandmarkViews, ZoomKey } from './EarthTools';
-import { viewLabel, viewName, type Site } from '../features/street/splatSites';
+import { viewCredit, viewLabel, viewName, viewSource, type Site } from '../features/street/splatSites';
 import type { SplatReadout } from '../features/street/earthLens';
 import { closestCity, destinationCity, destinationLabel, isDestination, localScene, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { RegionDownloads } from './RegionDownloads';
@@ -410,16 +410,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           <strong id="current-view">{viewName(splat.site)}</strong><ChevronDown size={17} aria-hidden="true"/>
         </button>
         <span>{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
-          'View unavailable · Zoom in to retry' : splat.site.id === 'artillery' ?
-            '3D scan · David Fletcher, 2024' : splat.site.id === 'shibuya' ?
-              'Aerial photogrammetry · Oct 2014 · © PASCO CORPORATION' : 'Photo · Estimated depth'}
+          'View unavailable · Zoom in to retry' : viewCredit(splat.site)}
           {splat.offset > 245 && splat.state !== 'error' ? ' · ' + Math.round(splat.offset / 10) * 10 + ' m away' : ''}</span>
         {isReleasedCity(splat.site.city) && <a className="splat-guide" href={cityHubPath(splat.site.city)}
           data-city={splat.site.city}>Open market guide →</a>}
       </div>
-      <a href={(splat.site.id === 'artillery' || splat.site.id === 'shibuya' ?
-        '/earth/credits.html#' : '/earth/scans/credits.html#') + splat.site.id}
-        target="_blank" rel="noreferrer">Source ↗</a>
+      <a href={viewSource(splat.site)} target="_blank" rel="noreferrer">Source ↗</a>
       <button type="button" aria-label="Return to globe" onClick={() => {
         controls.current?.exitDetail?.();
         main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });

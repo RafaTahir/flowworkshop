@@ -3,8 +3,11 @@ import { cityScenes, shibuyaCrossing, type Point } from '../../lib/earthView.ts'
 
 export const passage = { id: 'artillery', name: 'Artillery Passage', city: 'london', lat: 51.51814, lng: -.07738 };
 export const shibuya = { id: 'shibuya', name: 'Shibuya Crossing', city: 'tokyo', ...shibuyaCrossing };
-export const sites = [passage, shibuya, ...Object.entries(locations).map(([id, location]) => ({ id, ...location }))];
+export const tower = { id: 'saint-jacques', name: 'Saint-Jacques Tower', city: 'paris', lat: 48.85797, lng: 2.34892 };
+export const photoSites = Object.entries(locations).map(([id, location]) => ({ id, ...location }));
+export const sites = [passage, shibuya, tower, ...photoSites];
 export type Site = typeof passage;
+export const hasOrbit = (site: Site) => site === tower || site === shibuya;
 const byCity = new Map<string, Site[]>();
 for (const site of sites) {
   const group = byCity.get(site.city);
@@ -17,7 +20,12 @@ export const viewLabel = (city: string) => 'Explore ' + cityViews(city).length +
 // Two licensed photographs of the same towers have separate viewpoints.
 export const viewName = (site: Site) => site.id === 'kuala-lumpur-vista' ? site.name + ' at dusk' : site.name;
 export const viewMethod = (site: Site) => site === passage ? '3D scan · Jun 2024' :
-  site === shibuya ? 'Aerial photogrammetry · Oct 2014' : 'Photo · Estimated depth';
+  site === shibuya ? 'Aerial photogrammetry · Oct 2014' :
+  site === tower ? 'Ground photogrammetry · Published Apr 2019' : 'Photo · Estimated depth';
+export const viewCredit = (site: Site) => site === passage ? '3D scan · David Fletcher, 2024' :
+  viewMethod(site) + (site === shibuya ? ' · © PASCO CORPORATION' : site === tower ? ' · percapto' : '');
+export const viewSource = (site: Site) =>
+  (site === passage || hasOrbit(site) ? '/earth/credits.html#' : '/earth/scans/credits.html#') + site.id;
 
 const centres = cityScenes.map(scene => ({
   ...scene.arrival, site: sites.find(s => s.id === (scene.id === 'london' ? 'tower-bridge' :
@@ -41,7 +49,8 @@ export function siteAt(point: Point): Site | undefined {
   let radius = 245;
   for (const site of sites) {
     const d = metresApart(site, point);
-    if (d < radius && (site !== shibuya || d < 165)) { radius = d; best = site; }
+    const reach = site === shibuya ? 165 : site === tower ? 95 : 245;
+    if (d < radius && d < reach) { radius = d; best = site; }
   }
   return best;
 }

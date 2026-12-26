@@ -81,6 +81,7 @@ test('all 24 city view lists lead to the requested place and keep similar photog
     for (const site of choices) {
       assert.equal(site.city, city.id);
       if (site.id === 'shibuya') assert.match(viewMethod(site), /photogrammetry · Oct 2014/);
+      else if (site.id === 'saint-jacques') assert.match(viewMethod(site), /photogrammetry · Published Apr 2019/);
       else if (site.id === 'artillery') assert.match(viewMethod(site), /scan · Jun 2024/);
       else assert.match(viewMethod(site), /Estimated depth/);
       controls.exploreLandmark(site);
