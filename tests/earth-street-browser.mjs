@@ -80,53 +80,39 @@ async function visit(mobile) {
       const { lat, lng, range, bearing } = host.dataset;
       return { lat, lng, range, bearing };
     });
+    const target = button('Centre globe on Artillery Passage');
+    await assertTargets(target);
+    await press(target);
+    await page.waitForFunction(() => document.querySelector('.earth-canvas')?.dataset.range === '355');
     const arrival = await pose();
-    const walk = page.locator('.earth-card').getByRole('button', { name: 'Walk Artillery Passage', exact: true });
-    await walk.waitFor();
-    if (!mobile) await walk.hover();
-    await assertTargets(walk);
-    if (shots) await page.screenshot({ path: join(shots, 'flow-london-arrival-' + device + '.png') });
-    assert.deepEqual(scans, [], 'Flying to London must not request street data');
-    const dialog = page.locator('.passage');
-    const ready = async () => {
-      await page.locator('.passage[data-state="ready"] canvas, .passage canvas[data-state="ready"]').first().waitFor();
-      assert.ok(loaded, 'Expected a successful scan response');
-      await assertTargets(dialog.locator('button, input[type=range]'));
-    };
-    const restored = async () => {
-      await dialog.waitFor({ state: 'hidden' });
-      await page.waitForFunction(el => document.activeElement === el, await walk.elementHandle());
-      assert.ok(await earth.evaluate(el => el === document.querySelector('.earth-canvas canvas')), 'Globe canvas was replaced');
-      assert.deepEqual(await pose(), arrival);
-      assert.equal(page.url(), origin + '/');
-    };
-
-    await press(walk);
-    await dialog.waitFor();
-    assert.equal(await page.getByRole('dialog').count(), 1);
+    assert.deepEqual(scans, [], 'Framing the street must not fetch scan geometry');
+    await press(button('Zoom in'));
+    const host = page.locator('.earth-canvas');
     if (offline) {
-      const retry = dialog.getByRole('button', { name: /retry/i });
-      await retry.waitFor();
-      assert.ok(scans.length && !loaded, 'The first phone request should fail');
-      await assertTargets(retry);
+      await page.locator('.earth-canvas[data-splat-state="error"]').waitFor();
+      assert.ok(!loaded && scans.length > 0);
       offline = false;
-      await press(retry);
+      await press(button('Zoom in'));
     }
-    await ready();
-    const slider = dialog.locator('input[type=range]').first();
-    if (await slider.count()) {
-      if (await slider.evaluate(el => el.valueAsNumber === Number(el.max))) await slider.press('Home');
-      const before = await slider.inputValue();
-      await slider.press('ArrowRight');
-      assert.notEqual(await slider.inputValue(), before);
-    }
-    await checkPicture(dialog.locator('canvas').first(), device);
-    await press(button('Close street view'));
-    await restored();
-    await press(walk);
-    await ready();
+    await page.locator('.earth-canvas[data-splat="artillery"][data-splat-state="ready"]').waitFor();
+    assert.ok(loaded && scans[0].includes('artillery-'));
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await checkPicture(host.locator('canvas.earth-splats'), device);
+    const start = Number(await host.getAttribute('data-splat-depth'));
+    await press(button('Zoom in'));
+    await page.waitForFunction(n => Number(document.querySelector('.earth-canvas').dataset.splatDepth) > n, start);
     await page.keyboard.press('Escape');
-    await restored();
+    await host.locator('canvas.earth-splats').waitFor({state: 'detached'});
+    assert.equal(await host.getAttribute('data-splat'), null);
+    assert.equal((await pose()).lat, arrival.lat);
+    assert.equal((await pose()).lng, arrival.lng);
+    assert.ok(await earth.evaluate(el => el === document.querySelector('.earth-canvas canvas')));
+    assert.equal(page.url(), origin + '/');
+    await press(button('Zoom in'));
+    await page.locator('.earth-canvas[data-splat="artillery"][data-splat-state="ready"]').waitFor();
+    await press(button('Return to globe'));
+    await host.locator('canvas.earth-splats').waitFor({state: 'detached'});
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'gl-world');
     assert.deepEqual(errors, []);
     console.log(device, 'London street view passed, including on-demand loading, focus, touch sizes and camera preservation');
   } finally {

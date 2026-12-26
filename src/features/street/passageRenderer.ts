@@ -1,3 +1,5 @@
+import type { Lens } from './landmarkGrid';
+
 // Camera-local coordinates are right/down/forward. Each point stores a centre,
 // the six independent terms of its symmetric covariance and premultiplied-at-
 // draw colour. Moving only along Z keeps the offline far-to-near order valid
@@ -13,15 +15,17 @@ uniform mat3 camera;
 uniform vec2 screen;
 uniform float focal;
 uniform float distanceAlong;
+uniform vec2 eyeShift;
+uniform vec2 viewportShift;
 out vec2 local;
 out vec4 rgba;
 void main() {
     vec3 centre = position / vec3(1024., 1024., 512.);
-    vec3 eye = camera * (centre - vec3(0., 0., distanceAlong));
+    vec3 eye = camera * (centre - vec3(eyeShift, distanceAlong));
     gl_Position = vec4(2.,2.,2.,1.);
     if (centre.z < distanceAlong + .04 || eye.z <= .05) return;
     float zoom = focal / eye.z;
-    vec2 px = eye.xy * zoom;
+    vec2 px = eye.xy * zoom + viewportShift;
     if (any(greaterThan(abs(px), screen * .63 + 60.))) return;
 
     // Project the full anisotropic 3D Gaussian with the perspective Jacobian.
@@ -71,7 +75,7 @@ export async function fetchScene(small: boolean, signal: AbortSignal) {
   return data;
 }
 
-export function createPassage(canvas: HTMLCanvasElement, data: Uint8Array, small: boolean) {
+export function createPassage(canvas: HTMLCanvasElement, data: Uint8Array, small: boolean, lens?: Lens) {
   const gl = canvas.getContext('webgl2', {
     alpha: false, depth: false, antialias: false, stencil: false, preserveDrawingBuffer: false,
   });
@@ -124,19 +128,48 @@ export function createPassage(canvas: HTMLCanvasElement, data: Uint8Array, small
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // Neutral overcast sky shows through distant gaps at the scan boundary.
     gl.clearColor(.84, .85, .86, 1);
-    const uniforms = ['screen', 'focal', 'distanceAlong', 'camera'].map(key => gl.getUniformLocation(program, key));
+    const uniforms = ['screen', 'focal', 'distanceAlong', 'camera', 'eyeShift', 'viewportShift']
+      .map(key => gl.getUniformLocation(program, key));
     const count = data.byteLength / stride;
     const aspect = () => canvas.width / canvas.height;
     const draw = ({ progress, yaw, pitch, zoom }: Pose) => {
-      const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-      gl.uniformMatrix3fv(uniforms[3], false, [cy, -sy*sp, sy*cp, 0, cp, sp, -sy, -cy*sp, cy*cp]);
-      gl.uniform1f(uniforms[2], progress * routeLength);
-      gl.uniform1f(uniforms[1], canvas.height * Math.max(.67, aspect() * .56) * zoom);
+      if (lens) {
+        // Keep every edge inside the photographed field. Shift the lens
+        // and move the eye slightly so nearer surfaces move more than sky.
+        const scale = Math.max(canvas.width / lens.width, canvas.height / lens.height) * zoom;
+        const focal = scale * lens.focal;
+        const travel = progress * .58;
+        const x = yaw * Math.max(0, lens.width * scale / (1 - travel / 9) - canvas.width) * .48;
+        const y = pitch * Math.max(0, lens.height * scale / (1 - travel / 9) - canvas.height) * .48;
+        const dx = Math.min(.045, Math.max(-.045, x / focal * .42));
+        const dy = Math.min(.045, Math.max(-.045, y / focal * .42));
+        gl.uniformMatrix3fv(uniforms[3], false, [1,0,0, 0,1,0, 0,0,1]);
+        gl.uniform2f(uniforms[4], dx, dy);
+        gl.uniform2f(uniforms[5], -x + dx * focal / 5, -y + dy * focal / 5);
+        gl.uniform1f(uniforms[2], travel);
+        gl.uniform1f(uniforms[1], focal);
+      } else {
+        const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+        gl.uniformMatrix3fv(uniforms[3], false, [cy, -sy*sp, sy*cp, 0, cp, sp, -sy, -cy*sp, cy*cp]);
+        gl.uniform1f(uniforms[2], progress * routeLength);
+        gl.uniform1f(uniforms[1], canvas.height * Math.max(.67, aspect() * .56) * zoom);
+      }
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     };
     const resize = () => {
+      if (lens && canvas.parentElement) {
+        // A display-filling crop of a wide bridge on a phone can cut off
+        // both towers. Bound the crop and leave space for the globe controls.
+        const parent = canvas.parentElement;
+        const aspect = lens.width / lens.height;
+        const w = Math.min(parent.clientWidth, parent.clientHeight * aspect * 1.86);
+        const h = Math.min(parent.clientHeight, parent.clientWidth / aspect * 1.86);
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        canvas.dataset.fit = w < parent.clientWidth ? 'pillar' : h < parent.clientHeight ? 'wide' : 'full';
+      }
       const width = canvas.clientWidth, height = canvas.clientHeight;
       const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt((small ? 380000 : 1250000) / Math.max(1, width*height)));
       canvas.width = Math.max(1, Math.round(width*ratio));

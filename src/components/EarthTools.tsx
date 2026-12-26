@@ -3,7 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, Focus, Minus, Navigation, Plus, X } f
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, type Destination, type EarthView } from '../lib/earthView';
 import { featuredBuilding } from '../lib/featuredBuilding';
-import { StreetAccess } from '../features/street/StreetAccess';
+import { passage } from '../features/street/splatSites';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom, holdZoom }: {
@@ -90,9 +90,8 @@ export function EarthDestinations({ group, selected, fly, dismiss }: {
   </dialog>;
 }
 
-export function EarthCard({ city, destination, change, closeUp, stop, dismiss }: {
+export function EarthCard({ city, destination, change, closeUp, dismiss }: {
   city: GlobeCity; destination: Destination; change: () => void; dismiss: () => void;
-  stop: () => void;
   closeUp: (view: EarthView) => void;
 }) {
   const [now, setNow] = useState(Date.now);
@@ -103,7 +102,8 @@ export function EarthCard({ city, destination, change, closeUp, stop, dismiss }:
   const borough = district && districtNames[district];
   const place = destinationLabel(destination);
   const featured = featuredBuilding(destination);
-  const [compact, setCompact] = useState(false);
+  const [compactName, setCompactName] = useState('');
+  const compact = Boolean(compactName);
   const picker = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
@@ -114,19 +114,25 @@ export function EarthCard({ city, destination, change, closeUp, stop, dismiss }:
       <span>{city.country} · {clock.format(now)} local</span></div>}
     <button ref={picker} type="button" className="earth-district" onClick={change} aria-haspopup="dialog"
       aria-label={city.id === 'new-york' ? 'Explore New York boroughs' : 'Change 3D destination'}>
-      {compact && featured ? <span>{featured.name}</span> : <>
+      {compact ? <span>{compactName}</span> : <>
         <Navigation size={13} aria-hidden="true"/>{borough && !place.includes(borough) ? borough + ' · ' + place : place}
       </>}<ChevronDown size={15} aria-hidden="true"/>
     </button>
     {featured && !compact && <button type="button" className="earth-closeup"
       aria-label={'See ' + featured.name + ' up close'} onClick={() => {
-        setCompact(true);
+        setCompactName(featured.name);
         picker.current?.focus({ preventScroll: true });
         closeUp(featured.view);
       }}>
       <Focus size={15} aria-hidden="true"/> <span>{featured.name}</span>
     </button>}
-    {city.id === 'london' && !compact && <StreetAccess onOpen={stop}/>}
+    {city.id === 'london' && !compact && <button className="street-access" type="button"
+      aria-label="Centre globe on Artillery Passage" onClick={() => {
+        setCompactName(passage.name);
+        picker.current?.focus({ preventScroll: true });
+        closeUp({ lat: passage.lat, lng: passage.lng, bearing: 0, range: 355, flat: false });
+      }}><Focus size={15} aria-hidden="true"/>Artillery Passage</button>}
+    {!compact && featured && <p className="earth-zoom-tip">Zoom into a dot for a 3D view</p>}
     <a href={cityHubPath(city.id)} data-city={city.id} aria-label="Open market guide">
       {compact ? 'Guide' : 'Open market guide'} <ArrowUpRight size={16}/>
     </a>

@@ -9,6 +9,7 @@ import { earthLayers } from './earthLayers';
 import { EarthPerformanceProfile } from '../lib/earthPerformance';
 import { atmosphere, parallelMaterials } from './earthLighting';
 import { engineBase, engineEntry } from '../lib/earthAssets';
+import { earthLens, type SplatReadout } from '../features/street/earthLens';
 
 type Props = {
   controlsRef: MutableRefObject<GlobeHandle | null>;
@@ -19,6 +20,7 @@ type Props = {
   fallback: () => void;
   onMove: (view: EarthView, manual: boolean) => void;
   onDetailError: (failed: boolean) => void;
+  onSplat: (info?: SplatReadout) => void;
 };
 
 function markers(C: Engine, scene: import('cesium').Scene, host: HTMLElement, props: MutableRefObject<Props>, profile: EarthPerformanceProfile) {
@@ -197,6 +199,14 @@ export default function FlowEarth(props: Props) {
       refresh.current = () => { labels?.invalidate(); scene.requestRender(); };
       void layers.setLayer(latest.current.layer);
       const { lat, lng, zoom } = navigation.initialView;
+      const lens = earthLens(C, scene, element, profile, signal, info => {
+        if (info?.state === 'error') controlsRef.current?.stop?.();
+        latest.current.onSplat(info);
+      }, (focus, pointer) => {
+        if (pointer && controlsRef.current?.wasDragged?.()) return;
+        element.closest<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
+        controlsRef.current?.closeUp?.(focus);
+      });
       const controls = earthCamera(C, widget, element, initial ?? { ...homeView(), lat, lng, range: homeRange / zoom },
         (view, manual, projectionScale) => {
           labels?.invalidate();
@@ -210,8 +220,9 @@ export default function FlowEarth(props: Props) {
           if (data.lng !== lng) data.lng = lng;
           if (data.bearing !== heading) data.bearing = heading;
           layers.update(view);
+          lens.moved(view);
           latest.current.onMove(view, manual);
-        }, signal, layers.prepare, takeDrag(), profile, (target, x, y) => labels?.wheelFocus(target, x, y));
+        }, signal, layers.prepare, takeDrag(), profile, (target, x, y) => labels?.wheelFocus(target, x, y), lens.controls);
       controls.retryImage = () => layers.retry(latest.current.layer);
       controlsRef.current = controls;
       labels = markers(C, scene, element, latest, profile);

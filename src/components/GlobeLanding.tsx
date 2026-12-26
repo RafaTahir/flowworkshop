@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun, X } from 'lucide-react';
 import { EarthCard, EarthDestinations, ZoomKey } from './EarthTools';
+import type { SplatReadout } from '../features/street/earthLens';
 import { closestCity, destinationCity, destinationLabel, isDestination, localScene, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { RegionDownloads } from './RegionDownloads';
 import { GlobeSectors, CityTiles, NewYorkFinanceLinks } from './GlobeSectors';
@@ -72,6 +73,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   const [ready, setReady] = useState(false);
   const [earth, setEarth] = useState(earthEnabled);
   const [detailError, setDetailError] = useState(false);
+  const [splat, setSplat] = useState<SplatReadout>();
   const [selection, setSelection] = useState<Destination | undefined>(() => {
     if (saved.opener?.source === 'earth' && isDestination(saved.opener.city)) return saved.destination ?? saved.opener.city;
   });
@@ -104,6 +106,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (manual && selection && (scene.id !== destinationCity(selection) || distance > 30000)) setSelection(undefined);
   }
   const fallback = useCallback(() => {
+    setSplat(undefined);
     setReady(false); setEarth(false); setSelection(undefined); setDepth('world');
   }, []);
   const [imageError, setImageError] = useState<EarthLayer | null>(null);
@@ -303,7 +306,10 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     globe?.scrollIntoView({ block: 'nearest' });
   }
 
-  return <main className="globe-landing" data-earth={earth ? depth : undefined} ref={main} onClickCapture={event => {
+  return <main className="globe-landing" data-earth={earth ? depth : undefined} data-detail={splat?.state} ref={main}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && splat && !directory && !places) controls.current?.exitDetail?.();
+    }} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
     const city = link?.dataset.city;
@@ -313,7 +319,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       return;
     }
     if (link && city && isReleasedCity(city)) remember({
-      city, source: link.closest('.earth-card') ? 'earth' : link.classList.contains('globe-pin') ? 'marker' : 'directory',
+      city, source: link.closest('.earth-card, .splat-info') ? 'earth' : link.classList.contains('globe-pin') ? 'marker' : 'directory',
       shortcut: financeShortcuts.find(item => item.key === link.dataset.shortcut)?.key,
     });
   }}>
@@ -365,7 +371,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       <ErrorBoundary key={String(earth)} fallback={<GraphicsUnavailable onFailure={earth ? fallback : onUnavailable}/>}>
         <Suspense fallback={null}>
           {earth ? <FlowEarth layer={layer} region={region} controlsRef={controls} navigation={navigation} initial={saved.earth}
-            fallback={fallback} onMove={cameraChanged} onDetailError={setDetailError}/> :
+            fallback={fallback} onMove={cameraChanged} onDetailError={setDetailError} onSplat={setSplat}/> :
           <GlobeScene layer={layer} selected={null} region={region} spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
             controlsRef={controls} navigation={navigation}/>}
         </Suspense>
@@ -373,8 +379,24 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     </div>}
     {card && selection && <EarthCard key={selection} city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
       closeUp={view => controls.current?.closeUp?.(view)}
-      stop={() => controls.current?.stop?.()}
       dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
+    {splat && !directory && <aside className="splat-info" aria-label="Landmark view">
+      <div role="status">
+        <strong>{splat.site.name}</strong>
+        <span>{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
+          'View unavailable · Zoom in to retry' : splat.site.id === 'artillery' ?
+            '3D scan · David Fletcher, 2024' : 'Photo · Estimated depth'}
+          {splat.offset > 245 && splat.state !== 'error' ? ' · ' + Math.round(splat.offset / 10) * 10 + ' m away' : ''}</span>
+        {isReleasedCity(splat.site.city) && <a className="splat-guide" href={cityHubPath(splat.site.city)}
+          data-city={splat.site.city}>Open market guide →</a>}
+      </div>
+      <a href={splat.site.id === 'artillery' ? '/earth/credits.html#artillery' : '/earth/scans/credits.html#' + splat.site.id}
+        target="_blank" rel="noreferrer">Source ↗</a>
+      <button type="button" aria-label="Return to globe" onClick={() => {
+        controls.current?.exitDetail?.();
+        main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
+      }}><X size={19}/></button>
+    </aside>}
     {earth && depth !== 'world' && !card && !directory && !nearby &&
       <button type="button" className="earth-suggestion" aria-haspopup="dialog" onClick={() => showPlaces(inNewYork ? 'boroughs' : 'cities')}>
         <Navigation size={15} aria-hidden="true"/>{inNewYork ? 'Explore the boroughs' : 'Explore cities in 3D'}<ChevronDown size={15}/></button>}

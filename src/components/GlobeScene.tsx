@@ -14,6 +14,7 @@ export interface GlobeHandle {
   flyTo?: (destination: import('../lib/earthView').Destination) => void;
   closeUp?: (view: import('../lib/earthView').EarthView) => void;
   toggleTilt?: () => void;
+  exitDetail?: () => void;
   stop?: () => void;
   wasDragged?: () => boolean;
   retryImage?: () => void;

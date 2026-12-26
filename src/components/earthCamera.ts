@@ -110,10 +110,19 @@ function frameScheduler(widget: CesiumWidget, signal: AbortSignal) {
   };
 }
 
+// Past local clearance, continue the same logarithmic zoom in a splat scene.
+// The globe pose stays geographic and remains valid when saved or restored.
+export interface DetailLens {
+  readonly depth: number;
+  zoom: (depth: number, focus: Point, view: EarthView) => void;
+  drag: (dx: number, dy: number) => void;
+  exit: () => void;
+}
+
 export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, view: EarthView,
   changed: (view: EarthView, manual: boolean, projectionScale: number) => void, signal: AbortSignal,
   onFlight?: (destination: EarthView | undefined) => void, initialInput?: InitialDrag | InitialWheel,
-  profile?: EarthPerformanceProfile, wheelFocus?: WheelFocus) {
+  profile?: EarthPerformanceProfile, wheelFocus?: WheelFocus, detail?: DetailLens) {
   const { scene } = widget;
   const { schedule, cancel } = frameScheduler(widget, signal);
   const { camera } = scene;
@@ -142,6 +151,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   let zooming = false;
   let holding = false;
   let dragged = false;
+  const rangeNow = () => detail?.depth ? view.range * Math.exp(-detail.depth) : view.range;
   function stop() {
     if (frame !== undefined) cancel(frame);
     wheelPoint = undefined;
@@ -152,7 +162,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     pinch = undefined;
     zooming = false;
     holding = false;
-    targetRange = view.range;
+    targetRange = rangeNow();
     if (flying) {
       flying = false;
       onFlight?.(undefined);
@@ -202,6 +212,16 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   // Solve again after changing pitch, distance or heading. Keeping the surface
   // under the gesture fixed also works when crossing the antimeridian.
   function anchor(before: Pixel, after: Pixel, range: number, bearingDelta = 0, surface?: Point) {
+    if (detail?.depth) {
+      if (range < view.range * .999) {
+        if (after.x !== before.x || after.y !== before.y) detail.drag(before.x - after.x, before.y - after.y);
+        detail.zoom(Math.log(view.range / range), view, view);
+        return;
+      }
+      detail.exit();
+      range = Math.max(range, view.range);
+      surface = undefined;
+    }
     // The look-at target is already exact. Ray intersections at planetary
     // distance otherwise introduce tiny errors on every held-button frame.
     const centered = before.x === after.x && before.y === after.y &&
@@ -213,7 +233,15 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     // current camera centre. Stop at the boundary without reversing an
     // inward scroll. A moving pinch still pans and rechecks its new centre.
     view.range = clamp(range, range < old ? Math.min(old, floor) : floor, 26000000);
-    if (old === view.range && !bearingDelta && before.x === after.x && before.y === after.y) return point;
+    function continueZoom() {
+      if (detail && range < old && range < view.range * .999 && view.range < 18000) {
+        detail.zoom(Math.log(view.range / range), point ?? view, view);
+      }
+    }
+    if (old === view.range && !bearingDelta && before.x === after.x && before.y === after.y) {
+      continueZoom();
+      return point;
+    }
     view.bearing = wrap(view.bearing + bearingDelta);
     let posed = false;
     if (point) {
@@ -240,6 +268,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     }
     if (view.range > 80000 && old <= 80000) view.flat = false;
     update(true, posed);
+    continueZoom();
     // Keep the original pinch point for the next frame. Re-pick after a
     // coverage limit or a missed ray shifts the point beneath the fingers.
     return posed ? point : undefined;
@@ -247,15 +276,15 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   function zoomFrame(time: number) {
     const elapsed = clamp(time - lastZoom, 4, 36);
     lastZoom = time;
-    const gap = Math.log(targetRange / view.range);
+    const original = rangeNow();
+    const gap = Math.log(targetRange / original);
     // Cap travel per frame so a decoder stall cannot skip a whole district.
     const limit = Math.min(.3, elapsed * .016);
     const travel = clamp(gap * (1 - Math.exp(-elapsed / 68)), -limit, limit);
     const done = motion.matches || Math.abs(gap - travel) < .002;
-    const original = view.range;
     const at = cursor ?? center;
     wheelPoint = anchor(at, at, done ? targetRange : original * Math.exp(travel), 0, wheelPoint);
-    if (done || Math.abs(view.range - original) < .001) stop();
+    if (done || Math.abs(rangeNow() - original) < .001) stop();
     else frame = schedule(zoomFrame);
   }
   function zoom(amount: number, at?: Pixel, target: EventTarget | null = null) {
@@ -267,7 +296,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     }
     // Discard outstanding travel on reversal. Trackpads can deliver many
     // wheel events per refresh, all of which contribute to one camera pose.
-    if ((targetRange - view.range) * amount > 0) targetRange = view.range;
+    if ((targetRange - rangeNow()) * amount > 0) targetRange = rangeNow();
     if (!at || wheelPixel?.x !== at.x || wheelPixel?.y !== at.y) {
       const focus = at && amount > 0 ? wheelFocus?.(target, at.x, at.y) : undefined;
       cursor = focus ?? at;
@@ -293,15 +322,16 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       const elapsed = clamp(time - last, 0, 60);
       last = time;
       if (elapsed) {
-        const original = view.range;
+        const original = rangeNow();
         anchor(center, center, original * Math.exp(-direction * elapsed * .00315));
-        if (original === view.range) { stop(); return; }
+        if (Math.abs(original - rangeNow()) < .0001) { stop(); return; }
       }
       frame = schedule(advance);
     }
     frame = schedule(advance);
   }
   function fly(to: EarthView) {
+    detail?.exit();
     const start = performance.now();
     stop();
     flying = true;
@@ -394,10 +424,12 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       } else pinch.turn = 0;
       const before = mid(a.from, b.from), after = mid(a.to, b.to);
       if (scale || twist || before.x !== after.x || before.y !== after.y) {
-        pinch.surface = anchor(before, after, view.range * Math.exp(pinch.pendingScale - scale), twist, pinch.surface);
+        pinch.surface = anchor(before, after, rangeNow() * Math.exp(pinch.pendingScale - scale), twist, pinch.surface);
       }
       if (pinch.pendingScale) queueGesture();
       b.from = b.to;
+    } else if (detail?.depth) {
+      detail.drag(a.from.x - a.to.x, a.from.y - a.to.y);
     } else if (orbit) {
       view.bearing = wrap(view.bearing + (a.to.x - a.from.x) * .35);
       update(true);
@@ -479,11 +511,13 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     reset: () => fly(homeView()),
     rotate(direction) {
       stop();
+      if (detail?.depth) { detail.drag(direction * 80, 0); return; }
       if (view.range < 90000) view.bearing = wrap(view.bearing + direction * 24);
       else view.lng += direction * Math.min(25, view.range / 275000);
       update(true);
     },
-    toggleTilt() { stop(); view.flat = !view.flat; update(true); },
+    exitDetail: () => { detail?.exit(); stop(); },
+    toggleTilt() { detail?.exit(); stop(); view.flat = !view.flat; update(true); },
     showRegion(name) {
       const { lat, lng, zoom } = globeRegionView(name);
       fly({ ...homeView(), lat, lng, range: homeRange / zoom });

@@ -8,7 +8,7 @@ import { cityScenes, destinationView, homeView, minRange, wrap } from '../src/li
 const require = createRequire(import.meta.url);
 const C = require('cesium');
 const frontages = require('../src/data/earthFrontages.json');
-function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad) {
+function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad, detail) {
   const pending = new Map();
   let id = 0;
   let time = performance.now();
@@ -46,7 +46,7 @@ function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad) {
     assert.equal(take(), undefined, 'only transfer once');
   }
   const controls = earthCamera(C, { scene, resize() {} }, host, { ...initial },
-    view => moves.push({ ...view }), abort.signal, to => flights.push(to), input, undefined, wheelFocus);
+    view => moves.push({ ...view }), abort.signal, to => flights.push(to), input, undefined, wheelFocus, detail);
   moves.length = 0;
   function tick(ms = 16) {
     time += ms;
@@ -64,6 +64,47 @@ function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad) {
     wheel, touch,
   };
 }
+
+test('zoom continues through local clearance and reverses without changing the globe anchor', t => {
+  const start = destinationView('london');
+  start.range = minRange(start);
+  const lens = {
+    depth: 0, drags: 0,
+    zoom(depth) { this.depth = Math.min(2.4, depth); },
+    drag() { this.drags++; }, exit() { this.depth = 0; },
+  };
+  const { controls, view, tick, wheel, touch } = rig(t, start, true, undefined, undefined, lens);
+  controls.zoom(1);
+  assert.ok(lens.depth > .57);
+  wheel(-95); tick();
+  assert.ok(lens.depth > .92);
+  touch(1, 'down', 165, 400);
+  touch(1, 'move', 155, 400);
+  tick();
+  assert.equal(lens.drags, 1);
+  touch(2, 'down', 245, 400);
+  touch(2, 'move', 290, 400);
+  tick();
+  assert.ok(lens.depth > 1.28);
+  touch(1, 'up', 155, 400);
+  touch(2, 'up', 290, 400);
+  assert.deepEqual(view(), start);
+  controls.zoom(-1);
+  controls.zoom(-1);
+  controls.zoom(-1);
+  assert.equal(lens.depth, 0);
+  assert.ok(view().range > start.range);
+  assert.equal(view().lat, start.lat);
+  assert.equal(view().lng, start.lng);
+  controls.holdZoom(1);
+  for (let n = 0; n < 45; n++) tick();
+  controls.holdZoom(0);
+  assert.ok(lens.depth > 1);
+  controls.flyTo('new-york');
+  tick();
+  assert.equal(lens.depth, 0);
+  assert.deepEqual(view(), destinationView('new-york'));
+});
 
 test('paired touch samples publish one pose per frame and flush the last move before release', t => {
   const { touch, ground, moves, pending, tick, view } = rig(t, { ...destinationView('new-york'), range: 6800 });
