@@ -47,7 +47,7 @@ export function conversion(visitors: number, buyers: number) {
   return visitors ? (100 * buyers / visitors).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%' : '—';
 }
 
-export function summarize(rows: Finished[]) {
+export function summarize(rows: ReadonlyArray<Pick<Finished, 'visitors' | 'buyers' | 'startedAt' | 'endedAt' | 'revenueMinor'>>) {
   const totals = rows.reduce((total, row) => ({
     visitors: total.visitors + row.visitors,
     buyers: total.buyers + row.buyers,
@@ -59,6 +59,10 @@ export function summarize(rows: Finished[]) {
     ...totals, sessions: rows.length, rate: conversion(totals.visitors, totals.buyers),
     revenue: rows.length && !totals.missing ? totals.revenue : null,
   };
+}
+
+export function perRecordedHour(value: number | null, durationMs: number) {
+  return value === null || durationMs <= 0 ? null : value * 3600000 / durationMs;
 }
 
 export function relevant(rows: FieldTest[], pair: Pair, period: 'all' | 'today' | 'week', now: number) {

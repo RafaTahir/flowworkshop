@@ -3,7 +3,7 @@ import test from 'node:test';
 import { markets } from '../src/features/cities/localMarkets/data.ts';
 import {
   amountMinor, conversion, fieldLink, fieldPrefix, finished, formatSales, moneyFor, parseTest,
-  readTests, relevant, startTest, summarize, transition, writeTest, zoneFor,
+  perRecordedHour, readTests, relevant, startTest, summarize, transition, writeTest, zoneFor,
 } from '../src/features/cities/localMarkets/fieldData.ts';
 import { pairFromSearch, pairToken } from '../src/features/cities/localMarkets/pairSelection.ts';
 
@@ -118,6 +118,14 @@ test('stop, resume, save and correcting the total preserve observation times and
   const noBuyers = transition(startTest(ny, start), stop);
   assert.equal(transition(noBuyers, charge(null)).revenueMinor, 0);
   assert.equal(transition(noBuyers, charge(500)).revenueMinor, 0);
+});
+
+test('hourly rates use recorded time and require both duration and data', () => {
+  assert.equal(perRecordedHour(60, 45 * 60_000), 80);
+  assert.equal(perRecordedHour(60, 90 * 60_000), 40);
+  assert.equal(perRecordedHour(0, 90 * 60_000), 0);
+  assert.equal(perRecordedHour(null, 90 * 60_000), null);
+  assert.equal(perRecordedHour(60, 0), null);
 });
 
 test('conversion pools buyers and traffic, and partial sales never become estimated revenue', () => {

@@ -107,6 +107,19 @@ try {
   await tap('Save test');
   const results = dialog.locator('.ft-measure strong');
   assert.deepEqual(await results.allTextContents(), ['25%', '100%', '4', '1', '1', '1', 'USD 12.50', 'Incomplete']);
+  await tap('Per hour');
+  assert.equal(await button('Per hour').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual((await results.allTextContents()).slice(0, 2), ['25%', '100%']);
+  const hourly = dialog.getByRole('group', { name: 'Foot traffic / hr', exact: true });
+  assert.match(await hourly.locator('strong').first().innerText(), /\d/);
+  assert.equal(await results.last().innerText(), 'Incomplete');
+  assert.ok(await dialog.getByRole('group', { name: 'Conversion', exact: true }).locator('i').first().evaluate(
+    el => el.style.width === '25%',
+  ));
+  await fits();
+  await screen('hourly');
+  await tap('Totals');
+  assert.equal(await results.nth(2).innerText(), '4');
   await tap('Add sales total');
   await tap('8');
   await tap('Update total');
@@ -124,6 +137,9 @@ try {
   assert.equal(file.suggestedFilename(), 'flow-new-york-soho--chinatown-field-tests.xlsx');
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await readFile(await file.path()));
+  const hours = book.getWorksheet('Per hour');
+  assert.ok(hours.getCell('D6').result > 0);
+  assert.match(hours.getCell('F6').formula, /Results!H6/);
   const sessions = book.getWorksheet('Sessions').getSheetValues().filter(row => ['SoHo', 'Chinatown'].includes(row?.[1]));
   assert.deepEqual(sessions.map(r => [r[1], r[5], r[6], r[7].result, r[8]]), [['SoHo', 4, 1, 0.25, 12.5], ['Chinatown', 1, 1, 1, 8]]);
   assert.ok(!apiCalls.some(([method, p]) => method !== 'GET' || p.includes('?')), JSON.stringify(apiCalls));

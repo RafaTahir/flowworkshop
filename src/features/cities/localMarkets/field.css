@@ -113,7 +113,14 @@
 
 .ft-cols { gap: 18px; }
 .ft-cols > div:last-child .ft-meter > i { background: #b67c21; }
-.ft-results > .ft-cols { margin: 14px 0; }
+.ft-basis {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
+  background: #eeeee3; border-radius: 15px;
+}
+.ft-basis button[aria-pressed="true"] { background: var(--forest); color: #fff; }
+.ft-results > .ft-cols { margin: 12px 0; gap: 10px; }
+.ft-result-sites > div { min-width: 0; padding: 10px 11px; background: #e5f2e9; border-radius: 12px; }
+.ft-result-sites > div:last-child { background: #f7ecd7; color: #534016; }
 .ft-results > .ft-cols b, .ft-results small, .ft-history small { display: block; }
 .ft-results > .ft-cols b { font-size: 16px; }
 .ft-results p { margin-top: 12px; font-size: 13px; }

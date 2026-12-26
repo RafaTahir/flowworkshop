@@ -1,7 +1,7 @@
 import { releasedCities } from '../../../data/cityReleases.ts';
 import { buildSelectionWorkbook, selectionFirstDataRow, type WorkbookValue } from '../../../lib/selectionWorkbook.ts';
 import { markets } from './data.ts';
-import { moneyFor, zoneFor } from './fieldData.ts';
+import { moneyFor, perRecordedHour, summarize, zoneFor } from './fieldData.ts';
 import type { Pair } from './pairSelection.ts';
 
 export type FieldRow = {
@@ -61,29 +61,46 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
   });
 
   const range = (col: string) => `Sessions!$${col}$${start}:$${col}$${start + sessions.length - 1}`;
-  const results = selected.map((place, i): WorkbookValue[] => {
-    const name = places[place][0];
-    const group = sessions.filter(row => row.place === place);
-    if (!group.length) return [name, 0, null, null, null, null, null, null];
+  const grouped = selected.map(place => {
+    const rows = sessions.filter(row => row.place === place);
+    return { name: places[place][0], rows, stats: summarize(rows) };
+  });
+  const results = grouped.map(({ name, stats }, i): WorkbookValue[] => {
+    if (!stats.sessions) return [name, 0, null, null, null, null, null, null];
     const r = start + i;
     const match = `${range('A')},A${r}`;
     const invalid = `COUNTIFS(${match},${range('G')},"Check counts")>0`;
     const total = (col: string, result: number) => ({
       formula: `IF(${invalid},"Check counts",SUMIF(${match},${range(col)}))`, result,
     });
-    const visitors = group.reduce((sum, row) => sum + row.visitors, 0);
-    const buyers = group.reduce((sum, row) => sum + row.buyers, 0);
-    const reported = group.filter(row => row.revenueMinor !== null);
     return [
-      name, group.length, group.reduce((sum, row) => sum + (row.endedAt - row.startedAt), 0) / 60000,
-      total('E', visitors), total('F', buyers),
-      { formula: `IF(AND(ISNUMBER(D${r}),D${r}>0),E${r}/D${r},"")`, result: visitors ? buyers / visitors : '' },
-      { formula: `COUNTIFS(${match},${range('I')},"Recorded")`, result: reported.length },
+      name, stats.sessions, stats.duration / 60000,
+      total('E', stats.visitors), total('F', stats.buyers),
+      { formula: `IF(AND(ISNUMBER(D${r}),D${r}>0),E${r}/D${r},"")`, result: stats.visitors ? stats.buyers / stats.visitors : '' },
+      { formula: `COUNTIFS(${match},${range('I')},"Recorded")`, result: stats.sessions - stats.missing },
       {
         formula: `IF(AND(G${r}=B${r},ISNUMBER(D${r})),SUMIF(${match},${range('H')}),"")`,
-        result: reported.length === group.length ? group.reduce((sum, row) => sum + row.revenueMinor!, 0) / divisor : '',
+        result: stats.revenue === null ? '' : stats.revenue / divisor,
       },
     ];
+  });
+
+  const hourlyResults = grouped.map(({ name, rows, stats }, i): WorkbookValue[] => {
+    if (!stats.sessions) return [name, 0, null, null, null, null];
+    const row = start + i;
+    const minutes = `Results!C${row}`;
+    const missingTime = `COUNTIFS(${range('A')},A${row},${range('D')},"<=0")>0`;
+    const duration = rows.every(session => session.endedAt > session.startedAt) ? stats.duration : 0;
+    function hourly(column: string, value: number | null) {
+      const total = `Results!${column}${row}`;
+      return {
+        formula: `IF(AND(ISNUMBER(${total}),${minutes}>0,NOT(${missingTime})),60*${total}/${minutes},"")`,
+        result: perRecordedHour(value, duration) ?? '',
+      };
+    }
+    const revenue = stats.revenue === null ? null : stats.revenue / divisor;
+    return [name, stats.sessions, { formula: minutes, result: stats.duration / 60000 },
+      hourly('D', stats.visitors), hourly('E', stats.buyers), hourly('H', revenue)];
   });
 
   const neighbourhoods = selected.map(index => places[index][0]).join(' and ');
@@ -109,6 +126,15 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
       numberFormats: [undefined, undefined, undefined, '#,##0.00', count, count, percent, amount],
       editableColumns: [4, 5, 7], wholeCountColumns: [4, 5],
       barColumn: 6, barMax: 1, headerHeight: 40, minimumRowHeight: 36,
+    }, {
+      name: 'Per hour',
+      title: 'Per recorded hour  /  ' + neighbourhoods,
+      description: 'Hourly rates divide your totals by the time recorded. Rates require elapsed time for every test. A blank sales rate means a total is missing or invalid. Compare similar offers and times of day.',
+      columns: ['Location', 'Sessions', 'Minutes', 'People / hr', 'Buyers / hr', sales + ' / hr'],
+      rows: hourlyResults,
+      widths: [27, 14, 15, 18, 18, 22],
+      numberFormats: [undefined, count, '#,##0.00', '#,##0.0', '#,##0.0', amount],
+      barColumn: 3, headerHeight: 42, minimumRowHeight: 46, singlePage: true,
     }],
   });
 }

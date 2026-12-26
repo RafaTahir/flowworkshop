@@ -10,7 +10,7 @@ import { localRecognizer } from '../../voice/capture.ts';
 import { markets } from './data.ts';
 import { pairToken, type Pair } from './pairSelection.ts';
 import {
-  amountMinor, conversion, finished, formatSales, moneyFor, relevant, startTest,
+  amountMinor, conversion, finished, formatSales, moneyFor, perRecordedHour, relevant, startTest,
   summarize, transition, zoneFor, type FieldTest, type Finished,
 } from './fieldData.ts';
 import { useFieldTests } from './useFieldTests.ts';
@@ -142,26 +142,57 @@ function Amount({ row, save, back }: {
 }
 
 function Results({ pair, rows }: { pair: Pair; rows: Finished[] }) {
-  const stats = [pair.first, pair.second].map(index => summarize(rows.filter(r => r.first === index)));
+  const [hourly, setHourly] = useState(false);
+  const stats = [pair.first, pair.second].map(index => {
+    const group = rows.filter(row => row.first === index);
+    return {
+      name: markets[pair.city].places[index][0],
+      ...summarize(group),
+      durationForRate: group.every(row => row.endedAt > row.startedAt),
+    };
+  });
+  const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+  const countText = (amount: number) => amount > 0 && amount < .1 ? '<0.1' : numbers.format(amount);
+  const salesText = (amount: number) => (amount > 0 && amount < 1 ? '< ' : '') +
+    formatSales(pair.city, amount > 0 && amount < 1 ? 1 : amount);
+  const observed = (title: string, key: 'visitors' | 'buyers' | 'revenue', format: (value: number) => string) => {
+    const sizes = stats.map(s => hourly ? perRecordedHour(s[key], s.durationForRate ? s.duration : 0) : s[key]);
+    return {
+      title: hourly ? title + ' / hr' : title,
+      sizes: sizes.map(n => n ?? 0),
+      values: sizes.map((n, i) => {
+        if (key === 'revenue' && stats[i].missing) return 'Incomplete';
+        return n === null ? '—' : format(n);
+      }),
+      maximum: Math.max(...sizes.map(n => n ?? 0)) || 1,
+    };
+  };
   const metrics = [
-    { title: 'Conversion', values: stats.map(s => s.rate), sizes: stats.map(s => s.visitors ? s.buyers / s.visitors : 0) },
-    { title: 'Foot traffic', values: stats.map(s => s.visitors), sizes: stats.map(s => s.visitors) },
-    { title: 'Sales · buyers', values: stats.map(s => s.buyers), sizes: stats.map(s => s.buyers) },
-    { title: 'Revenue', values: stats.map(s => s.revenue === null ? 'Incomplete' : formatSales(pair.city, s.revenue)),
-      sizes: stats.map(s => s.revenue ?? 0) },
+    { title: 'Conversion', values: stats.map(s => s.rate),
+      sizes: stats.map(s => s.visitors ? s.buyers / s.visitors : 0), maximum: 1 },
+    observed('Foot traffic', 'visitors', countText),
+    observed('Sales · buyers', 'buyers', countText),
+    observed('Revenue', 'revenue', salesText),
   ];
   return <div className="ft-results">
-    <div className="ft-cols">{stats.map((s, i) => <div key={i}>
-      <b>{markets[pair.city].places[i ? pair.second : pair.first][0]}</b>
+    <div className="ft-basis" role="group" aria-label="Compare results by">
+      <button type="button" aria-pressed={!hourly} onClick={() => setHourly(false)}>Totals</button>
+      <button type="button" aria-pressed={hourly} onClick={() => setHourly(true)}>Per hour</button>
+    </div>
+    <div className="ft-cols ft-result-sites">{stats.map(s => <div key={s.name}>
+      <b>{s.name}</b>
       <small>{s.sessions ? s.sessions + (s.sessions === 1 ? ' test' : ' tests') + ' · ' + elapsed(s.duration) : 'No tests yet'}</small>
     </div>)}</div>
-    {metrics.map(({ title, values, sizes }) => <div className="ft-measure" key={title}>
-      <span>{title}</span><div className="ft-cols">{stats.map((s, i) =>
-        <div key={i}><strong>{s.sessions ? values[i] : '—'}</strong>
-          <div className="ft-meter" aria-hidden><i style={{ width: 100 * sizes[i] / (Math.max(...sizes) || 1) + '%' }}/></div>
+    {metrics.map(({ title, values, sizes, maximum }) => <div className="ft-measure" key={title} role="group" aria-label={title}>
+      <span aria-hidden>{title}</span><div className="ft-cols">{stats.map((s, i) =>
+        <div key={s.name}><span className="ft-sr">{s.name} </span><strong>{s.sessions ? values[i] : '—'}</strong>
+          <div className="ft-meter" aria-hidden><i style={{ width: 100 * sizes[i] / maximum + '%' }}/></div>
         </div>)}</div>
     </div>)}
-    <p>Conversion is total buyers divided by total foot traffic. Compare similar time slots and offers. Each row shares a scale.</p>
+    <p>{hourly ? 'Hourly rates divide your totals by the time recorded. Compare similar offers and times of day.' :
+      'Compare similar offers and time slots. Use Per hour when your tests ran for different lengths.'}
+      {' '}Conversion is buyers divided by foot traffic.</p>
+    {hourly && stats.some(s => s.sessions && !s.durationForRate) && <p>Hourly rates need elapsed time for every test at a location.</p>}
     {stats.some(s => s.missing) && <p>Complete missing sales totals in the test history to see full revenue.</p>}
   </div>;
 }

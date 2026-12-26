@@ -12,7 +12,7 @@ const session = {
 async function open(selection, rows) {
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(await fieldWorkbook(selection, rows));
-  assert.deepEqual(book.worksheets.map(s => s.name), ['Results', 'Sessions']);
+  assert.deepEqual(book.worksheets.map(s => s.name), ['Results', 'Sessions', 'Per hour']);
   return book.worksheets;
 }
 
@@ -23,7 +23,7 @@ test('private results pool foot traffic and buyers while partial sales remain bl
     { ...session, id: 'private session identifier' },
     { ...session, place: 0, visitors: 0, buyers: 0, revenueMinor: 0 },
   ];
-  const [results, log] = await open(pair, rows);
+  const [results, log, hourly] = await open(pair, rows);
   assert.equal(log.rowCount, 8);
   assert.equal(results.getCell('A6').value, 'DUMBO');
   assert.equal(results.getCell('A7').value, 'Chinatown');
@@ -47,7 +47,13 @@ test('private results pool foot traffic and buyers while partial sales remain bl
   assert.equal(log.getCell('H7').value, 0);
   assert.equal(log.getCell('H8').value, null);
   assert.equal(log.getCell('I8').result, 'Missing');
-  for (const sheet of [results, log]) {
+  assert.equal(hourly.getCell('C6').result, 3);
+  assert.equal(hourly.getCell('D6').result, 2000);
+  assert.equal(hourly.getCell('E6').result, 100);
+  assert.match(hourly.getCell('D6').formula, /60\*Results!D6\/Results!C6/);
+  assert.equal(hourly.getCell('F6').text, '');
+  assert.equal(hourly.getCell('F7').result, 0);
+  for (const sheet of [results, log, hourly]) {
     sheet.eachRow(row => row.eachCell(cell => {
       assert.equal(cell.hyperlink, undefined);
       assert.doesNotMatch(cell.text, /private session identifier|East Village|999/);
@@ -89,6 +95,16 @@ test('elapsed time stays accurate across a repeated hour at the end of daylight 
   assert.match(log.getCell('B6').value, /01:30:00/);
   assert.match(log.getCell('C6').value, /01:30:00/);
   assert.notEqual(log.getCell('B6').value, log.getCell('C6').value);
+});
+
+test('a location with a zero-length session has totals and no hourly rate', async () => {
+  const [results, , hourly] = await open(pair, [session, { ...session, endedAt: startedAt }]);
+  assert.equal(results.getCell('D6').result, 20);
+  for (const key of ['D6', 'E6', 'F6']) {
+    assert.equal(hourly.getCell(key).text, '');
+    assert.match(hourly.getCell(key).formula, /COUNTIFS\(Sessions!.+,"<=0"\)/);
+  }
+  assert.equal(hourly.getCell('D7').value, null);
 });
 
 test('rejects empty pairs and malformed observations before writing any file', async () => {
