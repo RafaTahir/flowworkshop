@@ -126,7 +126,7 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
     const small = profile.efficient || profile.fixedBuffer || (hasOrbit(site) && profile.settings.tier !== 'high') ||
       Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
     void import('./inlineSplat').then(module =>
-      module.inlineSplat(host, site.id, small, current.signal, pose, failed)
+      module.inlineSplat(host, site.id, small, current.signal, pose, failed, scene.postUpdate)
     ).then(request => {
       if (current.signal.aborted || !request) return;
       clearTimeout(timeout);
@@ -138,12 +138,14 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
   const controls: DetailLens = {
     get depth() { return depth; },
     zoom(value, focus) {
+      const next = clamp(value, 0, 2.4);
+      if (next === depth) return;
       if (!depth) {
         const site = siteAt(focus);
         if (!site) return;
         enter(site, focus);
       }
-      depth = clamp(value, 0, 2.4);
+      depth = next;
       host.dataset.splatDepth = depth.toFixed(4);
       const walk = active?.id === 'artillery';
       pose.progress = Math.min(1, depth / (walk ? 1.95 : 2.4));
@@ -151,20 +153,20 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       render?.();
     },
     drag(dx, dy) {
+      const { yaw, pitch } = pose;
       if (active && hasOrbit(active)) {
         // Travel along the tower, or tilt over the photographed crossing.
         pose.yaw += dx * Math.PI / Math.max(host.clientWidth, 1);
         const change = dy / Math.max(host.clientHeight, 1);
         pose.pitch = active === tower ? clamp(pose.pitch + change * 2.4, -1, 1) :
           clamp(pose.pitch + change * 1.3, -.18, .29);
-        render?.();
-        return;
+      } else {
+        const walk = active?.id === 'artillery';
+        const gain = (walk ? 1.28 : 2.45) / Math.max(host.clientWidth, host.clientHeight, 1);
+        pose.yaw = clamp(yaw + dx * gain, walk ? -.44 : -1, walk ? .44 : 1);
+        pose.pitch = clamp(pitch + dy * gain, walk ? -.41 : -1, walk ? .33 : 1);
       }
-      const walk = active?.id === 'artillery';
-      const gain = (walk ? 1.28 : 2.45) / Math.max(host.clientWidth, host.clientHeight, 1);
-      pose.yaw = clamp(pose.yaw + dx * gain, walk ? -.44 : -1, walk ? .44 : 1);
-      pose.pitch = clamp(pose.pitch + dy * gain, walk ? -.41 : -1, walk ? .33 : 1);
-      render?.();
+      if (pose.yaw !== yaw || pose.pitch !== pitch) render?.();
     },
     exit,
   };

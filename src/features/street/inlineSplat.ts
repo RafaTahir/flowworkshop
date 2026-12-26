@@ -1,4 +1,6 @@
 import { createPassage, fetchScene, type Pose } from './passageRenderer';
+import type { Scene as GlobeScene } from 'cesium';
+import { landmarkFrames } from './landmarkFrames';
 import type { Lens } from './landmarkGrid';
 
 type Scene = { data: Uint8Array; lens?: Lens };
@@ -48,7 +50,7 @@ async function createScene(surface: HTMLCanvasElement, id: string, small: boolea
 }
 
 export async function inlineSplat(host: HTMLElement, id: string, small: boolean,
-  signal: AbortSignal, pose: Pose, lost: () => void) {
+  signal: AbortSignal, pose: Pose, lost: () => void, updates: GlobeScene['postUpdate']) {
   signal.throwIfAborted();
   const surface = document.createElement('canvas');
   surface.className = 'earth-splats';
@@ -56,28 +58,10 @@ export async function inlineSplat(host: HTMLElement, id: string, small: boolean,
   const renderer = await createScene(surface, id, small, signal);
   if (signal.aborted) { renderer.dispose(); return; }
   host.append(surface);
-  let resize = true;
-  let frame = 0;
-  const draw = () => {
-    frame = 0;
-    if (signal.aborted || document.hidden) return;
-    if (!renderer.available()) { request(); return; }
-    if (resize) { renderer.resize(); resize = false; }
-    renderer.draw(pose);
-  };
-  function request() {
-    if (!signal.aborted && !frame) frame = requestAnimationFrame(draw);
-  }
-  const observer = new ResizeObserver(() => { resize = true; request(); });
-  observer.observe(host);
-  document.addEventListener('visibilitychange', request, { signal });
   surface.addEventListener('webglcontextlost', lost, { signal });
   signal.addEventListener('abort', () => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
     surface.remove();
     renderer.dispose();
   }, { once: true });
-  draw();
-  return request;
+  return landmarkFrames(host, updates, renderer, pose, signal, lost);
 }

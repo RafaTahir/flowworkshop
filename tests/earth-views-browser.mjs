@@ -34,6 +34,54 @@ async function checkFit(panel) {
   assert.deepEqual(issues, [], 'Landmark controls must fit and offer 44 px targets');
 }
 
+// Measure the interval from applying a camera pose to submitting its GPU
+// draw, independently of input sampling and screen presentation. Dispatch
+// discrete pulses so a later input cannot mask a one-frame scheduling delay.
+async function checkLandmarkFrames(canvas, name) {
+  const report = await canvas.evaluate(async el => {
+    const host = el.closest('.earth-canvas');
+    const gl = el.getContext('webgl2');
+    const method = el.dataset.azimuth ? 'drawElements' : 'drawArraysInstanced';
+    const draw = gl[method], poll = gl.clientWaitSync;
+    const tick = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const changes = [], submits = [], checks = [];
+    const observer = new MutationObserver(() => changes.push(document.timeline.currentTime));
+    const wheel = deltaY => host.dispatchEvent(new WheelEvent('wheel', {
+      bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 2, deltaY,
+    }));
+    for (let i = 0; i < 5; i++) await tick();
+    observer.observe(host, { attributes: true, attributeFilter: ['data-splat-depth'] });
+    gl[method] = function (...args) {
+      submits.push(document.timeline.currentTime);
+      return draw.apply(this, args);
+    };
+    gl.clientWaitSync = function (...args) {
+      checks.push(document.timeline.currentTime);
+      return poll.apply(this, args);
+    };
+    try {
+      for (let i = 0; i < 8; i++) {
+        wheel(i % 2 ? 25 : -25);
+        for (let n = 0; n < 100 && submits.length <= i; n++) await tick();
+        if (submits.length <= i) break;
+        await tick();
+      }
+      return { changes, submits, checks };
+    } finally {
+      observer.disconnect();
+      gl[method] = draw;
+      gl.clientWaitSync = poll;
+    }
+  });
+  const { changes, submits, checks } = report;
+  const waits = changes.map((t, i) => Math.round((submits[i] - t) * 10) / 10);
+  const late = changes.filter(t => !checks.includes(t) && !submits.includes(t)).length;
+  console.log(name, 'pose to draw ms', JSON.stringify(waits), 'deferred', late, 'of', changes.length);
+  assert.equal(changes.length, 8);
+  assert.equal(submits.length, changes.length);
+  assert.equal(late, 0, 'A ready landmark should check its GPU in the same frame as each camera change');
+}
+
 async function journey(mobile) {
   const [city, count, first, firstId, second, secondId] = mobile
     ? ['Tokyo', 3, 'Shibuya Crossing', 'shibuya', 'Tokyo Tower', 'tokyo-vista']
@@ -112,6 +160,7 @@ async function journey(mobile) {
     assert.equal(await info.locator('a[data-city]').getAttribute('href'), '/cities/' + id);
     assert.equal(page.url(), origin + '/');
     await checkFit(info);
+    await checkLandmarkFrames(canvas, name);
   }
 
   try {
