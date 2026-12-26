@@ -66,8 +66,11 @@
 .earth-canvas .earth-splats[data-fit=pillar] {
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
 }
+.earth-canvas .earth-splats[data-fit=portrait] { border-radius: 12px; }
 .earth-canvas[data-splat-state=ready] { background: radial-gradient(ellipse, #143732, #041916); }
 .earth-canvas[data-splat-state=ready] .cesium-widget { opacity: .06; transition: opacity .3s ease; }
+/* Use the shared credits footer while the underlying globe is dimmed. */
+.earth-canvas[data-splat-state=ready] .cesium-widget-credits { visibility: hidden; }
 .earth-canvas[data-splat-state=ready] .earth-splats { opacity: 1; }
 .earth-canvas[data-splat=saint-jacques] .earth-splats {
   /* The model covers the tower alone. Keep its surroundings neutral. */
@@ -135,6 +138,20 @@
   .splat-info span { font-size: .71rem; }
 }
 @media (max-height: 500px) { .splat-info { top: 50px; } }
+/* Keep the photo and all the source details visible at phone widths. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .splat-info {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; gap: 0 6px;
+    top: 64px; inset-inline: 12px; max-width: none; padding: 3px 10px 3px 14px; border-radius: 16px;
+  }
+  .splat-summary { display: contents; }
+  .splat-info .view-switch { grid-area: 1 / 1 / 2 / 3; margin: 0; overflow-wrap: anywhere; }
+  .splat-info span { grid-area: 2 / 1 / 3 / 4; margin-top: 0; line-height: 1.38; }
+  .splat-info > button { grid-area: 1 / 3; align-self: start; }
+  .splat-info .splat-guide { grid-area: 3 / 1; margin: 0; white-space: normal; }
+  .splat-info > a { grid-area: 3 / 2 / 4 / 4; justify-self: end; }
+}
+.globe-landing[data-detail] .gl-dock:has(.gl-quick-voice[data-active="true"]) { z-index: 4; }
 @media (prefers-reduced-motion: reduce) {
   .earth-canvas .earth-splats, .earth-canvas[data-splat-state=ready] .cesium-widget { transition: none; }
 }

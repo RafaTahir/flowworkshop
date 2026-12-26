@@ -106,7 +106,8 @@ export function LandmarkViews({ city, active, choose, dismiss }: {
   }
   const views = cityViews(city);
   return <dialog className="earth-picker earth-views" data-count={views.length} ref={dialog} aria-labelledby="view-title"
-    onCancel={dismiss} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+    onCancel={event => { event.preventDefault(); close(); }}
+    onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="earth-picker-content">
       <header>
         <div><small>{views.length} landmark views</small>
@@ -145,7 +146,7 @@ export function LandmarkViews({ city, active, choose, dismiss }: {
 
 export function EarthCard({ city, destination, change, closeUp, dismiss, explore, compactName }: {
   city: GlobeCity; destination: Destination; change: () => void; dismiss: () => void;
-  closeUp: (view: EarthView, name: string) => void; explore: () => void; compactName: string;
+  closeUp: (view: EarthView, name: string) => void; explore: (opener: HTMLButtonElement) => void; compactName: string;
 }) {
   const [now, setNow] = useState(Date.now);
   const clock = useMemo(() => new Intl.DateTimeFormat('en-US', {
@@ -185,7 +186,7 @@ export function EarthCard({ city, destination, change, closeUp, dismiss, explore
           range: capture === passage ? 355 : minRange(capture) * 1.08, flat: false }, capture.name);
       }}><Focus size={15} aria-hidden="true"/>{capture.name}</button>}
     {!compact && <button className="earth-zoom-tip" type="button" aria-haspopup="dialog"
-      aria-label={viewLabel(city.id)} onClick={explore}>
+      aria-label={viewLabel(city.id)} onClick={event => explore(event.currentTarget)}>
       {cityViews(city.id).length} landmark views <ChevronRight size={16} aria-hidden="true"/>
     </button>}
     <a href={cityHubPath(city.id)} data-city={city.id} aria-label="Open market guide">

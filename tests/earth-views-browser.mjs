@@ -143,6 +143,31 @@ async function journey(mobile) {
     const { lat, lng, range, bearing, splat, splatDepth } = el.dataset;
     return { lat, lng, range, bearing, splat, splatDepth };
   });
+  async function checkVoiceDismissal() {
+    const frame = await canvas.elementHandle(), start = await pose(), fetched = requests.length;
+    const quick = page.locator('.gl-quick-voice'), speak = button(quick, 'Say a city');
+    await press(speak);
+    const input = quick.getByRole('textbox', { name: 'Review your spoken answer' });
+    await input.waitFor();
+    // The caption must never intercept taps on the foreground panel.
+    await press(input, { trial: true, timeout: 8000 });
+    await input.fill('London');
+    if (!mobile) {
+      // The picker takes precedence over the voice panel if both are open.
+      await press(opener(info));
+      await picker.waitFor();
+      await page.keyboard.press('Escape');
+      await picker.waitFor({ state: 'hidden' });
+      assert.equal(await input.inputValue(), 'London');
+    }
+    await press(button(quick, 'Cancel'), { trial: true, timeout: 8000 });
+    await page.keyboard.press('Escape');
+    await speak.and(page.locator(':focus')).waitFor();
+    assert.deepEqual(await pose(), start, 'Closing voice also left the landmark');
+    assert.ok(await frame.evaluate(el => el.isConnected));
+    assert.equal(requests.length, fetched);
+  }
+
   async function checkFraming(site) {
     const start = await pose(), fetched = requests.length, current = await canvas.elementHandle();
     assert.equal(Number(start.splatDepth), .24);
@@ -163,8 +188,15 @@ async function journey(mobile) {
       await checkFit(landmarkTools);
       await checkFit(info);
       await shot(site + '-controls-320');
+      if (site === secondId) {
+        const crop = await canvas.boundingBox(), title = await info.boundingBox();
+        const dock = await page.locator('.gl-dock').boundingBox();
+        const visible = Math.min(crop.y + crop.height, dock.y) - Math.max(crop.y, title.y + title.height);
+        assert.ok(visible >= crop.height * .7, 'Keep at least 70% of the phone photo clear of controls');
+      }
     }
 
+    if (site === firstId) await checkVoiceDismissal();
     const original = await sampleView(page, canvas);
     for (const pair of [['Left', 'Up'], ['Right', 'Down']]) {
       let previous = original;
@@ -241,6 +273,13 @@ async function journey(mobile) {
   }
 
   try {
+    // Exercise device dictation without access to a microphone, speech model or network service.
+    await page.addInitScript(() => {
+      for (const key of ['SpeechRecognition', 'webkitSpeechRecognition']) {
+        Object.defineProperty(window, key, { configurable: true, value: undefined });
+      }
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
+    });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.locator('.earth-canvas a[data-show-label]').first().waitFor();
     await press(button(page, 'Choose a 3D destination'));
@@ -290,6 +329,7 @@ async function journey(mobile) {
     if (mobile) await page.keyboard.press('Escape');
     else await press(button(picker, 'Close landmark views'));
     await picker.waitFor({ state: 'hidden' });
+    assert.ok(await opener(info).evaluate(el => el === document.activeElement), 'The landmark picker lost its opener');
     assert.deepEqual(await pose(), initial, 'Dismissing the picker moved the camera');
     assert.ok(await current.evaluate(el => el.isConnected));
     assert.equal(requests.length, fetched, 'Dismissing the picker should not reload the scan');

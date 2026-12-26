@@ -160,15 +160,18 @@ export function createPassage(canvas: HTMLCanvasElement, data: Uint8Array, small
     };
     const resize = () => {
       if (lens && canvas.parentElement) {
-        // A display-filling crop of a wide bridge on a phone can cut off
-        // both towers. Bound the crop and leave space for the globe controls.
-        const parent = canvas.parentElement;
+        const { clientWidth: width, clientHeight: height } = canvas.parentElement;
         const aspect = lens.width / lens.height;
-        const w = Math.min(parent.clientWidth, parent.clientHeight * aspect * 1.86);
-        const h = Math.min(parent.clientHeight, parent.clientWidth / aspect * 1.86);
-        canvas.style.width = w + 'px';
-        canvas.style.height = h + 'px';
-        canvas.dataset.fit = w < parent.clientWidth ? 'pillar' : h < parent.clientHeight ? 'wide' : 'full';
+        const portrait = width <= 520 && height >= width;
+        // Reserve space above and below the photo for the caption and controls.
+        // Allow a shallower crop for tall images so their roofs stay in view.
+        const room = portrait ? Math.max(height * .48, height - 298) : height;
+        const frameWidth = Math.min(width, room * aspect * (portrait ? 1.08 : 1.86));
+        const frameHeight = Math.min(room, width / aspect * 1.86);
+        canvas.style.width = frameWidth + 'px';
+        canvas.style.height = frameHeight + 'px';
+        canvas.dataset.fit = frameWidth < width ? (portrait ? 'portrait' : 'pillar') :
+          frameHeight < height ? 'wide' : 'full';
       }
       const width = canvas.clientWidth, height = canvas.clientHeight;
       const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt((small ? 380000 : 1250000) / Math.max(1, width*height)));

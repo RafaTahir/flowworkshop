@@ -255,6 +255,7 @@ export default function SpeakAnswer({ onAnswer, suggestAnswer, onActivityChange,
     if (!active || !cancelOnEscape) return;
     function cancel(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
       event.preventDefault();
       close();
     }

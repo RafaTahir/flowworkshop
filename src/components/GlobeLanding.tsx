@@ -90,8 +90,9 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     controls.current?.stop?.();
     setPlaces(group);
   }
-  function showViews(city: string) {
+  function showViews(city: string, opener: HTMLButtonElement) {
     controls.current?.stop?.();
+    opener.focus({ preventScroll: true });
     setViewsCity(city);
   }
   function visitView(site: Site) {
@@ -346,7 +347,12 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
 
   return <main className="globe-landing" data-earth={earth ? depth : undefined} data-detail={splat?.state} ref={main}
     onKeyDown={event => {
-      if (event.key === 'Escape' && splat && !directory && !places && !viewsCity) returnToGlobe();
+      if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
+          !splat || directory || places || viewsCity) return;
+      // The voice panel handles Escape on document, after this handler.
+      if (event.currentTarget.querySelector('.gl-quick-voice[data-active="true"]')) return;
+      event.preventDefault();
+      returnToGlobe();
     }} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
@@ -422,25 +428,26 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       </ErrorBoundary>
     </div>}
     {card && selection && <EarthCard key={selection} city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
-      compactName={compactName} explore={() => showViews(card.id)}
+      compactName={compactName} explore={opener => showViews(card.id, opener)}
       closeUp={(view, name) => { setCompactName(name); controls.current?.closeUp?.(view); }}
       dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
     {earth && viewsCity && <LandmarkViews city={viewsCity}
       active={splat?.state === 'error' ? undefined : splat?.site}
       choose={visitView} dismiss={() => setViewsCity(undefined)}/>}
     {splat && !directory && <aside className="splat-info" aria-label="Landmark view">
-      <div role="status">
+      <div className="splat-summary">
         <button className="view-switch" type="button" aria-haspopup="dialog" aria-label={viewLabel(splat.site.city)}
-          aria-describedby="current-view" onClick={() => showViews(splat.site.city)}>
+          aria-describedby="current-view current-credit" onClick={event => showViews(splat.site.city, event.currentTarget)}>
           <strong id="current-view">{viewName(splat.site)}</strong><ChevronDown size={17} aria-hidden="true"/>
         </button>
-        <span>{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
+        <span id="current-credit" role="status">{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
           'View unavailable · Zoom in to retry' : viewCredit(splat.site)}
-          {splat.offset > 245 && splat.state !== 'error' ? ' · ' + Math.round(splat.offset / 10) * 10 + ' m away' : ''}</span>
+          {splat.offset > 245 && splat.state !== 'error' ? ' · About ' + Math.round(splat.offset / 10) * 10 + ' m from map point' : ''}</span>
         {isReleasedCity(splat.site.city) && <a className="splat-guide" href={cityHubPath(splat.site.city)}
           data-city={splat.site.city}>Open market guide →</a>}
       </div>
-      <a href={viewSource(splat.site)} target="_blank" rel="noreferrer">Source ↗</a>
+      <a href={viewSource(splat.site)} target="_blank" rel="noreferrer" title={splat.site.author}
+        aria-label={'Source for ' + viewName(splat.site) + ' by ' + splat.site.author + ' (opens in a new tab)'}>Source ↗</a>
       <button type="button" aria-label="Return to globe" aria-keyshortcuts="Escape" onClick={returnToGlobe}><X size={19}/></button>
     </aside>}
     {earth && depth !== 'world' && !card && !directory && !nearby &&
