@@ -1,3 +1,4 @@
+import { crossingPitch } from './landmarkPose.ts';
 import { createPhotoMesh, orbit, readMesh } from './photoMesh.ts';
 
 export function readCrossing(bytes: ArrayBuffer) {
@@ -5,7 +6,7 @@ export function readCrossing(bytes: ArrayBuffer) {
 }
 
 export function crossingView(progress: number, yaw: number, pitch: number) {
-  const elevation = Math.max(1.02 + .12 * progress, Math.min(1.48, 1.21 - .05 * progress + pitch));
+  const elevation = 1.21 - .05 * progress + crossingPitch(progress, pitch);
   return orbit(yaw - .45, elevation, 228 * Math.pow(.46, progress), 4);
 }
 

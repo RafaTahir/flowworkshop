@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun, X } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Focus, Globe2, List, Moon, Navigation, RotateCcw, Sun, X } from 'lucide-react';
 import { EarthCard, EarthDestinations, LandmarkViews, ZoomKey } from './EarthTools';
-import { viewCredit, viewLabel, viewName, viewSource, type Site } from '../features/street/splatSites';
+import { hasOrbit, passage, shibuya, tower, viewCredit, viewLabel, viewName, viewSource, type Site } from '../features/street/splatSites';
 import type { SplatReadout } from '../features/street/earthLens';
 import { closestCity, destinationCity, destinationLabel, isDestination, localScene, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { RegionDownloads } from './RegionDownloads';
@@ -287,6 +287,28 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     setRegion('World');
     controls.current?.rotate(direction);
   }
+  const landmark = splat?.state === 'ready' ? splat.site : undefined;
+  const horizontal = !landmark ? 'Rotate' : hasOrbit(landmark) ? 'Orbit' : landmark === passage ? 'Look' : 'Pan';
+  const left = landmark ? horizontal + ' left' : 'Rotate west';
+  const right = landmark ? horizontal + ' right' : 'Rotate east';
+  const up = landmark === shibuya ? 'Raise camera' : landmark === tower ? 'Move up tower' : horizontal + ' up';
+  const down = landmark === shibuya ? 'Lower camera' : landmark === tower ? 'Move down tower' : horizontal + ' down';
+
+  function landmarkKey(event: React.KeyboardEvent<HTMLElement>) {
+    if (!landmark || event.ctrlKey || event.altKey || event.metaKey) return false;
+    const key = event.key;
+    const action = key === 'ArrowLeft' ? 'left' : key === 'ArrowRight' ? 'right' :
+      key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : key === 'Home' ? 'reset' : undefined;
+    if (action) controls.current?.adjustLandmark?.(action);
+    else if (key === '+' || key === '=' || key === '-') controls.current?.zoom(key === '-' ? -1 : 1);
+    else return false;
+    event.preventDefault();
+    return true;
+  }
+  function returnToGlobe() {
+    controls.current?.exitDetail?.();
+    main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
+  }
   function endDrag() {
     dragStart.current = undefined;
   }
@@ -324,7 +346,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
 
   return <main className="globe-landing" data-earth={earth ? depth : undefined} data-detail={splat?.state} ref={main}
     onKeyDown={event => {
-      if (event.key === 'Escape' && splat && !directory && !places && !viewsCity) controls.current?.exitDetail?.();
+      if (event.key === 'Escape' && splat && !directory && !places && !viewsCity) returnToGlobe();
     }} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
@@ -359,7 +381,9 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           title="Fly to New York" aria-label="Fly to New York"><Navigation size={12} aria-hidden="true"/>NYC</button>
       </div>}
     </div>
-    {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group" aria-label="World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities."
+    {!unavailable && <div id="gl-world" className="gl-scene" tabIndex={0} role="group"
+      aria-label={landmark ? viewName(landmark) + '. Use arrow keys to explore, plus and minus to zoom, Home to reset this view, Escape to return to the globe.' :
+        'World globe. Use the left and right arrow keys to rotate, plus and minus to zoom, or browse cities.'}
       onPointerDownCapture={event => {
         // Both renderers rotate by dragging their canvas. A second touch starts a pinch.
         dragStart.current = region !== 'World' && event.target instanceof HTMLCanvasElement && event.isPrimary && event.button === 0
@@ -374,6 +398,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       onPointerUpCapture={endDrag} onPointerCancelCapture={endDrag} onLostPointerCapture={endDrag}
       onKeyDown={event => {
         if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return;
+        if (landmarkKey(event)) return;
         const key = event.key;
         if (key === 'Escape') controls.current?.stop?.();
         if (key === 'Home') { event.preventDefault(); showRegion('World'); }
@@ -416,10 +441,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           data-city={splat.site.city}>Open market guide →</a>}
       </div>
       <a href={viewSource(splat.site)} target="_blank" rel="noreferrer">Source ↗</a>
-      <button type="button" aria-label="Return to globe" onClick={() => {
-        controls.current?.exitDetail?.();
-        main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
-      }}><X size={19}/></button>
+      <button type="button" aria-label="Return to globe" aria-keyshortcuts="Escape" onClick={returnToGlobe}><X size={19}/></button>
     </aside>}
     {earth && depth !== 'world' && !card && !directory && !nearby &&
       <button type="button" className="earth-suggestion" aria-haspopup="dialog" onClick={() => showPlaces(inNewYork ? 'boroughs' : 'cities')}>
@@ -500,15 +522,25 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
           <Suspense fallback={null}><QuickCityVoice choose={openSpoken} saved={shortlist}/></Suspense>
         </ErrorBoundary>}
       </div>
-      {!unavailable && <div className="gl-tools" role="group" aria-label="Globe controls">
-        <button type="button" title="Rotate west" aria-label="Rotate west" disabled={!ready} onClick={() => rotate(-1)}><ChevronLeft/></button>
-        <button type="button" title="Rotate east" aria-label="Rotate east" disabled={!ready} onClick={() => rotate(1)}><ChevronRight/></button>
+      {!unavailable && <div className="gl-tools" role="group" aria-label={landmark ? 'Landmark controls' : 'Globe controls'}
+        onKeyDown={landmarkKey}>
+        <button type="button" title={left} aria-label={left} disabled={!ready}
+          onClick={() => landmark ? controls.current?.adjustLandmark?.('left') : rotate(-1)}><ChevronLeft/></button>
+        <button type="button" title={right} aria-label={right} disabled={!ready}
+          onClick={() => landmark ? controls.current?.adjustLandmark?.('right') : rotate(1)}><ChevronRight/></button>
         <ZoomKey direction={1} ready={ready} zoom={value => controls.current?.zoom(value)} holdZoom={controls.current?.holdZoom}/>
         <ZoomKey direction={-1} ready={ready} zoom={value => controls.current?.zoom(value)} holdZoom={controls.current?.holdZoom}/>
-        {earth && depth === 'street' && <button type="button" aria-label={flat ? 'Show skyline' : 'Overhead view'}
-          title={flat ? 'Show skyline' : 'Overhead view'} onClick={() => controls.current?.toggleTilt?.()}>{flat ? '3D' : '2D'}</button>}
-        <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>
-        <button type="button" title="Night lights" aria-label="Night lights" aria-pressed={layer === 'night'} onClick={() => setLayer(layer === 'day' ? 'night' : 'day')}>{layer === 'day' ? <Moon/> : <Sun/>}</button>
+        {landmark ? <>
+          <button type="button" title={up} aria-label={up} onClick={() => controls.current?.adjustLandmark?.('up')}><ChevronUp/></button>
+          <button type="button" title={down} aria-label={down} onClick={() => controls.current?.adjustLandmark?.('down')}><ChevronDown/></button>
+          <button type="button" title="Reset landmark view (Home)" aria-label="Reset landmark view" aria-keyshortcuts="Home"
+            onClick={() => controls.current?.adjustLandmark?.('reset')}><Focus/></button>
+        </> : <>
+          {earth && depth === 'street' && <button type="button" aria-label={flat ? 'Show skyline' : 'Overhead view'}
+            title={flat ? 'Show skyline' : 'Overhead view'} onClick={() => controls.current?.toggleTilt?.()}>{flat ? '3D' : '2D'}</button>}
+          <button type="button" title="Reset globe" aria-label="Reset globe" disabled={!ready} onClick={() => showRegion('World')}><RotateCcw/></button>
+          <button type="button" title="Night lights" aria-label="Night lights" aria-pressed={layer === 'night'} onClick={() => setLayer(layer === 'day' ? 'night' : 'day')}>{layer === 'day' ? <Moon/> : <Sun/>}</button>
+        </>}
       </div>}
     </div>
     <footer className="gl-credit">

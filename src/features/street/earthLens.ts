@@ -2,6 +2,7 @@ import { clamp, minRange, type EarthView, type Point } from '../../lib/earthView
 import type { EarthPerformanceProfile } from '../../lib/earthPerformance';
 import type { DetailLens, Engine } from '../../components/earthCamera';
 import type { Pose } from './passageRenderer';
+import { aimLandmark, centreLandmark, landmarkStart, setLandmarkDepth, stepLandmark } from './landmarkPose.ts';
 import { hasOrbit, siteAt, sites, metresApart, tower, type Site } from './splatSites.ts';
 
 export type SplatReadout = { site: Site; state: 'loading' | 'ready' | 'error'; offset: number };
@@ -103,8 +104,7 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
     hideMarkers();
     active = site;
     const offset = Math.round(metresApart(focus, site));
-    pose.yaw = site.id === 'lower-manhattan' ? -.36 : 0;
-    pose.pitch = site.id === 'artillery' ? -.06 : 0;
+    centreLandmark(site, pose);
     const current = new AbortController();
     controller = current;
     host.dataset.splat = site.id;
@@ -135,6 +135,13 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
     }).catch(failed);
   }
 
+  function applyDepth(site: Site, next: number) {
+    depth = next;
+    host.dataset.splatDepth = depth.toFixed(4);
+    setLandmarkDepth(site, pose, depth);
+    render?.();
+  }
+
   const controls: DetailLens = {
     get depth() { return depth; },
     zoom(value, focus) {
@@ -145,28 +152,27 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
         if (!site) return;
         enter(site, focus);
       }
-      depth = next;
-      host.dataset.splatDepth = depth.toFixed(4);
-      const walk = active?.id === 'artillery';
-      pose.progress = Math.min(1, depth / (walk ? 1.95 : 2.4));
-      pose.zoom = walk ? 1 + Math.max(0, depth - 1.95) : 1.025 + .43 * pose.progress;
-      render?.();
+      if (active) applyDepth(active, next);
     },
     drag(dx, dy) {
-      const { yaw, pitch } = pose;
-      if (active && hasOrbit(active)) {
-        // Travel along the tower, or tilt over the photographed crossing.
-        pose.yaw += dx * Math.PI / Math.max(host.clientWidth, 1);
-        const change = dy / Math.max(host.clientHeight, 1);
-        pose.pitch = active === tower ? clamp(pose.pitch + change * 2.4, -1, 1) :
-          clamp(pose.pitch + change * 1.3, -.18, .29);
+      if (!active) return;
+      if (hasOrbit(active)) {
+        dx *= Math.PI / Math.max(host.clientWidth, 1);
+        dy *= (active === tower ? 2.4 : 1.3) / Math.max(host.clientHeight, 1);
       } else {
-        const walk = active?.id === 'artillery';
-        const gain = (walk ? 1.28 : 2.45) / Math.max(host.clientWidth, host.clientHeight, 1);
-        pose.yaw = clamp(yaw + dx * gain, walk ? -.44 : -1, walk ? .44 : 1);
-        pose.pitch = clamp(pitch + dy * gain, walk ? -.41 : -1, walk ? .33 : 1);
+        const gain = (active.id === 'artillery' ? 1.28 : 2.45) / Math.max(host.clientWidth, host.clientHeight, 1);
+        dx *= gain;
+        dy *= gain;
       }
-      if (pose.yaw !== yaw || pose.pitch !== pitch) render?.();
+      if (aimLandmark(active, pose, dx, dy)) render?.();
+    },
+    adjust(action) {
+      if (!active || !render) return;
+      if (action === 'reset') {
+        // Reframe the existing scene, preserving its geographic anchor and GPU resources.
+        centreLandmark(active, pose);
+        applyDepth(active, landmarkStart);
+      } else if (stepLandmark(active, pose, action)) render();
     },
     exit,
   };

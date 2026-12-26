@@ -3,7 +3,8 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { captureFirstDrag, earthCamera } from '../src/components/earthCamera.ts';
 import { cityScenes, destinationView, homeView, minRange, wrap } from '../src/lib/earthView.ts';
-import { cityViews, siteAt, sites, viewMethod, viewName } from '../src/features/street/splatSites.ts';
+import { cityViews, shibuya, siteAt, sites, viewMethod, viewName } from '../src/features/street/splatSites.ts';
+import { aimLandmark, centreLandmark, landmarkStart, setLandmarkDepth, stepLandmark } from '../src/features/street/landmarkPose.ts';
 
 // Exercise Cesium's actual ellipsoid and camera math without needing a GPU.
 const require = createRequire(import.meta.url);
@@ -94,6 +95,70 @@ test('all 24 city view lists lead to the requested place and keep similar photog
     }
   }
   assert.deepEqual(entered.sort(), sites.map(s => s.id).sort());
+});
+
+test('every landmark supports four-way steps and returns to its own starting angle and depth', () => {
+  for (const site of sites) {
+    const pose = {};
+    centreLandmark(site, pose);
+    setLandmarkDepth(site, pose, landmarkStart);
+    assert.equal(pose.yaw, site.id === 'lower-manhattan' ? -.36 : 0);
+    assert.equal(pose.pitch, site.id === 'artillery' ? -.06 : 0);
+    const start = { ...pose };
+    assert.ok(stepLandmark(site, pose, 'right') && pose.yaw > start.yaw, site.name);
+    assert.ok(stepLandmark(site, pose, 'left') && Math.abs(pose.yaw - start.yaw) < 1e-8);
+    assert.ok(stepLandmark(site, pose, 'up'));
+    assert.ok(site === shibuya ? pose.pitch > start.pitch : pose.pitch < start.pitch);
+    assert.ok(stepLandmark(site, pose, 'down') && Math.abs(pose.pitch - start.pitch) < 1e-8);
+    assert.equal(pose.zoom, start.zoom);
+    assert.equal(pose.progress, start.progress);
+    setLandmarkDepth(site, pose, 2.4);
+    aimLandmark(site, pose, 5, -5);
+    centreLandmark(site, pose);
+    setLandmarkDepth(site, pose, landmarkStart);
+    assert.deepEqual(pose, start);
+  }
+});
+
+test('one reverse tap moves off a drag boundary, including after zooming into Shibuya', () => {
+  for (const site of sites) {
+    const pose = {};
+    centreLandmark(site, pose);
+    setLandmarkDepth(site, pose, landmarkStart);
+    aimLandmark(site, pose, 100, -100);
+    setLandmarkDepth(site, pose, 2.4);
+    const limit = pose.pitch;
+    assert.equal(stepLandmark(site, pose, site === shibuya ? 'down' : 'up'), false);
+    assert.equal(stepLandmark(site, pose, site === shibuya ? 'up' : 'down'), true);
+    assert.ok(pose.pitch > limit);
+    assert.ok(stepLandmark(site, pose, 'left'));
+  }
+});
+
+test('local controls cancel pending travel and leave the globe anchor and selection alone', t => {
+  const actions = [];
+  const detail = {
+    depth: 0, zoom(value) { this.depth = value; },
+    adjust(action) { actions.push(action); }, exit() { this.depth = 0; },
+  };
+  const { controls, pending, tick, view, wheel } = rig(t, homeView(), false, undefined, undefined, detail);
+  controls.adjustLandmark('up');
+  assert.deepEqual(actions, []);
+  controls.exploreLandmark(shibuya);
+  tick(3000);
+  const before = view();
+  assert.equal(detail.depth, landmarkStart);
+  wheel(-85);
+  assert.equal(pending.size, 1);
+  controls.adjustLandmark('right');
+  assert.equal(pending.size, 0);
+  controls.holdZoom(1);
+  controls.adjustLandmark('reset');
+  tick(16);
+  assert.equal(pending.size, 0);
+  assert.deepEqual(view(), before);
+  assert.equal(detail.depth, landmarkStart);
+  assert.deepEqual(actions, ['right', 'reset']);
 });
 
 test('an interrupted landmark flight never loads its view and a replacement loads once on arrival', t => {

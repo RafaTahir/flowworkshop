@@ -82,6 +82,28 @@ async function checkLandmarkFrames(canvas, name) {
   assert.equal(late, 0, 'A ready landmark should check its GPU in the same frame as each camera change');
 }
 
+// Read the composited centre away from buttons, captions and focus outlines.
+// WebGL may already have cleared its own drawing buffer between frames.
+async function sampleView(page, canvas) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const { x, y, width, height } = await canvas.boundingBox();
+  const png = await page.screenshot({ clip: {
+    x: x + width * .25, y: y + height * .35, width: width * .5, height: height * .3,
+  } });
+  return canvas.evaluate(async (_, base64) => {
+    const bytes = Uint8Array.from(atob(base64), b => b.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const ctx = new OffscreenCanvas(40, 30).getContext('2d');
+    ctx.drawImage(image, 0, 0, 40, 30);
+    image.close();
+    return Array.from(ctx.getImageData(0, 0, 40, 30).data).filter((_, i) => i % 4 === 1);
+  }, png.toString('base64'));
+}
+
+function difference(a, b) {
+  return a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+}
+
 async function journey(mobile) {
   const [city, count, first, firstId, second, secondId] = mobile
     ? ['Tokyo', 3, 'Shibuya Crossing', 'shibuya', 'Tokyo Tower', 'tokyo-vista']
@@ -114,10 +136,64 @@ async function journey(mobile) {
   const tile = name => button(picker, 'Explore ' + name);
   const opener = root => button(root, 'Explore ' + count + ' landmark views');
   const canvas = page.locator('.earth-canvas canvas.earth-splats');
+  const world = page.locator('#gl-world');
+  const globeTools = page.getByRole('group', { name: 'Globe controls', exact: true });
+  const landmarkTools = page.getByRole('group', { name: 'Landmark controls', exact: true });
   const pose = () => page.locator('.earth-canvas').evaluate(el => {
     const { lat, lng, range, bearing, splat, splatDepth } = el.dataset;
     return { lat, lng, range, bearing, splat, splatDepth };
   });
+  async function checkFraming(site) {
+    const start = await pose(), fetched = requests.length, current = await canvas.elementHandle();
+    assert.equal(Number(start.splatDepth), .24);
+    await landmarkTools.waitFor();
+    assert.equal(await globeTools.count(), 0);
+    const buttons = landmarkTools.getByRole('button');
+    assert.equal(await buttons.count(), 7);
+    const vertical = site === 'shibuya' ? [/Raise camera/i, /Lower camera/i] : [/up/i, /down/i];
+    const labels = [/left/i, /right/i, /^Zoom in$/, /^Zoom out$/, ...vertical, /^Reset landmark view$/];
+    for (const [index, name] of labels.entries()) {
+      const expected = landmarkTools.getByRole('button', { name });
+      assert.equal(await buttons.nth(index).and(expected).count(), 1, 'Unexpected control at ' + index + ', expected ' + name);
+    }
+    await checkFit(landmarkTools);
+    if (mobile) {
+      await page.setViewportSize({ width: 320, height: 568 });
+      assert.equal(await buttons.count(), 7);
+      await checkFit(landmarkTools);
+      await checkFit(info);
+      await shot(site + '-controls-320');
+    }
+
+    const original = await sampleView(page, canvas);
+    for (const pair of [['Left', 'Up'], ['Right', 'Down']]) {
+      let previous = original;
+      for (const direction of pair) {
+        const index = { Left: 0, Right: 1, Up: 4, Down: 5 }[direction];
+        if (mobile) await press(buttons.nth(index));
+        else await world.press('Arrow' + direction);
+        const next = await sampleView(page, canvas);
+        assert.ok(difference(previous, next) > 1, site + ' did not move ' + direction);
+        assert.deepEqual(await pose(), start, site + ' changed depth or globe pose on ' + direction);
+        previous = next;
+      }
+      // Exercise both a reset from another depth and a reset after panning only.
+      if (pair[0] === 'Left') {
+        await press(button(landmarkTools, 'Zoom in'));
+        await page.waitForFunction(() => Number(document.querySelector('.earth-canvas').dataset.splatDepth) > .24);
+      }
+      if (!mobile && pair[0] === 'Left') await world.press('Home');
+      else await press(button(landmarkTools, 'Reset landmark view'));
+      const restored = await sampleView(page, canvas);
+      assert.deepEqual(await pose(), start, site + ' did not return to its initial depth');
+      assert.ok(difference(original, restored) < 1, site + ' did not restore the original framing');
+      assert.equal(page.url(), origin + '/');
+      assert.ok(await current.evaluate(el => el.isConnected), 'Reset replaced the landmark canvas');
+      assert.equal(requests.length, fetched, 'Landmark controls reloaded a scan');
+    }
+    if (mobile) await page.setViewportSize({ width: 375, height: 812 });
+  }
+
   async function checkChoices() {
     assert.equal(await picker.locator('.view-choices button').count(), count);
     assert.equal(await picker.locator('.view-choices a').count(), count);
@@ -161,6 +237,7 @@ async function journey(mobile) {
     assert.equal(page.url(), origin + '/');
     await checkFit(info);
     await checkLandmarkFrames(canvas, name);
+    await checkFraming(site);
   }
 
   try {
@@ -238,6 +315,9 @@ async function journey(mobile) {
     await press(button(info, 'Return to globe'));
     await canvas.waitFor({ state: 'detached' });
     await card.waitFor();
+    await globeTools.waitFor();
+    assert.equal(await landmarkTools.count(), 0);
+    await button(globeTools, 'Reset globe').waitFor();
     await shot('return');
     if (await card.getAttribute('data-closeup'))
       assert.ok((await card.locator('.earth-district').innerText()).includes(second), 'Stale compact card after exit');

@@ -4,6 +4,10 @@ There are 55 single-photograph views, one multi-photograph street scan and two t
 
 ## Landmark picker
 
+After a landmark loads, use the arrow buttons or keyboard arrows to explore it. Left and right turn the Paris and Tokyo models. Up and down adjust height on the tower and elevation above the crossing. London’s passage supports looking around. The individual photographs have bounded movement within their original frame. Plus and minus still zoom.
+
+The focus button or Home restores the landmark’s opening angle and zoom without fetching it again. Escape or the close button returns to the globe. Keyboard shortcuts work with the globe or landmark toolbar focused. The ordinary globe controls return on exit.
+
 Each city panel opens a visual picker. Its credit links go to the specific source record. Only the open city's previews load, with a limit of 9,000 bytes per image. The gallery uses 288 × 180 WebPs. Each photograph preview is a crop of the existing FGS1 colour plane under the same licence. The London scan and Tokyo and Paris meshes use stills from Flow's own renderers. Keep all related attribution and adaptation notices when regenerating them.
 
 Photo dates come from the linked Commons records. We show the year alone for conflicting months. The Bitexco file uses the Commons upload date because the description and digitisation dates disagree. The Kuala Lumpur dusk image uses its [earlier publication](https://pixabay.com/photos/kuala-lumpur-petronas-twin-towers-1820944/). Neither establishes capture time. Dates on the scan and mesh entries are documented below. These views do not measure commercial activity.

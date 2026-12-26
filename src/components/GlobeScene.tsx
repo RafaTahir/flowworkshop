@@ -14,6 +14,7 @@ export interface GlobeHandle {
   flyTo?: (destination: import('../lib/earthView').Destination) => void;
   closeUp?: (view: import('../lib/earthView').EarthView) => void;
   exploreLandmark?: (point: import('../lib/earthView').Point) => void;
+  adjustLandmark?: (action: import('../features/street/landmarkPose').LandmarkAction) => void;
   toggleTilt?: () => void;
   exitDetail?: () => void;
   stop?: () => void;

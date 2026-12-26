@@ -1,5 +1,6 @@
 import type { CesiumWidget, PerspectiveFrustum } from 'cesium';
 import type { EarthPerformanceProfile } from '../lib/earthPerformance';
+import { landmarkStart, type LandmarkAction } from '../features/street/landmarkPose.ts';
 import type { GlobeHandle } from './GlobeScene';
 import { globeRegionView } from '../lib/seaFocus.ts';
 import { cityScenes, clamp, destinationView, ease, homeRange, homeView, minRange, tilt, wrap, type EarthView, type Point } from '../lib/earthView.ts';
@@ -116,6 +117,7 @@ export interface DetailLens {
   readonly depth: number;
   zoom: (depth: number, focus: Point, view: EarthView) => void;
   drag: (dx: number, dy: number) => void;
+  adjust: (action: LandmarkAction) => void;
   exit: () => void;
 }
 
@@ -368,7 +370,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
         stop();
         // Only an explicit landmark choice continues past the local floor.
         // An interrupted flight never reaches this step or requests a scan.
-        if (enterLandmark) detail?.zoom(.24, view, view);
+        if (enterLandmark) detail?.zoom(landmarkStart, view, view);
         return;
       }
       const t = elapsed / duration;
@@ -518,6 +520,11 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
       if (view.range < 90000) view.bearing = wrap(view.bearing + direction * 24);
       else view.lng += direction * Math.min(25, view.range / 275000);
       update(true);
+    },
+    adjustLandmark(action) {
+      if (!detail?.depth) return;
+      stop();
+      detail.adjust(action);
     },
     exitDetail: () => { detail?.exit(); stop(); },
     toggleTilt() { detail?.exit(); stop(); view.flat = !view.flat; update(true); },

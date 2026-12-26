@@ -356,7 +356,14 @@
 }
 @media (max-width: 370px) {
   .globe-landing[data-earth] .gl-tools button { min-width: 39px; }
+  .globe-landing[data-detail="ready"] .gl-dock { padding-inline: 2px; }
 }
+/* Keep + and − in their globe positions so a held zoom survives entry. */
+.globe-landing[data-detail="ready"] .gl-tools button { min-width: 44px; }
+.globe-landing[data-detail="ready"] .gl-tools button:last-child {
+  color: var(--gl-accent); background: #d9e6aa10;
+}
+.globe-landing[data-detail="ready"] .gl-tools button:active { background: #d9e6aa2e; }
 /* Leave the centre free for gestures on short portrait screens. */
 @media (orientation: portrait) and (max-height: 855px) {
   .earth-card:not([data-closeup]) {
