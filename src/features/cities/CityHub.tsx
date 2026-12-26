@@ -103,7 +103,9 @@ export default function CityHub({ cityId }: { cityId: string }) {
   const openReport = useRef<OpenCityExport>(null);
   useEffect(() => {
     let frame = 0;
-    function focusSection() {
+    function focusSection(event?: Event) {
+      // Back from the walk dismisses it without revisiting a previous section.
+      if (event?.type === 'popstate' && document.querySelector('dialog.passage[open]')) return;
       window.cancelAnimationFrame(frame);
       const anchor = window.location.hash.slice(1);
       frame = window.requestAnimationFrame(() => revealSection(anchor, true));
@@ -122,7 +124,7 @@ export default function CityHub({ cityId }: { cityId: string }) {
   return <CityExportContext.Provider value={openReport}>
     <InteractivePrices.Provider value={cityId === 'new-york' ? <ScreeningPricePicker/> : null}>
     <CityHubView page={page} liveMedia={<>
-      <CityFlyover key={cityId} media={page.media}/>
+      <CityFlyover key={cityId} media={page.media} street={cityId === 'london'}/>
       <SaveCity key={'save-' + cityId} id={page.guide.id} name={page.guide.name}/>
     </>}
       navigation={<CityGuideJumps key={cityId} city={page.guide.id} cityName={page.guide.name} jump={jumpToSection}/>}

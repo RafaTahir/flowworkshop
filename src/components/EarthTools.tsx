@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, Focus, Minus, Navigation, Plus, X } f
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, type Destination, type EarthView } from '../lib/earthView';
 import { featuredBuilding } from '../lib/featuredBuilding';
+import { StreetAccess } from '../features/street/StreetAccess';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom, holdZoom }: {
@@ -89,8 +90,9 @@ export function EarthDestinations({ group, selected, fly, dismiss }: {
   </dialog>;
 }
 
-export function EarthCard({ city, destination, change, closeUp, dismiss }: {
+export function EarthCard({ city, destination, change, closeUp, stop, dismiss }: {
   city: GlobeCity; destination: Destination; change: () => void; dismiss: () => void;
+  stop: () => void;
   closeUp: (view: EarthView) => void;
 }) {
   const [now, setNow] = useState(Date.now);
@@ -124,6 +126,7 @@ export function EarthCard({ city, destination, change, closeUp, dismiss }: {
       }}>
       <Focus size={15} aria-hidden="true"/> <span>{featured.name}</span>
     </button>}
+    {city.id === 'london' && !compact && <StreetAccess onOpen={stop}/>}
     <a href={cityHubPath(city.id)} data-city={city.id} aria-label="Open market guide">
       {compact ? 'Guide' : 'Open market guide'} <ArrowUpRight size={16}/>
     </a>

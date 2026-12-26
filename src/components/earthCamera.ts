@@ -12,31 +12,82 @@ type Pinch = { last: number; pendingScale: number; turn: number; surface?: Point
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const logMix = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
 
-type InitialDrag = Contact & { id: number; down: boolean };
+type InitialContact = Contact & { id: number; down: boolean };
+type InitialDrag = InitialContact & { second?: InitialContact };
+type InitialWheel = { amount: number; at: Pixel };
 
-// The host exists while the engine downloads. Transfer the most recent drag
-// directly to the camera, including a pointer that's still down at handoff.
+function position(e: MouseEvent) { return { x: e.clientX, y: e.clientY }; }
+function wheelAmount(e: WheelEvent, height: number) {
+  const pixels = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? height : 1);
+  return clamp(-pixels * (e.ctrlKey ? .013 : .0038), -1.35, 1.35);
+}
+
+// Keep only the latest gesture while the engine downloads. Two endpoints
+// per finger (or one accumulated wheel delta) suffice even on a slow link.
 export function captureFirstDrag(host: HTMLElement, signal: AbortSignal) {
   const pending = new AbortController();
   const options = { signal: pending.signal };
   let drag: InitialDrag | undefined;
-  signal.addEventListener('abort', () => pending.abort(), { once: true });
+  let wheel: InitialWheel | undefined;
+  function clear() { drag = undefined; wheel = undefined; }
+  function dispose() { pending.abort(); clear(); }
+  signal.addEventListener('abort', dispose, { once: true });
+  host.ownerDocument?.defaultView?.addEventListener('blur', clear, options);
+  host.addEventListener('wheel', event => {
+    event.preventDefault();
+    if (drag?.down || drag?.second?.down) return;
+    const delta = wheelAmount(event, event.deltaMode === 2 ? host.clientHeight : 0);
+    if (!delta) return;
+    const previous = wheel && wheel.amount * delta > 0 ? wheel.amount : 0;
+    wheel = { at: position(event), amount: previous + delta };
+    drag = undefined;
+  }, { ...options, passive: false });
   host.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    const from = { x: event.clientX, y: event.clientY };
-    drag = { from, to: from, id: event.pointerId, down: true };
+    if (event.button !== 0 || (drag?.down && drag.second?.down)) return;
+    const held = drag?.down ? drag : drag?.second?.down ? drag.second : undefined;
+    if (!held && !event.isPrimary) return;
+    const from = position(event);
+    const contact = { from, to: from, id: event.pointerId, down: true };
+    // Start measuring separation when the second finger touches down.
+    drag = held ? { id: held.id, down: true, from: held.to, to: held.to, second: contact } : contact;
+    wheel = undefined;
     host.setPointerCapture(event.pointerId);
   }, options);
+  function finger(id: number) {
+    return drag?.id === id ? drag : drag?.second?.id === id ? drag.second : undefined;
+  }
   host.addEventListener('pointermove', event => {
-    if (drag?.down && event.pointerId === drag.id) drag.to = { x: event.clientX, y: event.clientY };
+    const current = finger(event.pointerId);
+    if (!current?.down) return;
+    const to = position(event);
+    if (drag?.second && !(drag.down && drag.second.down)) {
+      // After lift-off, translate both endpoints to preserve the final scale.
+      const dx = to.x - current.to.x, dy = to.y - current.to.y;
+      if (Math.hypot(dx, dy) < 4) return;
+      const other = current === drag ? drag.second : drag;
+      other.to = { x: other.to.x + dx, y: other.to.y + dy };
+    }
+    current.to = to;
   }, options);
   const end = (event: PointerEvent) => {
-    if (event.pointerId === drag?.id) drag.down = false;
+    const current = finger(event.pointerId);
+    if (!current?.down) return;
+    current.down = false;
+    if (event.type === 'pointerup') return;
+    // A cancelled gesture must not move the camera. A surviving finger can
+    // still start a fresh drag at its last physical position.
+    const remaining = current === drag ? drag?.second : drag;
+    drag = remaining?.down ? { id: remaining.id, down: true, from: remaining.to, to: remaining.to } : undefined;
   };
   host.addEventListener('pointerup', end, options);
   host.addEventListener('pointercancel', end, options);
   host.addEventListener('lostpointercapture', end, options);
-  return () => { pending.abort(); return drag; };
+  return () => {
+    const input = drag ?? wheel;
+    signal.removeEventListener('abort', dispose);
+    dispose();
+    return input;
+  };
 }
 
 // CesiumWidget already owns the browser's frame loop. Consume the newest
@@ -61,7 +112,7 @@ function frameScheduler(widget: CesiumWidget, signal: AbortSignal) {
 
 export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, view: EarthView,
   changed: (view: EarthView, manual: boolean, projectionScale: number) => void, signal: AbortSignal,
-  onFlight?: (destination: EarthView | undefined) => void, initialDrag?: InitialDrag,
+  onFlight?: (destination: EarthView | undefined) => void, initialInput?: InitialDrag | InitialWheel,
   profile?: EarthPerformanceProfile, wheelFocus?: WheelFocus) {
   const { scene } = widget;
   const { schedule, cancel } = frameScheduler(widget, signal);
@@ -300,13 +351,9 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     }
     step(last);
   }
-  function position(e: MouseEvent) { return { x: e.clientX, y: e.clientY }; }
   host.addEventListener('wheel', e => {
     e.preventDefault();
-    const pixels = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? bounds.height : 1);
-    const rect = bounds;
-    zoom(clamp(-pixels * (e.ctrlKey ? .013 : .0038), -1.35, 1.35),
-      { x: e.clientX - rect.left, y: e.clientY - rect.top }, e.target);
+    zoom(wheelAmount(e, bounds.height), { x: e.clientX - bounds.left, y: e.clientY - bounds.top }, e.target);
   }, { passive: false, signal });
   function queueGesture() {
     if (gesturePending) return;
@@ -402,11 +449,24 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
   host.addEventListener('lostpointercapture', release, { signal });
   host.addEventListener('contextmenu', e => e.preventDefault(), { signal });
   window.addEventListener('blur', () => { fingers.clear(); stop(); }, { signal });
-  if (initialDrag) {
-    const { id, from, to, down } = initialDrag;
+  const local = (p: Pixel) => ({ x: p.x - bounds.left, y: p.y - bounds.top });
+  if (initialInput && 'amount' in initialInput) {
+    const { amount, at } = initialInput;
+    zoom(amount, local(at));
+  } else if (initialInput?.second) {
+    const { second } = initialInput;
+    dragged = true;
+    fingers.set(initialInput.id, initialInput);
+    fingers.set(second.id, second);
+    applyGesture(performance.now(), true);
+    for (const contact of [initialInput, second]) {
+      if (!contact.down) fingers.delete(contact.id);
+    }
+    if (fingers.size < 2) pinch = undefined;
+  } else if (initialInput) {
+    const { id, from, to, down } = initialInput;
     if (Math.hypot(to.x - from.x, to.y - from.y) >= 4) {
       panStarted = dragged = true;
-      const local = (p: Pixel) => ({ x: p.x - bounds.left, y: p.y - bounds.top });
       anchor(local(from), local(to), view.range);
     }
     if (down) fingers.set(id, { from: to, to });

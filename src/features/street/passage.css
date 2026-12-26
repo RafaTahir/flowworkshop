@@ -1,0 +1,118 @@
+.passage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: radial-gradient(ellipse at center, #29483e, #081e1b);
+  color: #fffdf3;
+  font: 500 15px/1.35 system-ui, sans-serif;
+  --edge: clamp(18px, 3vw, 48px);
+}
+body:has(.passage[open]) { overflow: hidden; }
+.passage::backdrop { background: #081e1b; }
+.passage::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(180deg, #061613b3, transparent 32%, transparent 66%, #04150faf);
+}
+.passage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.passage canvas:active { cursor: grabbing; }
+.passage:not([data-state=ready]) canvas { visibility: hidden; }
+.passage-title, .passage-close, .passage-controls, .passage-status {
+  position: absolute;
+  z-index: 1;
+}
+.passage-title, .passage-close { top: max(var(--edge), env(safe-area-inset-top)); }
+.passage-title {
+  left: max(var(--edge), env(safe-area-inset-left));
+  max-width: calc(100% - 2 * var(--edge) - 56px);
+  text-shadow: 0 2px 12px #071411cd;
+  pointer-events: none;
+}
+.passage-title p {
+  color: #e7f3b5;
+  text-transform: uppercase;
+  font-size: clamp(10px, 1.2vw, 12px);
+  letter-spacing: .15em;
+  font-weight: 650;
+  margin: 0;
+}
+.passage-title h2 {
+  margin: 6px 0 0;
+  font: 400 clamp(26px, 4.2vw, 52px)/1.06 Georgia, serif;
+  letter-spacing: -.04em;
+}
+.passage-title a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: clamp(11px, 1.2vw, 13px);
+  text-decoration: none;
+  color: inherit;
+  pointer-events: auto;
+}
+.passage-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.passage button {
+  display: inline-grid; place-items: center; min-width: 44px; height: 44px;
+  color: inherit; font: inherit; padding: 0; cursor: pointer; border: 0; border-radius: 50%;
+  background: transparent; touch-action: manipulation;
+}
+.passage :is(button, a, input, canvas):focus-visible { outline: 3px solid #e1f49d; outline-offset: 1px; }
+.passage canvas:focus-visible { outline-offset: -5px; }
+.passage button:hover { background: #ffffff26; }
+.passage .passage-close {
+  right: max(var(--edge), env(safe-area-inset-right));
+  border: 1px solid #fff9;
+  background: #0c231fe6;
+}
+.passage .passage-close:hover { background: #275245; }
+.passage-status, .passage-controls {
+  left: 50%; transform: translateX(-50%); text-align: center;
+  width: min(430px, calc(100% - 2 * var(--edge)));
+}
+.passage-status { top: 50%; margin-top: -26px; }
+.passage-status button { padding: 0 22px; border-radius: 25px; margin-top: 16px; }
+.passage-status span {
+  display: block; width: 30px; height: 30px; border: 2px solid #dfeea848;
+  border-top-color: #e3eeae; border-radius: 50%; margin: 0 auto 14px;
+  animation: passage-load 1s linear infinite;
+}
+@keyframes passage-load { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .passage-status span { animation: none; } }
+.passage-controls { bottom: max(var(--edge), env(safe-area-inset-bottom)); }
+.passage-controls p { margin: 0 0 10px; font-size: 13px; text-shadow: 0 1px 5px #000, 0 1px 12px #111a; }
+.passage-controls > div {
+  display: flex; gap: 13px; align-items: center; padding: 7px;
+  border: 1px solid #f4f7de60; border-radius: 32px;
+  background: #0a241fee; box-shadow: 0 8px 30px #0a161428;
+}
+.passage-status button, .passage-controls button:first-child { background: #e0eeac; color: #102721; }
+.passage-status button:hover, .passage-controls button:first-child:hover { background: #eff6d0; }
+.passage-controls input {
+  accent-color: #e0eeac; cursor: ew-resize; height: 44px; width: 100%; min-width: 44px;
+  margin: 0; background: transparent; touch-action: none;
+}
+@media (max-height: 440px) {
+  .passage { --edge: 10px; }
+  .passage-title h2 { font-size: 26px; }
+  .passage-controls p { display: none; }
+  .passage-status { top: 58%; }
+}

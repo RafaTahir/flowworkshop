@@ -373,6 +373,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     </div>}
     {card && selection && <EarthCard key={selection} city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
       closeUp={view => controls.current?.closeUp?.(view)}
+      stop={() => controls.current?.stop?.()}
       dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
     {earth && depth !== 'world' && !card && !directory && !nearby &&
       <button type="button" className="earth-suggestion" aria-haspopup="dialog" onClick={() => showPlaces(inNewYork ? 'boroughs' : 'cities')}>

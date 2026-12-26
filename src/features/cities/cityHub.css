@@ -162,6 +162,15 @@
   cursor: pointer;
 }
 .city-hub-player-error { color: #fff; background: #142e28; padding: 4px 7px; border-radius: 6px; font-size: .8rem; }
+.city-hub-player .street-access {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 7px 14px; border-radius: 24px; cursor: pointer;
+  border: 1px solid #f2e8c19f; background: #10241deb; color: #fffcef;
+  font-size: .84rem; font-weight: 600;
+}
+.city-hub-player .street-access:hover { background: #28493a; }
+.city-hub-player:has(.street-access) { flex-wrap: wrap; justify-content: flex-end; }
+.city-hub-player:has(.street-access) .city-hub-player-error { order: 1; flex-basis: 100%; }
 .city-save {
   position: absolute; z-index: 2; right: 14px; bottom: 14px; display: grid; justify-items: end;
   max-width: min(265px, calc(100% - 28px));

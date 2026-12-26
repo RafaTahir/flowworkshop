@@ -1,0 +1,14 @@
+Title: Artillery Passage
+Author: David Fletcher (https://superspl.at/user/artfletch)
+Source: https://superspl.at/scene/f4897475
+License: CC Attribution (Creative Commons Attribution)
+License URL: http://creativecommons.org/licenses/by/4.0/
+Requirements: Author must be credited. Commercial use is allowed.
+
+These terms apply to both artillery-mobile-v1.bin and artillery-detail-v1.bin.
+Source SOG data from Will Eastcott's conversion
+https://github.com/willeastcott/splat-walk/tree/8a140e75fb64043b9fa334eae2bc8230727cbdf8/public/scene
+
+Flow cropped the scan to the walking route, clustered nearby Gaussians,
+retained their base colour, quantized and compressed the result.
+https://creativecommons.org/licenses/by/4.0/

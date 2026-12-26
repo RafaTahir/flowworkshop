@@ -8,7 +8,7 @@ import { cityScenes, destinationView, homeView, minRange, wrap } from '../src/li
 const require = createRequire(import.meta.url);
 const C = require('cesium');
 const frontages = require('../src/data/earthFrontages.json');
-function rig(t, initial = homeView(), reduced = false, wheelFocus) {
+function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad) {
   const pending = new Map();
   let id = 0;
   let time = performance.now();
@@ -28,14 +28,25 @@ function rig(t, initial = homeView(), reduced = false, wheelFocus) {
     for (const key of Object.keys(globals)) delete globalThis[key];
   });
   const host = Object.assign(new EventTarget(), {
-    clientWidth: 400, clientHeight: 800, getBoundingClientRect: () => ({ left: 12, top: 20 }),
+    clientWidth: 400, clientHeight: 800, getBoundingClientRect: () => ({ left: 12, top: 20, height: 800 }),
+    setPointerCapture() {}, ownerDocument: { defaultView: window },
   });
   const scene = { canvas: host, drawingBufferWidth: 400, drawingBufferHeight: 800,
     mode: C.SceneMode.SCENE3D, mapProjection: new C.GeographicProjection(), requestRender() {} };
   scene.camera = new C.Camera(scene);
   const moves = [], flights = [];
+  const touch = (pointerId, type, x, y) => send('pointer' + type, x, y,
+    { pointerId, pointerType: 'touch', isPrimary: pointerId === 1 });
+  const wheel = (deltaY, x = 200, y = 400, extra = {}) => send('wheel', x, y, { deltaY, ...extra });
+  let input;
+  if (duringLoad) {
+    const take = captureFirstDrag(host, abort.signal);
+    duringLoad({ touch, wheel, send });
+    input = take();
+    assert.equal(take(), undefined, 'only transfer once');
+  }
   const controls = earthCamera(C, { scene, resize() {} }, host, { ...initial },
-    view => moves.push({ ...view }), abort.signal, to => flights.push(to), undefined, undefined, wheelFocus);
+    view => moves.push({ ...view }), abort.signal, to => flights.push(to), input, undefined, wheelFocus);
   moves.length = 0;
   function tick(ms = 16) {
     time += ms;
@@ -44,14 +55,13 @@ function rig(t, initial = homeView(), reduced = false, wheelFocus) {
     for (const frame of callbacks) frame(time);
   }
   function send(type, x, y, props) {
-    host.dispatchEvent(Object.assign(new Event(type, { cancelable: true }),
+    return host.dispatchEvent(Object.assign(new Event(type, { cancelable: true }),
       { clientX: x + 12, clientY: y + 20, button: 0, buttons: 1, ...props }));
   }
   return {
     moves, flights, controls, tick, pending, view: controls.getEarthView,
     ground: (x, y) => scene.camera.pickEllipsoid(new C.Cartesian2(x, y)),
-    wheel: (deltaY, x = 200, y = 400) => send('wheel', x, y, { deltaY }),
-    touch: (pointerId, type, x, y) => send('pointer' + type, x, y, { pointerId, pointerType: 'touch' }),
+    wheel, touch,
   };
 }
 
@@ -302,6 +312,114 @@ test('the first drag survives loading, including a release before the engine is 
   send('pointerup', 93);
   assert.equal(captured, 14);
   assert.deepEqual(transfer(), { id: 14, down: false, from: { x: 10, y: 80 }, to: { x: 93, y: 80 } });
+});
+
+test('cold-start wheel bursts retain the cursor, normalize units and drop reversed travel', t => {
+  const { pending, view, ground, tick, wheel, flights } = rig(t, homeView(), false, undefined, ({ wheel }) => {
+    assert.equal(wheel(200, 190, 390), false, 'prevent default scrolling while loading');
+    wheel(-2, 240, 390, { deltaMode: 1 });
+    wheel(-40, 240, 390, { ctrlKey: true });
+    wheel(-.1, 240, 390, { deltaMode: 2 });
+  });
+  const point = ground(240, 390);
+  assert.equal(pending.size, 1);
+  tick(1000);
+  assert.ok(Math.log(homeView().range / view().range) <= .300001);
+  wheel(-110, 240, 390);
+  for (let i = 0; pending.size && i < 90; i++) tick();
+  assert.equal(pending.size, 0);
+  assert.ok(Math.abs(view().range - homeView().range * Math.exp(-.0038 * (36 + 80 + 110) - .013 * 40)) < .001);
+  assert.ok(C.Cartesian3.distance(point, ground(240, 390)) < 30);
+  assert.deepEqual(flights, []);
+});
+
+function earlyPinch({ touch }) {
+  touch(1, 'down', 130, 400);
+  touch(1, 'move', 150, 400);
+  touch(2, 'down', 250, 400);
+  touch(1, 'move', 120, 420);
+  touch(2, 'move', 320, 420);
+}
+
+test('a pinch spanning startup keeps the original midpoint and continues at the current separation', t => {
+  const initial = destinationView('london');
+  const point = C.Cartesian3.fromDegrees(initial.lng, initial.lat);
+  const { controls, pending, view, touch, ground, tick, flights } = rig(t, initial, false, undefined, earlyPinch);
+  assert.equal(view().range, initial.range / 2);
+  assert.ok(C.Cartesian3.distance(point, ground(220, 420)) < .01);
+  assert.ok(controls.wasDragged());
+  assert.equal(pending.size, 0);
+  touch(1, 'move', 100, 420);
+  touch(2, 'move', 350, 420);
+  tick();
+  assert.ok(Math.abs(view().range - initial.range / 2.5) < .001);
+  assert.ok(C.Cartesian3.distance(point, ground(225, 420)) < .01);
+  assert.deepEqual(flights, []);
+});
+
+test('releasing both fingers before startup keeps the last pinch, without stuck contacts', t => {
+  const initial = homeView();
+  const { view, touch, tick, pending } = rig(t, initial, true, undefined, events => {
+    earlyPinch(events);
+    events.touch(1, 'up', 120, 420);
+    events.send('lostpointercapture', 120, 420, { pointerId: 1 });
+    events.touch(2, 'up', 320, 420);
+  });
+  assert.equal(view().range, initial.range / 2);
+  assert.equal(pending.size, 0);
+  const before = view();
+  touch(3, 'down', 200, 400);
+  touch(3, 'move', 240, 400);
+  tick();
+  assert.notEqual(view().lng, before.lng);
+  assert.equal(view().range, before.range);
+});
+
+test('a finger remaining down at startup can pan without changing pinch scale', t => {
+  const initial = destinationView('london');
+  const point = C.Cartesian3.fromDegrees(initial.lng, initial.lat);
+  const { view, touch, tick, ground } = rig(t, initial, false, undefined, events => {
+    earlyPinch(events);
+    events.touch(1, 'up', 120, 420);
+    events.touch(2, 'move', 330, 420);
+  });
+  assert.ok(C.Cartesian3.distance(point, ground(230, 420)) < .01);
+  touch(2, 'move', 340, 420);
+  tick();
+  assert.equal(view().range, initial.range / 2);
+  assert.ok(C.Cartesian3.distance(point, ground(240, 420)) < .01);
+});
+
+for (const action of ['tap', 'blur']) {
+  test('a ' + action + ' discards any pending wheel motion before startup', t => {
+    const { view, pending, controls } = rig(t, homeView(), false, undefined, ({ wheel, touch }) => {
+      wheel(-150);
+      if (action === 'blur') window.dispatchEvent(new Event('blur'));
+      else {
+        touch(1, 'down', 210, 420);
+        touch(1, 'up', 210, 420);
+      }
+    });
+    assert.deepEqual(view(), homeView());
+    assert.equal(controls.wasDragged(), false);
+    assert.equal(pending.size, 0);
+  });
+}
+
+test('a cancelled pinch leaves its surviving finger ready to pan', t => {
+  const initial = destinationView('london');
+  const { view, touch, pending, tick } = rig(t, initial, false, undefined, events => {
+    earlyPinch(events);
+    events.touch(1, 'cancel', 120, 420);
+  });
+  assert.equal(view().range, initial.range);
+  assert.equal(view().lat, initial.lat);
+  assert.ok(Math.abs(view().lng - initial.lng) < 1e-9);
+  assert.equal(pending.size, 0);
+  touch(2, 'move', 290, 420);
+  tick();
+  assert.ok(Math.abs(view().lng - initial.lng) > 1e-5);
+  assert.equal(view().range, initial.range);
 });
 
 test('scrolling in toward the One World Trade clearance boundary cannot push the camera out', t => {

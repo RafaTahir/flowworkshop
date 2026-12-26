@@ -108,6 +108,16 @@
 }
 .earth-card .earth-closeup:hover { color: var(--gl-accent); }
 .earth-card .earth-closeup + a { margin-top: 2px; }
+.earth-card .street-access {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px;
+  color: var(--gl-accent); font-size: .81rem; font-weight: 600; text-align: left;
+  border-top: 1px solid #d4e8d02e;
+}
+.earth-card .street-access:hover { color: #fff; }
+.earth-card .street-access + a { margin-top: 4px; }
+@media (max-height: 480px) {
+  .earth-card:has(.street-access) { top: 50px; max-height: calc(100dvh - 135px); overflow-y: auto; }
+}
 .earth-card[data-closeup] {
   display: flex; align-items: center; gap: 10px; min-width: 0;
   padding: 4px 48px 4px 14px; border-radius: 18px;

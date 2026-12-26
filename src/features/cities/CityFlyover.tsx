@@ -2,11 +2,14 @@ import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { cityFlyoverMedia, cityFlyoverMobile } from './cityHubPresentation';
 import { CityHubPoster } from './CityHubView';
+import { StreetAccess } from '../street/StreetAccess';
 
 type ConnectionPreference = EventTarget & { saveData?: boolean; effectiveType?: string };
 type Playback = 'still' | 'starting' | 'playing' | 'paused';
 
-export default function CityFlyover({ media }: { media: ReturnType<typeof cityFlyoverMedia> }) {
+export default function CityFlyover({ media, street }: { media: ReturnType<typeof cityFlyoverMedia>; street?: boolean }) {
+  const inStreet = useRef(false);
+  const resume = useRef(false);
   const poster = useRef<HTMLImageElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const requested = useRef(0);
@@ -75,7 +78,7 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
           startWhenVisible.current = true;
           pause();
         }
-      } else if (posterReady && startWhenVisible.current) {
+      } else if (!inStreet.current && posterReady && startWhenVisible.current) {
         startWhenVisible.current = false;
         if (!restrict()) void play(false);
       }
@@ -116,6 +119,16 @@ export default function CityFlyover({ media }: { media: ReturnType<typeof cityFl
         }}/>
     </div>
     <div className="city-hub-player">
+      {street && <StreetAccess onOpen={() => {
+        inStreet.current = true;
+        resume.current = active || startWhenVisible.current;
+        startWhenVisible.current = false;
+        pause();
+      }} onClose={() => {
+        inStreet.current = false;
+        if (resume.current && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+          void play(false);
+      }}/>}
       {error && <span className="city-hub-player-error" role="status">{error}</span>}
       <button className="city-hub-player-button" type="button" aria-label={label} title={label} aria-controls={videoId} onClick={() => {
         startWhenVisible.current = false;
