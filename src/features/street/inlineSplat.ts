@@ -29,17 +29,27 @@ async function loadGrid(id: string, budget: number, signal: AbortSignal): Promis
   });
 }
 
-export async function inlineSplat(host: HTMLElement, id: string, small: boolean,
-  signal: AbortSignal, pose: Pose, lost: () => void) {
-  signal.throwIfAborted();
+async function createScene(surface: HTMLCanvasElement, id: string, small: boolean, signal: AbortSignal) {
+  if (id === 'shibuya') {
+    const { createShibuya } = await import('./shibuya');
+    signal.throwIfAborted();
+    return createShibuya(surface, small, signal);
+  }
   const { data, lens }: Scene = id === 'artillery' ?
     { data: await fetchScene(small, signal) } :
     await loadGrid(id, small ? 127500 : 350000, signal);
   signal.throwIfAborted();
+  return createPassage(surface, data, small, lens);
+}
+
+export async function inlineSplat(host: HTMLElement, id: string, small: boolean,
+  signal: AbortSignal, pose: Pose, lost: () => void) {
+  signal.throwIfAborted();
   const surface = document.createElement('canvas');
   surface.className = 'earth-splats';
   surface.setAttribute('aria-hidden', 'true');
-  const renderer = createPassage(surface, data, small, lens);
+  const renderer = await createScene(surface, id, small, signal);
+  if (signal.aborted) { renderer.dispose(); return; }
   host.append(surface);
   let resize = true;
   let frame = 0;

@@ -385,12 +385,14 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
         <strong>{splat.site.name}</strong>
         <span>{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
           'View unavailable · Zoom in to retry' : splat.site.id === 'artillery' ?
-            '3D scan · David Fletcher, 2024' : 'Photo · Estimated depth'}
+            '3D scan · David Fletcher, 2024' : splat.site.id === 'shibuya' ?
+              'Aerial photogrammetry · Oct 2014 · © PASCO CORPORATION' : 'Photo · Estimated depth'}
           {splat.offset > 245 && splat.state !== 'error' ? ' · ' + Math.round(splat.offset / 10) * 10 + ' m away' : ''}</span>
         {isReleasedCity(splat.site.city) && <a className="splat-guide" href={cityHubPath(splat.site.city)}
           data-city={splat.site.city}>Open market guide →</a>}
       </div>
-      <a href={splat.site.id === 'artillery' ? '/earth/credits.html#artillery' : '/earth/scans/credits.html#' + splat.site.id}
+      <a href={(splat.site.id === 'artillery' || splat.site.id === 'shibuya' ?
+        '/earth/credits.html#' : '/earth/scans/credits.html#') + splat.site.id}
         target="_blank" rel="noreferrer">Source ↗</a>
       <button type="button" aria-label="Return to globe" onClick={() => {
         controls.current?.exitDetail?.();

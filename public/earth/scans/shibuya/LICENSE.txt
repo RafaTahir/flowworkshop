@@ -1,0 +1,12 @@
+渋谷駅周辺750m四方 3Dデータ（© PASCO CORPORATION、表示4.0 国際ライセンス https://creativecommons.org/licenses/by/4.0/）を改変して作成。
+
+Shibuya Station area, October 2014. © PASCO CORPORATION
+https://3dcel.com/opendata/
+https://3dcel.com/terms/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Flow cropped four tiles from Size M around Shibuya Crossing, rebased and
+quantized the coordinates, packed the indexed mesh and resized the source
+textures into two atlases. A north-up projection supplies the local map tile.
+This adaptation is also available under CC BY 4.0.

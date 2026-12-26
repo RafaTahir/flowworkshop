@@ -32,6 +32,7 @@ export function destinationView(id: Destination): EarthView {
 }
 export const pilotBounds = [-74.022, 40.697, -73.985, 40.7215] as const;
 const metres = (lat: number) => 111320 * Math.cos(lat * Math.PI / 180);
+export const shibuyaCrossing = { lat: 35.65950, lng: 139.70056 };
 export function homeView(): EarthView {
   const { lat, lng } = globeHomeView;
   return { lat, lng, range: homeRange, bearing: 0, flat: false };
@@ -93,6 +94,13 @@ export function localScene(point: Point) {
 export function minRange(point: Point) {
   const { scene, distance } = localScene(point);
   const minimum = Math.min(480000, 320 + distance * .94);
+  // Shibuya is outside the main Tokyo model. Only lower the floor around
+  // this small photographed area and blend back to the regional limit.
+  if (scene.id === 'tokyo' && distance > 2000) {
+    const d = Math.hypot((point.lat - shibuyaCrossing.lat) * 111320,
+      (point.lng - shibuyaCrossing.lng) * metres(shibuyaCrossing.lat));
+    if (d < 1500) return Math.min(minimum, 280 + Math.max(0, d - 100) * 4.5);
+  }
   if (minimum > 1400) return minimum;
   // Allow room to orbit the tallest clusters without flying inside a tower.
   const clearance = scene.id === 'dubai' ? 1350 : scene.id === 'shanghai' ? 1100 :

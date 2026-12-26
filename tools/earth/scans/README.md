@@ -1,6 +1,6 @@
 # Landmark views on the globe
 
-There are 55 single-photograph views and one multi-photograph street scan. The London guide also has an accessible player for the street scan. The original globe stays in place while the local camera moves. These views are bounded. Map points identify the pictured subjects. The feature at a city's default landing point can be a few streets away. The readout gives the distance for offsets beyond 245 m.
+There are 55 single-photograph views, one multi-photograph street scan and one aerial photogrammetry mesh. The London guide also has an accessible player for the street scan. The original globe stays in place while the local camera moves. These views are bounded. Map points identify the pictured subjects. The feature at a city's default landing point can be a few streets away. The readout gives the distance for offsets beyond 245 m.
 
 ## Single-photograph Gaussians
 
@@ -17,6 +17,26 @@ node --experimental-strip-types --test tests/earth-grid.test.mjs
 The FGS1 envelope holds two little-endian 16-bit dimensions, a 32-bit colour payload length, the WebP colours and a gzip stream of 8-bit relative inverse depths. A regular grid encodes each ray implicitly. A worker reconstructs a 3D mean and thin positive-definite covariance per sample and sorts once into the renderer's 22-byte instance format. The splats have finite thickness and constant base colour. Scale is approximate. A single image provides no unseen sides or metric distances. The camera has limited translation and magnification to keep disocclusion small. Check edges and lettering closely when changing the viewpoint. Update the `earthRev` in inlineSplat.ts when replacing the files.
 
 The tests in earth-splats-browser.mjs exercise the globe with actual input events. Set FLOW_EARTH_STOPS to all to test every arrival. Earth-street-browser.mjs also covers the London street scan, city guide playback, and unsupported hardware.
+
+## Shibuya Crossing
+
+From the globe, choose Tokyo, centre on Shibuya Crossing, then zoom further. Zooming directly over the crossing works without selecting Tokyo. Drag sideways to orbit, drag vertically to adjust elevation, or zoom back to the original globe. The Tokyo arrival and the photo views still work independently.
+
+[PASCO CORPORATION](https://3dcel.com/opendata/) published a 750 m square reconstructed from October 2014 oblique aerial photography under [CC BY 4.0](https://3dcel.com/terms/). Retain the attribution and modification notices in public/earth/credits.html and public/earth/scans/shibuya/LICENSE.txt. This historic model contains imperfect facades and occlusions. It provides no current evidence of business activity.
+
+Download [Size M](https://3dcel.com/download/study01/SizeM.zip) outside the repository. The packer checks the archive digest and needs Python 3.11+, NumPy and Pillow with WebP.
+
+```
+python -B tools/earth/scans/shibuya.py ../pasco/SizeM.zip
+node --experimental-strip-types --test tests/earth-shibuya.test.mjs
+node --experimental-strip-types tests/earth-shibuya-browser.mjs
+```
+
+The four source tiles use Japan Plane Rectangular IX in easting, northing and sea-level metres. Origin (−12021.38, −37768.57, 15.20) is near 35.65950° N, 139.70056° E. Retain triangles with centroids within 186 m, fade the edges and restrict entry to 165 m. Preserve source geometry, UVs and the relative heights of the 100,737 triangles. The gzip stream contains the FTM1 header, two little-endian uint32 counts (vertices and indices), ten bytes per vertex (signed centimetre XYZ and normalized uint16 UV), then 4-byte aligned uint32 triangle indices. Bump both filenames and earthRev in shibuya.ts when replacing assets.
+
+A feathered 360 m overhead projection of the same model helps bridge the gap between the Tokyo satellite imagery and the orbit. The imagery worker composites the tile at local zoom levels. The camera floor drops to 280 m at the crossing. The mesh and its atlas load only after zooming through this floor.
+
+The renderer uses one depth-tested draw per changed frame. Mobile, data saver and balanced devices use the 2048 px atlas. Only high detail uses 4096 px. The browser test takes FLOW_TEST_URL and FLOW_EARTH_SHOTS, verifies on-demand loading and failure recovery, checks that the image actually turns and follows the Tokyo guide link after exiting.
 
 ## Artillery Passage
 

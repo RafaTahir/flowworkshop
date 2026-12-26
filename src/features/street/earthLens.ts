@@ -72,7 +72,8 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       }
       node.hidden = false;
       node.style.transform = 'translate3d(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px,0)';
-      const label = closest === site && near ? 'Zoom in · ' + site.name : '';
+      const label = closest === site && near ?
+        'Zoom in · ' + site.name + (site.id === 'shibuya' ? ' · 2014' : '') : '';
       if (label !== node.dataset.label) node.dataset.label = label;
     }
   }
@@ -122,12 +123,12 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       status('error');
     }
     timeout = window.setTimeout(failed, 30000);
-    const small = profile.efficient || profile.fixedBuffer ||
+    const small = profile.efficient || profile.fixedBuffer || (site.id === 'shibuya' && profile.settings.tier !== 'high') ||
       Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
     void import('./inlineSplat').then(module =>
       module.inlineSplat(host, site.id, small, current.signal, pose, failed)
     ).then(request => {
-      if (current.signal.aborted) return;
+      if (current.signal.aborted || !request) return;
       clearTimeout(timeout);
       render = request;
       status('ready');
@@ -150,6 +151,13 @@ export function earthLens(C: Engine, scene: import('cesium').Scene, host: HTMLEl
       render?.();
     },
     drag(dx, dy) {
+      if (active?.id === 'shibuya') {
+        // The aerial mesh supports a full orbit. Keep the eye above the rooftops.
+        pose.yaw += dx * Math.PI / Math.max(host.clientWidth, 1);
+        pose.pitch = clamp(pose.pitch + dy * 1.3 / Math.max(host.clientHeight, 1), -.18, .29);
+        render?.();
+        return;
+      }
       const walk = active?.id === 'artillery';
       const gain = (walk ? 1.28 : 2.45) / Math.max(host.clientWidth, host.clientHeight, 1);
       pose.yaw = clamp(pose.yaw + dx * gain, walk ? -.44 : -1, walk ? .44 : 1);

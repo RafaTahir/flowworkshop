@@ -71,7 +71,12 @@ test('two immutable hemispheres and the poster fit the startup image budget', ()
 
 test('every arrival has correctly ordered, local map sources across scales and no out-of-range paths', () => {
   const rows = rasterCatalog();
-  for (const row of rows) assert.match(row.url, /^\/earth\/(regional|nyc|approaches|world-imagery|streets)\//);
+  for (const row of rows) {
+    // Only the projected map tile belongs in the raster pipeline. Never
+    // preload the mesh or either 3D texture via Cesium.
+    if (row.id === 'shibuya-2014') assert.equal(row.url, '/earth/scans/shibuya/approach-v1.webp');
+    else assert.match(row.url, /^\/earth\/(regional|nyc|approaches|world-imagery|streets)\//);
+  }
   const tile = ({ lng, lat }, z) => {
     const step = 180 / 2 ** z;
     return { x: Math.floor((180 + lng) / step), y: Math.floor((90 - lat) / step), z };

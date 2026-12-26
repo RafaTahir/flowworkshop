@@ -1,8 +1,9 @@
 import locations from '../../data/splatLocations.json' with { type: 'json' };
-import { cityScenes, type Point } from '../../lib/earthView.ts';
+import { cityScenes, shibuyaCrossing, type Point } from '../../lib/earthView.ts';
 
 export const passage = { id: 'artillery', name: 'Artillery Passage', city: 'london', lat: 51.51814, lng: -.07738 };
-export const sites = [passage, ...Object.entries(locations).map(([id, location]) => ({ id, ...location }))];
+export const shibuya = { id: 'shibuya', name: 'Shibuya Crossing', city: 'tokyo', ...shibuyaCrossing };
+export const sites = [passage, shibuya, ...Object.entries(locations).map(([id, location]) => ({ id, ...location }))];
 export type Site = typeof passage;
 const centres = cityScenes.map(scene => ({
   ...scene.arrival, site: sites.find(s => s.id === (scene.id === 'london' ? 'tower-bridge' :
@@ -26,7 +27,7 @@ export function siteAt(point: Point): Site | undefined {
   let radius = 245;
   for (const site of sites) {
     const d = metresApart(site, point);
-    if (d < radius) { radius = d; best = site; }
+    if (d < radius && (site !== shibuya || d < 165)) { radius = d; best = site; }
   }
   return best;
 }

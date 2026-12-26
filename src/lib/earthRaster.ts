@@ -77,7 +77,12 @@ export function patches(rows: Raster[], tile: Tile, efficient: boolean): Patch[]
 // home screen, and no six-request dependency before fetching the first tile.
 export function rasterCatalog(): Raster[] {
   return [...regional, ...boroughs, ...aerial.filter(r => r.id !== 'nyc-context' || !boroughs.length),
-    ...approach, ...photos.filter(r => r.tier === 'metro'), ...photos.filter(r => r.tier === 'core'), ...streets] as Raster[];
+    ...approach, ...photos.filter(r => r.tier === 'metro'), ...photos.filter(r => r.tier === 'core'), ...streets,
+    // Feathered, north-up projection of PASCO's mesh, 180 m each side of
+    // the crossing. Use the existing imagery worker only at local scale.
+    { id: 'shibuya-2014', url: '/earth/scans/shibuya/approach-v1.webp', min: 13, geographic: true, max: 16,
+      bounds: [139.698572, 35.657878, 139.702548, 35.661122] },
+  ] as Raster[];
 }
 
 type Photo = ImageBitmap | HTMLImageElement;
