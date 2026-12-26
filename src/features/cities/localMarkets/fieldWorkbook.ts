@@ -1,16 +1,11 @@
 import { releasedCities } from '../../../data/cityReleases.ts';
 import { buildSelectionWorkbook, selectionFirstDataRow, type WorkbookValue } from '../../../lib/selectionWorkbook.ts';
 import { markets } from './data.ts';
-import { moneyFor, perRecordedHour, summarize, zoneFor } from './fieldData.ts';
+import { moneyFor, observationDuration, perRecordedHour, summarize, zoneFor, type Finished } from './fieldData.ts';
 import type { Pair } from './pairSelection.ts';
 
-export type FieldRow = {
+export type FieldRow = Pick<Finished, 'startedAt' | 'endedAt' | 'visitors' | 'buyers' | 'revenueMinor' | 'pause'> & {
   place: number;
-  startedAt: number;
-  endedAt: number;
-  visitors: number;
-  buyers: number;
-  revenueMinor: number | null;
 };
 
 const count = '#,##0';
@@ -36,9 +31,11 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
   const amount = digits ? count + '.' + '0'.repeat(digits) : count;
   const sales = 'Sales (' + currency + ')';
   const start = selectionFirstDataRow;
-  const log = sessions.map(({ place, startedAt, endedAt, visitors, buyers, revenueMinor }, i): WorkbookValue[] => {
+  const log = sessions.map((session, i): WorkbookValue[] => {
+    const { place, startedAt, endedAt, visitors, buyers, revenueMinor, pause } = session;
     if (!isCount(startedAt) || !isCount(endedAt) || endedAt < startedAt ||
         !isCount(visitors) || !isCount(buyers) || buyers > visitors ||
+        (pause && (pause.since !== null || !isCount(pause.totalMs) || pause.totalMs > endedAt - startedAt)) ||
         (revenueMinor !== null && (!isCount(revenueMinor) || (!buyers && revenueMinor > 0)))) {
       throw new RangeError('Check the field session before downloading.');
     }
@@ -47,7 +44,7 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
     const validCounts = `AND(E${r}>=0,F${r}>=0,F${r}<=E${r},INT(E${r})=E${r},INT(F${r})=F${r})`;
     const validAmount = `AND(ISNUMBER(H${r}),H${r}>=0,H${r}=ROUND(H${r},${digits}),OR(F${r}>0,H${r}=0))`;
     return [
-      places[place][0], clock.format(startedAt), clock.format(endedAt), (endedAt - startedAt) / 60000, visitors, buyers,
+      places[place][0], clock.format(startedAt), clock.format(endedAt), observationDuration(session) / 60000, visitors, buyers,
       {
         formula: `IF(COUNT(E${r}:F${r})<>2,"Check counts",IF(${validCounts},IF(E${r}=0,"",F${r}/E${r}),"Check counts"))`,
         result: visitors ? buyers / visitors : '',
@@ -57,6 +54,7 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
         formula: `IF(ISBLANK(H${r}),"Missing",IF(IFERROR(${validAmount},FALSE),"Recorded","Check sales"))`,
         result: revenueMinor === null ? 'Missing' : 'Recorded',
       },
+      (pause?.totalMs ?? 0) / 60000,
     ];
   });
 
@@ -90,7 +88,7 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
     const row = start + i;
     const minutes = `Results!C${row}`;
     const missingTime = `COUNTIFS(${range('A')},A${row},${range('D')},"<=0")>0`;
-    const duration = rows.every(session => session.endedAt > session.startedAt) ? stats.duration : 0;
+    const duration = rows.every(session => observationDuration(session) > 0) ? stats.duration : 0;
     function hourly(column: string, value: number | null) {
       const total = `Results!${column}${row}`;
       return {
@@ -111,7 +109,7 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
       name: 'Results',
       title: neighbourhoods,
       description: 'Conversion divides total buyers by total foot traffic. Sales appear only when every session has an amount. Compare similar offers and hours. These observations represent your tests only.',
-      columns: ['Location', 'Sessions', 'Minutes', 'Foot traffic', 'Buyers', 'Conversion', 'Sessions with sales data', sales],
+      columns: ['Location', 'Sessions', 'Counted minutes', 'Foot traffic', 'Buyers', 'Conversion', 'Sessions with sales data', sales],
       rows: results,
       widths: [26, 14, 16, 16, 14, 18, 20, 22],
       numberFormats: [undefined, count, '#,##0.00', count, count, percent, count, amount],
@@ -119,18 +117,18 @@ export async function fieldWorkbook(pair: Pair, rows: FieldRow[]): Promise<Uint8
     }, {
       name: 'Sessions',
       title: 'Session log  /  ' + zone,
-      description: 'Times are local to the city. Edit the gold cells to update Results in this file only. Leave unreported sales blank. Enter zero for confirmed zero sales.',
-      columns: ['Location', 'Started', 'Ended', 'Minutes', 'Foot traffic', 'Buyers', 'Conversion', sales, 'Sales data'],
+      description: 'Start and end use local time. Counted minutes exclude breaks. Edit the gold cells to update Results in this file only. Leave unreported sales blank. Enter zero for confirmed zero sales.',
+      columns: ['Location', 'Started', 'Ended', 'Counted minutes', 'Foot traffic', 'Buyers', 'Conversion', sales, 'Sales data', 'Paused minutes'],
       rows: log,
-      widths: [24, 29, 29, 14, 15, 14, 18, 21, 18],
-      numberFormats: [undefined, undefined, undefined, '#,##0.00', count, count, percent, amount],
+      widths: [24, 29, 29, 15, 15, 14, 18, 21, 18, 15],
+      numberFormats: [undefined, undefined, undefined, '#,##0.00', count, count, percent, amount, undefined, '#,##0.00'],
       editableColumns: [4, 5, 7], wholeCountColumns: [4, 5],
       barColumn: 6, barMax: 1, headerHeight: 40, minimumRowHeight: 36,
     }, {
       name: 'Per hour',
       title: 'Per recorded hour  /  ' + neighbourhoods,
-      description: 'Hourly rates divide your totals by the time recorded. Rates require elapsed time for every test. A blank sales rate means a total is missing or invalid. Compare similar offers and times of day.',
-      columns: ['Location', 'Sessions', 'Minutes', 'People / hr', 'Buyers / hr', sales + ' / hr'],
+      description: 'Hourly rates divide your totals by time spent counting. Sales rates also require a valid sales total for every test. Compare similar offers and times of day.',
+      columns: ['Location', 'Sessions', 'Counted minutes', 'People / hr', 'Buyers / hr', sales + ' / hr'],
       rows: hourlyResults,
       widths: [27, 14, 15, 18, 18, 22],
       numberFormats: [undefined, count, '#,##0.00', '#,##0.0', '#,##0.0', amount],

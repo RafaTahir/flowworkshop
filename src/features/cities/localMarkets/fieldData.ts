@@ -33,6 +33,7 @@ export type FieldTest = Pair & {
   id: string; startedAt: number; endedAt: number | null;
   visitors: number; buyers: number; revenueMinor: number | null;
   status: 'count' | 'review' | 'saved';
+  pause?: { totalMs: number; since: number | null };
 };
 
 export type Finished = FieldTest & { endedAt: number; status: 'saved' };
@@ -47,11 +48,18 @@ export function conversion(visitors: number, buyers: number) {
   return visitors ? (100 * buyers / visitors).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%' : '—';
 }
 
-export function summarize(rows: ReadonlyArray<Pick<Finished, 'visitors' | 'buyers' | 'startedAt' | 'endedAt' | 'revenueMinor'>>) {
+type ObservationClock = Pick<FieldTest, 'startedAt' | 'endedAt' | 'pause'>;
+
+export function observationDuration(row: ObservationClock, now = Date.now()) {
+  const until = row.pause?.since ?? row.endedAt ?? now;
+  return Math.max(0, until - row.startedAt - (row.pause?.totalMs ?? 0));
+}
+
+export function summarize(rows: ReadonlyArray<Pick<Finished, 'visitors' | 'buyers' | 'startedAt' | 'endedAt' | 'revenueMinor' | 'pause'>>) {
   const totals = rows.reduce((total, row) => ({
     visitors: total.visitors + row.visitors,
     buyers: total.buyers + row.buyers,
-    duration: total.duration + row.endedAt - row.startedAt,
+    duration: total.duration + observationDuration(row),
     revenue: total.revenue + (row.revenueMinor ?? 0),
     missing: total.missing + Number(row.revenueMinor === null),
   }), { visitors: 0, buyers: 0, duration: 0, revenue: 0, missing: 0 });
@@ -85,17 +93,40 @@ export function startTest(pair: Pair, now = Date.now()): FieldTest {
 }
 
 export type FieldAction = { type: 'visitors' | 'buyers'; change: 1 | -1 } |
-  { type: 'stop'; now: number } | { type: 'resume' } | { type: 'save'; amount: number | null };
+  { type: 'pause' | 'continue' | 'stop' | 'resume'; now: number } | { type: 'save'; amount: number | null };
+
+const time = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n < 8640000000000000;
+
+function closePause(row: FieldTest, totalMs: number): FieldTest {
+  const next = { ...row };
+  if (totalMs) next.pause = { totalMs, since: null };
+  else delete next.pause;
+  return next;
+}
 
 export function transition(row: FieldTest, action: FieldAction): FieldTest {
+  if ('now' in action && !time(action.now)) return row;
+  const pausedMs = row.pause?.totalMs ?? 0;
   if (row.status === 'count') {
-    if (action.type === 'stop') return { ...row, status: 'review', endedAt: Math.max(action.now, row.startedAt) };
-    if (action.type === 'visitors' || action.type === 'buyers') {
+    const since = row.pause?.since ?? null;
+    if (action.type === 'pause' && since === null) {
+      return { ...row, pause: { totalMs: pausedMs, since: Math.max(action.now, row.startedAt + pausedMs) } };
+    }
+    if (action.type === 'continue' && since !== null) {
+      return closePause(row, pausedMs + Math.max(0, action.now - since));
+    }
+    if (action.type === 'stop') {
+      const endedAt = Math.max(action.now, since ?? row.startedAt + pausedMs);
+      return closePause({ ...row, status: 'review', endedAt }, pausedMs + (since === null ? 0 : endedAt - since));
+    }
+    if (since === null && (action.type === 'visitors' || action.type === 'buyers')) {
       const next = { ...row, [action.type]: row[action.type] + action.change };
       if (next.buyers >= 0 && next.visitors >= next.buyers && next.visitors <= 99999999) return next;
     }
   }
-  if (row.status === 'review' && action.type === 'resume') return { ...row, status: 'count', endedAt: null };
+  if (row.status === 'review' && action.type === 'resume' && row.endedAt !== null) {
+    return closePause({ ...row, status: 'count', endedAt: null }, pausedMs + Math.max(0, action.now - row.endedAt));
+  }
   if (row.status !== 'count' && action.type === 'save' && (action.amount === null ||
     (Number.isSafeInteger(action.amount) && action.amount >= 0 && action.amount < 1e13))) {
     return { ...row, status: 'saved', revenueMinor: row.buyers ? action.amount : 0 };
@@ -106,22 +137,30 @@ export function transition(row: FieldTest, action: FieldAction): FieldTest {
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
 function serialize(row: FieldTest) {
-  const { id, city, status, startedAt, endedAt, visitors, buyers, revenueMinor } = row;
-  return JSON.stringify({ id, city, areas: pairToken(row), status, startedAt, endedAt, visitors, buyers, revenueMinor });
+  const { id, city, status, startedAt, endedAt, visitors, buyers, revenueMinor, pause } = row;
+  return JSON.stringify({ id, city, areas: pairToken(row), status, startedAt, endedAt, visitors, buyers, revenueMinor,
+    pause: pause && { totalMs: pause.totalMs, since: pause.since } });
 }
 
 export function parseTest(key: string, raw: string): FieldTest | null {
   try {
-    const { id, city, areas, status, startedAt, endedAt, visitors, buyers, revenueMinor } = JSON.parse(raw);
+    const { id, city, areas, status, startedAt, endedAt, visitors, buyers, revenueMinor, pause } = JSON.parse(raw);
     if (typeof id !== 'string' || !id.trim() || key !== fieldPrefix + id || !isReleasedCity(city) || typeof areas !== 'string') return null;
     const pair = parsePair(city, areas);
-    const time = (n: number) => Number.isSafeInteger(n) && n > 0 && n < 8640000000000000;
     if (!pair || !['count', 'review', 'saved'].includes(status) || !time(startedAt) ||
       (status === 'count' ? endedAt !== null : !time(endedAt) || endedAt < startedAt) ||
       !Number.isSafeInteger(visitors) || !Number.isSafeInteger(buyers) || visitors > 99999999 || buyers < 0 || buyers > visitors ||
       (status !== 'saved' ? revenueMinor !== null : !buyers && revenueMinor !== 0) ||
       (revenueMinor !== null && (!Number.isSafeInteger(revenueMinor) || revenueMinor < 0 || revenueMinor >= 1e13))) return null;
-    return { ...pair, id, status, startedAt, endedAt, visitors, buyers, revenueMinor };
+    const row = { ...pair, id, status, startedAt, endedAt, visitors, buyers, revenueMinor };
+    if (pause === undefined) return row;
+    if (!pause || typeof pause !== 'object') return null;
+    const { totalMs, since } = pause;
+    if (!Number.isSafeInteger(totalMs) || totalMs < 0 || !time(startedAt + totalMs) ||
+      (since !== null && (status !== 'count' || !time(since)))) return null;
+    const boundary = since ?? endedAt;
+    if (boundary !== null && boundary < startedAt + totalMs) return null;
+    return { ...row, pause: { totalMs, since } };
   } catch { return null; }
 }
 

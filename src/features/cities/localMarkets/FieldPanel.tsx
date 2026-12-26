@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Activity, ArrowLeft, ArrowRight, Check, ChevronDown, Clock3, Delete, Download, Footprints,
-  Mic, Minus, Plus, ShoppingBag, Trash2, X,
+  Mic, Minus, Pause, Play, Plus, ShoppingBag, Trash2, X,
 } from 'lucide-react';
 import { releasedCities } from '../../../data/cityReleases.ts';
 import { downloadFile } from '../../../lib/downloadText.ts';
@@ -10,7 +10,7 @@ import { localRecognizer } from '../../voice/capture.ts';
 import { markets } from './data.ts';
 import { pairToken, type Pair } from './pairSelection.ts';
 import {
-  amountMinor, conversion, finished, formatSales, moneyFor, perRecordedHour, relevant, startTest,
+  amountMinor, conversion, finished, formatSales, moneyFor, observationDuration, perRecordedHour, relevant, startTest,
   summarize, transition, zoneFor, type FieldTest, type Finished,
 } from './fieldData.ts';
 import { useFieldTests } from './useFieldTests.ts';
@@ -23,33 +23,38 @@ const stamp = (row: FieldTest) => new Date(row.startedAt).toLocaleString('en-US'
   timeZone: zoneFor(row.city), day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 function elapsed(ms: number) {
+  if (ms > 0 && ms < 1000) return '<1 sec';
   const n = Math.max(0, Math.floor(ms / 1000));
   const two = (v: number) => String(v).padStart(2, '0');
   return (n >= 3600 ? Math.floor(n / 3600) + ':' : '') + two(Math.floor(n / 60) % 60) + ':' + two(n % 60);
 }
 
-function Timer({ start }: { start: number }) {
+function Timer({ row }: { row: FieldTest }) {
   const [time, tick] = useState(Date.now);
+  const paused = row.pause?.since != null;
   useEffect(() => {
+    if (paused) return;
+    tick(Date.now());
     const id = window.setInterval(() => tick(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, []);
-  return <span className="ft-clock"><Clock3 size={15} aria-hidden/>{elapsed(time - start)}</span>;
+  }, [paused]);
+  return <span className="ft-clock"><Clock3 size={15} aria-hidden/>{elapsed(observationDuration(row, time))}</span>;
 }
 
 function Counter({ row, update, discard }: {
   row: FieldTest; update: (next: FieldTest) => void; discard: () => void;
 }) {
+  const paused = row.pause?.since != null;
   function control(key: 'visitors' | 'buyers', label: string, hint: string, icon: React.ReactNode) {
     const value = row[key];
     const atLimit = key === 'visitors' ? row.visitors >= 99999999 : row.visitors <= row.buyers;
     return <div className={'ft-tile ft-' + key}>
-      <button type="button" className="ft-add" aria-label={hint} disabled={atLimit}
+      <button type="button" className="ft-add" aria-label={hint} disabled={paused || atLimit}
         onClick={() => update(transition(row, { type: key, change: 1 }))}>
         {icon}<span>{label}</span><b>{value.toLocaleString('en-US')}</b>
         <span className="ft-plus"><Plus size={19} aria-hidden/>{key === 'visitors' ? 'Person' : 'Buyer'}</span>
       </button>
-      <button type="button" className="ft-minus" disabled={!value || (key === 'visitors' && value === row.buyers)}
+      <button type="button" className="ft-minus" disabled={paused || !value || (key === 'visitors' && value === row.buyers)}
         onClick={() => update(transition(row, { type: key, change: -1 }))}>
         <Minus size={15} aria-hidden/>Undo {key === 'visitors' ? 'person' : 'sale'}
       </button>
@@ -57,8 +62,8 @@ function Counter({ row, update, discard }: {
   }
 
   return <>
-    <div className="ft-hero">
-      <div className="ft-line"><span className="ft-running">Counting</span><Timer start={row.startedAt}/></div>
+    <div className="ft-hero" data-paused={paused || undefined}>
+      <div className="ft-line"><span className="ft-running" role="status">{paused ? 'Timer paused' : 'Counting'}</span><Timer row={row}/></div>
       <h2>{nameOf(row)}</h2>
       <div className="ft-rate" role="status">
         <b>{conversion(row.visitors, row.buyers)}</b> conversion
@@ -70,11 +75,19 @@ function Counter({ row, update, discard }: {
       {control('visitors', 'Foot traffic', 'Add one person', <Footprints size={23} aria-hidden/>)}
       {control('buyers', 'Sales', 'Add one buyer', <ShoppingBag size={23} aria-hidden/>)}
     </div>
-    <p>Tap Person for each passerby. If they buy, also tap Buyer. Count each person once.</p>
-    <button type="button" className="ft-primary" onClick={() => update(transition(row, { type: 'stop', now: Date.now() }))}>
-      Finish count <ArrowRight size={18} aria-hidden/>
-    </button>
-    <div className="ft-line"><small>Counts autosave. Time runs until you finish.</small>
+    <p>{paused ? 'Resume when you’re ready to count again. Breaks are excluded from hourly rates.' :
+      'Tap Person for each passerby. If they buy, also tap Buyer. Count each person once.'}</p>
+    <div className="ft-counter-actions">
+      <button type="button" className="ft-pause"
+        onClick={() => update(transition(row, { type: paused ? 'continue' : 'pause', now: Date.now() }))}>
+        {paused ? <Play size={17} aria-hidden/> : <Pause size={17} aria-hidden/>}
+        {paused ? 'Resume timer' : 'Pause timer'}
+      </button>
+      <button type="button" className="ft-primary" onClick={() => update(transition(row, { type: 'stop', now: Date.now() }))}>
+        Finish count <ArrowRight size={18} aria-hidden/>
+      </button>
+    </div>
+    <div className="ft-line"><small>Counts autosave. Pause the timer during breaks.</small>
       <button type="button" className="ft-quiet" onClick={discard}>Discard</button></div>
   </>;
 }
@@ -148,7 +161,7 @@ function Results({ pair, rows }: { pair: Pair; rows: Finished[] }) {
     return {
       name: markets[pair.city].places[index][0],
       ...summarize(group),
-      durationForRate: group.every(row => row.endedAt > row.startedAt),
+      durationForRate: group.every(row => observationDuration(row) > 0),
     };
   });
   const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -189,7 +202,7 @@ function Results({ pair, rows }: { pair: Pair; rows: Finished[] }) {
           <div className="ft-meter" aria-hidden><i style={{ width: 100 * sizes[i] / maximum + '%' }}/></div>
         </div>)}</div>
     </div>)}
-    <p>{hourly ? 'Hourly rates divide your totals by the time recorded. Compare similar offers and times of day.' :
+    <p>{hourly ? 'Hourly rates use time spent counting. Compare similar offers and times of day.' :
       'Compare similar offers and time slots. Use Per hour when your tests ran for different lengths.'}
       {' '}Conversion is buyers divided by foot traffic.</p>
     {hourly && stats.some(s => s.sessions && !s.durationForRate) && <p>Hourly rates need elapsed time for every test at a location.</p>}
@@ -295,7 +308,7 @@ function Recorder({ pair, close, choosePair }: FieldProps) {
       </> : active ? active.status === 'count' ?
         <Counter row={active} update={next => change(active, next)} discard={() => setDeleting(active.id)}/> :
         <Amount key={active.id} row={active} save={amount => save(active, amount)}
-          back={() => finished(active) ? setEditing(undefined) : change(active, transition(active, { type: 'resume' }))}/> :
+          back={() => finished(active) ? setEditing(undefined) : change(active, transition(active, { type: 'resume', now: Date.now() }))}/> :
       <>
         <h2>Count on location</h2>
         <p>Choose a site and tap to count. Try the same offer for equal periods at both locations.</p>
@@ -336,7 +349,7 @@ function Recorder({ pair, close, choosePair }: FieldProps) {
           <small>By local start time · {zoneFor(city).replace('_', ' ')}</small>
           <ul className="ft-history">{rows.slice(0, showAll ? undefined : 4).map(row => <li key={row.id}>
             <div className="ft-line"><strong>{nameOf(row)}</strong><span>{conversion(row.visitors, row.buyers)}</span></div>
-            <small>{stamp(row)} · {elapsed(row.endedAt - row.startedAt)}</small>
+            <small>{stamp(row)} · {elapsed(observationDuration(row))} counted</small>
             <p>{counts(row)}</p>
             <div className="ft-line">
               {row.buyers ? <button className="ft-quiet" type="button" onClick={() => resume(row)}>

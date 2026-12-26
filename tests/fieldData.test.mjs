@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { markets } from '../src/features/cities/localMarkets/data.ts';
 import {
-  amountMinor, conversion, fieldLink, fieldPrefix, finished, formatSales, moneyFor, parseTest,
+  amountMinor, conversion, fieldLink, fieldPrefix, finished, formatSales, moneyFor, observationDuration, parseTest,
   perRecordedHour, readTests, relevant, startTest, summarize, transition, writeTest, zoneFor,
 } from '../src/features/cities/localMarkets/fieldData.ts';
 import { pairFromSearch, pairToken } from '../src/features/cities/localMarkets/pairSelection.ts';
@@ -10,6 +10,7 @@ import { pairFromSearch, pairToken } from '../src/features/cities/localMarkets/p
 const ny = { city: 'new-york', first: 4, second: 0 };
 const start = Date.parse('2026-11-01T05:30:00Z');
 const stop = { type: 'stop', now: start + 60000 };
+const resume = { type: 'resume', now: stop.now };
 const person = { type: 'visitors', change: 1 };
 const buyer = { type: 'buyers', change: 1 };
 const charge = amount => ({ type: 'save', amount });
@@ -46,6 +47,8 @@ test('each released market preserves local currency, ordered sites and private c
     const local = store();
     const saved = session(pair);
     assert.equal(writeTest(local, null, saved), true);
+    assert.equal(Object.hasOwn(JSON.parse(local.getItem(fieldPrefix + saved.id)), 'pause'), false);
+    assert.equal(observationDuration(saved), 60000);
     assert.deepEqual(readTests(local), { tests: [saved], malformed: false });
     const link = new URL(fieldLink(saved), 'https://example.test');
     assert.equal(link.pathname, '/cities/' + city);
@@ -84,7 +87,7 @@ test('visitor and buyer taps can be undone without ever allowing impossible coun
   assert.notEqual(startTest(ny, start).id, empty.id);
   const undoPerson = { ...person, change: -1 };
   const undoBuyer = { ...buyer, change: -1 };
-  for (const action of [buyer, undoPerson, undoBuyer, charge(100), { type: 'resume' }]) {
+  for (const action of [buyer, undoPerson, undoBuyer, charge(100), resume]) {
     assert.deepEqual(transition(empty, action), empty);
   }
   const visitor = transition(empty, person);
@@ -104,7 +107,7 @@ test('stop, resume, save and correcting the total preserve observation times and
   const review = transition(row, stop);
   assert.deepEqual(review, { ...row, status: 'review', endedAt: stop.now });
   assert.equal(finished(review), false);
-  assert.deepEqual(transition(review, { type: 'resume' }), row);
+  assert.deepEqual(transition(review, resume), row);
   assert.deepEqual(transition(review, person), review);
   for (const invalid of [-1, 10.5, 1e13, NaN, Infinity]) {
     assert.deepEqual(transition(review, charge(invalid)), review);
@@ -112,12 +115,74 @@ test('stop, resume, save and correcting the total preserve observation times and
   const saved = transition(review, charge(null));
   assert.equal(finished(saved), true);
   assert.equal(saved.revenueMinor, null);
-  for (const action of [person, buyer, stop, { type: 'resume' }]) assert.deepEqual(transition(saved, action), saved);
+  for (const action of [person, buyer, stop, resume]) assert.deepEqual(transition(saved, action), saved);
   assert.deepEqual(transition(saved, charge(790)), { ...saved, revenueMinor: 790 });
   assert.equal(transition(saved, charge(0)).revenueMinor, 0);
   const noBuyers = transition(startTest(ny, start), stop);
   assert.equal(transition(noBuyers, charge(null)).revenueMinor, 0);
   assert.equal(transition(noBuyers, charge(500)).revenueMinor, 0);
+});
+
+test('pause freezes counted time and blocks all taps until counting continues', () => {
+  const row = transition(transition(startTest(ny, start), person), buyer);
+  const pause = { type: 'pause', now: start + 30000 };
+  const paused = transition(row, pause);
+  assert.deepEqual(paused.pause, { totalMs: 0, since: pause.now });
+  assert.equal(observationDuration(paused, start + 90000), 30000);
+  for (const action of [person, buyer, { ...person, change: -1 }, { ...buyer, change: -1 }, pause]) {
+    assert.equal(transition(paused, action), paused);
+  }
+  assert.equal(transition(paused, { type: 'continue', now: NaN }), paused);
+  assert.deepEqual(transition(paused, { type: 'continue', now: pause.now }), row);
+  const running = transition(paused, { type: 'continue', now: start + 90000 });
+  assert.deepEqual(running.pause, { totalMs: 60000, since: null });
+  assert.equal(observationDuration(running, start + 110000), 50000);
+  assert.equal(transition(running, person).visitors, 2);
+});
+
+test('finishing during a break and returning from review excludes both intervals', () => {
+  let row = transition(transition(startTest(ny, start), person), buyer);
+  row = transition(row, { type: 'pause', now: start + 30000 });
+  row = transition(row, { type: 'continue', now: start + 90000 });
+  row = transition(row, { type: 'pause', now: start + 120000 });
+  const review = transition(row, { type: 'stop', now: start + 180000 });
+  assert.equal(review.endedAt, start + 180000);
+  assert.deepEqual(review.pause, { totalMs: 120000, since: null });
+  assert.equal(observationDuration(review), 60000);
+  const running = transition(review, { type: 'resume', now: start + 240000 });
+  assert.equal(running.endedAt, null);
+  assert.deepEqual(running.pause, { totalMs: 180000, since: null });
+  assert.equal(observationDuration(running, start + 240000), 60000);
+  const saved = transition(transition(running, { type: 'stop', now: start + 300000 }), charge(200));
+  assert.equal(finished(saved), true);
+  assert.equal(observationDuration(saved), 120000);
+  assert.equal(summarize([saved, session()]).duration, 180000);
+});
+
+test('a paused draft survives reload and stale edits cannot bypass its timer', () => {
+  const row = startTest(ny, start);
+  const key = fieldPrefix + row.id;
+  const local = store();
+  assert.equal(writeTest(local, null, row), true);
+  const paused = transition(row, { type: 'pause', now: start + 30000 });
+  assert.equal(writeTest(local, row, paused), true);
+  assert.equal(writeTest(local, row, transition(row, person)), false);
+  assert.deepEqual(readTests(local), { tests: [paused], malformed: false });
+  const raw = JSON.parse(local.getItem(key));
+  for (const bad of [
+    null, [], {}, { totalMs: 0 }, { totalMs: -1, since: null },
+    { totalMs: .5, since: null }, { totalMs: Number.MAX_SAFE_INTEGER, since: null },
+    { totalMs: 0, since: start - 1 }, { totalMs: 31000, since: start + 30000 },
+    { totalMs: 0, since: 'tomorrow' },
+  ]) {
+    assert.equal(parseTest(key, JSON.stringify({ ...raw, pause: bad })), null, JSON.stringify(bad));
+  }
+  const saved = { ...raw, status: 'saved', endedAt: start + 30000, revenueMinor: 0 };
+  assert.equal(parseTest(key, JSON.stringify(saved)), null);
+  assert.equal(parseTest(key, JSON.stringify({ ...saved, pause: { totalMs: 31000, since: null } })), null);
+  const continued = transition(paused, { type: 'continue', now: start + 90000 });
+  assert.equal(writeTest(local, paused, continued), true);
+  assert.deepEqual(readTests(local), { tests: [continued], malformed: false });
 });
 
 test('hourly rates use recorded time and require both duration and data', () => {

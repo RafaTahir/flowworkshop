@@ -92,6 +92,12 @@
 
 .ft-hero { padding: 17px; background: linear-gradient(120deg,#103c33,#1e5d50); color: #fffdf7; border-radius: 17px; }
 .ft-running, .ft-clock { color: #d3f4df; font-size: 13px; font-weight: 600; }
+.ft-counter-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.ft-counter-actions .ft-pause { background: #eff3e9; }
+.ft-counter-actions .ft-pause:hover { background: #e2eee2; }
+.ft-counter-actions button { font-size: 14px; }
+.ft-hero[data-paused] .ft-running { color: var(--honey); }
+.ft-hero[data-paused] .ft-running::before { background: var(--honey); }
 .ft-running::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #72e7a6; }
 .ft-hero h2 { margin: 12px 0 5px; }
 .ft-rate { font-size: 14px; color: #e2f2e5; }

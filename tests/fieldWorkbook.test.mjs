@@ -87,6 +87,19 @@ test('sales keep local currency precision and distinguish unsampled locations in
   }
 });
 
+test('results, sessions and rates all use minutes spent counting', async () => {
+  const [results, log, hourly] = await open(pair, [{
+    ...session, endedAt: startedAt + 10 * 60000,
+    pause: { totalMs: 4 * 60000, since: null },
+  }]);
+  assert.equal(log.getCell('D5').value, 'Counted minutes');
+  assert.equal(log.getCell('D6').value, 6);
+  assert.equal(log.getCell('J6').value, 4);
+  assert.equal(results.getCell('C6').value, 6);
+  assert.equal(hourly.getCell('C6').result, 6);
+  assert.equal(hourly.getCell('D6').result, 100);
+});
+
 test('elapsed time stays accurate across a repeated hour at the end of daylight saving', async () => {
   const start = Date.parse('2026-11-01T05:30:00Z');
   const [results, log] = await open(pair, [{ ...session, startedAt: start, endedAt: start + 3600000 }]);
@@ -112,7 +125,8 @@ test('rejects empty pairs and malformed observations before writing any file', a
   await assert.rejects(fieldWorkbook({ ...pair, second: -1 }, [session]), RangeError);
   await assert.rejects(fieldWorkbook(pair, [{ ...session, place: 2 }]), RangeError);
   for (const invalid of [{ buyers: 11 }, { buyers: 0 }, { visitors: 2.5 }, { revenueMinor: -1 },
-    { startedAt: undefined }, { endedAt: startedAt - 1 }]) {
+    { startedAt: undefined }, { endedAt: startedAt - 1 }, { pause: { totalMs: 60001, since: null } },
+    { pause: { totalMs: 0, since: startedAt } }]) {
     await assert.rejects(fieldWorkbook(pair, [{ ...session, ...invalid }]), RangeError);
   }
 });
