@@ -1,6 +1,7 @@
 {
   "auckland": {
     "name": "PwC Tower at Commercial Bay",
+    "sourceDate": "Feb 2020",
     "city": "auckland",
     "lat": -36.8440338,
     "lng": 174.7659562,
@@ -12,6 +13,7 @@
   },
   "auckland-vista": {
     "name": "Sky Tower",
+    "sourceDate": "Feb 2024",
     "city": "auckland",
     "lat": -36.84847,
     "lng": 174.76231,
@@ -25,6 +27,7 @@
   },
   "bangkok": {
     "name": "King Power Mahanakhon",
+    "sourceDate": "2018",
     "city": "bangkok",
     "lat": 13.7233563,
     "lng": 100.5282235,
@@ -36,6 +39,7 @@
   },
   "bangkok-vista": {
     "name": "Wat Arun",
+    "sourceDate": "Apr 2023",
     "city": "bangkok",
     "lat": 13.74361,
     "lng": 100.48889,
@@ -49,6 +53,7 @@
   },
   "berlin": {
     "name": "Park Inn by Radisson Berlin Alexanderplatz",
+    "sourceDate": "May 2016",
     "city": "berlin",
     "lat": 52.5229534,
     "lng": 13.4127598,
@@ -60,6 +65,7 @@
   },
   "berlin-vista": {
     "name": "Brandenburg Gate",
+    "sourceDate": "Aug 2017",
     "city": "berlin",
     "lat": 52.5163,
     "lng": 13.3777,
@@ -73,6 +79,7 @@
   },
   "cape-town": {
     "name": "Old Standard Bank Building",
+    "sourceDate": "Jul 2013",
     "city": "cape-town",
     "lat": -33.9235154,
     "lng": 18.4222931,
@@ -84,6 +91,7 @@
   },
   "cape-town-vista": {
     "name": "Table Mountain",
+    "sourceDate": "Aug 2017",
     "city": "cape-town",
     "lat": -33.96218,
     "lng": 18.409883,
@@ -97,6 +105,7 @@
   },
   "dubai": {
     "name": "Standard Chartered Bank Tower",
+    "sourceDate": "Feb 2013",
     "city": "dubai",
     "lat": 25.2022213,
     "lng": 55.2726428,
@@ -108,6 +117,7 @@
   },
   "dubai-vista": {
     "name": "Al Fahidi Fort",
+    "sourceDate": "Sep 2018",
     "city": "dubai",
     "lat": 25.26306,
     "lng": 55.29722,
@@ -121,6 +131,7 @@
   },
   "ho-chi-minh-city": {
     "name": "Bitexco Financial Tower",
+    "sourceDate": "Uploaded May 2016",
     "city": "ho-chi-minh-city",
     "lat": 10.7717287,
     "lng": 106.7043319,
@@ -132,6 +143,7 @@
   },
   "ho-chi-minh-city-vista": {
     "name": "Saigon Central Post Office",
+    "sourceDate": "Feb 2007",
     "city": "ho-chi-minh-city",
     "lat": 10.78,
     "lng": 106.7,
@@ -145,6 +157,7 @@
   },
   "jakarta": {
     "name": "Menara BCA",
+    "sourceDate": "Jul 2020",
     "city": "jakarta",
     "lat": -6.1966517,
     "lng": 106.822448,
@@ -156,6 +169,7 @@
   },
   "jakarta-vista": {
     "name": "Jakarta History Museum",
+    "sourceDate": "May 2025",
     "city": "jakarta",
     "lat": -6.135,
     "lng": 106.81306,
@@ -169,6 +183,7 @@
   },
   "kuala-lumpur": {
     "name": "Petronas Twin Towers",
+    "sourceDate": "Feb 2016",
     "city": "kuala-lumpur",
     "lat": 3.1579192,
     "lng": 101.7117908,
@@ -180,6 +195,7 @@
   },
   "kuala-lumpur-vista": {
     "name": "Petronas Twin Towers",
+    "sourceDate": "Published Nov 2016",
     "city": "kuala-lumpur",
     "lat": 3.1578,
     "lng": 101.7117,
@@ -193,6 +209,7 @@
   },
   "lagos": {
     "name": "NECOM House",
+    "sourceDate": "Mar 2021",
     "city": "lagos",
     "lat": 6.4462325,
     "lng": 3.3975917,
@@ -204,6 +221,7 @@
   },
   "lagos-vista": {
     "name": "Third Mainland Bridge",
+    "sourceDate": "Jun 2019",
     "city": "lagos",
     "lat": 6.5,
     "lng": 3.40139,
@@ -217,6 +235,7 @@
   },
   "london": {
     "name": "22 Bishopsgate",
+    "sourceDate": "Feb 2025",
     "city": "london",
     "lat": 51.5144519,
     "lng": -0.0829753,
@@ -228,6 +247,7 @@
   },
   "london-vista": {
     "name": "Palace of Westminster",
+    "sourceDate": "May 2026",
     "city": "london",
     "lat": 51.499167,
     "lng": -0.124722,
@@ -241,6 +261,7 @@
   },
   "tower-bridge": {
     "name": "Tower Bridge",
+    "sourceDate": "Aug 2013",
     "city": "london",
     "lat": 51.5056,
     "lng": -0.0753,
@@ -253,6 +274,7 @@
   },
   "st-pauls": {
     "name": "St Paul’s Cathedral",
+    "sourceDate": "Aug 2008",
     "city": "london",
     "lat": 51.5138,
     "lng": -0.0983,
@@ -265,6 +287,7 @@
   },
   "st-pancras": {
     "name": "St Pancras International",
+    "sourceDate": "May 2017",
     "city": "london",
     "lat": 51.53,
     "lng": -0.12527778,
@@ -277,6 +300,7 @@
   },
   "canary-wharf": {
     "name": "Canary Wharf",
+    "sourceDate": "Apr 2022",
     "city": "london",
     "lat": 51.505,
     "lng": -0.0225,
@@ -289,6 +313,7 @@
   },
   "trafalgar-square": {
     "name": "Trafalgar Square",
+    "sourceDate": "Jun 2009",
     "city": "london",
     "lat": 51.50805556,
     "lng": -0.12805556,
@@ -301,6 +326,7 @@
   },
   "piccadilly-circus": {
     "name": "Piccadilly Circus",
+    "sourceDate": "Sep 2025",
     "city": "london",
     "lat": 51.51,
     "lng": -0.13444444,
@@ -313,6 +339,7 @@
   },
   "manila": {
     "name": "Manila Hotel",
+    "sourceDate": "Jan 2020",
     "city": "manila",
     "lat": 14.582968,
     "lng": 120.9739346,
@@ -324,6 +351,7 @@
   },
   "manila-vista": {
     "name": "Rizal Monument",
+    "sourceDate": "May 2024",
     "city": "manila",
     "lat": 14.581669,
     "lng": 120.976694,
@@ -337,6 +365,7 @@
   },
   "mexico-city": {
     "name": "Torre Latinoamericana",
+    "sourceDate": "Jul 2015",
     "city": "mexico-city",
     "lat": 19.4338659,
     "lng": -99.1406085,
@@ -348,6 +377,7 @@
   },
   "mexico-city-vista": {
     "name": "Torre Reforma",
+    "sourceDate": "Dec 2016",
     "city": "mexico-city",
     "lat": 19.424639,
     "lng": -99.174333,
@@ -361,6 +391,7 @@
   },
   "mumbai": {
     "name": "Taj Mahal Tower",
+    "sourceDate": "Jan 2021",
     "city": "mumbai",
     "lat": 18.9224636,
     "lng": 72.8331957,
@@ -372,6 +403,7 @@
   },
   "mumbai-vista": {
     "name": "Gateway of India",
+    "sourceDate": "Oct 2007",
     "city": "mumbai",
     "lat": 18.92198263,
     "lng": 72.8346581125,
@@ -385,6 +417,7 @@
   },
   "nairobi": {
     "name": "Times Tower",
+    "sourceDate": "May 2015",
     "city": "nairobi",
     "lat": -1.2905142,
     "lng": 36.8239255,
@@ -396,6 +429,7 @@
   },
   "nairobi-vista": {
     "name": "CBK Pension Towers",
+    "sourceDate": "Nov 2021",
     "city": "nairobi",
     "lat": -1.29035,
     "lng": 36.82312,
@@ -409,6 +443,7 @@
   },
   "new-york": {
     "name": "One World Trade Center",
+    "sourceDate": "Jun 2012",
     "city": "new-york",
     "lat": 40.713009,
     "lng": -74.0131736,
@@ -420,6 +455,7 @@
   },
   "lower-manhattan": {
     "name": "Lower Manhattan",
+    "sourceDate": "Feb 2025",
     "city": "new-york",
     "lat": 40.7077,
     "lng": -74.0044,
@@ -431,6 +467,7 @@
   },
   "new-york-vista": {
     "name": "Empire State Building",
+    "sourceDate": "Jul 2018",
     "city": "new-york",
     "lat": 40.7483,
     "lng": -73.9856,
@@ -444,6 +481,7 @@
   },
   "paris": {
     "name": "École militaire",
+    "sourceDate": "2014",
     "city": "paris",
     "lat": 48.8525825,
     "lng": 2.3033632,
@@ -455,6 +493,7 @@
   },
   "paris-vista": {
     "name": "Eiffel Tower",
+    "sourceDate": "Jul 2022",
     "city": "paris",
     "lat": 48.858222,
     "lng": 2.2945,
@@ -468,6 +507,7 @@
   },
   "san-francisco": {
     "name": "101 California Street",
+    "sourceDate": "Apr 2021",
     "city": "san-francisco",
     "lat": 37.7928702,
     "lng": -122.3979526,
@@ -479,6 +519,7 @@
   },
   "san-francisco-vista": {
     "name": "Golden Gate Bridge",
+    "sourceDate": "2016",
     "city": "san-francisco",
     "lat": 37.81972,
     "lng": -122.47861,
@@ -492,6 +533,7 @@
   },
   "sao-paulo": {
     "name": "Edifício Itália",
+    "sourceDate": "Mar 2017",
     "city": "sao-paulo",
     "lat": -23.5455283,
     "lng": -46.643583,
@@ -503,6 +545,7 @@
   },
   "sao-paulo-vista": {
     "name": "Octávio Frias de Oliveira Bridge",
+    "sourceDate": "Jan 2016",
     "city": "sao-paulo",
     "lat": -23.61275,
     "lng": -46.699239,
@@ -516,6 +559,7 @@
   },
   "seoul": {
     "name": "Seoul Metropolitan Library",
+    "sourceDate": "Mar 2018",
     "city": "seoul",
     "lat": 37.5663129,
     "lng": 126.9778076,
@@ -527,6 +571,7 @@
   },
   "seoul-vista": {
     "name": "Gyeonghoeru Pavilion",
+    "sourceDate": "Nov 2018",
     "city": "seoul",
     "lat": 37.57975,
     "lng": 126.975889,
@@ -540,6 +585,7 @@
   },
   "shanghai": {
     "name": "Shanghai World Financial Center",
+    "sourceDate": "Nov 2019",
     "city": "shanghai",
     "lat": 31.2365773,
     "lng": 121.5030411,
@@ -551,6 +597,7 @@
   },
   "shanghai-vista": {
     "name": "Oriental Pearl Tower",
+    "sourceDate": "Oct 2018",
     "city": "shanghai",
     "lat": 31.2416694,
     "lng": 121.4947167,
@@ -564,6 +611,7 @@
   },
   "singapore": {
     "name": "OCBC Centre",
+    "sourceDate": "May 2006",
     "city": "singapore",
     "lat": 1.2852691,
     "lng": 103.8493282,
@@ -575,6 +623,7 @@
   },
   "singapore-vista": {
     "name": "Marina Bay Sands",
+    "sourceDate": "Aug 2023",
     "city": "singapore",
     "lat": 1.2825,
     "lng": 103.86,
@@ -588,6 +637,7 @@
   },
   "sydney": {
     "name": "Salesforce Tower",
+    "sourceDate": "Mar 2023",
     "city": "sydney",
     "lat": -33.8623729,
     "lng": 151.2086389,
@@ -598,7 +648,8 @@
     "sha256": "1d0d1deeee0573d43ffd8a16eec79f376b9c67a93e95ef7f794dfd8eb7ad57ba"
   },
   "sydney-vista": {
-    "name": "Sydney Opera House",
+    "name": "Sydney Harbour at sunset",
+    "sourceDate": "Feb 2023",
     "city": "sydney",
     "lat": -33.85681,
     "lng": 151.21514,
@@ -612,6 +663,7 @@
   },
   "tokyo": {
     "name": "Shin-Marunouchi Building",
+    "sourceDate": "Nov 2018",
     "city": "tokyo",
     "lat": 35.6825256,
     "lng": 139.7643039,
@@ -623,6 +675,7 @@
   },
   "tokyo-vista": {
     "name": "Tokyo Tower",
+    "sourceDate": "Dec 2023",
     "city": "tokyo",
     "lat": 35.65861,
     "lng": 139.74556,
@@ -636,6 +689,7 @@
   },
   "toronto": {
     "name": "First Canadian Place",
+    "sourceDate": "Aug 2017",
     "city": "toronto",
     "lat": 43.6487616,
     "lng": -79.3817031,
@@ -647,6 +701,7 @@
   },
   "toronto-vista": {
     "name": "CN Tower",
+    "sourceDate": "Aug 2024",
     "city": "toronto",
     "lat": 43.642556,
     "lng": -79.387083,

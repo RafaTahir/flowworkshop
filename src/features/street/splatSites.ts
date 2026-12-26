@@ -1,9 +1,12 @@
 import locations from '../../data/splatLocations.json' with { type: 'json' };
 import { cityScenes, shibuyaCrossing, type Point } from '../../lib/earthView.ts';
 
-export const passage = { id: 'artillery', name: 'Artillery Passage', city: 'london', lat: 51.51814, lng: -.07738 };
-export const shibuya = { id: 'shibuya', name: 'Shibuya Crossing', city: 'tokyo', ...shibuyaCrossing };
-export const tower = { id: 'saint-jacques', name: 'Saint-Jacques Tower', city: 'paris', lat: 48.85797, lng: 2.34892 };
+export const passage = { id: 'artillery', name: 'Artillery Passage', city: 'london',
+  sourceDate: 'Jun 2024', author: 'David Fletcher', lat: 51.51814, lng: -.07738 };
+export const shibuya = { id: 'shibuya', name: 'Shibuya Crossing', city: 'tokyo',
+  sourceDate: 'Oct 2014', author: '© PASCO CORPORATION', ...shibuyaCrossing };
+export const tower = { id: 'saint-jacques', name: 'Saint-Jacques Tower', city: 'paris',
+  sourceDate: 'Published Apr 2019', author: 'percapto', lat: 48.85797, lng: 2.34892 };
 export const photoSites = Object.entries(locations).map(([id, location]) => ({ id, ...location }));
 export const sites = [passage, shibuya, tower, ...photoSites];
 export type Site = typeof passage;
@@ -19,11 +22,11 @@ export const cityViews = (city: string): readonly Site[] => byCity.get(city) ?? 
 export const viewLabel = (city: string) => 'Explore ' + cityViews(city).length + ' landmark views';
 // Two licensed photographs of the same towers have separate viewpoints.
 export const viewName = (site: Site) => site.id === 'kuala-lumpur-vista' ? site.name + ' at dusk' : site.name;
-export const viewMethod = (site: Site) => site === passage ? '3D scan · Jun 2024' :
-  site === shibuya ? 'Aerial photogrammetry · Oct 2014' :
-  site === tower ? 'Ground photogrammetry · Published Apr 2019' : 'Photo · Estimated depth';
+export const viewKind = (site: Site) => site === passage ? '3D scan' :
+  site === shibuya ? 'Aerial photogrammetry' : site === tower ? 'Ground photogrammetry' : 'Photo · Estimated depth';
+export const viewMethod = (site: Site) => viewKind(site) + ' · ' + site.sourceDate;
 export const viewCredit = (site: Site) => site === passage ? '3D scan · David Fletcher, 2024' :
-  viewMethod(site) + (site === shibuya ? ' · © PASCO CORPORATION' : site === tower ? ' · percapto' : '');
+  viewMethod(site) + (hasOrbit(site) ? ' · ' + site.author : '');
 export const viewSource = (site: Site) =>
   (site === passage || hasOrbit(site) ? '/earth/credits.html#' : '/earth/scans/credits.html#') + site.id;
 

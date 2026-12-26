@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { cityViews, viewName, viewSource } from '../src/features/street/splatSites.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.FLOW_PLAYWRIGHT || 'playwright');
 const origin = new URL(process.env.FLOW_TEST_URL || 'http://127.0.0.1:4173').origin;
 const shots = process.env.FLOW_EARTH_SHOTS;
+const authors = {
+  artillery: /David Fletcher/i, shibuya: /PASCO/i,
+  london: /Tom Page/i, 'london-vista': /APK/i, 'tower-bridge': /Mdbeckwith/i,
+  'st-pauls': /Mark Fosh/i, 'st-pancras': /Reading Tom/i, 'canary-wharf': /The wub/i,
+  'trafalgar-square': /David Iliff/i, 'piccadilly-circus': /Capt.*Gorgeous/i,
+  tokyo: /Kakidai/i, 'tokyo-vista': /David Kernan/i,
+};
 const browser = await chromium.launch({
   channel: process.env.FLOW_BROWSER_CHANNEL || undefined, args: ['--enable-unsafe-swiftshader'],
 });
@@ -14,7 +22,9 @@ async function checkFit(panel) {
     const bounds = el.getBoundingClientRect(), problems = [];
     if (bounds.left < -1 || bounds.top < -1 || bounds.right > innerWidth + 1 || bounds.bottom > innerHeight + 1 ||
         document.documentElement.scrollWidth > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1) problems.push('overflow');
-    for (const button of el.querySelectorAll('button')) {
+    const choices = el.querySelector('.view-choices');
+    if (choices && choices.scrollWidth > choices.clientWidth + 1) problems.push('scrolling horizontally');
+    for (const button of el.querySelectorAll('button, .view-choices a')) {
       const { width, height } = button.getBoundingClientRect();
       if (width && height && (width < 44 || height < 44))
         problems.push([button.getAttribute('aria-label') || button.innerText, width, height]);
@@ -34,13 +44,19 @@ async function journey(mobile) {
     isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce', serviceWorkers: 'block',
   });
   page.setDefaultTimeout(Number(process.env.FLOW_BROWSER_TIMEOUT || 90000));
-  const requests = [], errors = [];
+  const requests = [], errors = [], previews = new Set();
+  const preview = site => '/earth/scans/previews/' + site.id + '.webp';
+  const expected = new Set(cityViews(id).map(preview));
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
-    const path = new URL(request.url()).pathname;
+    const { pathname: path, origin: host } = new URL(request.url());
+    if (path.startsWith('/earth/scans/previews/')) {
+      previews.add(path);
+      if (!expected.has(path) || host !== origin) errors.push('Unexpected preview ' + request.url());
+    }
     if (path.startsWith('/earth/scans/') && path.endsWith('.bin')) requests.push(path);
   });
-  const press = target => mobile ? target.tap() : target.click();
+  const press = (target, options) => mobile ? target.tap(options) : target.click(options);
   const button = (root, name) => root.getByRole('button', { name, exact: true });
   const shot = async label => {
     if (shots) await page.screenshot({ path: join(shots, 'flow-views-' + id + '-' + label + '.png') });
@@ -54,8 +70,40 @@ async function journey(mobile) {
     const { lat, lng, range, bearing, splat, splatDepth } = el.dataset;
     return { lat, lng, range, bearing, splat, splatDepth };
   });
+  async function checkChoices() {
+    assert.equal(await picker.locator('.view-choices button').count(), count);
+    assert.equal(await picker.locator('.view-choices a').count(), count);
+    for (const site of cityViews(id)) {
+      const choice = tile(viewName(site));
+      const source = choice.locator('..').locator(':scope > a');
+      // Trial actions exercise hit testing and scroll off-screen thumbnails
+      // into view without navigating or selecting a different landmark.
+      await press(choice, { trial: true });
+      const image = choice.locator('img');
+      await image.waitFor();
+      assert.equal(await image.getAttribute('alt'), '');
+      const src = await image.evaluate(async img => { await img.decode(); return img.currentSrc; });
+      assert.equal(new URL(src).pathname, preview(site));
+      const description = await choice.innerText();
+      assert.match(description, site.id === firstId ? (mobile ? /aerial photogrammetry/i : /3D scan/i) : /estimated depth/i);
+      assert.match(description, /\b(?:19|20)\d{2}\b/, 'Missing year for ' + site.id);
+      await press(source, { trial: true });
+      assert.equal(await source.getAttribute('target'), '_blank');
+      assert.equal(await source.evaluate(a => a.href), origin + viewSource(site));
+      assert.match(await source.innerText(), authors[site.id]);
+    }
+    assert.deepEqual(previews, expected, 'Only the selected city should load previews');
+    await picker.locator('.view-choices').evaluate(el => { el.scrollTop = 0; });
+  }
   async function select(name, site) {
-    await press(tile(name));
+    if (!mobile && site === firstId) {
+      // Tab through the actual dialog order. Locator.press would give
+      // a non-tabbable control focus and hide a broken keyboard route.
+      const focused = () => tile(name).evaluate(el => el === document.activeElement);
+      for (let i = 0; i < 2 * count + 2 && !(await focused()); i++) await page.keyboard.press('Tab');
+      assert.ok(await focused(), 'The landmark must be reachable by keyboard');
+      await page.keyboard.press('Enter');
+    } else await press(tile(name));
     await picker.waitFor({ state: 'hidden' });
     await page.locator('.earth-canvas[data-splat="' + site + '"][data-splat-state="ready"] canvas.earth-splats').waitFor();
     await opener(info).waitFor();
@@ -84,15 +132,26 @@ async function journey(mobile) {
       await page.setViewportSize({ width: 375, height: 812 });
     }
     await shot('arrival');
-    await press(opener(card));
+    assert.equal(previews.size, 0, 'Visiting a city must not preload picker thumbnails');
+    assert.deepEqual(requests, [], 'Visiting a city must not preload scan binaries');
+    if (mobile) await press(opener(card));
+    else await opener(card).press('Enter');
     await picker.waitFor();
+    assert.ok(await picker.evaluate(el => el.contains(document.activeElement)), 'Focus must enter the picker');
     await checkFit(picker);
     assert.equal(await picker.getByRole('button', { name: /^Explore / }).count(), count);
+    await checkChoices();
     const label = await tile(first).innerText();
     assert.match(label, mobile ? /aerial photogrammetry/i : /3D scan/i);
     assert.match(label, mobile ? /Oct(?:ober|\.)?\s+2014/i : /Jun(?:e|\.)?\s+2024/i);
     assert.match(await tile(second).innerText(), /estimated depth/i);
     await shot('picker');
+    if (mobile) {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await checkFit(picker);
+      await shot('picker-320');
+      await page.setViewportSize({ width: 375, height: 812 });
+    }
     assert.deepEqual(requests, [], 'Opening the picker should not download a scan');
 
     await select(first, firstId);
@@ -101,6 +160,7 @@ async function journey(mobile) {
     const current = await canvas.elementHandle(), initial = await pose(), fetched = requests.length;
     await press(opener(info));
     assert.equal(await tile(first).getAttribute('aria-current'), 'location');
+    assert.equal(await picker.locator('[aria-current="location"]').count(), 1);
     if (mobile) await page.keyboard.press('Escape');
     else await press(button(picker, 'Close landmark views'));
     await picker.waitFor({ state: 'hidden' });

@@ -3,7 +3,7 @@ import { ArrowUpRight, Camera, Check, ChevronDown, ChevronRight, Focus, Minus, N
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { featuredBuilding } from '../lib/featuredBuilding';
-import { cityViews, hasOrbit, passage, viewLabel, viewMethod, viewName, type Site } from '../features/street/splatSites';
+import { cityViews, hasOrbit, passage, viewKind, viewLabel, viewName, viewSource, type Site } from '../features/street/splatSites';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom, holdZoom }: {
@@ -105,7 +105,7 @@ export function LandmarkViews({ city, active, choose, dismiss }: {
     dismiss();
   }
   const views = cityViews(city);
-  return <dialog className="earth-picker earth-views" ref={dialog} aria-labelledby="view-title"
+  return <dialog className="earth-picker earth-views" data-count={views.length} ref={dialog} aria-labelledby="view-title"
     onCancel={dismiss} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <div className="earth-picker-content">
       <header>
@@ -116,15 +116,29 @@ export function LandmarkViews({ city, active, choose, dismiss }: {
       <div className="view-choices">{views.map(site => {
         const Icon = site === passage ? ScanLine : hasOrbit(site) ? Orbit : Camera;
         const selected = active?.id === site.id;
-        return <button key={site.id} type="button" aria-label={'Explore ' + viewName(site)}
-          aria-current={selected ? 'location' : undefined} aria-describedby={'method-' + site.id}
-          onClick={() => { close(); if (!selected) choose(site); }}>
-          <Icon size={19} aria-hidden="true"/>
-          <span>{viewName(site)}<small id={'method-' + site.id}>{viewMethod(site)}</small></span>
-          {selected ? <Check size={17} aria-hidden="true"/> : <ChevronRight size={16} aria-hidden="true"/>}
-        </button>;
+        const name = viewName(site);
+        return <div key={site.id} className="view-card">
+          <button type="button" aria-label={'Explore ' + name}
+            aria-current={selected ? 'location' : undefined} aria-describedby={'method-' + site.id + ' date-' + site.id}
+            onClick={() => { close(); if (!selected) choose(site); }}>
+            <span className="view-preview">
+              <Icon size={24} aria-hidden="true"/>
+              <img src={'/earth/scans/previews/' + site.id + '.webp?earthRev=preview1'} alt=""
+                width={288} height={180} decoding="async" onError={e => { e.currentTarget.hidden = true; }}/>
+              {selected && <strong><Check size={14} aria-hidden="true"/><span>Current</span></strong>}
+            </span>
+            <span className="view-caption">{name}
+              <small id={'method-' + site.id}>{viewKind(site)}</small>
+              <span className="view-date" id={'date-' + site.id}>{site.sourceDate}</span>
+            </span>
+          </button>
+          <a href={viewSource(site)} target="_blank" rel="noreferrer"
+            aria-label={'Source for ' + name + ' by ' + site.author + ' (opens in a new tab)'}>
+            {site.author}<ArrowUpRight size={15} aria-hidden="true"/>
+          </a>
+        </div>;
       })}</div>
-      <p>Pick a view here or zoom into a dot on the globe.</p>
+      <p>Choose a view to fly in. Select a credit for source details.</p>
     </div>
   </dialog>;
 }

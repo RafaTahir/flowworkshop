@@ -32,6 +32,8 @@ def validate(key, source, images):
     for field in ('name', 'author', 'license'):
         if not source[field].strip():
             raise ValueError(f'Missing {field} for {key}')
+    if not re.fullmatch(r'(?:(?:Uploaded|Published) )?(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) )?20[0-9]{2}', source['sourceDate']):
+        raise ValueError(f'Invalid source date for {key}')
     for field in ('source', 'licenseUrl', 'reference'):
         if field in source and not source[field].startswith('https://'):
             raise ValueError(f'Invalid link for {key}: {field}')
@@ -90,6 +92,9 @@ depths to create and compress a 3D scene of soft points called Gaussian splats.<
 <p>The view can move a short distance around the original angle. Details behind buildings
 are missing, depth may be inaccurate and the photographs can predate recent changes.
 The location marks the subject, which may be some distance from the photographer.</p>
+<p>Previews are cropped, reduced WebP copies of the photographs. Dates come from the linked
+source records. We show the year alone where the month is unclear. Upload and publication
+dates are labelled separately when the capture date is uncertain.</p>
 <p>Adaptations of CC BY and CC BY-SA photographs retain the linked licence,
 including ShareAlike where specified. Public domain and CC0 labels refer to the source photographs.</p>
 <p>London’s <a href="/earth/credits.html#artillery">Artillery Passage</a> uses David Fletcher’s
@@ -101,9 +106,15 @@ def entry(key, source):
     label = city_label(source['city'])
     reference = source.get('reference')
     where = f'<a href="{escape(reference)}">Location reference</a>' if reference else ''
+    note = ''
+    if key == 'kuala-lumpur-vista':
+        note = ('<p>The <a href="https://pixabay.com/photos/kuala-lumpur-petronas-twin-towers-1820944/">original publication</a> '
+                'predates the date on Commons. The photograph was released under CC0 as recorded on Commons.</p>')
+    if key == 'ho-chi-minh-city':
+        note = '<p>The file description and digitisation dates disagree. The upload date is the Commons file history date.</p>'
     return f"""<article id="{key}">
 <small>{escape(label)}</small><h3>{escape(source['name'])}</h3>
-<p>{escape(source['author'])}</p>
+<p>{escape(source['author'])} · {escape(source['sourceDate'])}</p>{note}
 <div class="links"><a href="{escape(source['source'])}">Source photograph</a>
 <a href="{escape(source['licenseUrl'])}">{escape(source['license'])}</a>{where}</div>
 </article>"""
@@ -134,7 +145,7 @@ def main():
     locations = {}
     for key, source in sources.items():
         validate(key, source, args.images)
-        locations[key] = {name: source[name] for name in ('lat', 'lng', 'city', 'name')}
+        locations[key] = {name: source[name] for name in ('lat', 'lng', 'city', 'name', 'sourceDate', 'author')}
     index = json.dumps(locations, separators=(',', ':'), ensure_ascii=False)
     for path, text in ((LOCATIONS, index), (CREDITS, page(sources))):
         if args.check:

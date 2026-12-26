@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readGrid, expandGrid, stride } from '../src/features/street/landmarkGrid.ts';
-import { siteAt, sites, photoSites, metresApart } from '../src/features/street/splatSites.ts';
+import { siteAt, sites, photoSites, metresApart, viewMethod, viewSource } from '../src/features/street/splatSites.ts';
 import { cityScenes, minRange } from '../src/lib/earthView.ts';
 
 const root = new URL('../public/earth/scans/', import.meta.url);
@@ -50,6 +50,41 @@ test('All 55 photo grids have working attribution and bounded, non-flat depth da
     assert.ok(field.includes(0) && field.includes(255));
   }
   assert.ok(total < 10000000);
+});
+
+test('All 58 previews are small WebPs with source dates and credits before entry', () => {
+  const totals = new Map();
+  for (const site of sites) {
+    const bytes = readFileSync(new URL('previews/' + site.id + '.webp', root));
+    assert.ok(bytes.length > 500 && bytes.length <= 9000, site.id);
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
+    const header = bytes.toString('ascii', 8, 16);
+    assert.ok(header === 'WEBPVP8 ' || header === 'WEBPVP8X');
+    const dimensions = header === 'WEBPVP8X' ?
+      [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1] :
+      [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+    assert.deepEqual(dimensions, [288, 180]);
+    totals.set(site.city, (totals.get(site.city) ?? 0) + bytes.length);
+    assert.ok(site.author && /20\d\d$/.test(site.sourceDate));
+    assert.ok(viewMethod(site).endsWith(site.sourceDate));
+    const record = sources[site.id];
+    if (!record) {
+      assert.ok(['artillery', 'saint-jacques', 'shibuya'].includes(site.id));
+      assert.equal(viewSource(site), '/earth/credits.html#' + site.id);
+      continue;
+    }
+    assert.equal(site.author, record.author);
+    assert.equal(site.sourceDate, record.sourceDate);
+    assert.equal(viewSource(site), '/earth/scans/credits.html#' + site.id);
+    const article = credits.split('<article id="' + site.id + '">')[1].split('</article>')[0];
+    assert.ok(article.includes(site.sourceDate) && article.includes(record.licenseUrl), site.id);
+  }
+  assert.equal(totals.size, 24);
+  assert.ok(Math.max(...totals.values()) < 80000);
+  assert.equal(sources['kuala-lumpur-vista'].sourceDate, 'Published Nov 2016');
+  assert.equal(sources['ho-chi-minh-city'].sourceDate, 'Uploaded May 2016');
+  assert.equal(sources['new-york'].sourceDate, 'Jun 2012');
 });
 
 test('The mobile decoder preserves 3D depth order, colour and positive Gaussian covariance', () => {
