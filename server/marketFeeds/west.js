@@ -1,5 +1,9 @@
 import { readBytes } from './sourceBytes.js';
 import { stationEntries } from './londonStations.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const bridges = require('../../public/market-data/sao-paulo-bridge-counts.json');
 
 // Each register uses its own geography. Count businesses at the source where
 // possible. Never return an establishment name, individual ID or contact record.
@@ -228,7 +232,7 @@ const malls = [
   [19, 'ShoppingVilaOlímpia', 'Vila Olímpia'], [20, 'ParkShoppingSãoCaetano', 'São Caetano'],
 ];
 
-async function saoPaulo({ signal, now }) {
+async function saoPauloSales({ signal, now }) {
   const page = await html(investorPage, signal);
   const label = page.indexOf('>Planilha de Fundamentos<');
   // Only the exact public Multiplan publisher and workbook link are allowed.
@@ -267,6 +271,22 @@ async function saoPaulo({ signal, now }) {
     unit: 'BRL thousands', rows,
     note: 'Quarterly sales across all tenants at each centre, rounded to the nearest thousand reais. These totals cover the whole centre, including visitors from outside the area. São Caetano lies outside city limits.',
     source: 'Multiplan RI · Planilha de Fundamentos', url: investorPage,
+  }];
+}
+
+async function saoPaulo(context) {
+  // Keep the dated field sample available while the sales publisher refreshes.
+  const sales = await saoPauloSales(context).catch(() => []);
+  const rows = bridges.sites.map(({ name, morning, evening }) => ({
+    name, value: morning + evening, detail: morning + ' morning · ' + evening + ' evening',
+  }));
+  return [...sales, {
+    kind: 'footfall', title: bridges.title, unit: 'pedestrian passes', period: bridges.observedOn, rows,
+    note: 'Manual counts in both directions, 7–10 am and 5–8 pm local time on one day. A person can pass more than once. These sites are bridge crossings. Mall visits have a separate measure in the guide.',
+    source: 'Ciclocidade · 2026 pedestrian counts', url: bridges.sources.report,
+    license: bridges.license, licenseUrl: bridges.licenseUrl,
+    mirrorUrl: 'https://flowworkshop.vercel.app/market-data/sao-paulo-bridge-counts.json',
+    mirrorLabel: 'Count data and credits',
   }];
 }
 

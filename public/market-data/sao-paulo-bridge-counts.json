@@ -1,0 +1,47 @@
+{
+  "title": "Pedestrian passes at four São Paulo bridges",
+  "publisher": "Ciclocidade, Associação dos Ciclistas Urbanos de São Paulo",
+  "credit": "Contains information from Ciclocidade's 2026 pedestrian counts, available under the Open Database License (ODbL 1.0).",
+  "license": "ODbL 1.0",
+  "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "sources": {
+    "counts": "https://drive.google.com/file/d/10x3pGMgC6XlympbUSMt2692RxlC-jhdl/view",
+    "sites": "https://drive.google.com/file/d/17ugiDKRlkCRRxkBBj-S5j_hlWJgULuiR/view",
+    "report": "https://www.ciclocidade.org.br/wp-content/uploads/2026/12/WEB-Relatorio-de-monitoramento-de-viagens-em-bicicleta-Ciclocidade.pdf#page=94",
+    "methodology": "https://www.ciclocidade.org.br/wp-content/uploads/2026/12/WEB-Relatorio-de-monitoramento-de-viagens-em-bicicleta-Ciclocidade.pdf#page=26"
+  },
+  "method": "Flow selected sites observed on 30 April and matched their codes to the publisher's named sites. The chart adds morning and evening passes in both directions.",
+  "observedOn": "2026-04-30",
+  "checkedOn": "2026-12-26",
+  "timeZone": "America/Sao_Paulo",
+  "windows": {
+    "morning": "07:00–10:00",
+    "evening": "17:00–20:00"
+  },
+  "sites": [
+    {
+      "id": "ZL1-032-C",
+      "name": "Ponte Cruzeiro do Sul",
+      "morning": 394,
+      "evening": 481
+    },
+    {
+      "id": "ZO1-028-C",
+      "name": "Ponte Cidade Jardim",
+      "morning": 445,
+      "evening": 361
+    },
+    {
+      "id": "ZO1-030-C",
+      "name": "Ponte Eusébio Matoso",
+      "morning": 308,
+      "evening": 310
+    },
+    {
+      "id": "ZO1-007-C",
+      "name": "Ponte Freguesia do Ó",
+      "morning": 193,
+      "evening": 235
+    }
+  ]
+}

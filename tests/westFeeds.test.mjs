@@ -3,6 +3,10 @@ import test from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { feeds } from '../server/marketFeeds/west.js';
 import { markets } from '../server/marketFeeds/cityFeed.js';
+import { validMetric } from '../api/market-activity.js';
+import { readFileSync } from 'node:fs';
+
+const bridges = JSON.parse(readFileSync(new URL('../public/market-data/sao-paulo-bridge-counts.json', import.meta.url), 'utf8'));
 
 const now = Date.parse('2026-12-21T09:00:00Z');
 const call = (city, time = now) => feeds[city]({ now: time, signal: AbortSignal.timeout(12000), places: markets.get(city) });
@@ -124,13 +128,39 @@ test('Multiplan reads only the latest quarter of sales at four named malls and r
       '<c r="' + ref + '" s="3"><v>' + v + '</v></c>').join('');
     return new Response(zipSync({ 'xl/worksheets/sheet4.xml': strToU8(xml) }));
   });
-  const [data] = await call('sao-paulo');
+  const [data, crossings] = await call('sao-paulo');
   assert.equal(data.kind, 'spending');
   assert.equal(data.period, 'Q3 ending 2026-09-30');
   assert.deepEqual(data.rows.map(r => r.value), [874087, 452117, 108563, 270672]);
-  await assert.rejects(call('sao-paulo', Date.parse('2027-05-01')));
+  assert.deepEqual(await call('sao-paulo', Date.parse('2027-05-01')), [crossings]);
   units = '1';
-  await assert.rejects(call('sao-paulo'));
+  assert.deepEqual(await call('sao-paulo'), [crossings]);
   folder = 'https://example.com';
-  await assert.rejects(call('sao-paulo'), /No public/);
+  assert.deepEqual(await call('sao-paulo'), [crossings]);
+});
+
+
+test('Ciclocidade bridge counts keep their observation date, shift totals and licence during sales outages', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw Error('Publisher unavailable'); });
+  const [chart] = await call('sao-paulo');
+  assert.ok(validMetric(chart, markets.get('sao-paulo')));
+  assert.equal(chart.kind, 'footfall');
+  assert.equal(chart.period, '2026-04-30');
+  assert.equal(chart.unit, 'pedestrian passes');
+  assert.deepEqual(chart.rows.map(row => [row.name, row.value]), [
+    ['Ponte Cruzeiro do Sul', 875], ['Ponte Cidade Jardim', 806],
+    ['Ponte Eusébio Matoso', 618], ['Ponte Freguesia do Ó', 428],
+  ]);
+  assert.deepEqual(chart.rows.map(row => row.detail), [
+    '394 morning · 481 evening', '445 morning · 361 evening',
+    '308 morning · 310 evening', '193 morning · 235 evening',
+  ]);
+  assert.ok(chart.rows.every(row => row.area === undefined));
+  assert.match(chart.note, /7–10 am and 5–8 pm/);
+  assert.match(chart.source, /Ciclocidade/);
+  assert.equal(chart.licenseUrl, 'https://opendatacommons.org/licenses/odbl/1-0/');
+  assert.equal(chart.url, bridges.sources.report);
+  assert.match(chart.mirrorUrl, /\/market-data\/sao-paulo-bridge-counts\.json$/);
+  assert.equal(bridges.observedOn, chart.period);
+  assert.match(bridges.credit, /Ciclocidade.*ODbL 1\.0/);
 });
