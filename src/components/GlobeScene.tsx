@@ -13,6 +13,7 @@ export interface GlobeHandle {
   getEarthView?: () => import('../lib/earthView').EarthView;
   flyTo?: (destination: import('../lib/earthView').Destination) => void;
   closeUp?: (view: import('../lib/earthView').EarthView) => void;
+  exploreLandmark?: (point: import('../lib/earthView').Point) => void;
   toggleTilt?: () => void;
   exitDetail?: () => void;
   stop?: () => void;

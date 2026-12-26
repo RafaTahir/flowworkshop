@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, Globe2, List, Moon, Navigation, RotateCcw, Sun, X } from 'lucide-react';
-import { EarthCard, EarthDestinations, ZoomKey } from './EarthTools';
+import { EarthCard, EarthDestinations, LandmarkViews, ZoomKey } from './EarthTools';
+import { viewLabel, viewName, type Site } from '../features/street/splatSites';
 import type { SplatReadout } from '../features/street/earthLens';
 import { closestCity, destinationCity, destinationLabel, isDestination, localScene, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { RegionDownloads } from './RegionDownloads';
@@ -78,6 +79,8 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     if (saved.opener?.source === 'earth' && isDestination(saved.opener.city)) return saved.destination ?? saved.opener.city;
   });
   const [places, setPlaces] = useState<'cities' | 'boroughs'>();
+  const [viewsCity, setViewsCity] = useState<string>();
+  const [compactName, setCompactName] = useState('');
   const [inNewYork, setInNewYork] = useState(false);
   const [nearby, setNearby] = useState<string>();
   const [depth, setDepth] = useState('world');
@@ -86,6 +89,17 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   function showPlaces(group: 'cities' | 'boroughs') {
     controls.current?.stop?.();
     setPlaces(group);
+  }
+  function showViews(city: string) {
+    controls.current?.stop?.();
+    setViewsCity(city);
+  }
+  function visitView(site: Site) {
+    if (!isDestination(site.city) || !controls.current?.exploreLandmark) return;
+    setSelection(site.city);
+    setCompactName('');
+    controls.current.exploreLandmark(site);
+    main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
   }
   function cameraChanged(view: EarthView, manual: boolean) {
     const level = view.range < 14000 ? 'street' : view.range < 7500000 ? 'region' : 'world';
@@ -107,6 +121,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
   }
   const fallback = useCallback(() => {
     setSplat(undefined);
+    setViewsCity(undefined);
     setReady(false); setEarth(false); setSelection(undefined); setDepth('world');
   }, []);
   const [imageError, setImageError] = useState<EarthLayer | null>(null);
@@ -210,6 +225,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
     closeDirectory();
     setRegion('World');
     setSelection(id);
+    setCompactName('');
     controls.current.flyTo(id);
     main.current?.querySelector<HTMLElement>('#gl-world')?.focus({ preventScroll: true });
   }
@@ -308,7 +324,7 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
 
   return <main className="globe-landing" data-earth={earth ? depth : undefined} data-detail={splat?.state} ref={main}
     onKeyDown={event => {
-      if (event.key === 'Escape' && splat && !directory && !places) controls.current?.exitDetail?.();
+      if (event.key === 'Escape' && splat && !directory && !places && !viewsCity) controls.current?.exitDetail?.();
     }} onClickCapture={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-city]') : null;
@@ -371,18 +387,28 @@ export default function GlobeLanding({ directoryOpen = false }: { directoryOpen?
       <ErrorBoundary key={String(earth)} fallback={<GraphicsUnavailable onFailure={earth ? fallback : onUnavailable}/>}>
         <Suspense fallback={null}>
           {earth ? <FlowEarth layer={layer} region={region} controlsRef={controls} navigation={navigation} initial={saved.earth}
-            fallback={fallback} onMove={cameraChanged} onDetailError={setDetailError} onSplat={setSplat}/> :
+            fallback={fallback} onMove={cameraChanged} onDetailError={setDetailError} onSplat={info => {
+              setSplat(info);
+              if (info?.state === 'ready') setCompactName(viewName(info.site));
+            }}/> :
           <GlobeScene layer={layer} selected={null} region={region} spinning={false} onSelect={idle} onInteract={idle} onHover={idle}
             controlsRef={controls} navigation={navigation}/>}
         </Suspense>
       </ErrorBoundary>
     </div>}
     {card && selection && <EarthCard key={selection} city={card} destination={selection} change={() => showPlaces(card.id === 'new-york' ? 'boroughs' : 'cities')}
-      closeUp={view => controls.current?.closeUp?.(view)}
+      compactName={compactName} explore={() => showViews(card.id)}
+      closeUp={(view, name) => { setCompactName(name); controls.current?.closeUp?.(view); }}
       dismiss={() => { setSelection(undefined); main.current?.querySelector<HTMLElement>('#gl-world')?.focus(); }}/>}
+    {earth && viewsCity && <LandmarkViews city={viewsCity}
+      active={splat?.state === 'error' ? undefined : splat?.site}
+      choose={visitView} dismiss={() => setViewsCity(undefined)}/>}
     {splat && !directory && <aside className="splat-info" aria-label="Landmark view">
       <div role="status">
-        <strong>{splat.site.name}</strong>
+        <button className="view-switch" type="button" aria-haspopup="dialog" aria-label={viewLabel(splat.site.city)}
+          aria-describedby="current-view" onClick={() => showViews(splat.site.city)}>
+          <strong id="current-view">{viewName(splat.site)}</strong><ChevronDown size={17} aria-hidden="true"/>
+        </button>
         <span>{splat.state === 'loading' ? 'Loading 3D view…' : splat.state === 'error' ?
           'View unavailable · Zoom in to retry' : splat.site.id === 'artillery' ?
             '3D scan · David Fletcher, 2024' : splat.site.id === 'shibuya' ?

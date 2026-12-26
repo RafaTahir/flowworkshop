@@ -5,6 +5,20 @@ export const passage = { id: 'artillery', name: 'Artillery Passage', city: 'lond
 export const shibuya = { id: 'shibuya', name: 'Shibuya Crossing', city: 'tokyo', ...shibuyaCrossing };
 export const sites = [passage, shibuya, ...Object.entries(locations).map(([id, location]) => ({ id, ...location }))];
 export type Site = typeof passage;
+const byCity = new Map<string, Site[]>();
+for (const site of sites) {
+  const group = byCity.get(site.city);
+  if (group) group.push(site);
+  else byCity.set(site.city, [site]);
+}
+
+export const cityViews = (city: string): readonly Site[] => byCity.get(city) ?? [];
+export const viewLabel = (city: string) => 'Explore ' + cityViews(city).length + ' landmark views';
+// Two licensed photographs of the same towers have separate viewpoints.
+export const viewName = (site: Site) => site.id === 'kuala-lumpur-vista' ? site.name + ' at dusk' : site.name;
+export const viewMethod = (site: Site) => site === passage ? '3D scan · Jun 2024' :
+  site === shibuya ? 'Aerial photogrammetry · Oct 2014' : 'Photo · Estimated depth';
+
 const centres = cityScenes.map(scene => ({
   ...scene.arrival, site: sites.find(s => s.id === (scene.id === 'london' ? 'tower-bridge' :
     scene.id === 'new-york' ? 'lower-manhattan' : scene.id))!,

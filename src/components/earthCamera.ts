@@ -330,7 +330,7 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     }
     frame = schedule(advance);
   }
-  function fly(to: EarthView) {
+  function fly(to: EarthView, enterLandmark = false) {
     detail?.exit();
     const start = performance.now();
     stop();
@@ -366,6 +366,9 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
         view = { ...to };
         update();
         stop();
+        // Only an explicit landmark choice continues past the local floor.
+        // An interrupted flight never reaches this step or requests a scan.
+        if (enterLandmark) detail?.zoom(.24, view, view);
         return;
       }
       const t = elapsed / duration;
@@ -525,6 +528,9 @@ export function earthCamera(C: Engine, widget: CesiumWidget, host: HTMLElement, 
     focus(city) { fly(cityScenes.find(scene => scene.id === city.id)!.arrival); },
     flyTo(id) { fly(destinationView(id)); },
     closeUp: fly,
+    exploreLandmark({ lat, lng }) {
+      fly({ lat, lng, bearing: 0, range: minRange({ lat, lng }), flat: false }, true);
+    },
     stop,
     wasDragged: () => dragged,
   };

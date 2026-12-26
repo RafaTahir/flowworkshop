@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { captureFirstDrag, earthCamera } from '../src/components/earthCamera.ts';
 import { cityScenes, destinationView, homeView, minRange, wrap } from '../src/lib/earthView.ts';
+import { cityViews, siteAt, sites, viewMethod, viewName } from '../src/features/street/splatSites.ts';
 
 // Exercise Cesium's actual ellipsoid and camera math without needing a GPU.
 const require = createRequire(import.meta.url);
@@ -64,6 +65,59 @@ function rig(t, initial = homeView(), reduced = false, wheelFocus, duringLoad, d
     wheel, touch,
   };
 }
+
+test('all 24 city view lists lead to the requested place and keep similar photographs distinct', t => {
+  const entered = [];
+  const lens = {
+    depth: 0,
+    zoom(value, point) { this.depth = value; entered.push(siteAt(point)?.id); },
+    exit() { this.depth = 0; },
+  };
+  const { controls, view, pending } = rig(t, homeView(), true, undefined, undefined, lens);
+  for (const city of cityScenes) {
+    const choices = cityViews(city.id);
+    assert.ok(choices.length >= 2);
+    assert.equal(new Set(choices.map(viewName)).size, choices.length);
+    for (const site of choices) {
+      assert.equal(site.city, city.id);
+      if (site.id === 'shibuya') assert.match(viewMethod(site), /photogrammetry · Oct 2014/);
+      else if (site.id === 'artillery') assert.match(viewMethod(site), /scan · Jun 2024/);
+      else assert.match(viewMethod(site), /Estimated depth/);
+      controls.exploreLandmark(site);
+      assert.equal(entered.at(-1), site.id);
+      assert.equal(view().range, minRange(site));
+      assert.equal(pending.size, 0);
+      controls.zoom(-1);
+      assert.equal(lens.depth, 0);
+      assert.ok(view().range > minRange(site));
+    }
+  }
+  assert.deepEqual(entered.sort(), sites.map(s => s.id).sort());
+});
+
+test('an interrupted landmark flight never loads its view and a replacement loads once on arrival', t => {
+  const arrived = [];
+  const lens = {
+    depth: 0,
+    zoom(value, point) { this.depth = value; arrived.push(siteAt(point)?.id); },
+    exit() { this.depth = 0; },
+  };
+  const { controls, tick, pending, touch } = rig(t, homeView(), false, undefined, undefined, lens);
+  controls.exploreLandmark(cityViews('tokyo')[0]);
+  tick(90);
+  touch(1, 'down', 200, 450);
+  touch(1, 'up', 200, 450);
+  tick(3000);
+  assert.deepEqual(arrived, []);
+  const selected = cityViews('london')[0];
+  controls.exploreLandmark(selected);
+  for (let i = 0; i < 50 && pending.size; i++) tick(50);
+  assert.deepEqual(arrived, [selected.id]);
+  controls.flyTo('london');
+  tick(3000);
+  assert.equal(lens.depth, 0);
+  assert.deepEqual(arrived, [selected.id]);
+});
 
 test('zoom continues through local clearance and reverses without changing the globe anchor', t => {
   const start = destinationView('london');

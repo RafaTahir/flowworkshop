@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, Focus, Minus, Navigation, Plus, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Check, ChevronDown, ChevronRight, Focus, Minus, Navigation, Orbit, Plus, ScanLine, X } from 'lucide-react';
 import { cityHubPath, releasedCities } from '../data/cityReleases';
 import { boroughStops, destinationLabel, districtNames, minRange, type Destination, type EarthView } from '../lib/earthView';
 import { featuredBuilding } from '../lib/featuredBuilding';
-import { passage, shibuya } from '../features/street/splatSites';
+import { cityViews, passage, shibuya, viewLabel, viewMethod, viewName, type Site } from '../features/street/splatSites';
 import type { GlobeCity } from '../data/globeCities';
 
 export function ZoomKey({ direction, ready, zoom, holdZoom }: {
@@ -90,9 +90,48 @@ export function EarthDestinations({ group, selected, fly, dismiss }: {
   </dialog>;
 }
 
-export function EarthCard({ city, destination, change, closeUp, dismiss }: {
+export function LandmarkViews({ city, active, choose, dismiss }: {
+  city: string; active?: Site; choose: (site: Site) => void; dismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    node.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    return () => node.close();
+  }, []);
+  function close() {
+    dialog.current?.close();
+    dismiss();
+  }
+  const views = cityViews(city);
+  return <dialog className="earth-picker earth-views" ref={dialog} aria-labelledby="view-title"
+    onCancel={dismiss} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+    <div className="earth-picker-content">
+      <header>
+        <div><small>{views.length} landmark views</small>
+          <h2 id="view-title">{releasedCities.find(c => c.id === city)?.name}</h2></div>
+        <button type="button" className="earth-close" aria-label="Close landmark views" onClick={close}><X size={19}/></button>
+      </header>
+      <div className="view-choices">{views.map(site => {
+        const Icon = site === passage ? ScanLine : site === shibuya ? Orbit : Camera;
+        const selected = active?.id === site.id;
+        return <button key={site.id} type="button" aria-label={'Explore ' + viewName(site)}
+          aria-current={selected ? 'location' : undefined} aria-describedby={'method-' + site.id}
+          onClick={() => { close(); if (!selected) choose(site); }}>
+          <Icon size={19} aria-hidden="true"/>
+          <span>{viewName(site)}<small id={'method-' + site.id}>{viewMethod(site)}</small></span>
+          {selected ? <Check size={17} aria-hidden="true"/> : <ChevronRight size={16} aria-hidden="true"/>}
+        </button>;
+      })}</div>
+      <p>Pick a view here or zoom into a dot on the globe.</p>
+    </div>
+  </dialog>;
+}
+
+export function EarthCard({ city, destination, change, closeUp, dismiss, explore, compactName }: {
   city: GlobeCity; destination: Destination; change: () => void; dismiss: () => void;
-  closeUp: (view: EarthView) => void;
+  closeUp: (view: EarthView, name: string) => void; explore: () => void; compactName: string;
 }) {
   const [now, setNow] = useState(Date.now);
   const clock = useMemo(() => new Intl.DateTimeFormat('en-US', {
@@ -103,7 +142,6 @@ export function EarthCard({ city, destination, change, closeUp, dismiss }: {
   const place = destinationLabel(destination);
   const featured = featuredBuilding(destination);
   const capture = city.id === 'london' ? passage : city.id === 'tokyo' ? shibuya : undefined;
-  const [compactName, setCompactName] = useState('');
   const compact = Boolean(compactName);
   const picker = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -121,20 +159,21 @@ export function EarthCard({ city, destination, change, closeUp, dismiss }: {
     </button>
     {featured && !compact && <button type="button" className="earth-closeup"
       aria-label={'See ' + featured.name + ' up close'} onClick={() => {
-        setCompactName(featured.name);
         picker.current?.focus({ preventScroll: true });
-        closeUp(featured.view);
+        closeUp(featured.view, featured.name);
       }}>
       <Focus size={15} aria-hidden="true"/> <span>{featured.name}</span>
     </button>}
     {capture && !compact && <button className="street-access" type="button"
       aria-label={'Centre globe on ' + capture.name} onClick={() => {
-        setCompactName(capture.name);
         picker.current?.focus({ preventScroll: true });
         closeUp({ lat: capture.lat, lng: capture.lng, bearing: 0,
-          range: capture === passage ? 355 : minRange(capture) * 1.08, flat: false });
+          range: capture === passage ? 355 : minRange(capture) * 1.08, flat: false }, capture.name);
       }}><Focus size={15} aria-hidden="true"/>{capture.name}</button>}
-    {!compact && featured && <p className="earth-zoom-tip">Zoom into a dot for a 3D view</p>}
+    {!compact && <button className="earth-zoom-tip" type="button" aria-haspopup="dialog"
+      aria-label={viewLabel(city.id)} onClick={explore}>
+      {cityViews(city.id).length} landmark views <ChevronRight size={16} aria-hidden="true"/>
+    </button>}
     <a href={cityHubPath(city.id)} data-city={city.id} aria-label="Open market guide">
       {compact ? 'Guide' : 'Open market guide'} <ArrowUpRight size={16}/>
     </a>
