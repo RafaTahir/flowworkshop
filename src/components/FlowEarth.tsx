@@ -200,6 +200,9 @@ export default function FlowEarth(props: Props) {
       void layers.setLayer(latest.current.layer);
       const { lat, lng, zoom } = navigation.initialView;
       const lens = earthLens(C, scene, element, profile, signal, info => {
+        // Keep the underlying scene and its camera tick alive while letting
+        // the ready landmark take priority over background detail.
+        layers.cover(info?.state === 'ready');
         if (info?.state === 'error') controlsRef.current?.stop?.();
         latest.current.onSplat(info);
       }, (focus, pointer) => {

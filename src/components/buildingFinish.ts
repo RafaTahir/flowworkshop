@@ -131,18 +131,20 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
   let decoder: Worker | undefined;
   let downloaded = false;
   let moving = false;
+  let covered = false;
   let frame = 0;
   type Name = PhotoJob['name'];
   const jobs = new Map<Name, PhotoJob>();
+  const waiting = new Map<Name, PhotoJob>();
   const uploads = new Map<Name, Pixels>();
 
-  // A download can overlap a descent. Install at most one texture per
-  // rendered frame after movement stops. When a new pinch begins, pause.
+  // Upload one texture per idle frame. Keep decoded pixels queued during
+  // gestures and while a landmark covers these façades.
   function schedule() {
-    if (moving || frame || !uploads.size || request?.signal.aborted) return;
+    if (moving || covered || frame || !uploads.size || request?.signal.aborted) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      if (moving || request?.signal.aborted) return;
+      if (moving || covered || request?.signal.aborted) return;
       const [name, data] = uploads.entries().next().value!;
       uploads.delete(name);
       shader.setUniform(name, name === 'u_relief' ? texture(data.typedArray, data.width) :
@@ -158,9 +160,16 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
     shader.setUniform('u_moving', moving ? 1 : 0);
     schedule();
   }
+  function cover(value: boolean) {
+    covered = value;
+    if (covered) return;
+    for (const job of waiting.values()) decode(job);
+    waiting.clear();
+    schedule();
+  }
   function receive(name: Name, result?: Pixels) {
     if (!jobs.delete(name)) return;
-    if (downloaded && !jobs.size) stopDecoder();
+    if (downloaded && !jobs.size && !waiting.size) stopDecoder();
     if (request?.signal.aborted || !result) return;
     uploads.set(name, result);
     schedule();
@@ -175,6 +184,13 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
     decoder?.terminate();
     decoder = undefined;
   }
+  function decode(job: PhotoJob) {
+    jobs.set(job.name, job);
+    if (decoder) {
+      try { decoder.postMessage(job); return; } catch { /* Decode on the page if posting fails. */ }
+    }
+    void local(job);
+  }
   async function load(name: Name, path: string, signal: AbortSignal) {
     try {
       const response = await fetch(earthAsset(path), { signal });
@@ -182,9 +198,8 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
       const blob = await response.blob();
       if (signal.aborted) return;
       const job = { name, blob, efficient };
-      jobs.set(name, job);
-      if (decoder) decoder.postMessage(job);
-      else await local(job);
+      if (covered) waiting.set(name, job);
+      else decode(job);
     } catch { receive(name); }
   }
   function detail() {
@@ -213,7 +228,7 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
     if (hasField) batch.push(load('u_relief', '/earth/roof-detail/' + city + '.bin', signal));
     void Promise.all(batch).then(() => {
       downloaded = true;
-      if (!jobs.size) stopDecoder();
+      if (!jobs.size && !waiting.size) stopDecoder();
     });
   }
   function destroy() {
@@ -221,8 +236,9 @@ export function buildingFinish(C: Engine, city: string, render: () => void, effi
     stopDecoder();
     cancelAnimationFrame(frame);
     jobs.clear();
+    waiting.clear();
     uploads.clear();
     shader.destroy();
   }
-  return { shader, detail, destroy, motion };
+  return { shader, detail, destroy, motion, cover };
 }

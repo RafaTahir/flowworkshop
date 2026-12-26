@@ -18,16 +18,23 @@ export function earthLayers(C: Engine, widget: CesiumWidget, profile: EarthPerfo
   const rasters = earthImagery(profile, signal, C.DiscardEmptyTileImagePolicy.EMPTY_IMAGE, () => scene.requestRender());
   const finishes = new Map<CityScene, ReturnType<typeof buildingFinish>>();
   let moving = false;
+  let covered = false;
   function motion(next: boolean) {
     if (moving === next) return;
     moving = next;
     for (const item of finishes.values()) item.motion(moving);
+  }
+  function cover(next: boolean) {
+    if (covered === next) return;
+    covered = next;
+    for (const item of finishes.values()) item.cover(covered);
   }
   function finish(city: CityScene) {
     let entry = finishes.get(city);
     if (!entry) {
       entry = buildingFinish(C, city.id, () => scene.requestRender(), profile.efficient);
       if (moving) entry.motion(true);
+      if (covered) entry.cover(true);
       finishes.set(city, entry);
     }
     return entry;
@@ -281,5 +288,5 @@ export function earthLayers(C: Engine, widget: CesiumWidget, profile: EarthPerfo
     if (active && view.range < 8200) void finishes.get(active)?.detail();
     if (destination) for (const mesh of groups.get(destination) ?? []) configure(mesh, destination, view.range);
   }
-  return { update, prepare, motion, tune, setLayer, hasBase: () => textured, retry(next: EarthLayer) { void setLayer(next, next === 'day'); } };
+  return { update, prepare, motion, cover, tune, setLayer, hasBase: () => textured, retry(next: EarthLayer) { void setLayer(next, next === 'day'); } };
 }
