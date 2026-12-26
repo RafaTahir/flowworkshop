@@ -10,7 +10,9 @@ const call = (city, time = now) => feeds[city]({ now: time, signal: AbortSignal.
 test('London uses FHRS category and whole-mile radius, exposing only the aggregate', async t => {
   let age = 0;
   const requests = t.mock.method(globalThis, 'fetch', async (url, opts) => {
-    const params = new URL(url).searchParams;
+    const endpoint = new URL(url);
+    if (endpoint.hostname === 's3-eu-west-1.amazonaws.com') throw Error('TfL unavailable');
+    const params = endpoint.searchParams;
     assert.equal(params.get('maxDistanceLimit'), '1');
     assert.equal(params.get('businessTypeId'), '1');
     assert.equal(params.get('pageSize'), '1');
@@ -21,11 +23,11 @@ test('London uses FHRS category and whole-mile radius, exposing only the aggrega
     });
   });
   const [data] = await call('london');
-  assert.equal(requests.mock.callCount(), 6);
+  assert.equal(requests.mock.calls.filter(call => new URL(call.arguments[0]).hostname === 'api.ratings.food.gov.uk').length, 6);
   assert.equal(data.rows[0].value, 34);
   assert.doesNotMatch(JSON.stringify(data), /Private/);
   age = 86400000 * 3;
-  await assert.rejects(call('london'));
+  assert.deepEqual(await call('london'), []);
 });
 
 test('Paris uses six business register queries with the same activity and radius', async t => {

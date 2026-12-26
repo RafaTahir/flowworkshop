@@ -1,3 +1,6 @@
+import { readBytes } from './sourceBytes.js';
+import { stationEntries } from './londonStations.js';
+
 // Each register uses its own geography. Count businesses at the source where
 // possible. Never return an establishment name, individual ID or contact record.
 const agent = 'Flow City Guides (https://flowworkshop.vercel.app)';
@@ -20,7 +23,7 @@ function result(area, value, detail) {
   return { area, name: area, value, ...(detail && { detail }) };
 }
 
-async function london({ signal, places, now }) {
+async function londonDining({ signal, places, now }) {
   // FHRS maxDistanceLimit is integer miles. A fraction silently widens to the default.
   const rows = await Promise.all(places.map(async ([area, latitude, longitude]) => {
     const query = new URLSearchParams({
@@ -62,6 +65,12 @@ async function paris({ signal, places, now }) {
     note: 'Firms with a nearby establishment and a primary activity of traditional dining (56.10A). Checked on request. A firm can run several sites. Areas may overlap and the register excludes private listings.',
     source: 'Annuaire des Entreprises · France', url: 'https://recherche-entreprises.api.gouv.fr/docs/',
   }];
+}
+
+async function london(context) {
+  const signal = AbortSignal.any([context.signal, AbortSignal.timeout(6000)]);
+  const pieces = await Promise.allSettled([stationEntries({ ...context, signal }), londonDining(context)]);
+  return pieces.flatMap(item => item.status === 'fulfilled' ? item.value : []);
 }
 
 const addresses = {
@@ -162,21 +171,6 @@ const docks = {
   'Benito Juárez': ['628', '627', '341'],
   'Coyoacán': ['699', '698', '702'],
 };
-
-async function readBytes(response, limit) {
-  if (!response.ok || !response.body || Number(response.headers.get('content-length')) > limit) {
-    await response.body?.cancel();
-    throw new Error('Unexpected source size');
-  }
-  const bytes = new Uint8Array(limit);
-  let offset = 0;
-  for await (const part of response.body) {
-    if (offset + part.byteLength > limit) throw new Error('Source too large');
-    bytes.set(part, offset);
-    offset += part.byteLength;
-  }
-  return bytes.subarray(0, offset);
-}
 
 async function html(url, signal) {
   const response = await fetch(url, { signal, headers: { 'User-Agent': agent } });
