@@ -13,6 +13,7 @@ const venues = ['bangkok','lagos','nairobi','ho-chi-minh-city'];
 const ids = webkit ? ['toronto','paris',...venues,'sydney','seoul'] : all;
 const fixture = path => process.env.FLOW_FEED_DATA ? JSON.parse(readFileSync(process.env.FLOW_FEED_DATA + '/' + path + '.json')) : {};
 const reports = fixture('local-reports');
+const checkSites = !live && !reports.toronto;
 const directory = fixture('competitors');
 const checked = new Date().toISOString();
 const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: webkit ? 320 : 375, height: 805 },
@@ -23,6 +24,7 @@ const requests = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('request', r => {
   const u = new URL(r.url());
+  if (u.hostname === 'www.openstreetmap.org') errors.push('A map loaded without a user click');
   if (!u.pathname.startsWith('/api/market-')) return;
   if (r.method() !== 'GET' || u.origin !== origin || !/^\?city=[a-z-]+$/.test(u.search)) errors.push(r.url());
   requests.push(u.pathname);
@@ -43,6 +45,17 @@ if (!live) await page.route('**/api/market-*', route => {
     kind: 'spending', title: 'Median receipt total', period: 'Sample', unit: 'EUR', rows: [{ area: names[0], name: names[0], value: 10.5 }],
     source: 'Open Prices', url: 'https://prices.openfoodfacts.org/', note: 'Three receipts',
   }] } });
+  if (city === 'toronto' && checkSites) {
+    return route.fulfill({ json: { city, checked, series: [{
+      kind: 'footfall', title: 'Sample crossings', period: '2026-04-30', unit: 'passes',
+      source: 'Test survey', url: 'https://example.org/survey', note: 'Test sites only',
+      rows: [
+        { area: names[0], name: 'Site A', value: 100, detail: 'Morning and evening', point: [43.65, -79.38] },
+        { area: names[2], name: 'Site B', value: 50, point: [43.67, -79.39] },
+        { area: names[3], name: 'Missing coordinates', value: 10, point: [null, 0] },
+      ],
+    }] } });
+  }
   // Exercise the lazy saved edition and retry without requiring network access.
   if (city === 'lagos' && requests.filter(path => path.endsWith('activity')).length === 1)
     return route.fulfill({ status: 503, json: {} });
@@ -53,9 +66,9 @@ if (!live) await page.route('**/api/market-*', route => {
 const root = page.locator('.nm-panel .mu');
 const tab = name => root.getByRole('button', { name, exact: true });
 const fits = async city => {
-  const problems = await root.evaluate(el => [el, ...el.querySelectorAll('button,h4,dd,dt,.mu-content,.mu-track,.mu-reading')]
+  const problems = await root.evaluate(el => [el, ...el.querySelectorAll('button,h4,dd,dt,.mu-content,.mu-track,.mu-reading,.mu-site')]
     .filter(n => n.clientWidth && (n.scrollWidth > n.clientWidth + 1 ||
-      (n.tagName === 'BUTTON' && n.getBoundingClientRect().height < 43.99)))
+      (n.matches('button,.mu-site') && n.getBoundingClientRect().height < 43.99)))
     .map(n => n.outerHTML.slice(0,90)));
   assert.deepEqual(problems, [], city + ' ' + JSON.stringify(problems));
 };
@@ -108,8 +121,28 @@ try {
     await tab('Visits').tap();
     await root.locator('.mu-report').first().waitFor();
     await fits(city);
+    if (city === 'toronto' && checkSites) {
+      const site = root.getByRole('link', { name: /View map for Site A/ });
+      assert.equal(await root.locator('.mu-label time').getAttribute('datetime'), '2026-04-30');
+      assert.match(await root.locator('.mu-label').innerText(), /Reported counts · 30 Apr 2026/);
+      assert.equal(await site.getAttribute('href'), 'https://www.openstreetmap.org/?mlat=43.65&mlon=-79.38#map=17/43.65/-79.38');
+      assert.equal(await site.getAttribute('target'), '_blank');
+      assert.equal(await site.getAttribute('rel'), 'noreferrer');
+      assert.deepEqual(await root.locator('.mu-report > .mu-plot dd').allTextContents(), ['100', 'No reading']);
+      await root.locator('summary').tap();
+      assert.deepEqual(await root.locator('.mu-track i').evaluateAll(bars => bars.map(bar => bar.style.width)),
+        ['100%', '0%', '50%', '10%'], 'selected and other sites use the same scale');
+      assert.equal(await root.locator('.mu-site').count(), 2);
+      assert.equal(await root.getByRole('link', { name: /View map for Site B/ }).getAttribute('href'),
+        'https://www.openstreetmap.org/?mlat=43.67&mlon=-79.39#map=17/43.67/-79.39');
+      await fits(city);
+    }
     if (city === 'sydney') await capture('visits');
-    await tab('Spending').tap();
+    // The cached sales chart can paint before the receipts effect starts its request.
+    await Promise.all([
+      venues.includes(city) && page.waitForRequest(origin + '/api/market-receipts?city=' + city),
+      tab('Spending').tap(),
+    ]);
     await root.locator('.mu-report').first().waitFor();
     if (venues.includes(city)) {
       assert.equal(requests.filter(p => p.endsWith('receipts')).length, 1);

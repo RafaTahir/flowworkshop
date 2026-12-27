@@ -85,6 +85,9 @@ test('Toronto counts recent pedestrian crossings by location and date even if in
   assert.equal(data.kind, 'footfall');
   assert.deepEqual(data.rows.map(r => r.value), [92, 4]);
   assert.match(data.rows[0].detail, /310 m · 2026-12-02/);
+  assert.equal(data.rows[0].name, records[1].location_name);
+  assert.deepEqual(data.rows.map(r => r.point), [records[1], records[4]].map(r => [r.latitude, r.longitude]));
+  assert.ok(validMetric(data, markets.get('toronto')));
 });
 
 test('ECOBICI requires a complete 9–11 pm slice, skips missing docks and excludes rider data', async t => {
@@ -155,6 +158,11 @@ test('Ciclocidade bridge counts keep their observation date, shift totals and li
     '394 morning · 481 evening', '445 morning · 361 evening',
     '308 morning · 310 evening', '193 morning · 235 evening',
   ]);
+  assert.deepEqual(chart.rows.map((row, i) => [bridges.sites[i].id, row.point]), [
+    ['ZL1-032-C', [-23.51952, -46.62514]], ['ZO1-028-C', [-23.58676, -46.69151]],
+    ['ZO1-030-C', [-23.57219, -46.70086]], ['ZO1-007-C', [-23.50917, -46.68966]],
+  ]);
+  assert.equal(bridges.sources.sites, 'https://drive.google.com/file/d/17ugiDKRlkCRRxkBBj-S5j_hlWJgULuiR/view');
   assert.ok(chart.rows.every(row => row.area === undefined));
   assert.match(chart.note, /7–10 am and 5–8 pm/);
   assert.match(chart.source, /Ciclocidade/);

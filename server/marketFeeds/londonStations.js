@@ -6,13 +6,13 @@ const prefix = 'Network Demand/';
 const headerBytes = 256;
 const tailBytes = 65536;
 const day = 86_400_000;
-// Straight-line distances from Flow's mall pins to TfL StopPoint locations.
-// Wood Lane 940GZZLUWLA, Stratford HUBSRA, Walthamstow HUBWHC, Brent Cross 940GZZLUBTX.
+// Station or interchange centres [latitude, longitude] from https://api.tfl.gov.uk/StopPoint/{id}, checked 2026-12-27.
+// These are separate from the shopping centre pins and individual entry gates.
 const stations = new Map([
-  ['White City', { station: 'Wood Lane', distance: 340 }],
-  ['Stratford', { station: 'Stratford', distance: 330 }],
-  ['Walthamstow', { station: 'Walthamstow Central', distance: 270 }],
-  ['Brent Cross', { station: 'Brent Cross', distance: 700 }],
+  ['White City', { station: 'Wood Lane', point: [51.509669, -0.22453] }], // 940GZZLUWLA
+  ['Stratford', { station: 'Stratford', point: [51.541508, -0.00241] }], // HUBSRA
+  ['Walthamstow', { station: 'Walthamstow Central', point: [51.582948, -0.019842] }], // HUBWHC
+  ['Brent Cross', { station: 'Brent Cross', point: [51.57665, -0.213622] }], // 940GZZLUBTX
 ]);
 const stationNames = new Set([...stations.values()].map(stop => stop.station));
 
@@ -92,15 +92,18 @@ export async function stationEntries({ signal, places, now }) {
   const match = entriesByDay(tail.text, Date.parse(localDate));
   if (!match) return [];
   const [period, readings] = match;
-  const rows = places.flatMap(([area]) => {
+  const rows = places.flatMap(([area, lat, lon]) => {
     const stop = stations.get(area);
-    return stop ? [{ area, name: stop.station, value: readings.get(stop.station),
-      detail: 'About ' + stop.distance + ' m from the guide pin' }] : [];
+    if (!stop) return [];
+    const [stationLat, stationLon] = stop.point;
+    const metres = 111195 * Math.hypot(lat - stationLat, (lon - stationLon) * Math.cos(lat * Math.PI / 180));
+    return [{ area, name: stop.station, value: readings.get(stop.station), point: stop.point,
+      detail: 'About ' + Math.round(metres / 10) * 10 + ' m from the guide pin' }];
   });
   if (rows.length !== stationNames.size) return [];
   return [{
     kind: 'transit', title: 'Rail station entry taps', unit: 'entry taps', period, rows,
-    note: 'Latest shared travel date within 14 days. Taps count entries, including repeat travellers. Four stations have readings. Distances from the guide pins are straight-line estimates. See the guide for separate mall visit and spending figures. Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019].',
+    note: 'Latest shared date within 14 days. Taps include repeat entries. Maps show the station or interchange, which can have several gates. Distances from guide pins are straight-line estimates. See the guide for mall visits and spending. Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019].',
     source: 'Powered by TfL Open Data', url: 'https://crowding.data.tfl.gov.uk/#!Network%20Demand%2F',
     license: 'TfL data licence', licenseUrl: 'https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service',
     mirrorUrl: archive.url, mirrorLabel: 'Station counts CSV',

@@ -14,7 +14,7 @@
 }
 .ft-context .mu { margin: 10px 0; }
 .mu :is(button,summary) { min-height: 44px; cursor: pointer; touch-action: manipulation; }
-.mu button:focus-visible, .mu summary:focus-visible { outline: 3px solid #1575aa; outline-offset: -3px; }
+.mu :is(button,summary,a):focus-visible { outline: 3px solid #1575aa; outline-offset: -3px; }
 .mu .mu-toggle {
   display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%;
   border-radius: 0; text-align: left; font-size: 15px; font-weight: 650; min-height: 50px;
@@ -46,7 +46,14 @@
 .mu .mu-reading { display: grid; align-items: baseline; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 15px 0; }
 .mu-reading dt { text-align: left; font-size: 14px; font-weight: 550; }
 .mu-reading dd { text-align: right; font-size: 18px; font-weight: 670; letter-spacing: -.03em; }
-.mu-reading small, .mu-track { grid-column: 1 / -1; }
+.mu-track, .mu-reading-meta { grid-column: 1 / -1; }
+.mu-reading-meta { display: flex; align-items: center; gap: 10px; }
+.mu .mu-report .mu-site {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto;
+  min-height: 44px; padding: 4px 10px; border-radius: 10px; background: #e5eee6;
+  font-size: 13px; font-weight: 650; text-decoration: none; touch-action: manipulation; scroll-margin-top: 72px;
+}
+.mu .mu-report .mu-site:hover { background: #d4e6db; }
 .mu .mu-track { background: #e9e7db; height: 7px; border-radius: 10px; overflow: hidden; }
 .mu-track i { display: block; background: #238064; border-radius: inherit; height: 100%; }
 .mu-plot[data-paired=true] .mu-reading:nth-child(2) .mu-track i { background: #b67c21; }

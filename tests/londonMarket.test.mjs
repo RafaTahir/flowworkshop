@@ -87,6 +87,15 @@ test('TfL uses bounded reads and reports only entries at the four mapped station
   assert.equal(metric.unit, 'entry taps');
   assert.deepEqual(metric.rows.map(({ area, name, value }) => [area, name, value]),
     expected.map(([area, name, entries]) => [area, name, entries]));
+  assert.deepEqual(metric.rows.map(row => [row.name, row.point, row.detail]), [
+    ['Wood Lane', [51.509669, -0.22453], 'About 340 m from the guide pin'],
+    ['Stratford', [51.541508, -0.00241], 'About 330 m from the guide pin'],
+    ['Walthamstow Central', [51.582948, -0.019842], 'About 270 m from the guide pin'],
+    ['Brent Cross', [51.57665, -0.213622], 'About 700 m from the guide pin'],
+  ]);
+  assert.match(metric.note, /station or interchange/);
+  assert.match(metric.note, /OS data © Crown copyright and database rights 2016/);
+  assert.match(metric.note, /Geomni UK Map data © and database rights \[2019\]/);
   assert.match(JSON.stringify(metric), /Powered by TfL Open Data/);
   assert.match(metric.url, /^https:\/\/crowding\.data\.tfl\.gov\.uk\//);
   assert.equal(metric.licenseUrl, 'https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service');

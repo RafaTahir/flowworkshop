@@ -13,6 +13,8 @@ export const feeds = new Map(Object.entries({
 }));
 const validText = value => typeof value === 'string' && value.length > 0 && value.length <= 700;
 const link = url => validText(url) && url.startsWith('https://') && URL.canParse(url);
+const validPoint = point => Array.isArray(point) && point.length === 2 &&
+  Number.isFinite(point[0]) && Math.abs(point[0]) <= 90 && Number.isFinite(point[1]) && Math.abs(point[1]) <= 180;
 const kinds = ['footfall', 'spending', 'competition', 'transit', 'presence', 'payments'];
 
 export function validMetric(item, places) {
@@ -21,6 +23,7 @@ export function validMetric(item, places) {
     && (item.mirrorLabel === undefined || (validText(item.mirrorLabel) && link(item.mirrorUrl)))
     && Array.isArray(item.rows) && item.rows.length > 0 && item.rows.length <= 20 && item.rows.every(row =>
       validText(row?.name) && typeof row.value === 'number' && Number.isFinite(row.value) && row.value >= 0
+      && (row.point === undefined || validPoint(row.point))
       && (row.area === undefined || places.some(([area]) => area === row.area)) && (row.detail === undefined || validText(row.detail)));
 }
 

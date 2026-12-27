@@ -73,6 +73,10 @@ test('unsupported readings are not disguised as zero or attached to a different 
   const metric = { kind: 'transit', title: 'Entries', period: 'Last month', unit: 'entries', note: 'Station only',
     source: 'Source', url: 'https://example.org/source', rows: [row] };
   assert.ok(validMetric(metric, [area]));
+  assert.ok(validMetric({ ...metric, rows: [{ ...row, point: [51.509669, -0.22453] }] }, [area]));
+  for (const point of [null, '51,0', [0], [0, 0, 1], ['1', 2], [NaN, 1], [1, Infinity], [-91, 0], [0, 181]]) {
+    assert.ok(!validMetric({ ...metric, rows: [{ ...row, point }] }, [area]));
+  }
   for (const entry of [{ area: 'Two' }, { value: -1 }, { value: null }, { value: '123' }, { value: Infinity }]) {
     assert.ok(!validMetric({ ...metric, rows: [{ ...row, ...entry }] }, [area]));
   }

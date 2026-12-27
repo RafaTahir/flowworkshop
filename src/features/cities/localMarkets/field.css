@@ -144,7 +144,12 @@
 .ft-public p { font-size: 13px; margin: 12px 0 9px; }
 .ft-reading { margin-top: 15px; }
 .ft-reading .ft-line { align-items: flex-end; font-size: 14px; }
-.ft-reading .ft-line > div:first-child { flex: 1; }
+.ft-reading .ft-line > div:first-child { flex: 1; min-width: 0; }
+.ft-reading .ft-site-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 3px 0;
+  font-weight: 600; touch-action: manipulation;
+}
+.ft-reading .ft-line:has(.ft-site-link) > div:last-child { min-height: 44px; display: flex; align-items: center; }
 .ft-reading .ft-line > div:last-child { text-align: right; }
 .ft-reading small { display: block; }
 .ft-reading strong { font-size: 17px; }

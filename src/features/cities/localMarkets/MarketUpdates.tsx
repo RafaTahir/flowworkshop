@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { CountSiteLink } from './CountSiteLink.tsx';
 import { businessTypes, localNumber, markets, nearbyNote, nearbySeries, nearbySource } from './data.ts';
 import type { Pair } from './pairSelection.ts';
 
 type Topic = 'competition' | 'demand' | 'spending';
-type Row = { area?: string; name: string; value: number | null; detail?: string };
+type Row = { area?: string; name: string; value: number | null; detail?: string; point?: [number, number] };
 type Metric = {
   title: string; kind: 'footfall' | 'presence' | 'transit' | 'spending' | 'competition' | 'payments';
   unit: string; period: string; rows: Row[]; note: string; source: string; url: string;
@@ -14,7 +15,7 @@ type Sellers = { count: number; names: string[] };
 type Directory = { edition: string; areas: { area: string; values: Sellers[] | null }[] };
 type Activity = { series: Metric[] };
 type Report = { city: string; checked: string; partial?: boolean };
-const labels = { footfall: 'Observed visits', presence: 'Estimated presence', transit: 'Transport',
+const labels = { footfall: 'Reported counts', presence: 'Estimated presence', transit: 'Transport',
   spending: 'Spending', competition: 'Businesses', payments: 'Transactions' };
 const pages = [['competition', 'Competition'], ['demand', 'Visits'], ['spending', 'Spending']] as const;
 const ageLimit = 10 * 60 * 1000;
@@ -31,7 +32,8 @@ function valid(body: Report & Activity & Directory, type: string, city: string) 
           Array.isArray(v.names) && v.names.every(n => typeof n === 'string')))));
   }
   return Array.isArray(body.series) && body.series.every(m => m.kind in labels && m.url && safeUrl(m.url)
-    && safeUrl(m.licenseUrl) && safeUrl(m.mirrorUrl) && Array.isArray(m.rows) && m.rows.every(r => Number.isFinite(r.value)));
+    && safeUrl(m.licenseUrl) && safeUrl(m.mirrorUrl) && Array.isArray(m.rows)
+    && m.rows.every(r => typeof r.name === 'string' && Number.isFinite(r.value)));
 }
 
 function useReport<T extends Directory | Activity>(city: string, type: 'competition' | 'activity' | 'receipts', enabled = true) {
@@ -92,14 +94,24 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {
   timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric',
 });
 
-function Chart({ rows, unit, paired = true }: { rows: Row[]; unit: string; paired?: boolean }) {
-  const top = Math.max(0, ...rows.map(row => row.value ?? 0));
+const maxReading = (rows: Row[]) => Math.max(0, ...rows.map(row => row.value ?? 0));
+
+function readingLabel({ area, name }: Row) {
+  return !area || name === area || name.startsWith(area + ' ') ? name : area + ' · ' + name;
+}
+
+function Chart({ rows, unit, paired = true, top = maxReading(rows) }: {
+  rows: Row[]; unit: string; paired?: boolean; top?: number;
+}) {
   return <dl className="mu-plot" data-paired={paired} aria-label={'Comparison in ' + unit}>
     {rows.map((row, i) => <div className="mu-reading" key={i}>
-      <dt>{row.area && row.area !== row.name ? row.area + ' · ' : ''}{row.name}</dt>
+      <dt>{readingLabel(row)}</dt>
       <dd>{row.value === null ? 'No reading' : localNumber(row.value)}</dd>
       <div className="mu-track" aria-hidden><i style={{ width: (top ? 100 * (row.value ?? 0) / top : 0) + '%' }}/></div>
-      {row.detail && <small>{row.detail}</small>}
+      {(row.detail || row.point) && <div className="mu-reading-meta">
+        {row.detail && <small>{row.detail}</small>}
+        {row.point && row.value !== null && <CountSiteLink name={row.name} point={row.point}/>}
+      </div>}
     </div>)}
   </dl>;
 }
@@ -110,14 +122,17 @@ function Published({ metric, selected }: { metric: Metric; selected: string[] })
   const local = rows.every(row => row.area);
   const chosen = local && matched.length ? selected.map(name => matched.find(row => row.area === name) ?? { name, value: null }) : rows;
   const others = rows.filter(row => !matched.includes(row));
+  // Opening other locations must not give two different counts equally long bars.
+  const top = maxReading(rows);
+  const singleDay = /^\d{4}-\d{2}-\d{2}$/.test(period) && Number.isFinite(Date.parse(period));
   return <div className="mu-report">
-    <span className="mu-label">{labels[kind]} · {period}</span>
+    <span className="mu-label">{labels[kind]} · {singleDay ? <time dateTime={period}>{date(period)}</time> : period}</span>
     <h4>{title}</h4>
     <small>{unit} · {local ? matched.length ? 'Selected locations' : 'Other reporting locations' : 'Published coverage'}</small>
-    <Chart rows={chosen} unit={unit} paired={local && !!matched.length}/>
+    <Chart rows={chosen} unit={unit} top={top} paired={local && !!matched.length}/>
     {local && !!matched.length && !!others.length && <details>
       <summary>Other locations ({others.length})</summary>
-      <Chart rows={others} unit={unit} paired={false}/>
+      <Chart rows={others} unit={unit} top={top} paired={false}/>
     </details>}
     <p>{note}</p>
     <small><a href={url}>{source}</a>

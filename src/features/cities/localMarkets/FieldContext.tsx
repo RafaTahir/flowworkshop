@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { CityObservation } from '../CityObservation.ts';
+import { CountSiteLink } from './CountSiteLink.tsx';
 import { localNumber, markets } from './data.ts';
 import { zoneFor } from './fieldData.ts';
 import type { Pair } from './pairSelection.ts';
@@ -9,18 +10,18 @@ import { UpdatesLauncher } from './UpdatesLauncher.ts';
 const sources = {
   'new-york': {
     url: '/api/nyc-entries', title: 'Estimated subway entries', cadence: 'Weekly release',
-    note: 'Full-day entries at the nearest of nine station complexes. Distances are straight lines from the map pins. Travellers may continue elsewhere.',
+    note: 'Full-day entries at the nearest of nine station complexes. Maps show complex centres. A street entrance may be farther away. Distances are straight lines from the guide pins.',
     credit: <><a href="https://data.ny.gov/d/5wq4-mkjj">MTA ridership</a> · <a href="https://data.ny.gov/d/5f5g-n3cz">Stations</a> via Open NY</>,
   },
   auckland: {
     url: '/api/auckland-footfall', title: 'City centre foot traffic', cadence: 'Hourly',
     note: 'Pedestrians passing three city centre counters. These streets are separate from your test sites.',
-    credit: <>Hourly counts selected from <a href="https://www.hotcity.co.nz/node/445">Heart of the City</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
+    credit: <>Counts and locations selected from <a href="https://www.hotcity.co.nz/node/445">Heart of the City</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
   },
   berlin: {
     url: '/api/berlin-footfall', title: 'Estimated pedestrian passes', cadence: 'Daily update',
-    note: 'Noon to 1 pm at three street sensors. They can miss pedestrians and cover only these streets.',
-    credit: <>Selected counts from <a href="https://daten.berlin.de/datensaetze/berlin-zaehlt-mobilitaet">Berlin zählt Mobilität (Telraam)</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
+    note: 'Noon to 1 pm on three streets. Pins mark the start of each surveyed stretch. Sensors can miss pedestrians.',
+    credit: <>Counts and segment starts from <a href="https://daten.berlin.de/datensaetze/berlin-zaehlt-mobilitaet">ADFC Berlin · Berlin zählt Mobilität (Telraam)</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
   },
   'san-francisco': {
     url: '/api/sf-meter-payments', title: 'Paid parking starts', cadence: 'Daily release',
@@ -126,7 +127,12 @@ function PublicCounts({ feed, pair }: { feed: Feed; pair: Pair }) {
     <small>{source.cadence}{time && <> · <time dateTime={result.asOf ?? result.day}>{time}</time></>}</small>
     {result ? readings.map(({ label, site }) => <div key={label || site?.name} className="ft-reading">
       <div className="ft-line">
-        <div>{label && <small>{label}</small>}{site?.name}</div>
+        <div>
+          {label && <small>{label}</small>}
+          {/* Parking totals cover a block. Its guide pin is not an individual meter. */}
+          {site && (hourly || feed === 'new-york') ?
+            <CountSiteLink name={site.name} point={[site.lat, site.lon]} showName/> : site?.name}
+        </div>
         <div><strong>{site ? localNumber(site.count) : 'Unavailable'}</strong>
           {site?.amount !== undefined && <small>{site.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} paid</small>}</div>
       </div>

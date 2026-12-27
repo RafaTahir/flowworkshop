@@ -32,9 +32,9 @@ try {
   };
   const fits = async () => {
     const overflow = await dialog.evaluate(el => {
-      const nodes = [el, ...el.querySelectorAll('.ft-body,button,.ft-line,.ft-cols,.ft-tiles,.ft-sites,.ft-keypad')];
+      const nodes = [el, ...el.querySelectorAll('.ft-body,button,.ft-line,.ft-cols,.ft-tiles,.ft-sites,.ft-keypad,.ft-site-link')];
       return nodes.filter(node => node.scrollWidth > node.clientWidth + 1 ||
-        (node.tagName === 'BUTTON' && node.getBoundingClientRect().height < 43.99)).map(node => node.outerHTML.slice(0, 120));
+        (node.matches('button,.ft-site-link') && node.getBoundingClientRect().height < 43.99)).map(node => node.outerHTML.slice(0, 120));
     });
     assert.deepEqual(overflow, []);
   };
@@ -55,7 +55,10 @@ try {
       } });
     });
     await page.route('**/api/auckland-footfall', route => route.fulfill({ json: {
-      asOf: new Date(Date.now() - 3600000).toISOString(), sites: [{ name: 'Queen St', count: 77 }],
+      asOf: new Date(Date.now() - 3600000).toISOString(), sites: [
+        { name: 'Queen St', count: 77, lat: -36.848899, lon: 174.76541 },
+        { name: 'Unknown location', count: 0 },
+      ],
     } }));
     await page.route('**/api/sf-meter-payments', route => route.fulfill({ json: {
       day, sites: [{ name: '600 block, Valencia Street', count: 37, amount: 152.65, lat: 37.762441, lon: -122.421647 }],
@@ -71,6 +74,9 @@ try {
   if (!live) await tap('Retry');
   await dialog.locator('.ft-reading').first().waitFor();
   assert.match(await dialog.locator('.ft-reading').first().innerText(), /Prince St/);
+  const siteLinks = dialog.locator('.ft-site-link');
+  assert.equal(await siteLinks.count(), 2);
+  assert.match(await siteLinks.first().getAttribute('aria-label'), /^Prince St, view map/);
   await fits();
   await screen('start');
   await tap('Change SoHo');
@@ -177,15 +183,26 @@ try {
   assert.ok(!page.url().includes('field='));
   for (const market of ['auckland', 'san-francisco', 'berlin', 'tokyo']) {
     if (!live && market === 'berlin') await page.route('**/api/berlin-footfall', route => route.fulfill({ json: {
-      asOf: new Date(Date.now() - 24 * 3600000).toISOString(), sites: [{ name: 'Berlin sensor', count: 88 }],
+      asOf: new Date(Date.now() - 24 * 3600000).toISOString(), sites: [
+        { name: 'Berlin sensor', count: 88, lat: 52.503082, lon: 13.36568 },
+      ],
     } }));
     await page.goto(origin + fieldLink({ city: market, first: 0, second: 1 }), { waitUntil: 'domcontentloaded' });
     await dialog.waitFor();
     if (market !== 'tokyo') {
       await dialog.locator('.ft-reading').first().waitFor();
       const context = await dialog.locator('.ft-public').innerText();
-      if (market === 'san-francisco') assert.match(context, live ? /paid/ : /\$152.65 paid/);
-      else assert.match(context, /CC BY 4.0/);
+      if (market === 'san-francisco') {
+        assert.match(context, live ? /paid/ : /\$152.65 paid/);
+        assert.equal(await siteLinks.count(), 0);
+      } else {
+        assert.match(context, /CC BY 4.0/);
+        assert.equal(await siteLinks.count(), live ? 3 : 1);
+        if (!live) {
+          const coords = market === 'auckland' ? '-36.848899&mlon=174.76541' : '52.503082&mlon=13.36568';
+          assert.equal(new URL(await siteLinks.first().getAttribute('href')).search, '?mlat=' + coords);
+        }
+      }
       if (live) console.log(market, context.split('\n').slice(0, 6).join(' '));
       await fits();
       continue;

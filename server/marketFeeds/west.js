@@ -142,15 +142,15 @@ async function crossings({ signal, places, now }) {
     }
     if (best) {
       const { record, dist } = best;
-      rows.push(result(area, record.total_pedestrian,
-        record.location_name + ' · ~' + Math.round(dist / 10) * 10 + ' m · ' + record.count_date));
+      rows.push({ area, name: record.location_name, value: record.total_pedestrian,
+        point: [record.latitude, record.longitude], detail: '~' + Math.round(dist / 10) * 10 + ' m · ' + record.count_date });
     }
   }
   if (rows.length < 2) return [];
   return [{
     kind: 'footfall', title: 'Pedestrian crossings', period: '6 am–8 pm · dates below',
     unit: 'crossings', rows,
-    note: 'Latest 14-hour count within 600 m in the past year. Surveys are occasional and dates differ. Crossing two arms of a junction counts twice. A street crossing does not imply a mall visit.',
+    note: 'Latest 14-hour count within 600 m of each guide pin in the past year. Maps show the survey sites. Dates differ. Crossing two arms of a junction counts twice. A street crossing does not imply a mall visit.',
     source: 'City of Toronto · Turning Movement Counts', url: 'https://open.toronto.ca/dataset/traffic-volumes-at-intersections-for-all-modes/',
     license: 'Contains information licensed under the Open Government Licence – Toronto.',
     licenseUrl: 'https://open.toronto.ca/open-data-licence/',
@@ -277,12 +277,12 @@ async function saoPauloSales({ signal, now }) {
 async function saoPaulo(context) {
   // Keep the dated field sample available while the sales publisher refreshes.
   const sales = await saoPauloSales(context).catch(() => []);
-  const rows = bridges.sites.map(({ name, morning, evening }) => ({
-    name, value: morning + evening, detail: morning + ' morning · ' + evening + ' evening',
+  const rows = bridges.sites.map(({ name, point, morning, evening }) => ({
+    name, point, value: morning + evening, detail: morning + ' morning · ' + evening + ' evening',
   }));
   return [...sales, {
     kind: 'footfall', title: bridges.title, unit: 'pedestrian passes', period: bridges.observedOn, rows,
-    note: 'Manual counts in both directions, 7–10 am and 5–8 pm local time on one day. A person can pass more than once. These sites are bridge crossings. Mall visits have a separate measure in the guide.',
+    note: 'Manual counts in both directions, 7–10 am and 5–8 pm local time on one day. A person can pass more than once. Maps show the bridge count sites. The guide covers mall visits separately.',
     source: 'Ciclocidade · 2026 pedestrian counts', url: bridges.sources.report,
     license: bridges.license, licenseUrl: bridges.licenseUrl,
     mirrorUrl: 'https://flowworkshop.vercel.app/market-data/sao-paulo-bridge-counts.json',
