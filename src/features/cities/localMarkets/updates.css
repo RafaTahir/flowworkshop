@@ -13,6 +13,40 @@
   container: updates / inline-size;
 }
 .ft-context .mu { margin: 10px 0; }
+.sx {
+  --sx-ink: #133f38;
+  --sx-paper: #fffdf7;
+  --sx-rule: #dbded2;
+  --sx-muted: #46635a;
+  --sx-wash: #e5eee6;
+  container: streets / inline-size;
+  margin: 0 0 12px;
+  border: 1px solid var(--sx-rule);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sx-paper);
+  color: var(--sx-ink);
+  font: 400 15px/1.42 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sx :is(button,a,summary) { min-height: 44px; cursor: pointer; touch-action: manipulation; }
+.sx :is(button,a,summary):focus-visible { outline: 3px solid #1375b2; outline-offset: -3px; }
+.sx .sx-launch {
+  width: 100%; display: flex; justify-content: start; align-items: center; gap: 9px; text-align: left;
+  padding: 10px 16px; border-radius: 0; background: var(--sx-wash); color: var(--sx-ink);
+  font: 650 15px/1.35 system-ui, sans-serif;
+}
+.sx-launch svg { flex: none; }
+.sx-launch svg:last-child { margin-left: auto; }
+.sx .sx-launch small { display: block; font: 450 13px/1.4 system-ui, sans-serif; color: inherit; }
+.sx .sx-launch[aria-expanded=true] { color: var(--sx-paper); background: var(--sx-ink); }
+.sx-launch[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.sx .sx-loading { padding: 16px; min-height: 90px; }
+.sx-loading button { text-decoration: underline; font-weight: 650; }
+@container streets (min-width: 520px) {
+  .sx .sx-launch small { display: inline; margin-left: 12px; }
+}
 .mu :is(button,summary) { min-height: 44px; cursor: pointer; touch-action: manipulation; }
 .mu :is(button,summary,a):focus-visible { outline: 3px solid #1575aa; outline-offset: -3px; }
 .mu .mu-toggle {

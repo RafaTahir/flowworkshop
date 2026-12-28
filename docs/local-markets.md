@@ -103,6 +103,16 @@ The dates beside charts are observation or publication periods. The check date r
 
 If the Bangkok or Nairobi match publisher fails to return a verified match report, only that chart can use a dated saved edition. Flow labels it **Saved**, keeps the original period, and retries after ten minutes of edge caching. The copy expires after 90 days for Bangkok or 120 days for Nairobi, counted from the earliest date displayed in the chart period.
 
+## Comparing Sydney streets
+
+Open **Compare street traffic** in Sydney’s Neighbourhoods section or in the field recorder’s public data. The two views share selections for the current visit. They never add public estimates to a field test. The comparison uses a dated, on-demand snapshot. The separate Neighbourhood updates panel still checks the publisher for its four-site series.
+
+The City of Sydney [survey](https://www.arcgis.com/home/item.html?id=8300b036131d4c98b760cba20207e7fc) includes 125 blocks in March and October 2026. Each round has one weekday and one weekend day. The [method](https://www.cityofsydney.nsw.gov.au/public-health-safety-programs/walking-counts) estimates each hour from a ten-minute sample. Flow sums the published estimates without extrapolating them again. The bars compare the same time window at two sites. A peak is the start of the busiest hour within the selected window. These are passes in fair weather. Repeat crossings are possible, and the figures cannot establish customer demand or sales.
+
+Flow joined the [locations](https://www.arcgis.com/home/item.html?id=318c979731e54cb187349d034e1defad) by site ID, street and block description, expanding St to Street for comparison. Of 115 matches, 112 intersect exactly one of the ten [village areas](https://www.arcgis.com/home/item.html?id=2f7c3a0825004a6aa07c17ded2ad0c1d). Three have map links without an area assignment. Ten more have street descriptions only. Area membership uses the original rings. Only the display paths are simplified. All three datasets are credited to the City of Sydney under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Run `node scripts/build-sydney-streets.mjs --check` to compare with the publisher. It verifies ownership, licence, coverage, hourly completeness, street identity and all 500 daily totals. For a deliberate refresh, review the publisher’s fields and method, update the pinned survey dates and coverage expectations, then run without `--check`. Review the generated diff, date label and source links before release. Run `node --experimental-strip-types --test tests/sydneyStreets.test.mjs` and `node --experimental-strip-types tests/sydney-streets-browser.mjs`. Repeat the browser test with `FLOW_ENGINE=webkit`.
+
 ## Checks
 
 Run `node --experimental-strip-types --test tests/localMarkets.test.mjs tests/cityGuideSections.test.mjs`. Against a production build, set `FLOW_TEST_URL` and run `node --experimental-strip-types tests/local-markets-browser.mjs` with Playwright available. Repeat with `FLOW_ENGINE=webkit` for touch samples. The tests cover numerical alignment, signed chart scales, geographic projection, touch target spacing, keyboard selection, side-by-side values, chart switching, swapping locations, navigation, a missing basemap and image request counts.
