@@ -5,7 +5,13 @@ import type { Pair } from './pairSelection.ts';
 
 type Props = { pair: Pair };
 
-export function StreetLauncher({ city }: { city: 'sydney' | 'auckland' }) {
+const streets = {
+  sydney: { title: '125 walking survey sites · 2026', load: () => import('./SydneyStreets.tsx') },
+  auckland: { title: 'City centre · Hourly counters', load: () => import('./AucklandStreets.tsx') },
+  'new-york': { title: '114 survey sites · 2026', load: () => import('./NewYorkStreets.tsx') },
+};
+
+export function StreetLauncher({ city }: { city: keyof typeof streets }) {
   const [Panel, setPanel] = useState<ComponentType>();
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -14,7 +20,7 @@ export function StreetLauncher({ city }: { city: 'sydney' | 'auckland' }) {
     // Static guide generation bundles this module in Node. Leave the stylesheet
     // to Vite's browser build and request it only when the panel opens.
     const styles = import.meta.glob('./streetTraffic.css');
-    const module = city === 'sydney' ? import('./SydneyStreets.tsx') : import('./AucklandStreets.tsx');
+    const module = streets[city].load();
     void Promise.all([module, styles['./streetTraffic.css']()])
       .then(([module]) => setPanel(() => module.default)).catch(() => setFailed(true));
   }
@@ -23,8 +29,7 @@ export function StreetLauncher({ city }: { city: 'sydney' | 'auckland' }) {
       if (!expanded && !Panel) load();
       setExpanded(!expanded);
     } }, el(Footprints, { size: 19, 'aria-hidden': true }),
-    el('span', null, 'Compare street traffic', el('small', null,
-      city === 'sydney' ? '125 walking survey sites · 2026' : 'City centre · Hourly counters')),
+    el('span', null, 'Compare street traffic', el('small', null, streets[city].title)),
     el(ChevronDown, { size: 18, 'aria-hidden': true })),
     expanded && (Panel ? el(Panel) : failed ?
       el('div', { className: 'sx-loading', role: 'alert' }, 'Street data could not load. ',
@@ -44,8 +49,10 @@ export function UpdatesLauncher({ pair }: Props) {
     }
   }
 
-  if (pair.city === 'auckland') return el(StreetLauncher, { city: 'auckland', key: 'auckland' });
-  if (['berlin', 'new-york', 'san-francisco'].includes(pair.city)) return null;
+  if (pair.city === 'auckland' || pair.city === 'new-york') {
+    return el(StreetLauncher, { city: pair.city, key: pair.city });
+  }
+  if (['berlin', 'san-francisco'].includes(pair.city)) return null;
   const updates = el('div', { className: 'mu' },
     el('button', { className: 'mu-toggle', type: 'button', 'aria-expanded': expanded, onClick: toggle },
       el(BarChart3, { size: 19, 'aria-hidden': true }),

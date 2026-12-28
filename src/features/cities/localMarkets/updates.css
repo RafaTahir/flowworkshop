@@ -93,7 +93,7 @@
 .mu-plot[data-paired=true] .mu-reading:nth-child(2) .mu-track i { background: #b67c21; }
 .mu summary { display: flex; align-items: center; font-size: 14px; font-weight: 620; }
 .mu summary::before { content: "+"; font-weight: 550; margin-right: 7px; }
-.mu details[open] summary::before { content: "−"; }
+.mu details[open] > summary::before { content: "−"; }
 .mu .mu-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .mu .mu-alert button { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; }
 .mu :is(.mu-report,.mu-receipts) a { color: #115948; text-decoration: underline; text-underline-offset: 2px; }
@@ -115,10 +115,12 @@
 @container updates (min-width: 620px) {
   .mu-content { padding: 18px 26px 22px; }
   .mu .mu-categories { grid-template-columns: repeat(4,1fr); }
-  .mu-report { display: grid; column-gap: 32px; grid-template-columns: 1fr 1.28fr; align-items: start; }
+  /* Keep notes on the left while each disclosure takes its own row under the chart. */
+  .mu-report { display: grid; grid-auto-flow: row dense; column-gap: 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr); align-items: start; }
   .mu-report > * { grid-column: 1; }
-  .mu-report .mu-plot { grid-column: 2; grid-row: 1 / span 6; }
-  .mu-report > details { grid-column: 2; grid-row: 7; }
+  .mu-report > .mu-plot { grid-column: 2; grid-row: 1 / span 6; }
+  .mu-report > details { grid-column: 2; }
+  .mu-report > .mu-months, .mu-report > .mu-months + details { grid-column: 1 / -1; }
   .mu-report > p { max-width: 64ch; }
   .mu-reading:first-child { margin-top: 0; }
 }
@@ -130,3 +132,25 @@
   .mu-reading dd { font-size: 16px; }
 }
 @media print { .mu { display: none; } }
+
+.mu-months { margin: 6px 0; border-block: 1px solid var(--mu-rule); }
+:is(.mu-months,.mu-books) table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+:is(.mu-months,.mu-books) caption { padding-block: 4px 12px; font-size: 13px; text-align: left; }
+:is(.mu-months,.mu-books) :is(td,th) { padding: 8px 5px; text-align: right; overflow-wrap: anywhere; border-top: 1px solid var(--mu-rule); }
+:is(.mu-months,.mu-books) th:first-child { width: 4.8rem; text-align: left; font-size: 13px; font-weight: 500; padding-left: 0; }
+:is(.mu-months,.mu-books) thead th { vertical-align: bottom; color: var(--mu-deep); }
+:is(.mu-months,.mu-books) td { font-variant-numeric: tabular-nums; font-weight: 620; }
+:is(.mu-months,.mu-books) td span:not(.mu-track) { font-size: 12px; font-weight: 450; }
+:is(.mu-months,.mu-books) td .mu-track { display: block; margin-top: 4px; height: 6px; }
+:is(.mu-months,.mu-books) td:nth-child(3) .mu-track i { background: #b67c21; }
+.mu .mu-book-study { padding: 8px 12px; background: #f2f4eb; border: 1px solid var(--mu-rule); border-radius: 12px; }
+.mu .mu-book-study > summary { padding: 0; }
+.mu-books { padding-block: 4px 6px; }
+.mu-books th:first-child { width: 38%; }
+.mu-books p { margin: 8px 0 12px; }
+.mu-books a { display: flex; align-items: center; min-height: 44px; color: #115948; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.mu-publications { display: grid; gap: 10px; margin-top: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); }
+.mu-publications a { display: grid; gap: 2px; padding: 10px; background: #fffdf6; border-radius: 8px; text-decoration: none; }
+.mu-publications strong { text-decoration: underline; text-underline-offset: 2px; }
+.mu-books .mu-track { background: #dedfd4; }
+.mu .mu-books .mu-tabs button { min-width: 0; overflow-wrap: anywhere; }

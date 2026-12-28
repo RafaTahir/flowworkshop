@@ -83,7 +83,7 @@ export default function FieldContext({ pair }: { pair: Pair }) {
   return <section className="ft-context" aria-label="Public data">
     <small>Public data · excluded from your results</small>
     {feed && <PublicCounts key={feed} feed={feed} pair={pair}/>}
-    {feed === 'auckland' && <StreetLauncher city="auckland"/>}
+    {(feed === 'auckland' || feed === 'new-york') && <StreetLauncher key={feed} city={feed}/>}
     {!feed && <UpdatesLauncher pair={pair}/>}
     <CityObservation cityId={pair.city}/>
   </section>;

@@ -1,5 +1,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { bands, fairs, file, source, years } from '../src/features/cities/localMarkets/bangkokBooks.ts';
+import saved from '../src/features/cities/localMarkets/venueSamples/bangkok.json' with { type: 'json' };
 import { bangkok } from '../server/marketFeeds/bangkok.js';
 import { markets } from '../server/marketFeeds/cityFeed.js';
 import { validMetric, venueReports } from '../api/market-activity.js';
@@ -48,20 +50,25 @@ test('Bad, ambiguous, stale, future or inaccessible reports leave the published 
 test('Bangkok keeps one dated match during an outage and replaces it on recovery', async () => {
   const load = day => venueReports({ city: 'bangkok', places, now: Date.parse(day), signal: AbortSignal.timeout(500) });
   fetch.mock.mockImplementation(async () => { throw Error('offline'); });
-  const fallback = await load('2026-12-23');
+  const fallback = await load('2026-12-29');
   assert.equal(fallback.archived, true);
-  assert.match(fallback.series[0].period, /^Saved · Reported 2026-12-14$/);
-  assert.equal(fallback.series[0].rows[0].value, 5424);
+  assert.match(fallback.series[0].period, /^Saved · Reported 2026-12-28$/);
+  assert.equal(fallback.series[0].rows[0].value, 4732);
   assert.ok(fallback.series.every(m => validMetric(m, places)));
   assert.equal(fallback.series.filter(m => m.period.startsWith('Saved')).length, 1);
-  for (const date of ['2026-12-15', '2027-03-30']) {
+  for (const date of ['2026-12-27', '2027-04-01']) {
     assert.ok(!(await load(date)).archived);
   }
   fetch.mock.mockImplementation(async () => Response.json([{ ...crowd, date: '2026-12-22T19:00:00' }]));
-  const fresh = await load('2026-12-23');
+  const behind = await load('2026-12-29');
+  assert.equal(behind.series.filter(m => m.title === 'Port FC home crowd').length, 1);
+  assert.equal(behind.series[0].rows[0].value, 4732);
+  assert.equal(behind.archived, true);
+  fetch.mock.mockImplementation(async () => Response.json([{ ...crowd, date: '2026-12-30T19:00:00' }]));
+  const fresh = await load('2026-12-31');
   assert.ok(!fresh.archived);
   assert.equal(fresh.series.filter(m => m.title === 'Port FC home crowd').length, 1);
-  assert.equal(fresh.series[0].period, 'Reported 2026-12-22');
+  assert.equal(fresh.series[0].period, 'Reported 2026-12-30');
 });
 
 test('Bangkok reports identify the district, reporting window and both mall operators', async () => {
@@ -105,4 +112,74 @@ test('Bangkok withholds incomplete periods and respects cancellation', async () 
   assert.equal((await read('2026-12-17')).length, 3);
   assert.equal((await read('2026-12-18')).length, 5);
   await assert.rejects(bangkok({ now: Date.now(), places, signal: AbortSignal.abort() }), { name: 'AbortError' });
+});
+
+test('BMA FY 2569 rows 7, 35, 6, 30, 18 match the published checksums and the saved panel', async () => {
+  const report = (await read('2026-12-28')).find(m => m.title === 'Recreation centre attendance');
+  assert.ok(validMetric(report, places));
+  assert.equal(report.firstMonth, '2025-10');
+  assert.equal(report.period, 'Sep 2026');
+  assert.equal(report.url, 'https://webportal.bangkok.go.th/public/user_files_editor/299/2%20Download/b1.pdf');
+  assert.equal(report.rows.flatMap(r => r.history).filter(v => v !== null).length, 57);
+  assert.deepEqual(report.rows.map(row => [row.area, row.value, row.history.reduce((s, n) => s + n, 0)]), [
+    ['Pathum Wan', 43824, 376402], ['Bang Rak', 7615, 61405], ['Khlong Toei', 37763, 302229],
+    ['Watthana', 3741, 41128], ['Bang Na', 2412, 30280],
+  ]);
+  assert.deepEqual(report.rows.map(r => r.history[5]), [33392, 6230, 21796, 3376, 2748]);
+  assert.deepEqual(report.rows[1].history.slice(0, 4), [null, null, null, 6953]);
+  assert.match(report.note, /revised/);
+  assert.deepEqual(saved.series.find(m => m.title === report.title), report);
+  assert.ok(saved.series.every(m => validMetric(m, places)));
+});
+
+test('Month windows reject conflicting time spans, missing rows and invalid numbers', async () => {
+  const report = (await read('2026-12-28')).find(m => m.title === 'Recreation centre attendance');
+  const badRow = history => ({ ...report, rows: [{ ...report.rows[0], history }, ...report.rows.slice(1)] });
+  for (const edit of [{ firstMonth: undefined }, { firstMonth: '2025-13' }, { firstMonth: '2025-09' },
+    { period: 'Dec 2026' }, { rows: [] }]) assert.equal(validMetric({ ...report, ...edit }, places), false);
+  for (const history of [undefined, [], report.rows[0].history.slice(1), [...report.rows[0].history.slice(1), 1],
+    ...[-1, Infinity, 5.5, '3'].map(value => [value, ...report.rows[0].history.slice(1)])]) {
+    assert.equal(validMetric(badRow(history), places), false);
+  }
+  assert.ok(validMetric(badRow([0, ...report.rows[0].history.slice(1)]), places));
+});
+
+test('BMA library counts retain district scope without reusing old map points', async () => {
+  const series = await read('2026-12-28');
+  assert.equal(series.length, 6);
+  const report = series.find(m => m.title === 'Public library attendance');
+  assert.ok(validMetric(report, places));
+  assert.ok(report.url.endsWith('/b5.pdf'));
+  assert.ok(report.mirrorUrl.endsWith('/09.pdf#page=38'));
+  assert.deepEqual(report.rows.map(row => [row.area, row.value, row.history.reduce((s, n) => s + n, 0)]), [
+    ['Pathum Wan', 8618, 111750], ['Huai Khwang', 1507, 17884], ['Khlong San', 864, 10685],
+  ]);
+  assert.ok(report.rows.every(row => !row.point));
+  assert.match(report.mirrorLabel, /2017/);
+  assert.deepEqual(saved.series.find(m => m.title === report.title), report);
+});
+
+test('PUBAT Q4.5 is event spend, kept separate from monthly budgets and organiser totals', async () => {
+  const [fair, expo] = fairs;
+  assert.equal(source, 'https://pubat.or.th/statistics2569/');
+  assert.deepEqual(bands, ['Under 500', '500–1,000', '1,001–1,500', '1,501–2,000', '2,001–2,500', '2,501–3,000', 'Over 3,000']);
+  assert.deepEqual(years, ['2022','2023','2024','2025','2026']);
+  assert.deepEqual([fair.participants, expo.participants], [4734, 3355]);
+  assert.deepEqual([fair.none, expo.none], [7, 9]);
+  assert.deepEqual(fair.shares, [22, 33, 14, 11, 5, 3, 11]);
+  assert.deepEqual(expo.shares, [24, 30, 14, 11, 6, 4, 11]);
+  assert.equal(fair.shares.reduce((a, v) => a + v, 0), 99, 'do not force rounding to 100%');
+  assert.deepEqual([fair.sales.at(-1), fair.visits.at(-1)], [444, 1370000]);
+  const metrics = (await read()).filter(m => m.url === source);
+  assert.deepEqual([expo.visits.at(-1), expo.sales.at(-1) * 1000000], metrics.map(m => m.rows[0].value));
+  for (const event of fairs) {
+    assert.equal(event.visits.length, years.length);
+    assert.equal(event.sales.length, years.length);
+    assert.ok(event.sales.every(value => Number.isFinite(value) && value > 0));
+    assert.ok(event.visits.every(value => Number.isSafeInteger(value) && value > 0));
+    assert.equal(event.shares.length, bands.length);
+    assert.equal(event.shares.indexOf(Math.max(...event.shares)), 1);
+    assert.ok(file(event.survey).startsWith('https://drive.google.com/file/d/'));
+  }
+  assert.equal(new Set(fairs.flatMap(f => [f.survey, f.report])).size, 4);
 });

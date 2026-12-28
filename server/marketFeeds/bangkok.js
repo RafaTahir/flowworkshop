@@ -70,6 +70,54 @@ async function stadium(now, signal) {
   };
 }
 
+// BMA final FY 2569 report. Rows 7, 35, 6, 30 and 18, Oct 2025 through Sep 2026.
+// Use this edition for all twelve months. Some values have changed since the
+// earlier six-month report. Dashes before the Bang Rak opening stay null.
+const centres = [
+  ['Pathum Wan', 'Lumphini', [18_764, 19_665, 18_996, 22_066, 22_389, 33_392, 33_253, 41_931, 36_628, 38_516, 46_978, 43_824]],
+  ['Bang Rak', 'Bang Rak', [null, null, null, 6_953, 5_965, 6_230, 6_495, 6_467, 6_934, 7_210, 7_536, 7_615]],
+  ['Khlong Toei', 'Khlong Toei', [26_008, 21_633, 18_506, 20_143, 21_352, 21_796, 21_802, 22_722, 23_148, 23_678, 43_678, 37_763]],
+  ['Watthana', 'Wat That Thong', [2_778, 2_918, 3_221, 3_498, 3_279, 3_376, 3_331, 3_564, 3_766, 3_826, 3_830, 3_741]],
+  ['Bang Na', 'Bang Na', [2_124, 2_522, 2_640, 2_360, 2_748, 2_748, 2_461, 2_488, 2_291, 2_492, 2_994, 2_412]],
+];
+
+// Library report rows 2, 13 and 25. The 2017 BMA directory lists the facilities
+// by district (rows 31, 32 and 34). Do not treat historical coordinates as current.
+const libraries = [
+  ['Pathum Wan', 'Lumphini Park', [4_093, 4_679, 10_046, 8_078, 9_096, 14_619, 9_475, 10_076, 11_239, 10_894, 10_837, 8_618]],
+  ['Huai Khwang', 'Huai Khwang', [1_237, 1_473, 1_313, 1_691, 1_413, 1_525, 1_196, 1_653, 1_581, 1_709, 1_586, 1_507]],
+  ['Khlong San', 'Anongkharam', [869, 903, 856, 996, 896, 916, 743, 917, 848, 946, 931, 864]],
+];
+
+function monthlyRows(sites) {
+  return sites.map(([area, name, history]) => ({
+    area, name, value: history.at(-1), detail: 'August · ' + history.at(-2).toLocaleString('en-US'),
+    history: [...history],
+  }));
+}
+
+function libraryReport() {
+  return {
+    kind: 'footfall', title: 'Public library attendance', period: 'Sep 2026', unit: 'recorded visits',
+    source: 'Bangkok Metropolitan Administration · pp. 1–2',
+    url: 'https://webportal.bangkok.go.th/public/user_files_editor/299/2%20Download/b5.pdf',
+    mirrorUrl: 'https://webportal.bangkok.go.th/upload/user/00000354/plan/report/09.pdf#page=38',
+    mirrorLabel: '2017 library directory', firstMonth: '2025-10', rows: monthlyRows(libraries),
+    note: 'The city counts service users at these three libraries. Visits can repeat. The historical directory identifies the districts. Check current addresses before visiting. Counts exclude passers-by and cannot measure purchases.',
+  };
+}
+
+function centreReport() {
+  return {
+    kind: 'footfall', title: 'Recreation centre attendance', period: 'Sep 2026',
+    unit: 'recorded visits', source: 'Bangkok Metropolitan Administration · pp. 1–2',
+    url: 'https://webportal.bangkok.go.th/public/user_files_editor/299/2%20Download/b1.pdf',
+    firstMonth: '2025-10',
+    rows: monthlyRows(centres),
+    note: 'One public centre per district. Visitors can return and opening days vary. Bang Rak opened in January. The city revised some earlier months in this full-year report. Counts exclude people passing outside and do not measure sales.',
+  };
+}
+
 export async function bangkok({ now, signal }) {
   signal?.throwIfAborted();
   const series = [];
@@ -103,9 +151,10 @@ export async function bangkok({ now, signal }) {
       note: 'Sales at Queen Sirikit National Convention Center only. The separate spring fair here recorded ฿444 million in book sales, excluding rights deals. These totals cannot tell us how much each buyer spent.',
     });
   }
-  // BMA recreation report, rows 6, 7, 18, 21 and 31. Use the same months
-  // for every venue. Bang Rak had not opened in October–December 2025.
-  if (now >= Date.parse('2026-04-01')) {
+  // Verified on 28 Dec 2026. Keep earlier requests on the prior report.
+  if (now >= Date.parse('2026-12-28')) {
+    series.push(centreReport(), libraryReport());
+  } else if (now >= Date.parse('2026-04-01')) {
     series.push({
       kind: 'footfall', title: 'Recreation centre attendance', period: 'Mar 2026',
       unit: 'recorded visits', source: 'Bangkok Metropolitan Administration · pp. 1–2',

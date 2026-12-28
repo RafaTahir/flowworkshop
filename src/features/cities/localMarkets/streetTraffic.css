@@ -166,3 +166,13 @@
 @container streets (min-width: 680px) {
   .sx-auckland .sx-bars { grid-template-columns: 1fr 1fr; column-gap: 16px; }
 }
+
+.sx-ny .sx-filters { grid-template-columns: minmax(0, 1fr); align-self: center; }
+.sx-ny .sx-bars button > span:first-child { min-width: 9ch; }
+.sx-ny .sx-bars small { display: block; font-size: 12px; }
+.sx-ny .sx-bars button > [data-series] { grid-template-columns: 1ch minmax(0, 1fr) 5ch; gap: 6px; }
+.sx-ny .sx-bars button { min-height: 58px; }
+@container streets (max-width: 315px) {
+  .sx-ny .sx-bars button { padding-inline: 6px; column-gap: 6px; }
+  .sx-ny .sx-bars button > [data-series] { gap: 4px; }
+}

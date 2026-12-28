@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { CountSiteLink } from './CountSiteLink.tsx';
 import { businessTypes, localNumber, markets, nearbyNote, nearbySeries, nearbySource } from './data.ts';
 import type { Pair } from './pairSelection.ts';
 
 type Topic = 'competition' | 'demand' | 'spending';
-type Row = { area?: string; name: string; value: number | null; detail?: string; point?: [number, number] };
+type Row = { area?: string; name: string; value: number | null; detail?: string; point?: [number, number]; history?: (number | null)[] };
 type Metric = {
   title: string; kind: 'footfall' | 'presence' | 'transit' | 'spending' | 'competition' | 'payments';
   unit: string; period: string; rows: Row[]; note: string; source: string; url: string;
-  license?: string; licenseUrl?: string; mirrorUrl?: string; mirrorLabel?: string;
+  license?: string; licenseUrl?: string; firstMonth?: string; mirrorUrl?: string; mirrorLabel?: string;
 };
 type Sellers = { count: number; names: string[] };
 type Directory = { edition: string; areas: { area: string; values: Sellers[] | null }[] };
@@ -116,6 +116,41 @@ function Chart({ rows, unit, paired = true, top = maxReading(rows) }: {
   </dl>;
 }
 
+function Months({ rows, start }: { rows: Row[]; start: string }) {
+  const length = rows[0]?.history?.length ?? 0;
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(start) || length < 2 || length > 24 || rows.length > 2) return null;
+  const history = rows.map(row => row.history);
+  if (!history.every((series, i) => Array.isArray(series) && series.length === length &&
+      series[length - 1] === rows[i].value && series.every(n => n === null || (Number.isSafeInteger(n) && n >= 0)))) return null;
+  const format = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short' });
+  const dates = Array.from({ length }, (_, month) => {
+    const d = new Date(start + '-01T00:00:00Z');
+    d.setUTCMonth(d.getUTCMonth() + month);
+    return { id: d.toISOString().slice(0, 7), label: format.format(d) };
+  });
+  const largest = Math.max(1, ...history.flat().map(n => n ?? 0));
+  return <details className="mu-months">
+    <summary>{rows.length === 2 ? 'Compare' : 'See'} {length} months</summary>
+    <table>
+      <caption>Monthly visits · {dates[0].label} to {dates[length - 1].label}</caption>
+      <thead><tr><th scope="col">Month</th>
+        {rows.map(row => <th scope="col" key={row.area}>{row.name}</th>)}
+      </tr></thead>
+      <tbody>{dates.map(({ id, label }, i) =>
+        <tr key={id}>
+          <th scope="row"><time dateTime={id}>{label}</time></th>
+          {history.map((series, j) => {
+            const value = series?.[i];
+            return <td key={j}>{value == null ? <span>No count</span> : <>
+              {localNumber(value)}
+              <span className="mu-track" aria-hidden><i style={{ width: value / largest * 100 + '%' }}/></span>
+            </>}</td>;
+          })}
+        </tr>)}</tbody>
+    </table>
+  </details>;
+}
+
 function Published({ metric, selected }: { metric: Metric; selected: string[] }) {
   const { title, period, rows, unit, note, source, url, kind, license, licenseUrl, mirrorUrl } = metric;
   const matched = rows.filter(row => selected.includes(row.area ?? ''));
@@ -130,6 +165,7 @@ function Published({ metric, selected }: { metric: Metric; selected: string[] })
     <h4>{title}</h4>
     <small>{unit} · {local ? matched.length ? 'Selected locations' : 'Other reporting locations' : 'Published coverage'}</small>
     <Chart rows={chosen} unit={unit} top={top} paired={local && !!matched.length}/>
+    {metric.firstMonth && !!matched.length && <Months rows={chosen.filter(row => row.value !== null)} start={metric.firstMonth}/>}
     {local && !!matched.length && !!others.length && <details>
       <summary>Other locations ({others.length})</summary>
       <Chart rows={others} unit={unit} top={top} paired={false}/>
@@ -207,6 +243,23 @@ function VenueCharts({ reports, selected }: { reports: Metric[]; selected: strin
   </>;
 }
 
+function BookFairStudy() {
+  const [Panel, setPanel] = useState<ComponentType>();
+  const [failed, setFailed] = useState(false);
+  function load() {
+    setFailed(false);
+    void import('./BangkokBooks.tsx').then(module => setPanel(() => module.default)).catch(() => setFailed(true));
+  }
+  return <details className="mu-study mu-book-study" onToggle={event => {
+    if (event.currentTarget.open && !Panel) load();
+  }}>
+    <summary><span>What did book fair visitors spend?<small>Khlong Toei · Two events · 2026 surveys</small></span></summary>
+    {Panel ? <Panel/> : failed ? <div className="mu-alert" role="alert">
+      <small>The survey could not load.</small><button type="button" onClick={load}>Try again</button>
+    </div> : <p role="status">Opening survey…</p>}
+  </details>;
+}
+
 export default function MarketUpdates({ pair }: { pair: Pair }) {
   const { city, first, second } = pair;
   const venue = venues.has(city);
@@ -240,6 +293,7 @@ export default function MarketUpdates({ pair }: { pair: Pair }) {
     </div>}
     {!!current.length && (showingVenues ? <VenueCharts key={topic} reports={current} selected={selected}/> :
       current.map(m => <Published key={m.title} metric={m} selected={selected}/>))}
+    {city === 'bangkok' && topic === 'spending' && <BookFairStudy/>}
     {receipts && <Receipts city={city} selected={selected}/>}
     {fetching && topic !== 'competition' && <p role="status">Checking local sources…</p>}
     {failed && <div className="mu-alert"><small>{retryMap ? 'Some map data is unavailable.' : 'Some sources did not respond.'}</small>
