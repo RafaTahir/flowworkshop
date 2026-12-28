@@ -1,10 +1,8 @@
 // Hourly counts and camera locations adapted from Heart of the City (CC BY 4.0).
 // https://www.hotcity.co.nz/node/445 · https://creativecommons.org/licenses/by/4.0/
-const counters = [
-  { code: 'CL19', name: '150 K Road', lat: -36.857973, lon: 174.760382 },
-  { code: 'CL5', name: '210 Queen Street', lat: -36.848899, lon: 174.76541 },
-  { code: 'CL14', name: '107 Quay Street', lat: -36.843015, lon: 174.766494 },
-];
+import { counters } from '../server/marketFeeds/aucklandCounters.js';
+
+const anchors = ['CL19', 'CL5', 'CL14'].map(code => counters.findIndex(counter => counter.code === code));
 const endpoint = 'https://heartofthecity.co.nz/pedestrian-count/api/reveal';
 const hour = 3_600_000;
 const maxAge = 4 * hour;
@@ -25,26 +23,54 @@ function label(start) {
   return `${dateLabel.format(start)} ${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+function reading(periods, key) {
+  if (!Array.isArray(periods)) return null;
+  const matches = periods.filter(item => item?.label === key);
+  const count = matches[0]?.total;
+  return matches.length === 1 && Number.isSafeInteger(count) && count >= 0 ? count : null;
+}
+
+// Missing or repeated hours do not shift neighbouring readings. During the
+// autumn clock change neither occurrence of the ambiguous local hour is usable.
+function hourKey(end) {
+  const key = label(end - hour);
+  return key === label(end) || key === label(end - 2 * hour) ? null : key;
+}
+
 function readHour(rows, latestEnd, now) {
   if (!Array.isArray(rows)) return;
-  const series = counters.map(({ code, name }) => {
+  const series = counters.map(({ name, code }) => {
     const matches = rows.filter(row => row?.code === code);
     if (matches.length === 1 && matches[0].title === name) return matches[0].periodValues;
   });
-  if (!series.every(Array.isArray)) return;
+  const dayKey = reportDate(latestEnd - hour);
+  for (let end = latestEnd; now - end <= maxAge && dayKey === reportDate(end - hour); end -= hour) {
+    const key = hourKey(end);
+    if (!key) continue;
+    const counts = anchors.map(i => reading(series[i], key));
+    if (counts.includes(null)) continue;
 
-  // Match the provider's local labels against UTC hours, skipping both occurrences
-  // of the repeated autumn hour. Never mix different hours or impute missing counts.
-  for (let end = latestEnd; now - end <= maxAge; end -= hour) {
-    const key = label(end - hour);
-    if (key === label(end) || key === label(end - 2 * hour)) continue;
-    const counts = series.map(periods => {
-      const readings = periods.filter(period => period?.label === key);
-      return readings.length === 1 ? readings[0].total : null;
+    const sites = anchors.map((i, index) => {
+      const { name, lat, lon } = counters[i];
+      return { name, lat, lon, count: counts[index] };
     });
-    if (!counts.every(n => Number.isSafeInteger(n) && n >= 0)) continue;
-    const sites = counters.map(({ name, lat, lon }, i) => ({ name, count: counts[i], lat, lon }));
-    return { asOf: new Date(end).toISOString(), sites };
+    const snapshot = { asOf: new Date(end).toISOString(), sites };
+    // Reuse the single upstream response. Do not pad a new 06:00 reporting
+    // day with another day's counts, or include the unfinished current hour.
+    const periods = [];
+    for (let t = end; periods.length < 6 && dayKey === reportDate(t - hour); t -= hour) {
+      const earlier = hourKey(t);
+      if (!earlier) break;
+      periods.unshift({ start: new Date(t - hour).toISOString(), key: earlier });
+    }
+    const channels = counters.map(({ code, name, lat, lon }, i) => ({
+      code, name, ...(lat == null ? {} : { point: [lat, lon] }),
+      counts: periods.map(p => reading(series[i], p.key)),
+    }));
+    if (channels.some((row, i) => !anchors.includes(i) && row.counts.some(n => n !== null))) {
+      snapshot.network = { starts: periods.map(p => p.start), channels };
+    }
+    return snapshot;
   }
 }
 

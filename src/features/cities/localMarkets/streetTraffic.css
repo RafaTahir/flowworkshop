@@ -142,3 +142,27 @@
   .sx-site-head { font-size: 14px; }
   .sx-name { font-size: 20px; }
 }
+.ft-context .sx { margin-top: 10px; }
+.sx-auckland .sx-cards { margin-block: 14px; }
+.sx-auckland .sx-cards > div { display: flex; flex-direction: column; }
+.sx .sx-auckland .sx-cards button { flex: 1; }
+.sx .sx-auckland .sx-cards .sx-name { margin-top: 10px; }
+.sx-auckland .sx-cards .mu-site, .sx-auckland .sx-cards > div > small {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
+  font-size: 14px; color: var(--ink); font-weight: 600;
+}
+.sx-auckland a.mu-site { text-decoration: underline; text-underline-offset: 3px; }
+.sx-auckland .sx-chart { border-top: 1px solid var(--sx-rule); padding-top: 12px; }
+.sx-auckland .sx-counters details { border-bottom: 1px solid var(--sx-rule); }
+.sx-auckland .sx-counters details:first-of-type { margin-top: 12px; }
+.sx-auckland .sx-counters details summary {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 4px; text-decoration: none;
+}
+.sx-auckland .sx-counters summary::-webkit-details-marker { display: none; }
+.sx-auckland .sx-counters summary span { display: flex; align-items: center; gap: 8px; }
+.sx-auckland .sx-counters details[open] svg { transform: rotate(180deg); }
+.sx-auckland .sx-list { margin: 0 0 14px; }
+.sx-auckland .sx-list button b { text-align: right; }
+@container streets (min-width: 680px) {
+  .sx-auckland .sx-bars { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+}

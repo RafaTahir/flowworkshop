@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { usePublicReadings, type Site } from './usePublicReadings.ts';
 import { RefreshCw } from 'lucide-react';
 import { CityObservation } from '../CityObservation.ts';
 import { CountSiteLink } from './CountSiteLink.tsx';
 import { localNumber, markets } from './data.ts';
 import { zoneFor } from './fieldData.ts';
 import type { Pair } from './pairSelection.ts';
-import { UpdatesLauncher } from './UpdatesLauncher.ts';
+import { StreetLauncher, UpdatesLauncher } from './UpdatesLauncher.ts';
 
 const sources = {
   'new-york': {
@@ -31,76 +31,9 @@ const sources = {
 };
 
 type Feed = keyof typeof sources;
-type Site = { name: string; count: number; lat: number; lon: number; amount?: number };
-type Snapshot = { day?: string; asOf?: string; sites: Site[] };
-const cache = new Map<Feed, { snapshot: Snapshot; checked: number }>();
-const refresh = 600_000;
-
-function usable(feed: Feed, snapshot: Snapshot) {
-  if (!Array.isArray(snapshot?.sites) || !snapshot.sites.length || !snapshot.sites.every(site =>
-    typeof site?.name === 'string' && Number.isSafeInteger(site.count) && site.count >= 0 &&
-    (feed !== 'new-york' || (Number.isFinite(site.lat) && Number.isFinite(site.lon))) &&
-    (feed !== 'san-francisco' || (typeof site.amount === 'number' && Number.isFinite(site.amount) && site.amount >= 0))
-  )) return false;
-  if (feed === 'auckland' || feed === 'berlin') {
-    const age = Date.now() - Date.parse(snapshot.asOf ?? '');
-    return age >= 0 && age <= (feed === 'auckland' ? 4 : 72) * 3600_000;
-  }
-  const age = Date.now() - Date.parse(snapshot.day ?? '');
-  return /^\d{4}-\d\d-\d\d$/.test(snapshot.day ?? '') && age >= 0 && age < 47 * 86400_000;
-}
-
-function recent(feed: Feed) {
-  const row = cache.get(feed);
-  return row && Date.now() - row.checked < refresh && usable(feed, row.snapshot) ? row.snapshot : undefined;
-}
-
 function PublicCounts({ feed, pair }: { feed: Feed; pair: Pair }) {
   const source = sources[feed];
-  const [attempt, retry] = useState(0);
-  const [result, setResult] = useState<Snapshot | null | undefined>(() => recent(feed));
-  useEffect(() => {
-    let controller: AbortController | undefined;
-    let timer: number;
-    let deadline: number;
-    async function read() {
-      window.clearTimeout(timer);
-      if (document.hidden || controller) return;
-      const cached = recent(feed);
-      if (cached) setResult(cached);
-      else {
-        setResult(undefined);
-        const request = new AbortController();
-        controller = request;
-        deadline = window.setTimeout(() => request.abort(), 18000);
-        try {
-          const response = await fetch(source.url, { signal: request.signal });
-          if (!response.ok) throw Error();
-          const body = await response.json();
-          if (!usable(feed, body)) throw Error();
-          if (controller) {
-            cache.set(feed, { snapshot: body, checked: Date.now() });
-            setResult(body);
-          }
-        } catch {
-          if (controller) setResult(null);
-        } finally { window.clearTimeout(deadline); }
-        if (!controller) return;
-        controller = undefined;
-      }
-      const checked = cache.get(feed)?.checked;
-      timer = window.setTimeout(read, cached && checked ? Math.max(1000, checked + refresh - Date.now()) : refresh);
-    }
-    void read();
-    document.addEventListener('visibilitychange', read);
-    return () => {
-      document.removeEventListener('visibilitychange', read);
-      window.clearTimeout(timer);
-      window.clearTimeout(deadline);
-      controller?.abort();
-      controller = undefined;
-    };
-  }, [feed, source, attempt]);
+  const { result, retry } = usePublicReadings(feed, source.url);
 
   const hourly = feed === 'auckland' || feed === 'berlin';
   const time = result && (hourly ? 'Hour ending ' + new Date(result.asOf!).toLocaleString('en-US', {
@@ -138,7 +71,7 @@ function PublicCounts({ feed, pair }: { feed: Feed; pair: Pair }) {
       </div>
       {site && <div className="ft-meter" aria-hidden><i style={{ width: 100 * site.count / max + '%' }}/></div>}
     </div>) : result === null ? <div className="ft-line"><span>Reading unavailable</span>
-      <button className="ft-quiet" type="button" onClick={() => retry(a => a + 1)}><RefreshCw size={15} aria-hidden/>Retry</button>
+      <button className="ft-quiet" type="button" onClick={retry}><RefreshCw size={15} aria-hidden/>Retry</button>
     </div> : <p role="status">Checking the latest release…</p>}
     <p>{source.note}</p>
     <small>{source.credit}</small>
@@ -150,6 +83,7 @@ export default function FieldContext({ pair }: { pair: Pair }) {
   return <section className="ft-context" aria-label="Public data">
     <small>Public data · excluded from your results</small>
     {feed && <PublicCounts key={feed} feed={feed} pair={pair}/>}
+    {feed === 'auckland' && <StreetLauncher city="auckland"/>}
     {!feed && <UpdatesLauncher pair={pair}/>}
     <CityObservation cityId={pair.city}/>
   </section>;

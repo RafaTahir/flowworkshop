@@ -114,3 +114,71 @@ test('only GET and HEAD without user parameters can reach the counter service', 
   assert.equal(head.statusCode, 200);
   assert.equal(head.data, undefined);
 });
+
+test('additional verified channels reuse one response, without shifting missing hours or publishing provisional numbers', async context => {
+  const data = rows();
+  const extra = (code, title, observations) => data.push({ code, title, periodValues: observations });
+  const sample = (hour, total) => ({ label: local + ' ' + hour + ':00 PM', total });
+  extra('CL3', '45 Queen Street', [sample(3, 91), sample(4, 0), sample(6, 50), sample(7, 27),
+    sample(7, 28), sample(8, 130), sample(9, 9999)]);
+  extra('L1NS', '171 Queen St (NS)', [sample(8, 468)]);
+  extra('CL23', 'Changed location', [sample(8, 650)]);
+  extra('CL6', '183 K Road', [sample(8, 80)]);
+  extra('CL6', '183 K Road', [sample(8, 80)]);
+  extra('CL20', '19 Shortland Street', [sample(8, -1), sample(7, '80')]);
+  extra('L7', 'Commercial Bay H&M', [sample(8, 300)]);
+  extra('L3S', '61 Albert St (S)', [sample(8, 120)]);
+  extra('not-verified', 'Other', [sample(8, 10)]);
+  const upstream = mock(context, data);
+  const reply = await request();
+  assert.equal(upstream.mock.callCount(), 1);
+  assert.equal(reply.statusCode, 200);
+  const { channels, starts } = reply.data.network;
+  assert.equal(channels.length, 30);
+  assert.equal(new Set(channels.map(c => c.code)).size, 30);
+  assert.equal(starts.length, 6);
+  assert.equal(starts.at(-1), '2026-12-21T07:00:00.000Z');
+  const byCode = code => channels.find(c => c.code === code);
+  assert.deepEqual(byCode('CL3').counts, [91, 0, null, 50, null, 130]);
+  assert.deepEqual(byCode('CL3').point, [-36.845001, 174.766266]);
+  assert.equal(byCode('L1NS').point, undefined);
+  assert.equal(byCode('L1NS').counts.at(-1), 468);
+  for (const code of ['CL23', 'CL6', 'CL20']) assert.ok(byCode(code).counts.every(n => n === null));
+  for (const code of ['L7','L3S','not-verified']) assert.equal(byCode(code), undefined);
+  for (const site of reply.data.sites) assert.equal(channels.find(c => c.name === site.name).counts.at(-1), site.count);
+});
+
+test('the window starts at the reporting boundary and skips readings on the wrong calendar day', async context => {
+  const data = rows('Monday, 21 December 2026 6:00 AM');
+  data.push({code: 'CL3', title: '45 Queen Street', periodValues: [
+    { label: 'Monday, 21 December 2026 5:00 AM', total: 77 },
+    { label: 'Monday, 21 December 2026 6:00 AM', total: 80 },
+  ]});
+  mock(context, data, '2026-12-20T18:28:00Z');
+  const { data: { network } } = await request();
+  assert.deepEqual(network.starts, ['2026-12-20T17:00:00.000Z']);
+  assert.deepEqual(network.channels.find(c => c.code === 'CL3').counts, [80]);
+});
+
+test('overnight hours use their actual date even if a source row has the previous date', async context => {
+  const data = rows('Tuesday, 22 December 2026 1:00 AM');
+  data.push({code:'CL3',title:'45 Queen Street', periodValues: [
+    { label: 'Monday, 21 December 2026 11:00 PM', total: 5 },
+    { label: 'Monday, 21 December 2026 1:00 AM', total: 700 },
+  ]});
+  mock(context, data, '2026-12-21T13:20:00Z');
+  const { data: { network } } = await request();
+  assert.deepEqual(network.channels.find(c => c.code === 'CL3').counts, [null, null, null, 5, null, null]);
+});
+
+test('the comparison window stops before the repeated autumn hour', async context => {
+  const data = rows('Sunday, 5 April 2026 3:00 AM');
+  data.push({ code: 'CL3', title: '45 Queen Street', periodValues: [
+    { label: 'Sunday, 5 April 2026 2:00 AM', total: 300 },
+    { label: 'Sunday, 5 April 2026 3:00 AM', total: 41 },
+  ] });
+  mock(context, data, '2026-04-04T16:27:00Z');
+  const { data: { network } } = await request();
+  assert.deepEqual(network.starts, ['2026-04-04T15:00:00.000Z']);
+  assert.deepEqual(network.channels.find(c => c.code === 'CL3').counts, [41]);
+});
