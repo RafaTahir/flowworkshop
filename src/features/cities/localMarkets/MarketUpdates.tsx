@@ -1,8 +1,10 @@
+/// <reference types="vite/client" />
 import { useEffect, useState, type ComponentType } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { CountSiteLink } from './CountSiteLink.tsx';
 import { businessTypes, localNumber, markets, nearbyNote, nearbySeries, nearbySource } from './data.ts';
 import type { Pair } from './pairSelection.ts';
+import type { HistoryProps } from './venueHistory.ts';
 
 type Topic = 'competition' | 'demand' | 'spending';
 type Row = { area?: string; name: string; value: number | null; detail?: string; point?: [number, number]; history?: (number | null)[] };
@@ -243,20 +245,38 @@ function VenueCharts({ reports, selected }: { reports: Metric[]; selected: strin
   </>;
 }
 
-function BookFairStudy() {
-  const [Panel, setPanel] = useState<ComponentType>();
+const histories = {
+  'ho-chi-minh-city': ['Compare four museums', 'Paid admissions and ticket receipts · 2024–25'],
+  lagos: ['Compare eight cinemas', 'Admissions and box office · 2024–25'],
+  nairobi: ['Compare six attractions', 'Annual visits · 2015–25'],
+};
+
+// This file also runs in Node during static guide generation. Hand the CSS
+// to Vite only when a visitor actually opens the historical comparison.
+function loadHistory() {
+  const styles = import.meta.glob('./venueHistory.css');
+  return Promise.all([import('./VenueHistory.tsx'), styles['./venueHistory.css']()]).then(([module]) => module);
+}
+
+function Study<P extends object>({ info, importer, options, className }: {
+  info: string[];
+  importer: () => Promise<{ default: ComponentType<P> }>;
+  options: P;
+  className: 'mu-book-study' | 'mu-history-study';
+}) {
+  const [Panel, setPanel] = useState<ComponentType<P>>();
   const [failed, setFailed] = useState(false);
   function load() {
     setFailed(false);
-    void import('./BangkokBooks.tsx').then(module => setPanel(() => module.default)).catch(() => setFailed(true));
+    void importer().then(module => setPanel(() => module.default)).catch(() => setFailed(true));
   }
-  return <details className="mu-study mu-book-study" onToggle={event => {
+  return <details className={'mu-study ' + className} onToggle={event => {
     if (event.currentTarget.open && !Panel) load();
   }}>
-    <summary><span>What did book fair visitors spend?<small>Khlong Toei · Two events · 2026 surveys</small></span></summary>
-    {Panel ? <Panel/> : failed ? <div className="mu-alert" role="alert">
-      <small>The survey could not load.</small><button type="button" onClick={load}>Try again</button>
-    </div> : <p role="status">Opening survey…</p>}
+    <summary><span>{info[0]}<small>{info[1]}</small></span></summary>
+    {Panel ? <Panel {...options}/> : failed ? <div className="mu-alert" role="alert">
+      <small>The study could not load.</small><button type="button" onClick={load}>Try again</button>
+    </div> : <p role="status">Opening study…</p>}
   </details>;
 }
 
@@ -291,9 +311,15 @@ export default function MarketUpdates({ pair }: { pair: Pair }) {
       <span>{topic === 'demand' ? 'These visits cover specific sites and events. Live street counts are unavailable.' :
         'These sales cover individual venues. Live checkout totals are unavailable.'}</span>
     </div>}
+    {showingVenues && (city === 'ho-chi-minh-city' || city === 'lagos' ||
+        (city === 'nairobi' && topic === 'demand')) &&
+      <Study<HistoryProps> key={city + ':' + first + ':' + second} className="mu-history-study" info={histories[city]}
+        importer={loadHistory} options={{ city, spending: topic === 'spending', selected }}/>}
     {!!current.length && (showingVenues ? <VenueCharts key={topic} reports={current} selected={selected}/> :
       current.map(m => <Published key={m.title} metric={m} selected={selected}/>))}
-    {city === 'bangkok' && topic === 'spending' && <BookFairStudy/>}
+    {city === 'bangkok' && topic === 'spending' &&
+      <Study className="mu-book-study" importer={() => import('./BangkokBooks.tsx')} options={{}}
+        info={['What did book fair visitors spend?', 'Khlong Toei · Two events · 2026 surveys']}/>}
     {receipts && <Receipts city={city} selected={selected}/>}
     {fetching && topic !== 'competition' && <p role="status">Checking local sources…</p>}
     {failed && <div className="mu-alert"><small>{retryMap ? 'Some map data is unavailable.' : 'Some sources did not respond.'}</small>

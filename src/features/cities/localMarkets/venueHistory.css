@@ -1,0 +1,80 @@
+.vh {
+  padding-block: 8px 4px;
+  font-variant-numeric: tabular-nums;
+  container: venue / inline-size;
+}
+.vh [data-side=A] { --tone: #176d58; --wash: #e6f3e9; --border: #bfdccf; }
+.vh [data-side=B] { --tone: #945512; --wash: #fff4dc; --border: #f3d798; }
+.vh-body { display: grid; gap: 15px 22px; align-items: start; }
+.vh h5 { margin: 6px 0 10px; font: 650 14px/1.4 system-ui, sans-serif; }
+.mu .vh p { margin: 10px 0; }
+.mu .vh .mu-tabs { margin-top: 0; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }
+.mu .vh .mu-tabs button { min-width: 0; font-size: 13px; padding-inline: 3px; }
+.vh :is(button, a) { scroll-margin-block: 76px; }
+.vh-list, .vh-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
+  gap: 8px;
+}
+.vh-pair { grid-template-columns: 1fr 1fr; }
+.mu .vh-pair button, .mu .vh-list button {
+  padding: 12px;
+  display: grid;
+  text-align: left;
+  line-height: 1.32;
+  color: var(--mu-deep);
+  background: var(--wash, #fffdf7);
+  border: 1px solid var(--border, #d8dfd5);
+  border-radius: 10px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mu .vh-pair button { grid-template-rows: auto 1fr auto auto; gap: 2px; }
+.vh-pair small, .vh-list small { display: block; }
+.vh-label { display: flex; align-items: center; gap: 4px; color: var(--tone); font-size: 13px; margin-bottom: 6px; }
+.vh-label b, .vh thead b {
+  display: inline-grid; place-items: center; margin-right: auto;
+  color: #fff; background: var(--tone); font: 700 12px/1 system-ui, sans-serif;
+  width: 22px; height: 22px; border-radius: 50%;
+}
+.vh-pair strong { display: block; color: var(--tone); font: 540 clamp(20px,5.2cqi,26px)/1.2 Georgia,serif; letter-spacing: -.025em; margin-top: 9px; }
+.mu .vh-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 580; }
+.vh-list b { font-size: 13px; white-space: nowrap; }
+.vh-picker > strong { display: block; font-size: 17px; }
+.mu .vh-back { display: inline-flex; gap: 6px; align-items: center; color: inherit; padding-inline: 0; font-size: 14px; }
+.vh table { width: 100%; font-size: 14px; table-layout: fixed; border-collapse: collapse; }
+.vh caption { padding-bottom: 9px; text-align: left; font-size: 13px; }
+.vh :is(th,td) { text-align: right; vertical-align: bottom; padding: 8px 5px; border-top: 1px solid var(--mu-rule); }
+.vh thead th { font-weight: 580; font-size: 13px; overflow-wrap: anywhere; text-wrap: balance; }
+.vh th:first-child { width: 3.1rem; text-align: left; padding-left: 0; font-weight: 500; }
+.vh td { font-weight: 630; white-space: nowrap; }
+.mu .vh .mu-track { display: block; margin-top: 4px; background: #dce2d6; height: 7px; }
+.vh .mu-track i { background: var(--tone); }
+.mu .vh-caveat { padding: 10px 12px; border-left: 3px solid #b37836; background: #fffaf0; color: #644317; }
+.vh-links { display: flex; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid var(--mu-rule); }
+.mu .vh-links a { display: flex; align-items: center; min-height: 44px; font-weight: 540; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; color: #105944; }
+@container venue (min-width: 785px) {
+  .vh-body { grid-template-columns: 1.04fr 1fr; }
+  .vh-list { grid-template-columns: repeat(3,1fr); }
+}
+@container venue (max-width: 374px) {
+  .vh-pair { grid-template-columns: 1fr; }
+  .mu .vh-pair button { grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 8px; padding: 11px; }
+  .vh-label { grid-row: 1; grid-column: 1; align-self: start; }
+  .vh-pair button > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .vh-pair button > strong { margin: 0; text-align: right; grid-column: 2; grid-row: 1; font-size: 18px; }
+  .vh-pair button > small { grid-column: 1 / -1; grid-row: 3; }
+  .mu .vh .mu-tabs:has(button:nth-child(4)) { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+  .vh :is(th,td) { font-size: 12px; padding-inline: 2px; }
+  .vh th:first-child { width: 2.4rem; }
+}
+@container venue (max-width: 264px) {
+  .mu .vh-list button { flex-wrap: wrap; gap: 6px; }
+}
+@container venue (max-width: 244px) {
+  .mu .vh-pair button { display: block; }
+  .vh-pair button > strong { margin-top: 5px; text-align: left; }
+  .vh td { white-space: normal; }
+}

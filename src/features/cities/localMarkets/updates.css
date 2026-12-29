@@ -143,8 +143,8 @@
 :is(.mu-months,.mu-books) td span:not(.mu-track) { font-size: 12px; font-weight: 450; }
 :is(.mu-months,.mu-books) td .mu-track { display: block; margin-top: 4px; height: 6px; }
 :is(.mu-months,.mu-books) td:nth-child(3) .mu-track i { background: #b67c21; }
-.mu .mu-book-study { padding: 8px 12px; background: #f2f4eb; border: 1px solid var(--mu-rule); border-radius: 12px; }
-.mu .mu-book-study > summary { padding: 0; }
+.mu :is(.mu-book-study,.mu-history-study) { padding: 8px 12px; background: #f2f4eb; border: 1px solid var(--mu-rule); border-radius: 12px; }
+.mu :is(.mu-book-study,.mu-history-study) > summary { padding: 0; }
 .mu-books { padding-block: 4px 6px; }
 .mu-books th:first-child { width: 38%; }
 .mu-books p { margin: 8px 0 12px; }
