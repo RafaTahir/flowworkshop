@@ -1,6 +1,5 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Repeat2 } from 'lucide-react';
-import { LocationMap, SitePicker } from './StreetLocations.tsx';
+import { useSyncExternalStore } from 'react';
+import { LocationMap, SiteComparison } from './StreetLocations.tsx';
 import data from './sydneyStreets.json' with { type: 'json' };
 import {
   areas, day, groups, hourLabel, passes, rounds, series, sites,
@@ -87,19 +86,8 @@ function Sources() {
 
 export default function SydneyStreets() {
   const { ids, round, slot } = useSyncExternalStore(subscribe, choice);
-  const [editing, edit] = useState<number | null>(null);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const returning = useRef<number | null>(null);
   const pair = ids.map(id => streets.get(id)!);
   const readings = pair.map(site => summary(site, round, slot));
-  useLayoutEffect(() => {
-    if (editing === null && returning.current !== null) {
-      const trigger = buttons.current[returning.current];
-      returning.current = null;
-      trigger?.focus({ preventScroll: true });
-      trigger?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    }
-  }, [editing]);
   return <div className="sx-content">
     <div className="sx-intro">
       <div>
@@ -118,39 +106,16 @@ export default function SydneyStreets() {
         </div>
       </div>
     </div>
-    {editing !== null ?
-      <SitePicker index={editing} pair={pair} groups={groups}
-        hint="Choose a City of Sydney village area or browse sites without an area match."
-        period={'Estimated passes · ' + rounds[round] + ' · ' + timeLabel(slot)}
-        amount={site => passes(site.counts[round], slot)} onClose={site => {
-        if (site) change({ ids: ids.map((id, i) => i === editing ? site.id : id) });
-        returning.current = editing;
-        edit(null);
-      }}/> :
-      <>
-        <p className="sx-caption" aria-live="polite" aria-atomic="true">
-          Estimated passes · {timeLabel(slot)}
-          <span> · {rounds[round]} · {readings.map((r, i) => series[i] + ' ' + r.site.name + ' ' + format(r.amount)).join(' · ')}</span>
-        </p>
-        <div className="sx-cards">
-          {readings.map(({ site, amount, peaks }, i) => <button key={i} type="button" data-series={series[i]}
-            ref={node => { buttons.current[i] = node; }}
-            aria-label={'Change site ' + series[i] + ' · ' + streetLabel(site) + ' · ' + format(amount) + ' estimated passes' +
-              (peaks.length ? ' · Peak ' + peaks.join(', ') : '')}
-            onClick={() => edit(i)}>
-            <span className="sx-site-head"><b className="sx-tag">{series[i]}</b>
-              <span>{areaName(site)}</span><Repeat2 size={15} aria-hidden/>Change</span>
-            <span className="sx-name">{site.name}</span>
-            <small>{site.description}</small>
-            <span className="sx-total"><strong>{format(amount)}</strong>
-              <small>{peaks.length ? 'Peak ' + peaks.join(' / ') : 'No passes'}</small></span>
-          </button>)}
-        </div>
-        <div className="sx-visual">
-          <TrafficChart readings={readings} slot={slot}/>
-          <LocationMap city="Sydney" pair={pair} areas={areas} mapped={mapped} areaName={areaName}/>
-        </div>
-      </>}
+    <SiteComparison pair={pair} groups={groups} areaName={areaName}
+      hint="Choose a City of Sydney village area or browse sites without an area match."
+      period={'Estimated passes · ' + rounds[round] + ' · ' + timeLabel(slot)}
+      caption={'Estimated passes · ' + timeLabel(slot)}
+      amount={site => passes(site.counts[round], slot)}
+      detail={(_, i) => readings[i].peaks.length ? 'Peak ' + readings[i].peaks.join(' / ') : 'No passes'}
+      onChange={ids => change({ ids })}>
+      <TrafficChart readings={readings} slot={slot}/>
+      <LocationMap city="Sydney" pair={pair} areas={areas} mapped={mapped} areaName={areaName}/>
+    </SiteComparison>
     <Sources/>
   </div>;
 }

@@ -1,6 +1,5 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Repeat2 } from 'lucide-react';
-import { LocationMap, SitePicker } from './StreetLocations.tsx';
+import { useSyncExternalStore } from 'react';
+import { LocationMap, SiteComparison } from './StreetLocations.tsx';
 import { series } from './streetLocations.ts';
 import {
   areas, groups, links, mapped, months, periodLabel, periods, reading, surveyPair, version, type Block,
@@ -76,19 +75,8 @@ function Sources() {
 
 export default function NewYorkStreets() {
   const { ids, month, slot } = useSyncExternalStore(subscribe, snapshot);
-  const [editing, edit] = useState<number | null>(null);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const returning = useRef<number | null>(null);
   const data = surveyPair(ids, month, slot);
-  const { pair, names, totals, selection } = data;
-  useLayoutEffect(() => {
-    if (editing === null && returning.current !== null) {
-      const trigger = buttons.current[returning.current];
-      returning.current = null;
-      trigger?.focus({ preventScroll: true });
-      trigger?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    }
-  }, [editing]);
+  const { pair, totals, selection } = data;
   return <div className="sx-content sx-ny">
     <div className="sx-intro">
       <div>
@@ -102,36 +90,14 @@ export default function NewYorkStreets() {
         </div>
       </div>
     </div>
-    <p className="sx-caption" aria-live="polite" aria-atomic="true">
-      Total passes · {selection}
-      <span>{totals.map((n, i) => ' · ' + series[i] + ' ' + names[i] + ' ' + show(n)).join('')}</span>
-    </p>
-    {editing !== null ? <SitePicker index={editing} pair={pair} groups={groups}
+    <SiteComparison pair={pair} groups={groups} areaName={borough}
       hint="Choose a borough or a group of bridges." period={selection}
-      amount={block => reading(block, month, slot).count}
-      onClose={site => {
-        if (site) change({ ids: ids.map((id, i) => i === editing ? site.id : id) });
-        returning.current = editing;
-        edit(null);
-      }}/> : <>
-      <div className="sx-cards">
-        {pair.map((site, i) => <button key={i} type="button" data-series={series[i]}
-          ref={node => { buttons.current[i] = node; }}
-          aria-label={'Change site ' + series[i] + ' · ' + names[i] + ' · ' + show(totals[i])}
-          onClick={() => edit(i)}>
-          <span className="sx-site-head"><b className="sx-tag">{series[i]}</b>
-            <span>{site.area}</span><Repeat2 size={15} aria-hidden/>Change</span>
-          <span className="sx-name">{site.name}</span>
-          <small>{site.description}</small>
-          <span className="sx-total"><strong>{show(totals[i])}</strong>
-            <small>{totals[i] === null ? 'No 2026 reading' : periods[slot].hours + ' hours'}</small></span>
-        </button>)}
-      </div>
-      <div className="sx-visual">
-        <HourlyChart data={data} month={month} slot={slot}/>
-        <LocationMap city="New York" pair={pair} areas={areas} mapped={mapped} areaName={borough}/>
-      </div>
-    </>}
+      caption={'Total passes · ' + selection} amount={block => reading(block, month, slot).count}
+      detail={(_, i) => totals[i] === null ? 'No 2026 reading' : periods[slot].hours + ' hours'}
+      onChange={ids => change({ ids })}>
+      <HourlyChart data={data} month={month} slot={slot}/>
+      <LocationMap city="New York" pair={pair} areas={areas} mapped={mapped} areaName={borough}/>
+    </SiteComparison>
     <Sources/>
   </div>;
 }

@@ -6,13 +6,16 @@ import type { Pair } from './pairSelection.ts';
 type Props = { pair: Pair };
 
 const streets = {
+  'san-francisco': { title: '41 areas · Sales tax & business mix', load: () => import('./SanFranciscoAreas.tsx') },
+  berlin: { title: '34 street segments · Daily at noon', load: () => import('./BerlinStreets.tsx') },
   sydney: { title: '125 walking survey sites · 2026', load: () => import('./SydneyStreets.tsx') },
   auckland: { title: 'City centre · Hourly counters', load: () => import('./AucklandStreets.tsx') },
   'new-york': { title: '114 survey sites · 2026', load: () => import('./NewYorkStreets.tsx') },
 };
 
-export function StreetLauncher({ city }: { city: keyof typeof streets }) {
-  const [Panel, setPanel] = useState<ComponentType>();
+export function StreetLauncher({ city, pair }: { city: keyof typeof streets; pair?: Pair }) {
+  const [Panel, setPanel] = useState<ComponentType<{ pair?: Pair }>>();
+  const commerce = city === 'san-francisco';
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
   function load() {
@@ -28,13 +31,13 @@ export function StreetLauncher({ city }: { city: keyof typeof streets }) {
     el('button', { type: 'button', className: 'sx-launch', 'aria-expanded': expanded, onClick: () => {
       if (!expanded && !Panel) load();
       setExpanded(!expanded);
-    } }, el(Footprints, { size: 19, 'aria-hidden': true }),
-    el('span', null, 'Compare street traffic', el('small', null, streets[city].title)),
+    } }, el(commerce ? BarChart3 : Footprints, { size: 19, 'aria-hidden': true }),
+    el('span', null, commerce ? 'Compare local trade' : 'Compare street traffic', el('small', null, streets[city].title)),
     el(ChevronDown, { size: 18, 'aria-hidden': true })),
-    expanded && (Panel ? el(Panel) : failed ?
-      el('div', { className: 'sx-loading', role: 'alert' }, 'Street data could not load. ',
+    expanded && (Panel ? el(Panel, { pair }) : failed ?
+      el('div', { className: 'sx-loading', role: 'alert' }, 'This comparison could not load. ',
         el('button', { type: 'button', onClick: load }, 'Try again')) :
-      el('div', { className: 'sx-loading', role: 'status' }, 'Opening street comparison…')));
+      el('div', { className: 'sx-loading', role: 'status' }, 'Opening comparison…')));
 }
 
 export function UpdatesLauncher({ pair }: Props) {
@@ -49,10 +52,9 @@ export function UpdatesLauncher({ pair }: Props) {
     }
   }
 
-  if (pair.city === 'auckland' || pair.city === 'new-york') {
-    return el(StreetLauncher, { city: pair.city, key: pair.city });
+  if (pair.city === 'auckland' || pair.city === 'new-york' || pair.city === 'berlin' || pair.city === 'san-francisco') {
+    return el(StreetLauncher, { city: pair.city, key: pair.city, pair });
   }
-  if (['berlin', 'san-francisco'].includes(pair.city)) return null;
   const updates = el('div', { className: 'mu' },
     el('button', { className: 'mu-toggle', type: 'button', 'aria-expanded': expanded, onClick: toggle },
       el(BarChart3, { size: 19, 'aria-hidden': true }),

@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, MapPin, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, ChevronRight, MapPin, Repeat2, X } from 'lucide-react';
 import { CountSiteLink } from './CountSiteLink.tsx';
 import { markerPositions, series, streetLabel, type StreetLocation } from './streetLocations.ts';
 
 const format = new Intl.NumberFormat('en-US').format;
+const countLabel = (n: number | null) => n === null ? 'No count' : format(n);
 
 type PickerProps<T> = {
   index: number;
@@ -12,10 +13,12 @@ type PickerProps<T> = {
   hint: string;
   period: string;
   amount: (site: T) => number | null;
+  noun?: 'site' | 'area';
+  display?: (value: number | null) => string;
   onClose: (site?: T) => void;
 };
 
-export function SitePicker<T extends StreetLocation>({ index, onClose, pair, groups, hint, period, amount }: PickerProps<T>) {
+function SitePicker<T extends StreetLocation>({ index, onClose, pair, groups, hint, period, amount, display = countLabel, noun = 'site' }: PickerProps<T>) {
   const [code, choose] = useState('');
   const group = groups.find(g => g.code === code);
   const list = group?.sites.map(site => ({ site, count: amount(site) }))
@@ -39,7 +42,7 @@ export function SitePicker<T extends StreetLocation>({ index, onClose, pair, gro
   }}>
     <div className="sx-row">
       <button type="button" ref={back} onClick={goBack}><ArrowLeft size={16} aria-hidden/>{group ? 'All areas' : 'Back to chart'}</button>
-      {group && <button type="button" aria-label="Close site picker" onClick={() => onClose()}><X size={19} aria-hidden/></button>}
+      {group && <button type="button" aria-label={'Close ' + noun + ' picker'} onClick={() => onClose()}><X size={19} aria-hidden/></button>}
     </div>
     <h4>{group ? group.name : 'Choose an area for ' + series[index]}</h4>
     <p>{group ? period : hint}</p>
@@ -50,16 +53,69 @@ export function SitePicker<T extends StreetLocation>({ index, onClose, pair, gro
           onClick={() => onClose(site)} aria-pressed={selected === index} data-site={site.id}>
           <span><strong>{site.name}</strong><small>{site.description}</small>
             {selected !== -1 && <small>Selected for {series[selected]}</small>}</span>
-          <b>{count === null ? 'No count' : format(count)}</b>
+          <b>{display(count)}</b>
         </button>;
       })}
     </div> : <div className="sx-areas">
       {groups.map(g => <button key={g.code} type="button" data-area={g.code} onClick={() => choose(g.code)}
         ref={el => { if (el) areaButtons.current.set(g.code, el); else areaButtons.current.delete(g.code); }}>
-        <span>{g.name}<small>{g.sites.length} sites</small></span><ChevronRight size={16} aria-hidden/>
+        <span>{g.name}<small>{g.sites.length} {noun}{g.sites.length === 1 ? '' : 's'}</small></span><ChevronRight size={16} aria-hidden/>
       </button>)}
     </div>}
   </div>;
+}
+
+type ComparisonProps<T> = Omit<PickerProps<T>, 'index' | 'onClose'> & {
+  areaName: (site: T) => string;
+  detail: (site: T, index: number) => string;
+  caption: string;
+  onChange: (ids: number[]) => void;
+  children: ReactNode;
+};
+
+// Keep touch, keyboard focus and A/B selection consistent in the guide and recorder.
+export function SiteComparison<T extends StreetLocation>({
+  pair, groups, hint, period, amount, caption, detail, areaName, onChange, children,
+  display = countLabel, noun = 'site',
+}: ComparisonProps<T>) {
+  const [editing, edit] = useState<number | null>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const returning = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (editing === null && returning.current !== null) {
+      const trigger = buttons.current[returning.current];
+      returning.current = null;
+      trigger?.focus({ preventScroll: true });
+      trigger?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [editing]);
+  if (editing !== null) return <SitePicker index={editing} pair={pair} groups={groups}
+    hint={hint} period={period} amount={amount} display={display} noun={noun} onClose={site => {
+      if (site) onChange(pair.map((s, i) => i === editing ? site.id : s.id));
+      returning.current = editing;
+      edit(null);
+    }}/>;
+  const totals = pair.map(site => display(amount(site)));
+  return <>
+    <p className="sx-caption" aria-live="polite" aria-atomic="true">
+      {caption}
+      <span>{pair.map((site, i) => ' · ' + series[i] + ' ' + streetLabel(site) + ' ' + totals[i]).join('')}</span>
+    </p>
+    <div className="sx-cards">
+      {pair.map((site, i) => <button key={i} type="button" data-series={series[i]}
+        ref={node => { buttons.current[i] = node; }}
+        aria-label={'Change ' + noun + ' ' + series[i] + ' · ' + streetLabel(site) + ' · ' + totals[i] + ' · ' + detail(site, i)}
+        onClick={() => edit(i)}>
+        <span className="sx-site-head"><b className="sx-tag">{series[i]}</b>
+          <span>{areaName(site)}</span><Repeat2 size={15} aria-hidden/>Change</span>
+        <span className="sx-name">{site.name}</span>
+        <small>{site.description}</small>
+        <span className="sx-total"><strong>{totals[i]}</strong>
+          <small>{detail(site, i)}</small></span>
+      </button>)}
+    </div>
+    <div className="sx-visual">{children}</div>
+  </>;
 }
 
 export function LocationMap<T extends StreetLocation>({ pair, city, areas, mapped, areaName }: {

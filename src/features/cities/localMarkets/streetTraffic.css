@@ -176,3 +176,49 @@
   .sx-ny .sx-bars button { padding-inline: 6px; column-gap: 6px; }
   .sx-ny .sx-bars button > [data-series] { gap: 4px; }
 }
+.sx-berlin .sx-date { margin-top: 10px; min-height: 44px; }
+.sx-berlin .sx-date + .sx-caption { margin-top: 4px; }
+.sx-berlin .sx-date button { flex: none; }
+.sx .sx-berlin .sx-notice { margin-top: 12px; padding: 12px; background: var(--sx-soft); border-radius: 10px; }
+.sx-berlin :is(.sx-name, .sx-site-head, .sx-areas, .sx-list, .sx-picker h4) { overflow-wrap: anywhere; }
+.sx-berlin .sx-bars button > span:first-child { min-width: 7ch; }
+.sx-berlin .sx-bars small { display: block; font-size: 12px; }
+.sx-berlin .sx-bars button > [data-series] { grid-template-columns: 1ch minmax(0, 1fr) 5ch; gap: 6px; }
+.sx-berlin .sx-bars button:disabled { opacity: 1; cursor: default; }
+.sx-berlin .sx-byline { display: block; margin-top: 12px; }
+@container streets (max-width: 315px) {
+  .sx-berlin .sx-bars button { padding-inline: 6px; column-gap: 6px; }
+  .sx-berlin .sx-bars button > [data-series] { gap: 4px; }
+}
+.sx-sf .sx-filters { grid-template-columns: minmax(0, 1fr); }
+.sx-sf .sf-scope { margin-top: 14px; }
+.sx-sf .sf-scope button { flex: none; }
+.sx-sf .sx-bars button > span:first-child { min-width: 4.5ch; }
+.sx-sf .sx-bars small { display: block; font-size: 12px; }
+.sx-sf .sx-bars button > [data-series] { grid-template-columns: 1ch minmax(0, 1fr) 8ch; gap: 6px; }
+.sx-sf .sx-land path[data-series] { fill: var(--pin); stroke: var(--sx-ink); }
+.sx-sf .sx-map figcaption { gap: 5px 15px; }
+.sx-sf .sx-map figcaption :is(span,b) { line-height: 1.35; }
+.sx-sf :is(.sx-name,.sx-caption,.sx-site-head,.sx-list button,.sx-map figcaption,.sx-table td,.sx-table th) { overflow-wrap: anywhere; }
+.sx-sf .sx-list button > b { flex: none; font-variant-numeric: tabular-nums; }
+.sf-comparison { display: grid; gap: 14px; margin: 16px 0; color: var(--sx-ink); font-size: 14px; }
+.sf-comparison span { display: flex; justify-content: space-between; gap: 8px; }
+.sf-comparison strong { color: var(--ink); }
+.sf-comparison i { display: block; height: 9px; border-radius: 5px; background: var(--sx-soft); margin-top: 6px; }
+.sf-comparison i i { background: var(--ink); }
+.sf-sectors { margin-block: 9px; }
+.sf-sectors > div, .sx .sf-sectors button {
+  display: grid; width: 100%; align-items: center; text-align: left; padding: 8px;
+  grid-template-columns: minmax(0, 1fr) 5ch 5ch; gap: 6px; font-size: 13px;
+}
+.sf-sectors > div { color: var(--sx-ink); }
+.sf-sectors b { text-align: right; font-variant-numeric: tabular-nums; color: var(--sx-a); }
+.sf-sectors b:last-child { color: var(--sx-b); }
+.sx .sf-sectors button { border-radius: 8px; font-weight: 550; overflow-wrap: anywhere; }
+.sx .sf-sectors button[aria-pressed=true] { background: var(--sx-wash); box-shadow: inset 0 0 0 1.5px var(--sx-ink); }
+@container streets (max-width: 370px) {
+  .sx-sf .sx-table :is(td,th) { font-size: 12px; padding-inline: 3px; }
+  .sx-sf .sx-bars button > [data-series] { gap: 4px; }
+  .sx-sf .sx-bars button { padding-inline: 5px; column-gap: 5px; }
+  .sx-sf .sx-site-head { gap: 5px; }
+}

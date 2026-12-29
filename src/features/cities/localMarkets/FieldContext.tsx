@@ -20,7 +20,7 @@ const sources = {
   },
   berlin: {
     url: '/api/berlin-footfall', title: 'Estimated pedestrian passes', cadence: 'Daily update',
-    note: 'Noon to 1 pm on three streets. Pins mark the start of each surveyed stretch. Sensors can miss pedestrians.',
+    note: 'Latest shared noon to 1 pm on three segments. Other streets may have newer readings. Pins mark segment starts. Sensors can miss pedestrians.',
     credit: <>Counts and segment starts from <a href="https://daten.berlin.de/datensaetze/berlin-zaehlt-mobilitaet">ADFC Berlin · Berlin zählt Mobilität (Telraam)</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
   },
   'san-francisco': {
@@ -58,7 +58,8 @@ function PublicCounts({ feed, pair }: { feed: Feed; pair: Pair }) {
   return <div className="ft-public">
     <h3>{source.title}</h3>
     <small>{source.cadence}{time && <> · <time dateTime={result.asOf ?? result.day}>{time}</time></>}</small>
-    {result ? readings.map(({ label, site }) => <div key={label || site?.name} className="ft-reading">
+    {result && !readings.length ? <p role="status">No shared noon reading for all three segments. Compare other streets below.</p> :
+      result ? readings.map(({ label, site }) => <div key={label || site?.name} className="ft-reading">
       <div className="ft-line">
         <div>
           {label && <small>{label}</small>}
@@ -83,7 +84,7 @@ export default function FieldContext({ pair }: { pair: Pair }) {
   return <section className="ft-context" aria-label="Public data">
     <small>Public data · excluded from your results</small>
     {feed && <PublicCounts key={feed} feed={feed} pair={pair}/>}
-    {(feed === 'auckland' || feed === 'new-york') && <StreetLauncher key={feed} city={feed}/>}
+    {feed && <StreetLauncher key={feed} city={feed} pair={pair}/>}
     {!feed && <UpdatesLauncher pair={pair}/>}
     <CityObservation cityId={pair.city}/>
   </section>;

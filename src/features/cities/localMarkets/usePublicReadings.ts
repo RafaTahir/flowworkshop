@@ -13,7 +13,11 @@ function expires(feed: Feed, snapshot: Snapshot) {
 }
 
 function usable(feed: Feed, snapshot: Snapshot) {
-  if (!Array.isArray(snapshot?.sites) || !snapshot.sites.length || !snapshot.sites.every(site =>
+  // The Berlin archive can have a current network reading while its original
+  // three reference segments have no qualifying day in common.
+  const network = snapshot?.network as { channels?: unknown[] } | undefined;
+  const otherSegments = feed === 'berlin' && Array.isArray(network?.channels) && network.channels.length >= 2;
+  if (!Array.isArray(snapshot?.sites) || (!snapshot.sites.length && !otherSegments) || !snapshot.sites.every(site =>
     typeof site?.name === 'string' && Number.isSafeInteger(site.count) && site.count >= 0 &&
     (feed !== 'new-york' || (Number.isFinite(site.lat) && Number.isFinite(site.lon))) &&
     (feed !== 'san-francisco' || (typeof site.amount === 'number' && Number.isFinite(site.amount) && site.amount >= 0))

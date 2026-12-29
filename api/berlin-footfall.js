@@ -2,65 +2,124 @@
 // https://daten.berlin.de/datensaetze/berlin-zaehlt-mobilitaet
 // https://creativecommons.org/licenses/by/4.0/ · https://berlin-zaehlt.de/csv/READ_ME
 // Coordinates mark the start of each published street segment.
-const counters = [
-  { id: 9000009135, name: 'Lützowstraße · Tiergarten', lat: 52.503082, lon: 13.365680 },
-  { id: 9000008993, name: 'Karl-Kunger-Straße · Alt-Treptow', lat: 52.489227, lon: 13.450523 },
-  { id: 9000001833, name: 'Nipkowstraße · Adlershof', lat: 52.436898, lon: 13.548213 },
-];
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const segments = require('../src/features/cities/localMarkets/berlinCounterSites.json');
+const catalogue = new Map(segments.map(s => [String(s.id), s]));
+const reference = [9000009135, 9000008993, 9000001833];
 const hour = 3_600_000;
 const maxAge = 72 * hour;
+const origin = 'https://berlin-zaehlt.de/csv/';
 const berlin = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
 });
 
-// Station files use local wall time. The UTC offset changes on DST weekends.
-// Restrict to midday, since Telraam cannot count pedestrians overnight.
+// Use completed local noon slots. During the spring clock change four of
+// them can still fit inside 72 hours. Reserve six preceding local days.
 function periods(now) {
   const slots = new Map();
-  for (let end = Math.floor(now / hour) * hour; end > now - maxAge; end -= hour) {
-    const fields = Object.fromEntries(berlin.formatToParts(end - hour).map(p => [p.type, p.value]));
-    if (fields.hour === '12') slots.set(`${fields.year}-${fields.month}-${fields.day} 12:00`, end);
+  const day = 24 * hour;
+  for (let i = 0; i <= 10 && slots.size < 10; i++) {
+    const middayUTC = (Math.floor(now / day) - i) * day + 12 * hour;
+    // At noon UTC Berlin is one or two hours ahead, including DST Sundays.
+    const fields = Object.fromEntries(berlin.formatToParts(middayUTC).map(p => [p.type, p.value]));
+    const end = middayUTC + (13 - Number(fields.hour)) * hour;
+    if (end <= now) slots.set(`${fields.year}-${fields.month}-${fields.day} 12:00`, end);
   }
   return slots;
 }
 
-async function readCounter(id, slots, signal) {
-  const response = await fetch(`https://berlin-zaehlt.de/csv/segments/bzm_telraam_${id}.csv.gz`, {
-    headers: { 'User-Agent': 'Flow City Guides (https://flowworkshop.vercel.app)' }, signal,
+// The upstream serves gzip (decoded by fetch). Keep only selected noon rows,
+// validating the header, month, numeric types, uptime and duplicate intervals.
+async function readArchive(key, slots, signal, single = false) {
+  const path = single ? 'segments/bzm_telraam_' + key : 'bzm_telraam_' + key.replace('-', '_');
+  const response = await fetch(origin + path + '.csv.gz', {
+    headers: { 'User-Agent': 'Flow City Guides (https://flowworkshop.vercel.app)' },
+    signal, redirect: 'error',
   });
-  if (!response.ok || !response.body) throw new Error('Unavailable sensor');
-  // The server uses Content-Encoding: gzip, which fetch expands transparently.
-  // Retain only recent readings, with a cap on total decompressed input.
-  const readings = new Map();
-  let size = 0;
-  let pending = '';
-  let header = true;
-  const decoder = new TextDecoder();
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    throw new Error('Sensor archive unavailable');
+  }
+  let pending = '', bytes = 0, header = true;
+  const decoder = new TextDecoder(), readings = new Map();
+  const cap = single ? 4_000_000 : 18_000_000;
   function read(line) {
     if (header) {
       if (!line.startsWith('segment_id,date_local,uptime,ped_lft,ped_rgt,ped_total,')) throw new Error('Schema changed');
       header = false;
       return;
     }
-    if (!line.startsWith(id + ',')) return;
-    const [, date, uptime, , , total] = line.split(',', 7);
-    if (!slots.has(date)) return;
+    if (!line.includes(' 12:00,')) return;
+    const [id, date, uptime, , , total] = line.split(',', 7);
+    if (!catalogue.has(id) || !slots.has(date) ||
+        (single ? id !== String(key) : !date.startsWith(key + '-'))) return;
     const n = Number(total);
-    // A second reading at the same timestamp makes the interval ambiguous.
-    const valid = !readings.has(date) && Number(uptime) >= 0.9 && Number(uptime) <= 1 &&
-      /^\d+$/.test(total) && Number.isSafeInteger(n);
-    readings.set(date, valid ? n : null);
+    const token = date + '/' + id;
+    const valid = !readings.has(token) && /^(?:0?\.\d+|1(?:\.0+)?)$/.test(uptime) &&
+      Number(uptime) >= .9 && Number(uptime) <= 1 && /^\d+$/.test(total) && Number.isSafeInteger(n);
+    readings.set(token, valid ? n : null);
   }
   for await (const chunk of response.body) {
-    size += chunk.byteLength;
-    if (size > 4_000_000) throw new Error('Oversized response');
+    if ((bytes += chunk.byteLength) > cap) throw new Error('Oversized response');
     const lines = (pending + decoder.decode(chunk, { stream: true })).split(/\r?\n/);
     pending = lines.pop();
     if (pending.length > 1024) throw new Error('Malformed row');
     lines.forEach(read);
   }
   if (pending) read(pending + decoder.decode());
+  if (header) throw new Error('Missing CSV header');
   return readings;
+}
+
+function snapshot(slots, records, now, extended) {
+  const current = [...slots.keys()].filter(date => slots.get(date) > now - maxAge);
+  const get = (date, id) => records.get(date + '/' + id) ?? null;
+  const complete = current.find(date => reference.every(id => get(date, id) !== null));
+  // If one of the three reference sensors goes offline, never silently swap
+  // in a different street in the recorder. The wider network can still work.
+  const latest = extended ? current.find(date =>
+    segments.filter(site => get(date, site.id) !== null).length >= 2) : complete;
+  if (!latest) return;
+  // Keep the old summary on its last common date. The flexible comparison
+  // may already have newer results, especially when one reference is down.
+  const chosen = complete ?? latest;
+  const end = slots.get(chosen);
+  const remaining = Math.floor((end + maxAge - now) / 1000);
+  if (remaining <= 0) return;
+  const sites = complete ? reference.map(id => {
+    const { name, area, point: [lat, lon] } = catalogue.get(String(id));
+    // The selected Adlershof segment has conflicting street-name metadata.
+    return { name: id === 9000001833 ? 'Adlershof · Segment 1833' : name + ' · ' + area,
+      lat, lon, count: get(chosen, id) };
+  }) : [];
+  const data = { asOf: new Date(end).toISOString(), sites };
+  if (extended) {
+    const dates = [...slots.keys()].filter(date => slots.get(date) <= slots.get(latest)).slice(0, 7).reverse();
+    data.network = {
+      asOf: new Date(slots.get(latest)).toISOString(),
+      starts: dates.map(date => new Date(slots.get(date) - hour).toISOString()),
+      channels: segments.map(({ id }) => ({ id, counts: dates.map(date => get(date, id)) })),
+    };
+  }
+  return { remaining, data };
+}
+
+async function network(slots, signal) {
+  const months = new Set([...slots.keys()].map(date => date.slice(0, 7)));
+  const parts = await Promise.allSettled([...months].map(month => readArchive(month, slots, signal)));
+  const records = new Map();
+  for (const part of parts) {
+    if (part.status === 'fulfilled') for (const [k, v] of part.value) records.set(k, v);
+  }
+  return snapshot(slots, records, Date.now(), true);
+}
+
+async function originalSites(slots, signal) {
+  const files = await Promise.all(reference.map(id => readArchive(id, slots, signal, true)));
+  const records = new Map(files.flatMap(rows => [...rows]));
+  return snapshot(slots, records, Date.now(), false);
 }
 
 function send(request, response, status, data = {}, remaining = 0) {
@@ -84,13 +143,9 @@ export default async function berlinFootfall(request, response) {
   const slots = periods(Date.now());
   const signal = AbortSignal.timeout(15_000);
   try {
-    const reports = await Promise.all(counters.map(({ id }) => readCounter(id, slots, signal)));
-    for (const [date, end] of slots) {
-      const remaining = Math.floor((end + maxAge - Date.now()) / 1000);
-      if (remaining <= 0 || !reports.every(r => Number.isSafeInteger(r.get(date)))) continue;
-      const sites = counters.map(({ name, lat, lon }, i) => ({ name, lat, lon, count: reports[i].get(date) }));
-      return send(request, response, 200, { asOf: new Date(end).toISOString(), sites }, remaining);
-    }
+    const report = await network(slots, AbortSignal.any([signal, AbortSignal.timeout(9_000)]))
+      ?? await originalSites(slots, signal);
+    if (report) return send(request, response, 200, report.data, report.remaining);
   } catch {
     // A failed download must never look like a street with no foot traffic.
   }
